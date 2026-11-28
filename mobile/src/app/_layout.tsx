@@ -57,6 +57,7 @@ function AppNavigation() {
       <Stack.Screen name="(drawer)" options={{ headerShown: false }} />
       <Stack.Screen name="service/[key]" options={{ title: 'Xidmət' }} />
       <Stack.Screen name="locations" options={{ title: 'Yaxın məntəqələr' }} />
+      <Stack.Screen name="charging" options={{ title: 'Elektrik doldurma' }} />
       <Stack.Screen name="category/[key]" options={{ headerShown: false }} />
       <Stack.Screen name="listing/[id]" options={{ title: 'Elan məlumatı' }} />
       <Stack.Screen name="seller/[id]" options={{ title: 'Satıcı profili' }} />

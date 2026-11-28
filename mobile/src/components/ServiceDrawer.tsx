@@ -13,6 +13,7 @@ const CARCARE_URL = 'https://www.carcarekiosk.com/';
 
 const serviceItems = [
   { title: 'Usta çağır', key: 'mechanic_service', icon: 'tool', note: 'Mobil usta və servis sifarişi' },
+  { title: 'Elektrik doldurma', key: 'charging', icon: 'zap', note: 'Təsdiqlənmiş məntəqələr və rezervasiya' },
   { title: 'Evakuator', key: 'tow_service', icon: 'truck', note: 'Yol yardımına sifariş' },
   { title: 'Yükdaşıma', key: 'cargo_service', icon: 'package', note: 'Avtomobil və yük daşınması' },
   { title: 'Yaxın məntəqələr', key: 'locations', icon: 'map-pin', note: 'Xəritədə xidmət nöqtələri' },
@@ -30,6 +31,7 @@ export function ServiceDrawer({ navigation }: Props) {
     navigation.closeDrawer();
     setTimeout(() => {
       if (key === 'locations') router.push('/locations');
+      else if (key === 'charging') router.push('/charging');
       else if (key === 'carcare') void Linking.openURL(CARCARE_URL).catch(() => Alert.alert('Keçid açılmadı', 'CarCareKiosk səhifəsi hazırda açıla bilmir.'));
       else router.push({ pathname: '/service/[key]', params: { key, title } });
     }, 180);

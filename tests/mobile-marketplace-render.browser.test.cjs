@@ -28,6 +28,7 @@ let homeFocused = true;
 let viewportWidth = 390;
 const currency = { getCurrencySnapshot: () => ({ currency: 'AZN', rates: null }) };
 const actualMarketplace = transpileModule(path.join(mobile, 'src/lib/marketplace.ts'), name => name === './currency' ? currency : requireMobile(name));
+const actualNavigation = transpileModule(path.join(mobile, 'src/lib/navigation.ts'), name => requireMobile(name));
 const categories = actualMarketplace.CATEGORIES;
 const categoryIndex = new Map(categories.map(category => [category.key, category]));
 
@@ -59,6 +60,7 @@ const dependencies = {
   '../lib/listing-media-upload': {}, '../lib/listing-video-poster': {}, '../lib/listing-equipment': {}, '../lib/listing-form-options': {},
   '../lib/user-error': { userErrorMessage: () => 'error' }, '../lib/listing-publish-error': {}, '../lib/listing-request': {},
   '../lib/marketplace': { ...actualMarketplace }, '../lib/currency': { formatListingPrice: () => '—' },
+  '../lib/navigation': actualNavigation,
   '../lib/app-settings': { useAppSettings: () => ({ currency: 'AZN', exchangeRates: null }) },
   '../lib/marketTools': {}, '../lib/listing-card-layout': { listingCardWidth: value => value - 24 },
   './MarketTools': { HomeDirectoryCards: () => null, HomeQuickTools: () => null, HomeServiceCards: () => null },
