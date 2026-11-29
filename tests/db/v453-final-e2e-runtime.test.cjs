@@ -30,7 +30,7 @@ test('PowerShell 5.1 compatible syntax and local no-network cleanup self-test ar
   assert.match(source, /Message ordering timestamp\/UUID tie-break self-test failed/);
   assert.match(source, /created_at ASC and equal-timestamp UUID ASC tie-break/);
   assert.match(source, /function Assert-MessageRuntimeCheck\(\[string\]\$Name,\[bool\]\$Passed\)/);
-  assert.match(source, /Message JSON response runtime self-test failed: '\\s*\\+\\s*\\$Name/);
+  assert.match(source, /Message JSON response runtime self-test failed: '\s*\+\s*\$Name/);
   assert.match(source, /function Read-MessageJson\(\[string\]\$Text\)/);
   assert.match(source, /function Test-MessageNestedArray\(\[string\]\$Text\)/);
   assert.match(source, /Rows=\[object\[\]\]\$rows\.ToArray\(\)/);
