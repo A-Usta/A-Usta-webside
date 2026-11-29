@@ -292,6 +292,12 @@ if ($SelfTest) {
   if (($script:SelfTestOrder -join ',') -ne 'third,second,first') { throw 'Cleanup reverse order self-test failed.' }
   if ($script:CleanupFailures.Count -ne 1) { throw 'Cleanup failure continuation self-test failed.' }
   if ($script:PrimaryFailure -ne 'PRIMARY_E2E_FAILURE_SENTINEL') { throw 'Primary error preservation self-test failed.' }
+  $tieTime='2026-11-29T00:00:00.000000Z'
+  $tieLow=[pscustomobject]@{message_id='00000000-0000-0000-0000-000000000001';created_at=$tieTime}
+  $tieHigh=[pscustomobject]@{message_id='00000000-0000-0000-0000-000000000002';created_at=$tieTime}
+  $earlier=[pscustomobject]@{message_id='ffffffff-ffff-ffff-ffff-ffffffffffff';created_at='2026-11-28T23:59:59.999999Z'}
+  if ((Compare-MessageOrder $tieLow $tieHigh) -ge 0 -or (Compare-MessageOrder $tieHigh $tieLow) -le 0 -or (Compare-MessageOrder $earlier $tieHigh) -ge 0) { throw 'Message ordering timestamp/UUID tie-break self-test failed.' }
+  Write-Host 'PASS  Message RPC created_at ASC and equal-timestamp UUID ASC tie-break'
   Write-Host ('PASS  Cleanup reverse order, failure continuation, primary-error preservation ('+$PSVersionTable.PSVersion+')')
   $script:Http.Dispose()
   exit 0

@@ -26,6 +26,8 @@ test('PowerShell 5.1 compatible syntax and local no-network cleanup self-test ar
   assert.match(source, /\$script:SelfTestOrder\s*-join\s*','\)\s*-ne\s*'third,second,first'/);
   assert.match(source, /Cleanup failure continuation self-test failed/);
   assert.match(source, /Primary error preservation self-test failed/);
+  assert.match(source, /Message ordering timestamp\/UUID tie-break self-test failed/);
+  assert.match(source, /created_at ASC and equal-timestamp UUID ASC tie-break/);
   assert.ok(source.indexOf('if ($SelfTest) {') < source.indexOf("$confirm = Read-Host"), 'self-test must exit before interactive/network E2E');
 });
 
@@ -186,5 +188,5 @@ test('TEST URL guards, secure credentials and exact-run-owned cleanup remain enf
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '8a84b88ddadc946c06ae0ae48aa0ece82eaaeb07ec2eafaf61c96f561bc11559');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), 'c18d859f9a7b734e4f47fbeb7815a22278e3b278542cb26d00000e9db8905b8b');
 });
