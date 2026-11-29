@@ -378,4 +378,3 @@ jobs:
           if ($PSVersionTable.PSVersion.Major -lt 7) { throw "Expected PowerShell 7+; found $($PSVersionTable.PSVersion)" }
           Write-Host "PowerShell runtime: $($PSVersionTable.PSVersion)"
           & .\backend\a-usta56\tools\v453-final-e2e.ps1 -SelfTest
-
