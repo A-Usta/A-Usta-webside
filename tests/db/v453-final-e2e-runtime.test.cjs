@@ -29,7 +29,7 @@ test('PowerShell 5.1 compatible syntax and local no-network cleanup self-test ar
   assert.match(source, /Primary error preservation self-test failed/);
   assert.match(source, /Message ordering timestamp\/UUID tie-break self-test failed/);
   assert.match(source, /created_at ASC and equal-timestamp UUID ASC tie-break/);
-  assert.match(source, /function Assert-MessageRuntimeCheck\\(\\[string\\]\\$Name,\\[bool\\]\\$Passed\\)/);
+  assert.match(source, /function Assert-MessageRuntimeCheck\(\[string\]\$Name,\[bool\]\$Passed\)/);
   assert.match(source, /Message JSON response runtime self-test failed: '\\s*\\+\\s*\\$Name/);
   assert.match(source, /function Read-MessageJson\(\[string\]\$Text\)/);
   assert.match(source, /function Test-MessageNestedArray\(\[string\]\$Text\)/);
@@ -204,7 +204,7 @@ test('message response diagnostics and section isolation are present without wea
   assert.match(source, /expected_count=.*actual_count=.*json_root=.*parsed_type=.*nested_array=.*fields=/);
   assert.match(source, /message_id_match=.*sender_id_match=.*body_match=.*timestamp_match=.*ordering_match=/);
   assert.match(source, /if \(\$buyerDiagnostics\.ActualCount -ne 2 -or \$buyerDiagnostics\.NestedArray\)/);
-  assert.match(source, /ContractMatch=\(\$rows\.Count -eq 2/);
+  assert.match(source, /ContractMatch=\(\$rows\.Length -eq 2/);
   for (const section of ['Messaging E2E','Service orders','Public views','Visitor ID','Charging']) {
     assert.ok(source.includes(`Register-SectionFailure '${section}'`));
     assert.match(source, new RegExp('SECTION PASS  ' + section));
