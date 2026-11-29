@@ -46,6 +46,16 @@ function Invoke-TestApi {
   $result = [pscustomobject]@{ Status=[int]$response.StatusCode; Text=$text; Request=$request; Response=$response }
   return $result
 }
+function Invoke-RawApi {
+  param([string]$Method,[string]$Url,[string]$ApiKey,[string]$Bearer,[byte[]]$Bytes,[string]$ContentType)
+  $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::new($Method),$Url)
+  [void]$request.Headers.TryAddWithoutValidation('apikey',$ApiKey)
+  if ($Bearer) { [void]$request.Headers.TryAddWithoutValidation('Authorization',('Bearer '+$Bearer)) }
+  $request.Content=[System.Net.Http.ByteArrayContent]::new($Bytes)
+  $request.Content.Headers.ContentType=[System.Net.Http.Headers.MediaTypeHeaderValue]::Parse($ContentType)
+  $response=$script:Http.SendAsync($request).GetAwaiter().GetResult()
+  [pscustomobject]@{Status=[int]$response.StatusCode;Text=$response.Content.ReadAsStringAsync().GetAwaiter().GetResult()}
+}
 function Parse-Json([string]$Text) {
   if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
   try { return ConvertFrom-Json -InputObject $Text -AsHashtable } catch { return $Text }
@@ -146,6 +156,17 @@ try {
     Assert-Http ('Render /auth/me — '+$user.Actor) $me @(200)
     if ((Parse-Json $me.Text).user.id -ne $user.Id) { throw 'Render auth/me subject-i TEST istifadəçisinə uyğun deyil.' }
   }
+
+  # Private TEST Storage proof: A uploads and reads; B cannot read; only this run's objects are deleted.
+  $png=[Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=')
+  $storagePath=$a.Id+'/'+$script:RunId+'/private-probe.png'
+  $upload=Invoke-RawApi 'POST' ($script:SupabaseUrl+'/storage/v1/object/charging-company-documents/'+$storagePath) $script:AnonKey $a.Token $png 'image/png'
+  Assert-Http 'A private Storage upload' $upload @(200,201)
+  $script:StorageObjects.Add([pscustomobject]@{Bucket='charging-company-documents';Path=$storagePath;Token=$a.Token})
+  $download=Invoke-TestApi 'GET' ($script:SupabaseUrl+'/storage/v1/object/charging-company-documents/'+$storagePath) $script:AnonKey $a.Token $null $null
+  Assert-Http 'Owner private Storage read' $download @(200)
+  $foreignDownload=Invoke-TestApi 'GET' ($script:SupabaseUrl+'/storage/v1/object/charging-company-documents/'+$storagePath) $script:AnonKey $b.Token $null $null
+  Assert-Http 'Digər TEST user private Storage oxuya bilmir' $foreignDownload @(400,401,403,404)
 
   # Owner-scoped draft CRUD and cross-user denial. Only rows returned by this run are recorded for cleanup.
   foreach ($user in @($a,$b)) {
@@ -268,6 +289,45 @@ try {
   $authCount2 = [int](Parse-Json ((Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2}).Text))
   if ($authCount2 -lt $authCount1) { throw 'Ortaq IP-də authenticated normal baxışlar ayrılmadı.' }
   $script:Passed++; Write-Host 'PASS  Ortaq gateway IP-də authenticated istifadəçilərin auth.uid() identifikasiyası'
+
+  # TEST charging registration/station flow uses synthetic legal data and a private TEST document.
+  # Registration is non-payment; the unverified company must be denied plan changes.
+  $planRows=Parse-Json $plans.Text
+  if (@($planRows).Count -eq 0) { throw 'Aktiv TEST charging plan tapılmadı.' }
+  $planCode=[string]$planRows[0].plan_code
+  $docPath=$a.Id+'/'+$script:RunId+'/charging-document.png'
+  $docUpload=Invoke-RawApi 'POST' ($script:SupabaseUrl+'/storage/v1/object/charging-company-documents/'+$docPath) $script:AnonKey $a.Token $png 'image/png'
+  Assert-Http 'TEST charging private document upload' $docUpload @(200,201)
+  $script:StorageObjects.Add([pscustomobject]@{Bucket='charging-company-documents';Path=$docPath;Token=$a.Token})
+  $taxId=([long](Get-Random -Minimum 1000000000 -Maximum 1999999999)).ToString()
+  $register=Rpc 'register_charging_company' $a.Token @{
+    p_legal_name=('V453 QA '+$script:RunId);p_tax_id=$taxId;p_brand_name=('V453 QA '+$script:RunId)
+    p_contact_person='TEST QA';p_work_phone='+994000000000';p_contact_email=$a.Email
+    p_logo_path=$null;p_about='Disposable TEST E2E only';p_legal_document_path=$docPath;p_plan_code=$planCode;p_accept_terms=$true
+  }
+  Assert-Http 'Charging TEST company registration (no payment)' $register @(200)
+  $companyId=[string](Parse-Json $register.Text)
+  if (-not $companyId) { throw 'Charging registration company ID qaytarmadı.' }
+  $script:CreatedCompanies.Add([pscustomobject]@{Id=$companyId;Owner=$a.Id})
+  $station=Rpc 'create_charging_station' $a.Token @{
+    p_company_id=$companyId
+    p_station=@{station_name=('V453 TEST '+$script:RunId);city='Bakı';district='TEST';address='TEST-only location';latitude=40.4093;longitude=49.8671;max_power_kw=22;price_per_kwh=0.1;contact_phone='+994000000000';supports_reservation=$false;cancellation_policy='TEST'}
+    p_device_name='V453 TEST device';p_connector_types=@('Type 2')
+  }
+  Assert-Http 'Charging station TEST create (draft)' $station @(200)
+  $stationId=[string](Parse-Json $station.Text)
+  if (-not $stationId) { throw 'Charging station ID qaytarmadı.' }
+  $stationRows=Rest ('charging_stations?id=eq.'+$stationId+'&company_id=eq.'+$companyId+'&select=id,company_id,station_name,moderation_status') $a.Token
+  Assert-Http 'Charging station owner read' $stationRows @(200)
+  $foreignStation=Rest ('charging_stations?id=eq.'+$stationId+'&select=id') $b.Token
+  Assert-Http 'Başqa owner charging station görə bilmir' $foreignStation @(200)
+  if (@(Parse-Json $foreignStation.Text).Count -gt 0) { throw 'Cross-user charging station sızması aşkarlandı.' }
+  $planDenied=Rpc 'request_charging_plan_change' $a.Token @{p_company_id=$companyId;p_plan_code=$planCode;p_request_type='change_plan'}
+  Assert-Http 'Təsdiqlənməmiş charging şirkətində ödənişsiz plan dəyişikliyi rədd edilir' $planDenied @(400,403)
+  $subscriptions=Rest ('charging_subscriptions?company_id=eq.'+$companyId+'&select=id,status,source,monthly_price_minor') $a.Token
+  Assert-Http 'Charging subscription owner-scope read' $subscriptions @(200)
+  if (@(Parse-Json $subscriptions.Text).Count -gt 0) { throw 'TEST registration real subscription/payment yaratdı; gözlənilməyən billing state.' }
+  $script:Passed++; Write-Host 'PASS  TEST charging flow-da real ödəniş/subscription yaranmadı'
 
   # The private quota helper must not be callable through public PostgREST.
   $helper = Rpc 'v453_consume_metric_quota' $script:AnonKey @{p_metric_kind='listing';p_identity_id=$fake1;p_limit=240}
