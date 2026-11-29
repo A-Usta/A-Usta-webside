@@ -1,7 +1,8 @@
 # V4.5.3 disposable TEST-only authenticated E2E.
 # Run from an elevated-free PowerShell 7 session; secrets are read as SecureString and never printed.
 $ErrorActionPreference = 'Stop'
-if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7 or newer is required.' }
+if ($PSVersionTable.PSVersion.Major -lt 5) { throw 'Windows PowerShell 5.1 or newer is required.' }
+Add-Type -AssemblyName System.Net.Http
 
 $script:SupabaseUrl = 'https://xnhxneziasqthkhhntkv.supabase.co'
 $script:RenderUrl = 'https://austa-v40-m7-test-api.onrender.com'
@@ -58,7 +59,7 @@ function Invoke-RawApi {
 }
 function Parse-Json([string]$Text) {
   if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
-  try { return ConvertFrom-Json -InputObject $Text -AsHashtable } catch { return $Text }
+  try { return ConvertFrom-Json -InputObject $Text } catch { return $Text }
 }
 function Assert-Http([string]$Label,$Result,[int[]]$Expected) {
   if ($Expected -notcontains $Result.Status) {
@@ -83,7 +84,9 @@ function Login([string]$Email,[string]$Password) {
 }
 function New-TestUser([string]$Actor) {
   $email = 'v453.' + $script:RunId + '.' + $Actor + '@example.invalid'
-  $password = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(36)).TrimEnd('=').Replace('+','x').Replace('/','y')
+  $randomBytes=New-Object byte[] 36
+  $rng=[Security.Cryptography.RandomNumberGenerator]::Create()
+  try {$rng.GetBytes($randomBytes);$password=[Convert]::ToBase64String($randomBytes).TrimEnd('=').Replace('+','x').Replace('/','y')} finally {$rng.Dispose();[Array]::Clear($randomBytes,0,$randomBytes.Length)}
   $body = @{email=$email;password=$password;email_confirm=$true;user_metadata=@{austa_v453_run=$script:RunId;actor=$Actor}}
   $response = Admin 'admin/users' 'POST' $body
   Assert-Http ('Yalnız TEST üçün müvəqqəti Auth hesabı: ' + $Actor) $response @(200,201)
@@ -94,7 +97,7 @@ function New-TestUser([string]$Actor) {
 }
 function Assert-ViewFields([string]$Label,$Rows,[string[]]$Allowed) {
   foreach ($row in @($Rows)) {
-    foreach ($property in $row.Keys) {
+    foreach ($property in $row.PSObject.Properties.Name) {
       if ($Allowed -notcontains [string]$property) { throw ($Label + ' gözlənilməyən public sütun qaytardı: ' + $property) }
     }
   }
