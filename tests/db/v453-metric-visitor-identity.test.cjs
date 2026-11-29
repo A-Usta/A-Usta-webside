@@ -15,6 +15,7 @@ const V='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 let db;
 
 const pgcryptoTestStubs=`
+DO $roles$ BEGIN CREATE ROLE service_role NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $roles$;
 CREATE SCHEMA IF NOT EXISTS extensions;
 CREATE OR REPLACE FUNCTION extensions.gen_random_bytes(integer) RETURNS bytea
 LANGUAGE sql VOLATILE AS $$
