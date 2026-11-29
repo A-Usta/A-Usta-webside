@@ -28,7 +28,11 @@ test('PowerShell 5.1 compatible syntax and local no-network cleanup self-test ar
   assert.match(source, /Cleanup failure continuation self-test failed/);
   assert.match(source, /Primary error preservation self-test failed/);
   assert.match(source, /Message ordering timestamp\/UUID tie-break self-test failed/);
-  assert.match(source, /created_at ASC and equal-timestamp UUID ASC tie-break/);\n  assert.match(source, /function Assert-MessageRuntimeCheck\\(\\[string\\]\\$Name,\\[bool\\]\\$Passed\\)/);\n  assert.match(source, /Message JSON response runtime self-test failed: '\\s*\\+\\s*\\$Name/);\n  assert.match(source, /two flat messages match IDs, senders, bodies, timestamps and deterministic ordering/);\n  assert.match(source, /duplicate retry row is rejected/);
+  assert.match(source, /created_at ASC and equal-timestamp UUID ASC tie-break/);
+  assert.match(source, /function Assert-MessageRuntimeCheck\\(\\[string\\]\\$Name,\\[bool\\]\\$Passed\\)/);
+  assert.match(source, /Message JSON response runtime self-test failed: '\\s*\\+\\s*\\$Name/);
+  assert.match(source, /two flat messages match IDs, senders, bodies, timestamps and deterministic ordering/);
+  assert.match(source, /duplicate retry row is rejected/);
   assert.ok(source.indexOf('if ($SelfTest) {') < source.indexOf("$confirm = Read-Host"), 'self-test must exit before interactive/network E2E');
 });
 
