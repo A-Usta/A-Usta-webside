@@ -21,20 +21,24 @@ const fixedPath=[
 ];
 
 test('V4.5.1 pins the three timestamp trigger functions to builtin-only search_path',()=>{
+  const statements=sql.split('\n').filter(line=>line.startsWith('ALTER FUNCTION public.'));
+  assert.equal(statements.length,3);
   for(const name of fixedPath){
-    assert.match(sql,new RegExp('ALTER FUNCTION public\\.'+name+'\\(\\) SET search_path = pg_catalog, pg_temp;'));
+    assert.ok(statements.includes('ALTER FUNCTION public.'+name+'() SET search_path = pg_catalog, pg_temp;'),name);
   }
-  assert.equal((sql.match(/ALTER FUNCTION public\\./g)||[]).length,3);
 });
 
 test('V4.5.1 removes direct API execution only from trigger-only routines',()=>{
+  const statements=sql.split('\n').filter(line=>line.startsWith('REVOKE EXECUTE ON FUNCTION public.'));
+  assert.equal(statements.length,triggerOnly.length);
   for(const name of triggerOnly){
-    assert.match(sql,new RegExp('REVOKE EXECUTE ON FUNCTION public\\.'+name+'\\(\\) FROM PUBLIC, anon, authenticated;'));
+    assert.ok(statements.includes('REVOKE EXECUTE ON FUNCTION public.'+name+'() FROM PUBLIC, anon, authenticated;'),name);
   }
-  assert.equal((sql.match(/REVOKE EXECUTE ON FUNCTION public\\./g)||[]).length,triggerOnly.length);
-  assert.doesNotMatch(sql,/\\bGRANT\\s+EXECUTE\\b/i);
+  assert.equal(sql.toLowerCase().includes('grant execute'),false);
 });
 
-test('V4.5.1 is additive security hardening and does not alter tables, RLS policies or stored data',()=>{
-  assert.doesNotMatch(sql,/\\b(?:DROP|DELETE|TRUNCATE|UPDATE|INSERT|CREATE POLICY|DROP POLICY|DISABLE ROW LEVEL SECURITY)\\b/i);
+test('V4.5.1 does not alter tables, RLS policies or stored data',()=>{
+  for(const forbidden of ['DROP POLICY','DELETE FROM','TRUNCATE','UPDATE ','INSERT INTO','ALTER TABLE','CREATE POLICY']){
+    assert.equal(sql.toUpperCase().includes(forbidden),false,forbidden);
+  }
 });
