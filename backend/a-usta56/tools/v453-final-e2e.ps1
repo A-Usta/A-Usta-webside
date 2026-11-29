@@ -150,7 +150,8 @@ try {
 
   $a = New-TestUser 'customer_a'
   $b = New-TestUser 'customer_b'
-  foreach ($user in @($a,$b)) {
+  $c = New-TestUser 'metric_owner_c'
+  foreach ($user in @($a,$b,$c)) {
     $session = Login $user.Email $user.Password
     $user.Token = $session.access_token
     if (-not $user.Token -or $user.Token -eq $script:ServiceKey) { throw 'Auth istifadəçi tokeni qaytarılmadı və ya service-role ilə eynidir.' }
@@ -203,6 +204,16 @@ try {
   $activeRow=(Parse-Json $activeListing.Text)[0]
   if (-not $activeRow.id -or $activeRow.owner_id -ne $a.Id -or $activeRow.status -ne 'active') { throw 'Temporary public listing owner/status contract failed.' }
   $script:CreatedListings.Add([pscustomobject]@{Id=$activeRow.id;Owner=$a.Id})
+  $metricExpiry=[DateTimeOffset]::UtcNow.AddDays(30).ToString('o')
+  $metricListingResponse=Rest 'vehicle_listings?select=id,owner_id,status' $c.Token 'POST' @{
+    owner_id=$c.Id;listing_type='sale';status='active';brand='A-USTA QA';model=('V453-METRIC-'+$script:RunId.Substring(0,8))
+    year=2020;currency='AZN';price=1;description=('Disposable metric listing '+$script:RunId);details=@{}
+    published_at=[DateTimeOffset]::UtcNow.ToString('o');expires_at=$metricExpiry
+  } $script:AnonKey @{Prefer='return=representation'}
+  Assert-Http 'Disposable TEST listing for visitor-ID abuse tests' $metricListingResponse @(201)
+  $metricListingRow=(Parse-Json $metricListingResponse.Text)[0]
+  if (-not $metricListingRow.id -or $metricListingRow.owner_id -ne $c.Id -or $metricListingRow.status -ne 'active') { throw 'Metric listing TEST owner/status guard failed.' }
+  $script:CreatedListings.Add([pscustomobject]@{Id=$metricListingRow.id;Owner=$c.Id})
 
   # Real authenticated A-to-B conversation and reply on the disposable public listing.
   $conversation=Rpc 'austa_open_listing_conversation' $b.Token @{p_source='vehicle';p_listing_id=$activeRow.id}
@@ -264,9 +275,7 @@ try {
 
   # Metric RPC probes use disposable/public listing only. Client IDs and forged header
   # values rotate; request body never contains a trusted identity.
-  $metricUri = 'vehicle_listings?status=eq.active&select=id&limit=1'
-  $metricListing = (Parse-Json ((Rest $metricUri $script:AnonKey).Text))[0].id
-  if (-not $metricListing) { throw 'Metric abuse test üçün public TEST listing tapılmadı.' }
+  $metricListing=$metricListingRow.id
   $fake1=[guid]::NewGuid().ToString();$fake2=[guid]::NewGuid().ToString()
   $baseCount = [int](Parse-Json ((Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}).Text))
   $spoof1 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1} $script:AnonKey @{ 'cf-connecting-ip'='198.51.100.111' }
@@ -295,10 +304,17 @@ try {
   $script:Passed++
 
   # Authenticated users sharing one gateway IP remain independently identified by auth.uid().
-  $authCount1 = [int](Parse-Json ((Rpc 'austa_record_listing_detail_view' $a.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}).Text))
-  $authCount2 = [int](Parse-Json ((Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2}).Text))
-  if ($authCount2 -lt $authCount1) { throw 'Ortaq IP-də authenticated normal baxışlar ayrılmadı.' }
-  $script:Passed++; Write-Host 'PASS  Ortaq gateway IP-də authenticated istifadəçilərin auth.uid() identifikasiyası'
+  $authOne=Rpc 'austa_record_listing_detail_view' $a.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
+  Assert-Http 'Authenticated A normal listing view' $authOne @(200)
+  $authCount1=[int](Parse-Json $authOne.Text)
+  $authTwo=Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2}
+  Assert-Http 'Authenticated B normal listing view on same gateway IP' $authTwo @(200)
+  $authCount2=[int](Parse-Json $authTwo.Text)
+  if ($authCount2 -ne ($authCount1+1)) { throw 'Ortaq IP-də auth.uid() ayrı authenticated istifadəçi baxışlarını fərqləndirmədi.' }
+  $authRotated=Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
+  Assert-Http 'Authenticated B visitor ID rotation regression' $authRotated @(200)
+  if ([int](Parse-Json $authRotated.Text) -ne $authCount2) { throw 'Authenticated visitor ID rotasiyası sayğacı təkrar artırdı.' }
+  $script:Passed++; Write-Host 'PASS  Ortaq gateway IP-də auth.uid() fərqi və visitor ID rotasiyasına davamlılıq'
 
   # TEST charging registration/station flow uses synthetic legal data and a private TEST document.
   # Registration is non-payment; the unverified company must be denied plan changes.
