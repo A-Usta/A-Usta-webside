@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 
-const sql=fs.readFileSync(path.resolve(__dirname,'../../supabase/migrations/20261129170000_v451_test_security_hardening.sql'),'utf8');
+const sql=fs.readFileSync(path.resolve(__dirname,'../../supabase/migrations/20261129160541_v451_test_security_hardening.sql'),'utf8');
 const triggerOnly=[
   'austa_force_standard_promotion_on_insert',
   'austa_handle_new_auth_user',
