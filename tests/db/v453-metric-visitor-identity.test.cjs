@@ -50,7 +50,7 @@ before(async()=>{
 });
 after(()=>db?.close());
 
-test('anon cannot call either metric RPC directly; authenticated can and helpers remain private',async()=>{
+test('anonymous metric RPCs remain callable but enforce DB identity; helpers remain private',async()=>{
  const rows=(await db.query(`
  SELECT has_function_privilege('anon','public.austa_record_listing_detail_view(text,uuid,uuid)','EXECUTE') anon_listing,
         has_function_privilege('authenticated','public.austa_record_listing_detail_view(text,uuid,uuid)','EXECUTE') auth_listing,
@@ -58,8 +58,8 @@ test('anon cannot call either metric RPC directly; authenticated can and helpers
         has_function_privilege('authenticated','public.austa_record_video_view(text,uuid,uuid)','EXECUTE') auth_video,
         has_function_privilege('anon','austa_private.v453_consume_metric_quota(text,uuid,integer)','EXECUTE') anon_helper
  `)).rows[0];
- assert.equal(rows.anon_listing,false);assert.equal(rows.auth_listing,true);
- assert.equal(rows.anon_video,false);assert.equal(rows.auth_video,true);assert.equal(rows.anon_helper,false);
+ assert.equal(rows.anon_listing,true);assert.equal(rows.auth_listing,true);
+ assert.equal(rows.anon_video,true);assert.equal(rows.auth_video,true);assert.equal(rows.anon_helper,false);
 });
 
 test('authenticated listing identity is auth.uid(), regardless of rotating client visitor IDs',async()=>{
@@ -74,8 +74,8 @@ test('authenticated listing identity is auth.uid(), regardless of rotating clien
 
 test('anonymous listing identity comes from gateway IP, not caller visitor ID',async()=>{
  await setIp('198.51.100.12');
- const first=(await db.query('SELECT public.austa_record_listing_detail_view($1,$2,$3) n',['vehicle',L,A])).rows[0].n;
- const second=(await db.query('SELECT public.austa_record_listing_detail_view($1,$2,$3) n',['vehicle',L,V])).rows[0].n;
+ const first=(await as(null,()=>db.query('SELECT public.austa_record_listing_detail_view($1,$2,$3) n',['vehicle',L,A]),'anon')).rows[0].n;
+ const second=(await as(null,()=>db.query('SELECT public.austa_record_listing_detail_view($1,$2,$3) n',['vehicle',L,V]),'anon')).rows[0].n;
  assert.equal(Number(first),2);assert.equal(Number(second),2);
  const identity=(await db.query("SELECT visitor_id FROM austa_private.listing_view_visitors WHERE listing_source='vehicle' AND listing_id=$1",[L])).rows.find(x=>x.visitor_id!==B);
  assert(identity);assert.notEqual(identity.visitor_id,A);assert.notEqual(identity.visitor_id,V);
@@ -83,11 +83,11 @@ test('anonymous listing identity comes from gateway IP, not caller visitor ID',a
 
 test('anonymous video identity ignores rotated IDs and separates gateway IPs',async()=>{
  await setIp('198.51.100.21');
- const first=(await db.query('SELECT public.austa_record_video_view($1,$2,$3) n',['vehicle',L,A])).rows[0].n;
- const second=(await db.query('SELECT public.austa_record_video_view($1,$2,$3) n',['vehicle',L,V])).rows[0].n;
+ const first=(await as(null,()=>db.query('SELECT public.austa_record_video_view($1,$2,$3) n',['vehicle',L,A]),'anon')).rows[0].n;
+ const second=(await as(null,()=>db.query('SELECT public.austa_record_video_view($1,$2,$3) n',['vehicle',L,V]),'anon')).rows[0].n;
  assert.equal(Number(first),1);assert.equal(Number(second),1);
  await setIp('198.51.100.22');
- const third=(await db.query('SELECT public.austa_record_video_view($1,$2,$3) n',['vehicle',L,A])).rows[0].n;
+ const third=(await as(null,()=>db.query('SELECT public.austa_record_video_view($1,$2,$3) n',['vehicle',L,A]),'anon')).rows[0].n;
  assert.equal(Number(third),2);
 });
 
