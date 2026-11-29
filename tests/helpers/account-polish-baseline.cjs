@@ -106,6 +106,13 @@ const assets={
 exports.normalizeAsset=(name,source)=>{const entry=assets[name];assert(entry,'known Account presentation asset');let hash=createHash('sha256').update(source).digest('hex');if(hash===entry.before)return source;if(entry.v4318&&hash===entry.v4318){for(const[from,to]of entry.v4318Edits){assert.equal(source.split(from).length,2,'unique V4.3.18 Account settings hunk');source=source.replace(from,()=>to);}hash=createHash('sha256').update(source).digest('hex');}assert.equal(hash,entry.after,'exact V33D3 presentation asset');for(const[from,to]of entry.edits){assert.equal(source.split(from).length,2,'unique V33D3 asset hunk');source=source.replace(from,()=>to);}assert.equal(createHash('sha256').update(source).digest('hex'),entry.before);return source;};
 // Remove only the V4.3.16 phone-auth additions and restore the real V4.3.15 branch HTML.
 exports.normalizeToV4315=html=>{
+ // The charging module adds two exact, tested imports to the shared shell.
+ // Strip only those lines for the historical Account-page byte comparison.
+ const chargingCss='<link rel="stylesheet" href="assets/charging/charging.css">\n';
+ const chargingJs='<script src="assets/charging/charging.js" defer></script>\n';
+ for(const [line,label] of [[chargingCss,'charging stylesheet'],[chargingJs,'charging runtime']]){
+  if(html.includes(line)){assert.equal(html.split(line).length,2,'one exact V4.4.1 '+label+' import');html=html.replace(line,'');}
+ }
  html=require('./v4322-feed-contract.cjs').normalizeHistoricalV154(html,'aed5d72^');
  if(!html.includes("const otpPhoneInput=document.getElementById('austa-v39-auth-phone-otp-phone')"))return html;
  const tag='<script id="austa-v39-account-js">',start=html.indexOf(tag)+tag.length,end=html.indexOf('</script>',start);

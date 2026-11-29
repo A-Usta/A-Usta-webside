@@ -280,7 +280,19 @@ const files={
  "assets/marketplace/seller-messaging.js": "7a63bec25ea0cd3ef27ba7901f222817d327757c1d11aa4e3278c29a8e870ad6",
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",
  "assets/austa-home/sigorta-sirketleri.webp": "3d1f3e45ba2dbd2db960bd22e6751563ee4dae572f3748208084990820b21c44",
- "assets/austa-home/ayiq-surucu.webp": "c92664ba7a51469d8c7571d3b0396aa46e956f458ef748ad020f24e79eebac66"
+ "assets/austa-home/ayiq-surucu.webp": "c92664ba7a51469d8c7571d3b0396aa46e956f458ef748ad020f24e79eebac66",
+ // V4.4.1 charging module: exact reviewed paths and byte fingerprints; not a wildcard scope exemption.
+ "assets/charging/charging.css": "0ac5c4201f6572ea50357865497d3be3a9bc710b4119d09d32f6590713b92e87",
+ "assets/charging/charging.js": "eb7a5a8829318c7ca87f5953569829211e5deaf66772c5300e7eb41b79de82fc",
+ "backend/a-usta56/src/payments/charging-subscription-provider.ts": "ff37cad5cb2c342d7ef6cb33562df3839b2a72ffc867dd988444ee13695e668b",
+ "backend/a-usta56/tests/charging-subscription-provider.test.ts": "681965c7fef30f10c2d61eaae15006cb83fc92946a40a3d41759c6868f3676d0",
+ "supabase/migrations/20261129103000_v441_ev_charging_subscriptions.sql": "c27dc8a9c543caa1ff951bda9fba07269c81c855335e7d2d620a4b3153affa33",
+ "supabase/migrations/20261129110000_v441_charging_admin_media_review.sql": "9b800e1768c986e0e295284eb8b35aeefc0f452d38b41f8fd7ecdf4cdef2ff1b",
+ "supabase/migrations/20261129111500_v441_charging_trial_tier_enforcement.sql": "3f5ff3d71b1ff05016cb15909738c6cb56b46d145799c347490f6abfc0ec3306",
+ "supabase/migrations/20261129113000_v441_charging_admin_settings_read.sql": "1d062a310bec2416c78a1cdc193727e3f4afa9e0affe10a7f38f01471d3e5c13",
+ "supabase/migrations/20261129114500_v441_charging_stats_media_privacy.sql": "74e1991127eef92c0dd2efe8bff6fa488e65fd5329c9cd7042155eddeb2d4c6c",
+ "supabase/migrations/20261129120000_v441_charging_rls_policy_consolidation.sql": "e0bcd7965d77ee93355636871b95386602deb141bd2937ebcbaba0d6a089549f",
+ "supabase/migrations/20261129121500_v441_charging_company_profile_logo.sql": "2c37ff7e3810fdd4ac2e359aa0ed95416e8e74f10b7b8e8b44bb4d3861ccace8"
 };
 exports.reviewed=files;
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
