@@ -201,7 +201,7 @@ test('message response diagnostics and section isolation are present without wea
   assert.match(source, /expected_count=.*actual_count=.*json_root=.*parsed_type=.*nested_array=.*fields=/);
   assert.match(source, /message_id_match=.*sender_id_match=.*body_match=.*timestamp_match=.*ordering_match=/);
   assert.match(source, /if \(\$buyerDiagnostics\.ActualCount -ne 2 -or \$buyerDiagnostics\.NestedArray\)/);
-  assert.match(source, /ContractMatch=\(\$rows\.Count -eq 2/);
+  assert.match(source, /ContractMatch=\(\$rows\.Length -eq 2/);
   for (const section of ['Messaging E2E','Service orders','Public views','Visitor ID','Charging']) {
     assert.ok(source.includes(`Register-SectionFailure '${section}'`));
     assert.match(source, new RegExp('SECTION PASS  ' + section));
