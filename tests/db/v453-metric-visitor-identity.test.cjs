@@ -8,6 +8,7 @@ const {PGlite}=require('@electric-sql/pglite');
 const root=path.resolve(__dirname,'../..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const migration=read('supabase/migrations/20261129170348_v453_metric_visitor_identity_quota.sql');
+const migrationCompat=read('supabase/migrations/20261129170930_v453_preserve_anonymous_metric_flow.sql');
 const A='11111111-1111-4111-8111-111111111111';
 const B='22222222-2222-4222-8222-222222222222';
 const L='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -47,6 +48,7 @@ before(async()=>{
  LANGUAGE sql STABLE AS $$ SELECT $1='vehicle' AND $2='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid $$;
  `);
  await db.exec(migration);
+ await db.exec(migrationCompat);
 });
 after(()=>db?.close());
 
