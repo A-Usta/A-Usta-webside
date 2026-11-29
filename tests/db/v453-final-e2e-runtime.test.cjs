@@ -75,21 +75,29 @@ test('active E2E fixtures use the reviewed draft-to-publish contract and server 
   assert.doesNotMatch(source, /published_at=\[DateTimeOffset\]|expires_at=\$activeExpiry|expires_at=\$metricExpiry/);
 });
 
-test('messaging contract checks participant responses, anonymous denial, and third-party denial', () => {
+test('messaging contract checks persisted IDs/content, idempotency, SQL ordering and participant denial', () => {
   assert.match(source, /austa_open_listing_conversation' \$b\.Token @\{p_source='vehicle';p_listing_id=\$activeRow\.id\}/);
   assert.match(source, /austa_send_listing_message' \$b\.Token @\{p_conversation_id=\$conversationId;p_client_message_id=\$messageId;p_body=\$buyerMessageBody\}/);
-  assert.match(source, /austa_get_listing_messages' \$a\.Token/);
-  assert.match(source, /austa_send_listing_message' \$a\.Token/);
-  assert.match(source, /buyerMessages\[0\]\.sender_id -ne \$b\.Id/);
-  assert.match(source, /buyerMessages\[1\]\.sender_id -ne \$a\.Id/);
+  assert.match(source, /idempotent təkrar göndərir/);
+  assert.match(source, /client_message_id təkrarı ikinci və ya fərqli mesaj yaratdı/);
+  assert.match(source, /ownerMessages\[0\]\.message_id -ne \$buyerStored\.message_id/);
+  assert.match(source, /replyRows\[0\]\.sender_id -ne \$a\.Id/);
+  assert.match(source, /replyRows\[0\]\.body -ne \$ownerReplyBody/);
+  assert.match(source, /function Compare-MessageOrder/);
+  assert.match(source, /ORDER BY created_at ASC, message_id ASC kontraktına uyğun deyil/);
+  assert.match(source, /expectedMessageKeys/);
+  assert.match(source, /afterRows\.Count -ne 2/);
   assert.match(source, /Anon istifadəçi söhbət yarada bilmir/);
   assert.match(source, /Anon istifadəçi söhbət mesajlarını oxuya bilmir/);
   assert.match(source, /Anon istifadəçi söhbətə mesaj yaza bilmir/);
   assert.match(source, /Üçüncü TEST istifadəçisi söhbəti oxuya bilmir/);
   assert.match(source, /Üçüncü TEST istifadəçisi söhbətə yaza bilmir/);
-  assert.match(source, /Üçüncü istifadəçi rəddindən sonra mesajlar dəyişməyib/);
+  assert.match(source, /saxlanmış iki mesajı dəyişib/);
+  const sql=fs.readFileSync(path.resolve(__dirname,'../../supabase/migrations/20261120120000_v38_seller_messaging.sql'),'utf8');
+  assert.match(sql,/RETURNS TABLE\(message_id uuid, sender_id uuid, body text, created_at timestamptz, read_at timestamptz\)/i);
+  assert.match(sql,/UNIQUE \(conversation_id,sender_id,client_message_id\)/);
+  assert.match(sql,/ORDER BY m\.created_at,m\.id/);
 });
-
 test('service-order E2E matches authenticated customer route and excludes dispatch/payment', () => {
   assert.match(source, /Invoke-TestApi 'POST' \(\$script:RenderUrl\+'\/service-orders'\) \$script:AnonKey \$a\.Token \$orderRequest/);
   assert.match(source, /service_category='mechanic_service'/);
@@ -178,5 +186,5 @@ test('TEST URL guards, secure credentials and exact-run-owned cleanup remain enf
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '202d12d8b9e62021cf0010818ba1c3c6ea2e03bdd1f0000ba1c7e60e905d9a8c');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '8a84b88ddadc946c06ae0ae48aa0ece82eaaeb07ec2eafaf61c96f561bc11559');
 });

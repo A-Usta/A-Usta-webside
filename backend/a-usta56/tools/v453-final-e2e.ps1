@@ -68,6 +68,13 @@ function Parse-Json([string]$Text) {
   if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
   try { return ConvertFrom-Json -InputObject $Text } catch { return $Text }
 }
+function Compare-MessageOrder($Left,$Right) {
+  $leftTicks=[DateTimeOffset]::Parse([string]$Left.created_at).UtcDateTime.Ticks
+  $rightTicks=[DateTimeOffset]::Parse([string]$Right.created_at).UtcDateTime.Ticks
+  if ($leftTicks -lt $rightTicks) { return -1 }
+  if ($leftTicks -gt $rightTicks) { return 1 }
+  return [string]::CompareOrdinal([string]$Left.message_id,[string]$Right.message_id)
+}
 function Get-SafeHttpError([string]$Text) {
   $parsed = Parse-Json $Text
   if ($null -eq $parsed -or $parsed -is [string]) { return 'body=' + (Get-SafeErrorMessage ([string]$Text)) }
@@ -408,18 +415,42 @@ try {
   $sent=Rpc 'austa_send_listing_message' $b.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=$buyerMessageBody}
   Assert-Http 'B TEST mesajını göndərir' $sent @(200)
   $sentRows=@(Parse-Json $sent.Text)
-  if ($sentRows.Count -ne 1 -or $sentRows[0].sender_id -ne $b.Id -or $sentRows[0].body -ne $buyerMessageBody) { throw 'Mesaj RPC response sender/body müqaviləsi yanlışdır.' }
+  if ($sentRows.Count -ne 1 -or $sentRows[0].sender_id -ne $b.Id -or $sentRows[0].body -ne $buyerMessageBody -or -not $sentRows[0].message_id -or -not $sentRows[0].created_at) { throw 'Mesaj RPC response ID/sender/body/timestamp müqaviləsi yanlışdır.' }
+  $buyerStored=$sentRows[0]
+  $messageIdText=[string]$buyerStored.message_id
+  if ($messageIdText -notmatch '^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$') { throw 'Mesaj RPC valid message_id qaytarmadı.' }
+  [void][DateTimeOffset]::Parse([string]$buyerStored.created_at)
+  $replay=Rpc 'austa_send_listing_message' $b.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=$buyerMessageBody}
+  Assert-Http 'B eyni client_message_id ilə idempotent təkrar göndərir' $replay @(200)
+  $replayRows=@(Parse-Json $replay.Text)
+  if ($replayRows.Count -ne 1 -or $replayRows[0].message_id -ne $buyerStored.message_id -or $replayRows[0].sender_id -ne $b.Id -or $replayRows[0].body -ne $buyerMessageBody) { throw 'client_message_id təkrarı ikinci və ya fərqli mesaj yaratdı.' }
   $ownerRead=Rpc 'austa_get_listing_messages' $a.Token @{p_conversation_id=$conversationId}
   Assert-Http 'Elan sahibi A söhbəti oxuyur' $ownerRead @(200)
   $ownerMessages=@(Parse-Json $ownerRead.Text)
-  if ($ownerMessages.Count -ne 1 -or $ownerMessages[0].sender_id -ne $b.Id -or $ownerMessages[0].body -ne $buyerMessageBody) { throw 'Satıcının mesaj oxunuşu iştirakçı/mətn müqaviləsinə uyğun deyil.' }
+  if ($ownerMessages.Count -ne 1 -or $ownerMessages[0].message_id -ne $buyerStored.message_id -or $ownerMessages[0].sender_id -ne $b.Id -or $ownerMessages[0].body -ne $buyerMessageBody -or $ownerMessages[0].created_at -ne $buyerStored.created_at) { throw 'Satıcının DB-dən mesaj oxunuşu ID/sender/mətn/timestamp müqaviləsinə uyğun deyil.' }
   $ownerReplyBody='V453 reply '+$script:RunId
-  $reply=Rpc 'austa_send_listing_message' $a.Token @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=$ownerReplyBody}
+  $replyClientMessageId=[guid]::NewGuid().ToString()
+  $reply=Rpc 'austa_send_listing_message' $a.Token @{p_conversation_id=$conversationId;p_client_message_id=$replyClientMessageId;p_body=$ownerReplyBody}
   Assert-Http 'A TEST cavabını göndərir' $reply @(200)
+  $replyRows=@(Parse-Json $reply.Text)
+  if ($replyRows.Count -ne 1 -or $replyRows[0].sender_id -ne $a.Id -or $replyRows[0].body -ne $ownerReplyBody -or -not $replyRows[0].message_id -or -not $replyRows[0].created_at) { throw 'Satıcı mesaj RPC response ID/sender/body/timestamp müqaviləsi yanlışdır.' }
+  $sellerStored=$replyRows[0]
+  if ($sellerStored.message_id -eq $buyerStored.message_id) { throw 'Alıcı və satıcı mesajları eyni message_id istifadə etdi.' }
+  [void][DateTimeOffset]::Parse([string]$sellerStored.created_at)
   $buyerRead=Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
   Assert-Http 'Alıcı B cavabı oxuyur' $buyerRead @(200)
   $buyerMessages=@(Parse-Json $buyerRead.Text)
-  if ($buyerMessages.Count -ne 2 -or $buyerMessages[0].sender_id -ne $b.Id -or $buyerMessages[0].body -ne $buyerMessageBody -or $buyerMessages[1].sender_id -ne $a.Id -or $buyerMessages[1].body -ne $ownerReplyBody) { throw 'Alıcı mesaj və satıcı cavabı gözlənilən ardıcıllıqda oxumadı.' }
+  if ($buyerMessages.Count -ne 2) { throw 'Alıcı söhbətdə gözlənilən iki DB mesajını oxumadı.' }
+  $expectedFirst=$buyerStored; $expectedSecond=$sellerStored
+  if ((Compare-MessageOrder $expectedFirst $expectedSecond) -gt 0) { $swap=$expectedFirst; $expectedFirst=$expectedSecond; $expectedSecond=$swap }
+  $actualMessageKeys=@($buyerMessages | ForEach-Object { [string]$_.message_id })
+  $expectedMessageKeys=@([string]$expectedFirst.message_id,[string]$expectedSecond.message_id)
+  if (($actualMessageKeys -join ',') -ne ($expectedMessageKeys -join ',') -or
+      $buyerMessages[0].sender_id -ne $expectedFirst.sender_id -or $buyerMessages[0].body -ne $expectedFirst.body -or $buyerMessages[0].created_at -ne $expectedFirst.created_at -or
+      $buyerMessages[1].sender_id -ne $expectedSecond.sender_id -or $buyerMessages[1].body -ne $expectedSecond.body -or $buyerMessages[1].created_at -ne $expectedSecond.created_at) {
+    $actualSummary=($buyerMessages | ForEach-Object { ([string]$_.message_id)+'/'+([string]$_.sender_id)+'/'+([string]$_.created_at) }) -join '; '
+    throw ('Alıcının DB mesajları RPC ORDER BY created_at ASC, message_id ASC kontraktına uyğun deyil; body məzmunu loglanmadı. Faktiki='+$actualSummary)
+  }
   $thirdRead=Rpc 'austa_get_listing_messages' $c.Token @{p_conversation_id=$conversationId}
   Assert-DeniedMutation 'Üçüncü TEST istifadəçisi söhbəti oxuya bilmir' $thirdRead @(400,401,403)
   $thirdSend=Rpc 'austa_send_listing_message' $c.Token @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=('forbidden '+$script:RunId)}
@@ -430,7 +461,11 @@ try {
   Assert-DeniedMutation 'Anon istifadəçi söhbətə mesaj yaza bilmir' $anonSend @(400,401,403,404)
   $afterThirdParty=Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
   Assert-Http 'Üçüncü istifadəçi rəddindən sonra mesajlar dəyişməyib' $afterThirdParty @(200)
-  if (@(Parse-Json $afterThirdParty.Text).Count -ne 2) { throw 'Üçüncü istifadəçi cəhdi söhbətə mesaj əlavə edib.' }
+  $afterRows=@(Parse-Json $afterThirdParty.Text)
+  $afterKeys=@($afterRows | ForEach-Object { [string]$_.message_id })
+  if ($afterRows.Count -ne 2 -or ($afterKeys -join ',') -ne ($expectedMessageKeys -join ',') -or
+      $afterRows[0].sender_id -ne $expectedFirst.sender_id -or $afterRows[0].body -ne $expectedFirst.body -or
+      $afterRows[1].sender_id -ne $expectedSecond.sender_id -or $afterRows[1].body -ne $expectedSecond.body) { throw 'Anon/üçüncü istifadəçi rəddindən sonra söhbətin saxlanmış iki mesajı dəyişib.' }
 
   # Authenticated service-order lifecycle through Render TEST; no assignment/payment/provider is invoked.
   $orderRequest = @{
