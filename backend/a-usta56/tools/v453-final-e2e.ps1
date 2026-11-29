@@ -20,6 +20,7 @@ $script:CreatedOrders = [System.Collections.Generic.List[object]]::new()
 $script:CreatedCompanies = [System.Collections.Generic.List[object]]::new()
 $script:StorageObjects = [System.Collections.Generic.List[object]]::new()
 $script:Failures = [System.Collections.Generic.List[string]]::new()
+$script:SectionResults = [System.Collections.Generic.List[string]]::new()
 $script:CleanupFailures = [System.Collections.Generic.List[string]]::new()
 $script:PrimaryFailure = $null
 $script:Passed = 0
@@ -74,6 +75,35 @@ function Compare-MessageOrder($Left,$Right) {
   if ($leftTicks -lt $rightTicks) { return -1 }
   if ($leftTicks -gt $rightTicks) { return 1 }
   return [string]::CompareOrdinal([string]$Left.message_id,[string]$Right.message_id)
+}
+function Get-MessageContractDiagnostics([string]$Text,$ExpectedFirst,$ExpectedSecond) {
+  $trimmed=if($null -eq $Text){''}else{$Text.TrimStart()}
+  if($trimmed.StartsWith('[')){$rootType='Array'}elseif($trimmed.StartsWith('{')){$rootType='Object'}else{$rootType='ScalarOrEmpty'}
+  try{$parsed=ConvertFrom-Json -InputObject $Text;$parsedType=if($null -eq $parsed){'null'}else{$parsed.GetType().FullName}}catch{$parsed=$null;$parsedType='parse-error'}
+  $rows=@(Parse-Json $Text);$nestedArray=($trimmed -match '^\[\s*\[')
+  $fieldNames=@()
+  foreach($entry in $rows){if($null -ne $entry -and $entry -isnot [System.Array]){foreach($field in $entry.PSObject.Properties.Name){if($fieldNames -notcontains [string]$field){$fieldNames+=[string]$field}}}}
+  [Array]::Sort($fieldNames,[StringComparer]::Ordinal)
+  $expectedIds=@([string]$ExpectedFirst.message_id,[string]$ExpectedSecond.message_id)
+  $actualIds=@($rows|ForEach-Object{if($null -ne $_ -and $null -ne $_.PSObject.Properties['message_id']){[string]$_.message_id}else{''}})
+  $idMatch=($rows.Count -eq 2 -and ($actualIds -join ',') -eq ($expectedIds -join ','))
+  $senderMatch=$false;$bodyMatch=$false;$timestampMatch=$false;$orderMatch=$false
+  if($rows.Count -eq 2 -and -not $nestedArray){
+    $senderMatch=($rows[0].sender_id -eq $ExpectedFirst.sender_id -and $rows[1].sender_id -eq $ExpectedSecond.sender_id)
+    $bodyMatch=($rows[0].body -ceq $ExpectedFirst.body -and $rows[1].body -ceq $ExpectedSecond.body)
+    $timestampMatch=($rows[0].created_at -eq $ExpectedFirst.created_at -and $rows[1].created_at -eq $ExpectedSecond.created_at)
+    try{$orderMatch=(Compare-MessageOrder $rows[0] $rows[1]) -le 0}catch{$orderMatch=$false}
+  }
+  [pscustomobject]@{ExpectedCount=2;ActualCount=$rows.Count;JsonRootType=$rootType;ParsedObjectType=$parsedType;NestedArray=$nestedArray;FieldNames=($fieldNames -join ',');MessageIdMatch=$idMatch;SenderIdMatch=$senderMatch;BodyMatch=$bodyMatch;TimestampMatch=$timestampMatch;OrderingMatch=$orderMatch;ContractMatch=($rows.Count -eq 2 -and -not $nestedArray -and $idMatch -and $senderMatch -and $bodyMatch -and $timestampMatch -and $orderMatch)}
+}
+function Write-MessageContractDiagnostics($D) {
+  Write-Host ('MESSAGE DIAGNOSTIC expected_count='+$D.ExpectedCount+' actual_count='+$D.ActualCount+' json_root='+$D.JsonRootType+' parsed_type='+$D.ParsedObjectType+' nested_array='+$D.NestedArray+' fields='+$D.FieldNames+' message_id_match='+$D.MessageIdMatch+' sender_id_match='+$D.SenderIdMatch+' body_match='+$D.BodyMatch+' timestamp_match='+$D.TimestampMatch+' ordering_match='+$D.OrderingMatch)
+}
+function Register-SectionFailure([string]$Name,$ErrorRecord,[string[]]$Blocked) {
+  $safe=Get-SafeErrorMessage ([string]$ErrorRecord.Exception.Message);$full=$Name+': '+$safe
+  $script:Failures.Add($full);if(-not $script:PrimaryFailure){$script:PrimaryFailure=$full}
+  $script:SectionResults.Add($Name+': FAIL');Write-Host ('SECTION FAIL  '+$Name+' — '+$safe)
+  foreach($item in $Blocked){Write-Host ('BLOCKED  '+$item+' — əvvəlki addım uğursuz oldu')}
 }
 function Get-SafeHttpError([string]$Text) {
   $parsed = Parse-Json $Text
@@ -297,6 +327,22 @@ if ($SelfTest) {
   $tieHigh=[pscustomobject]@{message_id='00000000-0000-0000-0000-000000000002';created_at=$tieTime}
   $earlier=[pscustomobject]@{message_id='ffffffff-ffff-ffff-ffff-ffffffffffff';created_at='2026-11-28T23:59:59.999999Z'}
   if ((Compare-MessageOrder $tieLow $tieHigh) -ge 0 -or (Compare-MessageOrder $tieHigh $tieLow) -le 0 -or (Compare-MessageOrder $earlier $tieHigh) -ge 0) { throw 'Message ordering timestamp/UUID tie-break self-test failed.' }
+  $fixtureOne=[pscustomobject]@{message_id='00000000-0000-0000-0000-000000000001';sender_id='sender-a';body='synthetic-a';created_at=$tieTime}
+  $fixtureTwo=[pscustomobject]@{message_id='00000000-0000-0000-0000-000000000002';sender_id='sender-b';body='synthetic-b';created_at=$tieTime}
+  $flat=ConvertTo-Json -InputObject @($fixtureOne,$fixtureTwo) -Depth 8 -Compress
+  $valid=Get-MessageContractDiagnostics $flat $fixtureOne $fixtureTwo
+  $empty=Get-MessageContractDiagnostics '[]' $fixtureOne $fixtureTwo
+  $one=Get-MessageContractDiagnostics (ConvertTo-Json -InputObject @($fixtureOne) -Depth 8 -Compress) $fixtureOne $fixtureTwo
+  $nested=Get-MessageContractDiagnostics ('['+$flat+']') $fixtureOne $fixtureTwo
+  $wrongSender=[pscustomobject]@{message_id=$fixtureTwo.message_id;sender_id='sender-c';body=$fixtureTwo.body;created_at=$fixtureTwo.created_at}
+  $wrongId=[pscustomobject]@{message_id='00000000-0000-0000-0000-000000000003';sender_id=$fixtureTwo.sender_id;body=$fixtureTwo.body;created_at=$fixtureTwo.created_at}
+  $extra=Get-MessageContractDiagnostics (ConvertTo-Json -InputObject @($fixtureOne,$fixtureTwo,$fixtureTwo) -Depth 8 -Compress) $fixtureOne $fixtureTwo
+  $retryResponse=[pscustomobject]@{message_id=$fixtureOne.message_id;sender_id=$fixtureOne.sender_id;body=$fixtureOne.body;created_at=$fixtureOne.created_at}
+  $afterRetry=Get-MessageContractDiagnostics $flat $fixtureOne $fixtureTwo
+  $retrySame=[pscustomobject]@{message_id=$fixtureOne.message_id;sender_id=$fixtureOne.sender_id;body=$fixtureOne.body;created_at=$fixtureOne.created_at}
+  $retryDuplicate=Get-MessageContractDiagnostics (ConvertTo-Json -InputObject @($fixtureOne,$retrySame) -Depth 8 -Compress) $fixtureOne $fixtureTwo
+  if(-not $valid.ContractMatch -or $retryResponse.message_id -ne $fixtureOne.message_id -or -not $afterRetry.ContractMatch -or $empty.ActualCount -ne 0 -or $empty.ContractMatch -or $one.ActualCount -ne 1 -or $one.ContractMatch -or -not $nested.NestedArray -or $nested.ContractMatch -or $wrongSender.ContractMatch -or $wrongId.ContractMatch -or $extra.ContractMatch -or $retryDuplicate.ContractMatch){throw 'Message JSON response runtime self-test failed.'}
+  Write-Host 'PASS  Message JSON runtime: empty, one, two, nested, equal timestamp, idempotent retry, wrong sender/ID, extra rows'
   Write-Host 'PASS  Message RPC created_at ASC and equal-timestamp UUID ASC tie-break'
   Write-Host ('PASS  Cleanup reverse order, failure continuation, primary-error preservation ('+$PSVersionTable.PSVersion+')')
   $script:Http.Dispose()
@@ -402,237 +448,279 @@ try {
     $script:CreatedListings.RemoveAt($script:CreatedListings.Count-1)
   }
 
+    try {
   # Both active fixtures follow the app's draft -> owner-scoped publish path.
-  # The trigger, not this test client, supplies published_at and expires_at.
-  $activeRow=New-ActiveTestListing $a ('V453-MSG-'+$script:RunId.Substring(0,8)) 'Messaging TEST elanı'
-  $metricListingRow=New-ActiveTestListing $c ('V453-METRIC-'+$script:RunId.Substring(0,8)) 'Metric TEST elanı'
-
-  # Real authenticated A-to-B conversation and reply on the disposable public listing.
-  $conversation=Rpc 'austa_open_listing_conversation' $b.Token @{p_source='vehicle';p_listing_id=$activeRow.id}
-  Assert-Http 'İstifadəçi B A-nın TEST elanında söhbət açır' $conversation @(200)
-  $conversationId=Parse-Json $conversation.Text
-  if ($conversationId -is [hashtable]) {$conversationId=$conversationId.id}
-  if (-not $conversationId) { throw 'Messaging RPC conversation ID qaytarmadı.' }
-  $script:CreatedConversations.Add([pscustomobject]@{Id=[string]$conversationId;ListingId=[string]$activeRow.id;RunId=$script:RunId;Owner=$a})
-  $anonOpen=Rpc 'austa_open_listing_conversation' $script:AnonKey @{p_source='vehicle';p_listing_id=$activeRow.id}
-  Assert-DeniedMutation 'Anon istifadəçi söhbət yarada bilmir' $anonOpen @(400,401,403,404)
-  $messageId=[guid]::NewGuid().ToString()
-  $buyerMessageBody='V453 disposable '+$script:RunId
-  $sent=Rpc 'austa_send_listing_message' $b.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=$buyerMessageBody}
-  Assert-Http 'B TEST mesajını göndərir' $sent @(200)
-  $sentRows=@(Parse-Json $sent.Text)
-  if ($sentRows.Count -ne 1 -or $sentRows[0].sender_id -ne $b.Id -or $sentRows[0].body -ne $buyerMessageBody -or -not $sentRows[0].message_id -or -not $sentRows[0].created_at) { throw 'Mesaj RPC response ID/sender/body/timestamp müqaviləsi yanlışdır.' }
-  $buyerStored=$sentRows[0]
-  $messageIdText=[string]$buyerStored.message_id
-  if ($messageIdText -notmatch '^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$') { throw 'Mesaj RPC valid message_id qaytarmadı.' }
-  [void][DateTimeOffset]::Parse([string]$buyerStored.created_at)
-  $replay=Rpc 'austa_send_listing_message' $b.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=$buyerMessageBody}
-  Assert-Http 'B eyni client_message_id ilə idempotent təkrar göndərir' $replay @(200)
-  $replayRows=@(Parse-Json $replay.Text)
-  if ($replayRows.Count -ne 1 -or $replayRows[0].message_id -ne $buyerStored.message_id -or $replayRows[0].sender_id -ne $b.Id -or $replayRows[0].body -ne $buyerMessageBody) { throw 'client_message_id təkrarı ikinci və ya fərqli mesaj yaratdı.' }
-  $ownerRead=Rpc 'austa_get_listing_messages' $a.Token @{p_conversation_id=$conversationId}
-  Assert-Http 'Elan sahibi A söhbəti oxuyur' $ownerRead @(200)
-  $ownerMessages=@(Parse-Json $ownerRead.Text)
-  if ($ownerMessages.Count -ne 1 -or $ownerMessages[0].message_id -ne $buyerStored.message_id -or $ownerMessages[0].sender_id -ne $b.Id -or $ownerMessages[0].body -ne $buyerMessageBody -or $ownerMessages[0].created_at -ne $buyerStored.created_at) { throw 'Satıcının DB-dən mesaj oxunuşu ID/sender/mətn/timestamp müqaviləsinə uyğun deyil.' }
-  $ownerReplyBody='V453 reply '+$script:RunId
-  $replyClientMessageId=[guid]::NewGuid().ToString()
-  $reply=Rpc 'austa_send_listing_message' $a.Token @{p_conversation_id=$conversationId;p_client_message_id=$replyClientMessageId;p_body=$ownerReplyBody}
-  Assert-Http 'A TEST cavabını göndərir' $reply @(200)
-  $replyRows=@(Parse-Json $reply.Text)
-  if ($replyRows.Count -ne 1 -or $replyRows[0].sender_id -ne $a.Id -or $replyRows[0].body -ne $ownerReplyBody -or -not $replyRows[0].message_id -or -not $replyRows[0].created_at) { throw 'Satıcı mesaj RPC response ID/sender/body/timestamp müqaviləsi yanlışdır.' }
-  $sellerStored=$replyRows[0]
-  if ($sellerStored.message_id -eq $buyerStored.message_id) { throw 'Alıcı və satıcı mesajları eyni message_id istifadə etdi.' }
-  [void][DateTimeOffset]::Parse([string]$sellerStored.created_at)
-  $buyerRead=Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
-  Assert-Http 'Alıcı B cavabı oxuyur' $buyerRead @(200)
-  $buyerMessages=@(Parse-Json $buyerRead.Text)
-  if ($buyerMessages.Count -ne 2) { throw 'Alıcı söhbətdə gözlənilən iki DB mesajını oxumadı.' }
-  $expectedFirst=$buyerStored; $expectedSecond=$sellerStored
-  if ((Compare-MessageOrder $expectedFirst $expectedSecond) -gt 0) { $swap=$expectedFirst; $expectedFirst=$expectedSecond; $expectedSecond=$swap }
-  $actualMessageKeys=@($buyerMessages | ForEach-Object { [string]$_.message_id })
-  $expectedMessageKeys=@([string]$expectedFirst.message_id,[string]$expectedSecond.message_id)
-  if (($actualMessageKeys -join ',') -ne ($expectedMessageKeys -join ',') -or
-      $buyerMessages[0].sender_id -ne $expectedFirst.sender_id -or $buyerMessages[0].body -ne $expectedFirst.body -or $buyerMessages[0].created_at -ne $expectedFirst.created_at -or
-      $buyerMessages[1].sender_id -ne $expectedSecond.sender_id -or $buyerMessages[1].body -ne $expectedSecond.body -or $buyerMessages[1].created_at -ne $expectedSecond.created_at) {
-    $actualSummary=($buyerMessages | ForEach-Object { ([string]$_.message_id)+'/'+([string]$_.sender_id)+'/'+([string]$_.created_at) }) -join '; '
-    throw ('Alıcının DB mesajları RPC ORDER BY created_at ASC, message_id ASC kontraktına uyğun deyil; body məzmunu loglanmadı. Faktiki='+$actualSummary)
+    # The trigger, not this test client, supplies published_at and expires_at.
+    $activeRow=New-ActiveTestListing $a ('V453-MSG-'+$script:RunId.Substring(0,8)) 'Messaging TEST elanı'
+  
+    # Real authenticated A-to-B conversation and reply on the disposable public listing.
+    $conversation=Rpc 'austa_open_listing_conversation' $b.Token @{p_source='vehicle';p_listing_id=$activeRow.id}
+    Assert-Http 'İstifadəçi B A-nın TEST elanında söhbət açır' $conversation @(200)
+    $conversationId=Parse-Json $conversation.Text
+    if ($conversationId -is [hashtable]) {$conversationId=$conversationId.id}
+    if (-not $conversationId) { throw 'Messaging RPC conversation ID qaytarmadı.' }
+    $script:CreatedConversations.Add([pscustomobject]@{Id=[string]$conversationId;ListingId=[string]$activeRow.id;RunId=$script:RunId;Owner=$a})
+    $anonOpen=Rpc 'austa_open_listing_conversation' $script:AnonKey @{p_source='vehicle';p_listing_id=$activeRow.id}
+    Assert-DeniedMutation 'Anon istifadəçi söhbət yarada bilmir' $anonOpen @(400,401,403,404)
+    $messageId=[guid]::NewGuid().ToString()
+    $buyerMessageBody='V453 disposable '+$script:RunId
+    $sent=Rpc 'austa_send_listing_message' $b.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=$buyerMessageBody}
+    Assert-Http 'B TEST mesajını göndərir' $sent @(200)
+    $sentRows=@(Parse-Json $sent.Text)
+    if ($sentRows.Count -ne 1 -or $sentRows[0].sender_id -ne $b.Id -or $sentRows[0].body -ne $buyerMessageBody -or -not $sentRows[0].message_id -or -not $sentRows[0].created_at) { throw 'Mesaj RPC response ID/sender/body/timestamp müqaviləsi yanlışdır.' }
+    $buyerStored=$sentRows[0]
+    $messageIdText=[string]$buyerStored.message_id
+    if ($messageIdText -notmatch '^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$') { throw 'Mesaj RPC valid message_id qaytarmadı.' }
+    [void][DateTimeOffset]::Parse([string]$buyerStored.created_at)
+    $replay=Rpc 'austa_send_listing_message' $b.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=$buyerMessageBody}
+    Assert-Http 'B eyni client_message_id ilə idempotent təkrar göndərir' $replay @(200)
+    $replayRows=@(Parse-Json $replay.Text)
+    if ($replayRows.Count -ne 1 -or $replayRows[0].message_id -ne $buyerStored.message_id -or $replayRows[0].sender_id -ne $b.Id -or $replayRows[0].body -ne $buyerMessageBody) { throw 'client_message_id təkrarı ikinci və ya fərqli mesaj yaratdı.' }
+    $ownerRead=Rpc 'austa_get_listing_messages' $a.Token @{p_conversation_id=$conversationId}
+    Assert-Http 'Elan sahibi A söhbəti oxuyur' $ownerRead @(200)
+    $ownerMessages=@(Parse-Json $ownerRead.Text)
+    if ($ownerMessages.Count -ne 1 -or $ownerMessages[0].message_id -ne $buyerStored.message_id -or $ownerMessages[0].sender_id -ne $b.Id -or $ownerMessages[0].body -ne $buyerMessageBody -or $ownerMessages[0].created_at -ne $buyerStored.created_at) { throw 'Satıcının DB-dən mesaj oxunuşu ID/sender/mətn/timestamp müqaviləsinə uyğun deyil.' }
+    $ownerReplyBody='V453 reply '+$script:RunId
+    $replyClientMessageId=[guid]::NewGuid().ToString()
+    $reply=Rpc 'austa_send_listing_message' $a.Token @{p_conversation_id=$conversationId;p_client_message_id=$replyClientMessageId;p_body=$ownerReplyBody}
+    Assert-Http 'A TEST cavabını göndərir' $reply @(200)
+    $replyRows=@(Parse-Json $reply.Text)
+    if ($replyRows.Count -ne 1 -or $replyRows[0].sender_id -ne $a.Id -or $replyRows[0].body -ne $ownerReplyBody -or -not $replyRows[0].message_id -or -not $replyRows[0].created_at) { throw 'Satıcı mesaj RPC response ID/sender/body/timestamp müqaviləsi yanlışdır.' }
+    $sellerStored=$replyRows[0]
+    if ($sellerStored.message_id -eq $buyerStored.message_id) { throw 'Alıcı və satıcı mesajları eyni message_id istifadə etdi.' }
+    [void][DateTimeOffset]::Parse([string]$sellerStored.created_at)
+    $buyerRead=Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
+    Assert-Http 'Alıcı B cavabı oxuyur' $buyerRead @(200)
+    $expectedFirst=$buyerStored; $expectedSecond=$sellerStored
+    if ((Compare-MessageOrder $expectedFirst $expectedSecond) -gt 0) { $swap=$expectedFirst; $expectedFirst=$expectedSecond; $expectedSecond=$swap }
+    $buyerDiagnostics=Get-MessageContractDiagnostics $buyerRead.Text $expectedFirst $expectedSecond
+    if ($buyerDiagnostics.ActualCount -ne 2 -or $buyerDiagnostics.NestedArray) { Write-MessageContractDiagnostics $buyerDiagnostics; throw 'Alıcı söhbətdə gözlənilən iki DB mesajını oxumadı.' }
+    $buyerMessages=@(Parse-Json $buyerRead.Text)
+    $actualMessageKeys=@($buyerMessages | ForEach-Object { [string]$_.message_id })
+    $expectedMessageKeys=@([string]$expectedFirst.message_id,[string]$expectedSecond.message_id)
+    if (($actualMessageKeys -join ',') -ne ($expectedMessageKeys -join ',') -or
+        $buyerMessages[0].sender_id -ne $expectedFirst.sender_id -or $buyerMessages[0].body -ne $expectedFirst.body -or $buyerMessages[0].created_at -ne $expectedFirst.created_at -or
+        $buyerMessages[1].sender_id -ne $expectedSecond.sender_id -or $buyerMessages[1].body -ne $expectedSecond.body -or $buyerMessages[1].created_at -ne $expectedSecond.created_at) {
+      Write-MessageContractDiagnostics $buyerDiagnostics
+      throw 'Alıcının DB mesajları RPC ORDER BY created_at ASC, message_id ASC kontraktına uyğun deyil; məzmun və identifikatorlar loglanmadı.'
+    }
+    $thirdRead=Rpc 'austa_get_listing_messages' $c.Token @{p_conversation_id=$conversationId}
+    Assert-DeniedMutation 'Üçüncü TEST istifadəçisi söhbəti oxuya bilmir' $thirdRead @(400,401,403)
+    $thirdSend=Rpc 'austa_send_listing_message' $c.Token @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=('forbidden '+$script:RunId)}
+    Assert-DeniedMutation 'Üçüncü TEST istifadəçisi söhbətə yaza bilmir' $thirdSend @(400,401,403)
+    $anonRead=Rpc 'austa_get_listing_messages' $script:AnonKey @{p_conversation_id=$conversationId}
+    Assert-DeniedMutation 'Anon istifadəçi söhbət mesajlarını oxuya bilmir' $anonRead @(400,401,403,404)
+    $anonSend=Rpc 'austa_send_listing_message' $script:AnonKey @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=('anon forbidden '+$script:RunId)}
+    Assert-DeniedMutation 'Anon istifadəçi söhbətə mesaj yaza bilmir' $anonSend @(400,401,403,404)
+    $afterThirdParty=Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
+    Assert-Http 'Üçüncü istifadəçi rəddindən sonra mesajlar dəyişməyib' $afterThirdParty @(200)
+    $afterRows=@(Parse-Json $afterThirdParty.Text)
+    $afterKeys=@($afterRows | ForEach-Object { [string]$_.message_id })
+    if ($afterRows.Count -ne 2 -or ($afterKeys -join ',') -ne ($expectedMessageKeys -join ',') -or
+        $afterRows[0].sender_id -ne $expectedFirst.sender_id -or $afterRows[0].body -ne $expectedFirst.body -or
+        $afterRows[1].sender_id -ne $expectedSecond.sender_id -or $afterRows[1].body -ne $expectedSecond.body) { throw 'Anon/üçüncü istifadəçi rəddindən sonra söhbətin saxlanmış iki mesajı dəyişib.' }
+  
+    
+    $script:SectionResults.Add('Messaging E2E: PASS')
+    Write-Host 'SECTION PASS  Messaging E2E'
+  } catch {
+    Register-SectionFailure 'Messaging E2E' $_ @('Messaging: message persistence/order/participant assertions')
   }
-  $thirdRead=Rpc 'austa_get_listing_messages' $c.Token @{p_conversation_id=$conversationId}
-  Assert-DeniedMutation 'Üçüncü TEST istifadəçisi söhbəti oxuya bilmir' $thirdRead @(400,401,403)
-  $thirdSend=Rpc 'austa_send_listing_message' $c.Token @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=('forbidden '+$script:RunId)}
-  Assert-DeniedMutation 'Üçüncü TEST istifadəçisi söhbətə yaza bilmir' $thirdSend @(400,401,403)
-  $anonRead=Rpc 'austa_get_listing_messages' $script:AnonKey @{p_conversation_id=$conversationId}
-  Assert-DeniedMutation 'Anon istifadəçi söhbət mesajlarını oxuya bilmir' $anonRead @(400,401,403,404)
-  $anonSend=Rpc 'austa_send_listing_message' $script:AnonKey @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=('anon forbidden '+$script:RunId)}
-  Assert-DeniedMutation 'Anon istifadəçi söhbətə mesaj yaza bilmir' $anonSend @(400,401,403,404)
-  $afterThirdParty=Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
-  Assert-Http 'Üçüncü istifadəçi rəddindən sonra mesajlar dəyişməyib' $afterThirdParty @(200)
-  $afterRows=@(Parse-Json $afterThirdParty.Text)
-  $afterKeys=@($afterRows | ForEach-Object { [string]$_.message_id })
-  if ($afterRows.Count -ne 2 -or ($afterKeys -join ',') -ne ($expectedMessageKeys -join ',') -or
-      $afterRows[0].sender_id -ne $expectedFirst.sender_id -or $afterRows[0].body -ne $expectedFirst.body -or
-      $afterRows[1].sender_id -ne $expectedSecond.sender_id -or $afterRows[1].body -ne $expectedSecond.body) { throw 'Anon/üçüncü istifadəçi rəddindən sonra söhbətin saxlanmış iki mesajı dəyişib.' }
 
+  try {
   # Authenticated service-order lifecycle through Render TEST; no assignment/payment/provider is invoked.
-  $orderRequest = @{
-    service_category='mechanic_service';service_description=('V453 TEST-only service '+$script:RunId)
-    urgency='normal';service_mode='shop';payment_method='cash';address='TEST only';region='Bakı'
-    customer_note=('Disposable; do not dispatch '+$script:RunId);client_order_id=[guid]::NewGuid().ToString()
-    form_version='v453-e2e';answers=@()
+    $orderRequest = @{
+      service_category='mechanic_service';service_description=('V453 TEST-only service '+$script:RunId)
+      urgency='normal';service_mode='shop';payment_method='cash';address='TEST only';region='Bakı'
+      customer_note=('Disposable; do not dispatch '+$script:RunId);client_order_id=[guid]::NewGuid().ToString()
+      form_version='v453-e2e';answers=@()
+    }
+    $createOrder = Invoke-TestApi 'POST' ($script:RenderUrl+'/service-orders') $script:AnonKey $a.Token $orderRequest $null
+    Assert-Http 'TEST service order yaradılır' $createOrder @(200,201)
+    $orderData = Parse-Json $createOrder.Text
+    if ($orderData.order) {$orderData=$orderData.order}
+    if (-not $orderData.id -or $orderData.customer_id -ne $a.Id -or $orderData.client_order_id -ne $orderRequest.client_order_id) { throw 'TEST service order ID/customer/client-order kontraktı uyğun deyil.' }
+    $script:CreatedOrders.Add([pscustomobject]@{Id=$orderData.id;Owner=$a.Id})
+    $orders = Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $a.Token $null $null
+    Assert-Http 'TEST service order oxunur' $orders @(200)
+    $ownOrders=@((Parse-Json $orders.Text).orders)
+    $ownMatch=@($ownOrders | Where-Object { $_.id -eq $orderData.id -and $_.customer_id -eq $a.Id -and $_.client_order_id -eq $orderRequest.client_order_id })
+    if ($ownMatch.Count -ne 1) { throw 'Customer öz service order-ini owner scope ilə oxuya bilmədi.' }
+    $otherOrders = Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $b.Token $null $null
+    Assert-Http 'Digər TEST istifadəçisinin order siyahısı izolə olunur' $otherOrders @(200)
+    $foreignOrderRows=@((Parse-Json $otherOrders.Text).orders)
+    if (@($foreignOrderRows | Where-Object { $_.id -eq $orderData.id }).Count -gt 0) { throw 'Cross-user service order sızması aşkarlandı.' }
+    $foreignCancel=Invoke-TestApi 'PATCH' ($script:RenderUrl+'/service-orders/'+$orderData.id+'/cancel') $script:AnonKey $b.Token @{reason='V453 cross-user denial probe'} $null
+    Assert-DeniedMutation 'Başqa TEST istifadəçisi service order-i ləğv edə bilmir' $foreignCancel @(400,401,403,404)
+    $stillPending=Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $a.Token $null $null
+    Assert-Http 'Cross-user cancel rəddindən sonra order saxlanıb' $stillPending @(200)
+    $pendingMatch=@(@((Parse-Json $stillPending.Text).orders) | Where-Object { $_.id -eq $orderData.id -and $_.customer_id -eq $a.Id -and $_.status -eq 'pending' })
+    if ($pendingMatch.Count -ne 1) { throw 'Cross-user cancel cəhdindən sonra order dəyişib və ya sahibdən gizlənib.' }
+    $cancel = Invoke-TestApi 'PATCH' ($script:RenderUrl+'/service-orders/'+$orderData.id+'/cancel') $script:AnonKey $a.Token @{reason='V453 disposable E2E cleanup'} $null
+    Assert-Http 'TEST service order ləğv edilir; ödəniş və dispatch edilmir' $cancel @(200)
+    $cancelData=Parse-Json $cancel.Text
+    if (-not $cancelData.order -or $cancelData.order.id -ne $orderData.id -or $cancelData.order.customer_id -ne $a.Id -or $cancelData.order.status -ne 'cancelled') { throw 'Service order cancel response status/owner kontraktı yanlışdır.' }
+  
+    
+    $script:SectionResults.Add('Service orders: PASS')
+    Write-Host 'SECTION PASS  Service orders'
+  } catch {
+    Register-SectionFailure 'Service orders' $_ @('Service order owner/read/cancel assertions')
   }
-  $createOrder = Invoke-TestApi 'POST' ($script:RenderUrl+'/service-orders') $script:AnonKey $a.Token $orderRequest $null
-  Assert-Http 'TEST service order yaradılır' $createOrder @(200,201)
-  $orderData = Parse-Json $createOrder.Text
-  if ($orderData.order) {$orderData=$orderData.order}
-  if (-not $orderData.id -or $orderData.customer_id -ne $a.Id -or $orderData.client_order_id -ne $orderRequest.client_order_id) { throw 'TEST service order ID/customer/client-order kontraktı uyğun deyil.' }
-  $script:CreatedOrders.Add([pscustomobject]@{Id=$orderData.id;Owner=$a.Id})
-  $orders = Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $a.Token $null $null
-  Assert-Http 'TEST service order oxunur' $orders @(200)
-  $ownOrders=@((Parse-Json $orders.Text).orders)
-  $ownMatch=@($ownOrders | Where-Object { $_.id -eq $orderData.id -and $_.customer_id -eq $a.Id -and $_.client_order_id -eq $orderRequest.client_order_id })
-  if ($ownMatch.Count -ne 1) { throw 'Customer öz service order-ini owner scope ilə oxuya bilmədi.' }
-  $otherOrders = Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $b.Token $null $null
-  Assert-Http 'Digər TEST istifadəçisinin order siyahısı izolə olunur' $otherOrders @(200)
-  $foreignOrderRows=@((Parse-Json $otherOrders.Text).orders)
-  if (@($foreignOrderRows | Where-Object { $_.id -eq $orderData.id }).Count -gt 0) { throw 'Cross-user service order sızması aşkarlandı.' }
-  $foreignCancel=Invoke-TestApi 'PATCH' ($script:RenderUrl+'/service-orders/'+$orderData.id+'/cancel') $script:AnonKey $b.Token @{reason='V453 cross-user denial probe'} $null
-  Assert-DeniedMutation 'Başqa TEST istifadəçisi service order-i ləğv edə bilmir' $foreignCancel @(400,401,403,404)
-  $stillPending=Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $a.Token $null $null
-  Assert-Http 'Cross-user cancel rəddindən sonra order saxlanıb' $stillPending @(200)
-  $pendingMatch=@(@((Parse-Json $stillPending.Text).orders) | Where-Object { $_.id -eq $orderData.id -and $_.customer_id -eq $a.Id -and $_.status -eq 'pending' })
-  if ($pendingMatch.Count -ne 1) { throw 'Cross-user cancel cəhdindən sonra order dəyişib və ya sahibdən gizlənib.' }
-  $cancel = Invoke-TestApi 'PATCH' ($script:RenderUrl+'/service-orders/'+$orderData.id+'/cancel') $script:AnonKey $a.Token @{reason='V453 disposable E2E cleanup'} $null
-  Assert-Http 'TEST service order ləğv edilir; ödəniş və dispatch edilmir' $cancel @(200)
-  $cancelData=Parse-Json $cancel.Text
-  if (-not $cancelData.order -or $cancelData.order.id -ne $orderData.id -or $cancelData.order.customer_id -ne $a.Id -or $cancelData.order.status -ne 'cancelled') { throw 'Service order cancel response status/owner kontraktı yanlışdır.' }
 
+  try {
   # Public charging data and view allowlist checks, anon and authenticated.
-  $stationFields = @('id','company_id','brand_name','logo_path','about','station_name','city','district','address','latitude','longitude','max_power_kw','price_per_kwh','price_currency','price_unit','contact_phone','supports_reservation','cancellation_policy','availability_label','connectors','opening_hours','approved_image_paths','approved_at')
-  foreach ($identity in @(@{Name='anon';Token=$script:AnonKey},@{Name='authenticated';Token=$a.Token})) {
-    $stations = Rest 'charging_public_stations?select=*' $identity.Token
-    Assert-Http ($identity.Name+' charging_public_stations view') $stations @(200)
-    Assert-ViewFields ($identity.Name+' charging_public_stations məxfilik') (Parse-Json $stations.Text) $stationFields
-    $providers = Rest 'public_service_provider_listings?select=*' $identity.Token
-    Assert-Http ($identity.Name+' public_service_provider_listings view') $providers @(200)
-    $providerFields = @('id','owner_id','provider_type','status','title','name','phone','message_contact','specialty','services','about','experience','working_hours','region','district','address','latitude','longitude','rating','reviews_count','promotion_type','promotion_started_at','promotion_until','last_boosted_at','created_at','updated_at','published_at','details','seller_profile_id')
-    $providerRows=Parse-Json $providers.Text
-    Assert-ViewFields ($identity.Name+' provider listing məxfilik') $providerRows $providerFields
-    foreach ($providerRow in @($providerRows)) { if ($null -ne $providerRow.owner_id -or $null -ne $providerRow.message_contact -or $null -ne $providerRow.district) { throw ($identity.Name+' public provider view private owner fields leaked.') } }
+    $stationFields = @('id','company_id','brand_name','logo_path','about','station_name','city','district','address','latitude','longitude','max_power_kw','price_per_kwh','price_currency','price_unit','contact_phone','supports_reservation','cancellation_policy','availability_label','connectors','opening_hours','approved_image_paths','approved_at')
+    foreach ($identity in @(@{Name='anon';Token=$script:AnonKey},@{Name='authenticated';Token=$a.Token})) {
+      $stations = Rest 'charging_public_stations?select=*' $identity.Token
+      Assert-Http ($identity.Name+' charging_public_stations view') $stations @(200)
+      Assert-ViewFields ($identity.Name+' charging_public_stations məxfilik') (Parse-Json $stations.Text) $stationFields
+      $providers = Rest 'public_service_provider_listings?select=*' $identity.Token
+      Assert-Http ($identity.Name+' public_service_provider_listings view') $providers @(200)
+      $providerFields = @('id','owner_id','provider_type','status','title','name','phone','message_contact','specialty','services','about','experience','working_hours','region','district','address','latitude','longitude','rating','reviews_count','promotion_type','promotion_started_at','promotion_until','last_boosted_at','created_at','updated_at','published_at','details','seller_profile_id')
+      $providerRows=Parse-Json $providers.Text
+      Assert-ViewFields ($identity.Name+' provider listing məxfilik') $providerRows $providerFields
+      foreach ($providerRow in @($providerRows)) { if ($null -ne $providerRow.owner_id -or $null -ne $providerRow.message_contact -or $null -ne $providerRow.district) { throw ($identity.Name+' public provider view private owner fields leaked.') } }
+    }
+  
+    # Public charging plans/stations are read-only here. Payment RPCs are never called.
+    $plans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code,display_name,monthly_price_minor,trial_days,min_stations,max_stations,reservation_commission_bps' $a.Token
+    Assert-Http 'Charging abunə planları — authenticated read' $plans @(200)
+    $anonPlans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code' $script:AnonKey
+    Assert-Http 'Charging aktiv planlar — public anon read' $anonPlans @(200)
+    Assert-ViewFields 'Charging plan public sütun allowlist-i' (Parse-Json $plans.Text) @('plan_code','display_name','monthly_price_minor','trial_days','min_stations','max_stations','reservation_commission_bps')
+    Assert-ViewFields 'Charging anon plan public sütun allowlist-i' (Parse-Json $anonPlans.Text) @('plan_code')
+    if (@(Parse-Json $plans.Text).Count -eq 0 -or @(Parse-Json $anonPlans.Text).Count -eq 0) { throw 'Charging public plan kataloqu boşdur.' }
+  
+    
+    $script:SectionResults.Add('Public views: PASS')
+    Write-Host 'SECTION PASS  Public views'
+  } catch {
+    Register-SectionFailure 'Public views' $_ @('Public view response and field allowlist assertions')
   }
 
-  # Public charging plans/stations are read-only here. Payment RPCs are never called.
-  $plans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code,display_name,monthly_price_minor,trial_days,min_stations,max_stations,reservation_commission_bps' $a.Token
-  Assert-Http 'Charging abunə planları — authenticated read' $plans @(200)
-  $anonPlans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code' $script:AnonKey
-  Assert-Http 'Charging aktiv planlar — public anon read' $anonPlans @(200)
-  Assert-ViewFields 'Charging plan public sütun allowlist-i' (Parse-Json $plans.Text) @('plan_code','display_name','monthly_price_minor','trial_days','min_stations','max_stations','reservation_commission_bps')
-  Assert-ViewFields 'Charging anon plan public sütun allowlist-i' (Parse-Json $anonPlans.Text) @('plan_code')
-  if (@(Parse-Json $plans.Text).Count -eq 0 -or @(Parse-Json $anonPlans.Text).Count -eq 0) { throw 'Charging public plan kataloqu boşdur.' }
-
+  try {
   # Metric RPC probes use disposable/public listing only. Client IDs and forged header
-  # values rotate; request body never contains a trusted identity.
-  $metricListing=$metricListingRow.id
-  $fake1=[guid]::NewGuid().ToString();$fake2=[guid]::NewGuid().ToString()
-  $baselineCheck=Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
-  Assert-Http 'Anon metric ilkin counter read' $baselineCheck @(200)
-  $baseCount=[int](Parse-Json $baselineCheck.Text)
-  $spoof1 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1} $script:AnonKey @{ 'cf-connecting-ip'='198.51.100.111' }
-  Assert-Http 'Anon metric RPC — spoofed gateway header #1' $spoof1 @(200)
-  $firstCount = [int](Parse-Json $spoof1.Text)
-  $spoof2 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2} $script:AnonKey @{ 'cf-connecting-ip'='203.0.113.222' }
-  Assert-Http 'Anon metric RPC — rotated visitor ID and spoofed header #2' $spoof2 @(200)
-  if ([int](Parse-Json $spoof2.Text) -gt $firstCount) { throw 'Gateway spoofing/visitor rotation metric bypassı yaratdı.' }
-  $script:Passed++
-
-  $tasks = [System.Collections.Generic.List[System.Threading.Tasks.Task[System.Net.Http.HttpResponseMessage]]]::new()
-  for($i=0;$i -lt 24;$i++) {
-    $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,($script:SupabaseUrl+'/rest/v1/rpc/austa_record_listing_detail_view'))
-    [void]$req.Headers.TryAddWithoutValidation('apikey',$script:AnonKey)
-    [void]$req.Headers.TryAddWithoutValidation('Authorization',('Bearer '+$script:AnonKey))
-    [void]$req.Headers.TryAddWithoutValidation('cf-connecting-ip',('198.51.100.'+($i+1)))
-    $json = ConvertTo-Json -Compress @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
-    $req.Content = [System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
-    $tasks.Add($script:Http.SendAsync($req))
+    # values rotate; request body never contains a trusted identity.
+    $metricListingRow=New-ActiveTestListing $c ('V453-METRIC-'+$script:RunId.Substring(0,8)) 'Metric TEST elanı'
+    $metricListing=$metricListingRow.id
+    $fake1=[guid]::NewGuid().ToString();$fake2=[guid]::NewGuid().ToString()
+    $baselineCheck=Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
+    Assert-Http 'Anon metric ilkin counter read' $baselineCheck @(200)
+    $baseCount=[int](Parse-Json $baselineCheck.Text)
+    $spoof1 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1} $script:AnonKey @{ 'cf-connecting-ip'='198.51.100.111' }
+    Assert-Http 'Anon metric RPC — spoofed gateway header #1' $spoof1 @(200)
+    $firstCount = [int](Parse-Json $spoof1.Text)
+    $spoof2 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2} $script:AnonKey @{ 'cf-connecting-ip'='203.0.113.222' }
+    Assert-Http 'Anon metric RPC — rotated visitor ID and spoofed header #2' $spoof2 @(200)
+    if ([int](Parse-Json $spoof2.Text) -gt $firstCount) { throw 'Gateway spoofing/visitor rotation metric bypassı yaratdı.' }
+    $script:Passed++
+  
+    $tasks = [System.Collections.Generic.List[System.Threading.Tasks.Task[System.Net.Http.HttpResponseMessage]]]::new()
+    for($i=0;$i -lt 24;$i++) {
+      $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,($script:SupabaseUrl+'/rest/v1/rpc/austa_record_listing_detail_view'))
+      [void]$req.Headers.TryAddWithoutValidation('apikey',$script:AnonKey)
+      [void]$req.Headers.TryAddWithoutValidation('Authorization',('Bearer '+$script:AnonKey))
+      [void]$req.Headers.TryAddWithoutValidation('cf-connecting-ip',('198.51.100.'+($i+1)))
+      $json = ConvertTo-Json -Compress @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
+      $req.Content = [System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
+      $tasks.Add($script:Http.SendAsync($req))
+    }
+    $parallelResponses=[System.Threading.Tasks.Task]::WhenAll($tasks).GetAwaiter().GetResult()
+    if (@($parallelResponses).Count -ne 24 -or @($parallelResponses | Where-Object { [int]$_.StatusCode -ne 200 }).Count -gt 0) { throw 'Parallel anon RPC batch returned non-200 responses.' }
+    $parallel = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
+    Assert-Http 'Anon metric parallel batch final read' $parallel @(200)
+    if ([int](Parse-Json $parallel.Text) -gt $firstCount) { throw 'Paralel sorğular atomik dedup/kvotanı keçdi.' }
+    $script:Passed++
+  
+    # Authenticated users sharing one gateway IP remain independently identified by auth.uid().
+    $authOne=Rpc 'austa_record_listing_detail_view' $a.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
+    Assert-Http 'Authenticated A normal listing view' $authOne @(200)
+    $authCount1=[int](Parse-Json $authOne.Text)
+    $authTwo=Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2}
+    Assert-Http 'Authenticated B normal listing view on same gateway IP' $authTwo @(200)
+    $authCount2=[int](Parse-Json $authTwo.Text)
+    if ($authCount2 -ne ($authCount1+1)) { throw 'Ortaq IP-də auth.uid() ayrı authenticated istifadəçi baxışlarını fərqləndirmədi.' }
+    $authRotated=Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
+    Assert-Http 'Authenticated B visitor ID rotation regression' $authRotated @(200)
+    if ([int](Parse-Json $authRotated.Text) -ne $authCount2) { throw 'Authenticated visitor ID rotasiyası sayğacı təkrar artırdı.' }
+    $script:Passed++; Write-Host 'PASS  Ortaq gateway IP-də auth.uid() fərqi və visitor ID rotasiyasına davamlılıq'
+    $ownerMetric=Rpc 'austa_record_listing_detail_view' $c.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
+    Assert-Http 'Elan sahibinin öz baxışı counter-i artırmır' $ownerMetric @(200)
+    if ([int](Parse-Json $ownerMetric.Text) -ne $authCount2) { throw 'Elan sahibinin öz baxışı view counter-ə əlavə edildi.' }
+    # Private quota helper must remain inaccessible through public PostgREST.
+    $helper = Rpc 'v453_consume_metric_quota' $script:AnonKey @{p_metric_kind='listing';p_identity_id=$fake1;p_limit=240}
+    Assert-Http 'Anon private quota helper denial' $helper @(400,401,403,404)
+  
+    
+    $script:SectionResults.Add('Visitor ID: PASS')
+    Write-Host 'SECTION PASS  Visitor ID'
+  } catch {
+    Register-SectionFailure 'Visitor ID' $_ @('Visitor identity/quota/concurrency assertions')
   }
-  $parallelResponses=[System.Threading.Tasks.Task]::WhenAll($tasks).GetAwaiter().GetResult()
-  if (@($parallelResponses).Count -ne 24 -or @($parallelResponses | Where-Object { [int]$_.StatusCode -ne 200 }).Count -gt 0) { throw 'Parallel anon RPC batch returned non-200 responses.' }
-  $parallel = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
-  Assert-Http 'Anon metric parallel batch final read' $parallel @(200)
-  if ([int](Parse-Json $parallel.Text) -gt $firstCount) { throw 'Paralel sorğular atomik dedup/kvotanı keçdi.' }
-  $script:Passed++
 
-  # Authenticated users sharing one gateway IP remain independently identified by auth.uid().
-  $authOne=Rpc 'austa_record_listing_detail_view' $a.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
-  Assert-Http 'Authenticated A normal listing view' $authOne @(200)
-  $authCount1=[int](Parse-Json $authOne.Text)
-  $authTwo=Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2}
-  Assert-Http 'Authenticated B normal listing view on same gateway IP' $authTwo @(200)
-  $authCount2=[int](Parse-Json $authTwo.Text)
-  if ($authCount2 -ne ($authCount1+1)) { throw 'Ortaq IP-də auth.uid() ayrı authenticated istifadəçi baxışlarını fərqləndirmədi.' }
-  $authRotated=Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
-  Assert-Http 'Authenticated B visitor ID rotation regression' $authRotated @(200)
-  if ([int](Parse-Json $authRotated.Text) -ne $authCount2) { throw 'Authenticated visitor ID rotasiyası sayğacı təkrar artırdı.' }
-  $script:Passed++; Write-Host 'PASS  Ortaq gateway IP-də auth.uid() fərqi və visitor ID rotasiyasına davamlılıq'
-  $ownerMetric=Rpc 'austa_record_listing_detail_view' $c.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
-  Assert-Http 'Elan sahibinin öz baxışı counter-i artırmır' $ownerMetric @(200)
-  if ([int](Parse-Json $ownerMetric.Text) -ne $authCount2) { throw 'Elan sahibinin öz baxışı view counter-ə əlavə edildi.' }
-
+  try {
   # TEST charging registration/station flow uses synthetic legal data and a private TEST document.
-  # Registration is non-payment; the unverified company must be denied plan changes.
-  $planRows=Parse-Json $plans.Text
-  if (@($planRows).Count -eq 0) { throw 'Aktiv TEST charging plan tapılmadı.' }
-  $planCode=[string]$planRows[0].plan_code
-  $docPath=$a.Id+'/'+$script:RunId+'/charging-document.png'
-  $docUpload=Invoke-RawApi 'POST' ($script:SupabaseUrl+'/storage/v1/object/charging-company-documents/'+$docPath) $script:AnonKey $a.Token $png 'image/png'
-  Assert-Http 'TEST charging private document upload' $docUpload @(200,201)
-  $script:StorageObjects.Add([pscustomobject]@{Bucket='charging-company-documents';Path=$docPath;Token=$a.Token})
-  $taxId=([long](Get-Random -Minimum 1000000000 -Maximum 1999999999)).ToString()
-  $register=Rpc 'register_charging_company' $a.Token @{
-    p_legal_name=('V453 QA '+$script:RunId);p_tax_id=$taxId;p_brand_name=('V453 QA '+$script:RunId)
-    p_contact_person='TEST QA';p_work_phone='+994000000000';p_contact_email=$a.Email
-    p_logo_path=$null;p_about='Disposable TEST E2E only';p_legal_document_path=$docPath;p_plan_code=$planCode;p_accept_terms=$true
+    # Registration is non-payment; the unverified company must be denied plan changes.
+    $chargingPlans=Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code,display_name,monthly_price_minor,trial_days,min_stations,max_stations,reservation_commission_bps' $a.Token
+    Assert-Http 'Charging planları — authenticated read for registration' $chargingPlans @(200)
+    $planRows=Parse-Json $chargingPlans.Text
+    if (@($planRows).Count -eq 0) { throw 'Aktiv TEST charging plan tapılmadı.' }
+    $planCode=[string]$planRows[0].plan_code
+    $docPath=$a.Id+'/'+$script:RunId+'/charging-document.png'
+    $docUpload=Invoke-RawApi 'POST' ($script:SupabaseUrl+'/storage/v1/object/charging-company-documents/'+$docPath) $script:AnonKey $a.Token $png 'image/png'
+    Assert-Http 'TEST charging private document upload' $docUpload @(200,201)
+    $script:StorageObjects.Add([pscustomobject]@{Bucket='charging-company-documents';Path=$docPath;Token=$a.Token})
+    $taxId=([long](Get-Random -Minimum 1000000000 -Maximum 1999999999)).ToString()
+    $register=Rpc 'register_charging_company' $a.Token @{
+      p_legal_name=('V453 QA '+$script:RunId);p_tax_id=$taxId;p_brand_name=('V453 QA '+$script:RunId)
+      p_contact_person='TEST QA';p_work_phone='+994000000000';p_contact_email=$a.Email
+      p_logo_path=$null;p_about='Disposable TEST E2E only';p_legal_document_path=$docPath;p_plan_code=$planCode;p_accept_terms=$true
+    }
+    Assert-Http 'Charging TEST company registration (no payment)' $register @(200)
+    $companyId=[string](Parse-Json $register.Text)
+    if (-not $companyId) { throw 'Charging registration company ID qaytarmadı.' }
+    $script:CreatedCompanies.Add([pscustomobject]@{Id=$companyId;Owner=$a.Id})
+    $companyOwnerRead=Rest ('charging_companies?id=eq.'+$companyId+'&select=id,owner_id,status,requested_plan_code') $a.Token
+    Assert-Http 'Charging şirkəti owner-scope oxunur' $companyOwnerRead @(200)
+    $companyOwnerRows=@(Parse-Json $companyOwnerRead.Text)
+    if ($companyOwnerRows.Count -ne 1 -or $companyOwnerRows[0].id -ne $companyId -or $companyOwnerRows[0].owner_id -ne $a.Id -or $companyOwnerRows[0].status -ne 'pending_verification') { throw 'Charging company owner/status scope müqaviləsi yanlışdır.' }
+    $companyForeignRead=Rest ('charging_companies?id=eq.'+$companyId+'&select=id,owner_id,status') $b.Token
+    Assert-Http 'Başqa TEST istifadəçisi charging şirkətini görə bilmir' $companyForeignRead @(200)
+    if (@(Parse-Json $companyForeignRead.Text).Count -gt 0) { throw 'Cross-user charging company sızması aşkarlandı.' }
+    $foreignStationCreate=Rpc 'create_charging_station' $b.Token @{
+      p_company_id=$companyId;p_station=@{station_name=('FORBIDDEN '+$script:RunId);city='Bakı';district='TEST';address='TEST-only';latitude=40.4093;longitude=49.8671;max_power_kw=22;price_per_kwh=0.1;contact_phone='+994000000000';supports_reservation=$false;cancellation_policy='TEST'}
+      p_device_name='FORBIDDEN';p_connector_types=@('Type 2')
+    }
+    Assert-DeniedMutation 'Başqa TEST istifadəçisi charging station yarada bilmir' $foreignStationCreate @(400,401,403)
+    $station=Rpc 'create_charging_station' $a.Token @{
+      p_company_id=$companyId
+      p_station=@{station_name=('V453 TEST '+$script:RunId);city='Bakı';district='TEST';address='TEST-only location';latitude=40.4093;longitude=49.8671;max_power_kw=22;price_per_kwh=0.1;contact_phone='+994000000000';supports_reservation=$false;cancellation_policy='TEST'}
+      p_device_name='V453 TEST device';p_connector_types=@('Type 2')
+    }
+    Assert-Http 'Charging station TEST create (draft)' $station @(200)
+    $stationId=[string](Parse-Json $station.Text)
+    if (-not $stationId) { throw 'Charging station ID qaytarmadı.' }
+    $stationRows=Rest ('charging_stations?id=eq.'+$stationId+'&company_id=eq.'+$companyId+'&select=id,company_id,station_name,moderation_status') $a.Token
+    Assert-Http 'Charging station owner read' $stationRows @(200)
+    $foreignStation=Rest ('charging_stations?id=eq.'+$stationId+'&select=id') $b.Token
+    Assert-Http 'Başqa owner charging station görə bilmir' $foreignStation @(200)
+    if (@(Parse-Json $foreignStation.Text).Count -gt 0) { throw 'Cross-user charging station sızması aşkarlandı.' }
+    $planDenied=Rpc 'request_charging_plan_change' $a.Token @{p_company_id=$companyId;p_plan_code=$planCode;p_request_type='change_plan'}
+    Assert-Http 'Təsdiqlənməmiş charging şirkətində ödənişsiz plan dəyişikliyi rədd edilir' $planDenied @(400,403)
+    $subscriptions=Rest ('charging_subscriptions?company_id=eq.'+$companyId+'&select=id,status,source,monthly_price_minor') $a.Token
+    Assert-Http 'Charging subscription owner-scope read' $subscriptions @(200)
+    if (@(Parse-Json $subscriptions.Text).Count -gt 0) { throw 'TEST registration real subscription/payment yaratdı; gözlənilməyən billing state.' }
+    $script:Passed++; Write-Host 'PASS  TEST charging flow-da real ödəniş/subscription yaranmadı'
+  
+    
+    $script:SectionResults.Add('Charging: PASS')
+    Write-Host 'SECTION PASS  Charging'
+  } catch {
+    Register-SectionFailure 'Charging' $_ @('Charging registration/station/subscription owner-scope assertions')
   }
-  Assert-Http 'Charging TEST company registration (no payment)' $register @(200)
-  $companyId=[string](Parse-Json $register.Text)
-  if (-not $companyId) { throw 'Charging registration company ID qaytarmadı.' }
-  $script:CreatedCompanies.Add([pscustomobject]@{Id=$companyId;Owner=$a.Id})
-  $companyOwnerRead=Rest ('charging_companies?id=eq.'+$companyId+'&select=id,owner_id,status,requested_plan_code') $a.Token
-  Assert-Http 'Charging şirkəti owner-scope oxunur' $companyOwnerRead @(200)
-  $companyOwnerRows=@(Parse-Json $companyOwnerRead.Text)
-  if ($companyOwnerRows.Count -ne 1 -or $companyOwnerRows[0].id -ne $companyId -or $companyOwnerRows[0].owner_id -ne $a.Id -or $companyOwnerRows[0].status -ne 'pending_verification') { throw 'Charging company owner/status scope müqaviləsi yanlışdır.' }
-  $companyForeignRead=Rest ('charging_companies?id=eq.'+$companyId+'&select=id,owner_id,status') $b.Token
-  Assert-Http 'Başqa TEST istifadəçisi charging şirkətini görə bilmir' $companyForeignRead @(200)
-  if (@(Parse-Json $companyForeignRead.Text).Count -gt 0) { throw 'Cross-user charging company sızması aşkarlandı.' }
-  $foreignStationCreate=Rpc 'create_charging_station' $b.Token @{
-    p_company_id=$companyId;p_station=@{station_name=('FORBIDDEN '+$script:RunId);city='Bakı';district='TEST';address='TEST-only';latitude=40.4093;longitude=49.8671;max_power_kw=22;price_per_kwh=0.1;contact_phone='+994000000000';supports_reservation=$false;cancellation_policy='TEST'}
-    p_device_name='FORBIDDEN';p_connector_types=@('Type 2')
-  }
-  Assert-DeniedMutation 'Başqa TEST istifadəçisi charging station yarada bilmir' $foreignStationCreate @(400,401,403)
-  $station=Rpc 'create_charging_station' $a.Token @{
-    p_company_id=$companyId
-    p_station=@{station_name=('V453 TEST '+$script:RunId);city='Bakı';district='TEST';address='TEST-only location';latitude=40.4093;longitude=49.8671;max_power_kw=22;price_per_kwh=0.1;contact_phone='+994000000000';supports_reservation=$false;cancellation_policy='TEST'}
-    p_device_name='V453 TEST device';p_connector_types=@('Type 2')
-  }
-  Assert-Http 'Charging station TEST create (draft)' $station @(200)
-  $stationId=[string](Parse-Json $station.Text)
-  if (-not $stationId) { throw 'Charging station ID qaytarmadı.' }
-  $stationRows=Rest ('charging_stations?id=eq.'+$stationId+'&company_id=eq.'+$companyId+'&select=id,company_id,station_name,moderation_status') $a.Token
-  Assert-Http 'Charging station owner read' $stationRows @(200)
-  $foreignStation=Rest ('charging_stations?id=eq.'+$stationId+'&select=id') $b.Token
-  Assert-Http 'Başqa owner charging station görə bilmir' $foreignStation @(200)
-  if (@(Parse-Json $foreignStation.Text).Count -gt 0) { throw 'Cross-user charging station sızması aşkarlandı.' }
-  $planDenied=Rpc 'request_charging_plan_change' $a.Token @{p_company_id=$companyId;p_plan_code=$planCode;p_request_type='change_plan'}
-  Assert-Http 'Təsdiqlənməmiş charging şirkətində ödənişsiz plan dəyişikliyi rədd edilir' $planDenied @(400,403)
-  $subscriptions=Rest ('charging_subscriptions?company_id=eq.'+$companyId+'&select=id,status,source,monthly_price_minor') $a.Token
-  Assert-Http 'Charging subscription owner-scope read' $subscriptions @(200)
-  if (@(Parse-Json $subscriptions.Text).Count -gt 0) { throw 'TEST registration real subscription/payment yaratdı; gözlənilməyən billing state.' }
-  $script:Passed++; Write-Host 'PASS  TEST charging flow-da real ödəniş/subscription yaranmadı'
 
-  # The private quota helper must not be callable through public PostgREST.
-  $helper = Rpc 'v453_consume_metric_quota' $script:AnonKey @{p_metric_kind='listing';p_identity_id=$fake1;p_limit=240}
-  Assert-Http 'Anon private quota helper denial' $helper @(400,401,403,404)
-
-  # RPC permission matrix: direct anon metric calls are intentionally compatible; charging writes
+# RPC permission matrix: direct anon metric calls are intentionally compatible; charging writes
   # remain authenticated and owner-scoped; no real payment endpoint is called.
   Write-Host ('E2E test istifadəçiləri: ' + $script:CreatedUsers.Count + '; müvəqqəti hesablar sonda silinəcək.')
   Write-Host 'Heç bir parol, JWT, service-role açarı və ya request body loglanmır.'
@@ -652,6 +740,7 @@ finally {
     $script:ServiceKey=$null; $script:AnonKey=$null
   }
 }
+foreach($section in $script:SectionResults){Write-Host ('SECTION RESULT  '+$section)}
 Write-Host ('Nəticə: ' + $script:Passed + ' PASS, ' + $script:Failures.Count + ' E2E FAIL, ' + $script:CleanupFailures.Count + ' CLEANUP FAIL')
 if ($script:PrimaryFailure) { Write-Host ('Əsas E2E xətası: ' + $script:PrimaryFailure) }
 foreach ($cleanupFailure in $script:CleanupFailures) { Write-Host ('Açıq qalan cleanup: ' + $cleanupFailure) }

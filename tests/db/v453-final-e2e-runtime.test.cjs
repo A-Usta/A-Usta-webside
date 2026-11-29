@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
 
 const scriptPath = path.resolve(__dirname, '../../backend/a-usta56/tools/v453-final-e2e.ps1');
 const bytes = fs.readFileSync(scriptPath);
@@ -187,6 +188,36 @@ test('TEST URL guards, secure credentials and exact-run-owned cleanup remain enf
   assert.doesNotMatch(source, /payment_intent|capture_payment|charge_customer|create_payment/);
 });
 
+
+test('message response diagnostics and section isolation are present without weakening assertions', () => {
+  assert.match(source, /function Get-MessageContractDiagnostics/);
+  assert.match(source, /expected_count=.*actual_count=.*json_root=.*parsed_type=.*nested_array=.*fields=/);
+  assert.match(source, /message_id_match=.*sender_id_match=.*body_match=.*timestamp_match=.*ordering_match=/);
+  assert.match(source, /if \(\$buyerDiagnostics\.ActualCount -ne 2 -or \$buyerDiagnostics\.NestedArray\)/);
+  assert.match(source, /ContractMatch=\(\$rows\.Count -eq 2/);
+  for (const section of ['Messaging E2E','Service orders','Public views','Visitor ID','Charging']) {
+    assert.ok(source.includes(`Register-SectionFailure '${section}'`));
+    assert.match(source, new RegExp('SECTION PASS  ' + section));
+  }
+  assert.match(source, /foreach\(\$section in \$script:SectionResults\)/);
+  assert.doesNotMatch(source, /MESSAGE DIAGNOSTIC[^\n]*\$buyerMessages\[[^\]]+\]\.body/);
+});
+
+const powershell = process.env.AUSTA_POWERSHELL_EXECUTABLE ||
+  (process.platform === 'win32' ? 'powershell.exe' : 'pwsh');
+const powershellProbe = spawnSync(powershell, ['-NoLogo','-NoProfile','-NonInteractive','-Command','$PSVersionTable.PSVersion.Major'], {encoding:'utf8'});
+test('PowerShell runtime self-test (PS 5.1 or 7) when runtime is installed', {
+  skip: powershellProbe.error ? 'PowerShell runtime is not installed on this runner' : false
+}, () => {
+  assert.equal(powershellProbe.status, 0, powershellProbe.stderr || 'PowerShell version probe failed');
+  const major = Number((powershellProbe.stdout || '').trim().split(/[.\\s]/)[0]);
+  assert.ok(major >= 5, 'PowerShell 5.1 or newer is required');
+  const run = spawnSync(powershell, ['-NoLogo','-NoProfile','-NonInteractive','-File',scriptPath,'-SelfTest'], {encoding:'utf8',timeout:120000});
+  assert.equal(run.status, 0, (run.stdout || '') + (run.stderr || ''));
+  assert.match(run.stdout, /Message JSON runtime: empty, one, two, nested, equal timestamp, idempotent retry, wrong sender\/ID, extra rows/);
+  assert.match(run.stdout, /Cleanup reverse order, failure continuation, primary-error preservation/);
+});
+
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), 'c18d859f9a7b734e4f47fbeb7815a22278e3b278542cb26d00000e9db8905b8b');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '7799f2f922dc5d03675570f57bef02859356b10b6b7ece09d0a82606573a6ddf');
 });
