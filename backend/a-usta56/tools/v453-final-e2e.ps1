@@ -69,13 +69,25 @@ function Parse-Json([string]$Text) {
   if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
   try { return ConvertFrom-Json -InputObject $Text } catch { return $Text }
 }
+function Test-MessageNestedArray([string]$Text) {
+  $arrayDepth=0;$objectDepth=0;$inString=$false;$escaped=$false
+  foreach($character in $Text.ToCharArray()){
+    if($inString){if($escaped){$escaped=$false;continue};if($character -eq [char]92){$escaped=$true;continue};if($character -eq [char]34){$inString=$false};continue}
+    if($character -eq [char]34){$inString=$true;continue}
+    if($character -eq '{'){$objectDepth++;continue}
+    if($character -eq '}'){$objectDepth--;continue}
+    if($character -eq '['){if($arrayDepth -eq 1 -and $objectDepth -eq 0){return $true};$arrayDepth++;continue}
+    if($character -eq ']'){$arrayDepth--}
+  }
+  return $false
+}
 function Read-MessageJson([string]$Text) {
   $parsed=ConvertFrom-Json -InputObject $Text
   $rootType=if($null -eq $parsed){'null'}elseif($parsed -is [System.Array]){'Array'}else{'Object'}
-  $nestedArray=$false
+  $nestedArray=Test-MessageNestedArray $Text
   $rows=New-Object 'System.Collections.Generic.List[object]'
   if($parsed -is [System.Array]){
-    foreach($item in $parsed){if($item -is [System.Array]){$nestedArray=$true};[void]$rows.Add($item)}
+    foreach($item in $parsed){[void]$rows.Add($item)}
   }elseif($null -ne $parsed){[void]$rows.Add($parsed)}
   [pscustomobject]@{RootType=$rootType;ParsedObjectType=$(if($null -eq $parsed){'null'}else{$parsed.GetType().FullName});Rows=[object[]]$rows.ToArray();NestedArray=$nestedArray}
 }
