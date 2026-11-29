@@ -452,7 +452,7 @@ try {
   # Both active fixtures follow the app's draft -> owner-scoped publish path.
     # The trigger, not this test client, supplies published_at and expires_at.
     $activeRow=New-ActiveTestListing $a ('V453-MSG-'+$script:RunId.Substring(0,8)) 'Messaging TEST elanı'
-  
+
     # Real authenticated A-to-B conversation and reply on the disposable public listing.
     $conversation=Rpc 'austa_open_listing_conversation' $b.Token @{p_source='vehicle';p_listing_id=$activeRow.id}
     Assert-Http 'İstifadəçi B A-nın TEST elanında söhbət açır' $conversation @(200)
@@ -519,8 +519,8 @@ try {
     if ($afterRows.Count -ne 2 -or ($afterKeys -join ',') -ne ($expectedMessageKeys -join ',') -or
         $afterRows[0].sender_id -ne $expectedFirst.sender_id -or $afterRows[0].body -ne $expectedFirst.body -or
         $afterRows[1].sender_id -ne $expectedSecond.sender_id -or $afterRows[1].body -ne $expectedSecond.body) { throw 'Anon/üçüncü istifadəçi rəddindən sonra söhbətin saxlanmış iki mesajı dəyişib.' }
-  
-    
+
+
     $script:SectionResults.Add('Messaging E2E: PASS')
     Write-Host 'SECTION PASS  Messaging E2E'
   } catch {
@@ -560,8 +560,8 @@ try {
     Assert-Http 'TEST service order ləğv edilir; ödəniş və dispatch edilmir' $cancel @(200)
     $cancelData=Parse-Json $cancel.Text
     if (-not $cancelData.order -or $cancelData.order.id -ne $orderData.id -or $cancelData.order.customer_id -ne $a.Id -or $cancelData.order.status -ne 'cancelled') { throw 'Service order cancel response status/owner kontraktı yanlışdır.' }
-  
-    
+
+
     $script:SectionResults.Add('Service orders: PASS')
     Write-Host 'SECTION PASS  Service orders'
   } catch {
@@ -582,7 +582,7 @@ try {
       Assert-ViewFields ($identity.Name+' provider listing məxfilik') $providerRows $providerFields
       foreach ($providerRow in @($providerRows)) { if ($null -ne $providerRow.owner_id -or $null -ne $providerRow.message_contact -or $null -ne $providerRow.district) { throw ($identity.Name+' public provider view private owner fields leaked.') } }
     }
-  
+
     # Public charging plans/stations are read-only here. Payment RPCs are never called.
     $plans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code,display_name,monthly_price_minor,trial_days,min_stations,max_stations,reservation_commission_bps' $a.Token
     Assert-Http 'Charging abunə planları — authenticated read' $plans @(200)
@@ -591,8 +591,8 @@ try {
     Assert-ViewFields 'Charging plan public sütun allowlist-i' (Parse-Json $plans.Text) @('plan_code','display_name','monthly_price_minor','trial_days','min_stations','max_stations','reservation_commission_bps')
     Assert-ViewFields 'Charging anon plan public sütun allowlist-i' (Parse-Json $anonPlans.Text) @('plan_code')
     if (@(Parse-Json $plans.Text).Count -eq 0 -or @(Parse-Json $anonPlans.Text).Count -eq 0) { throw 'Charging public plan kataloqu boşdur.' }
-  
-    
+
+
     $script:SectionResults.Add('Public views: PASS')
     Write-Host 'SECTION PASS  Public views'
   } catch {
@@ -615,7 +615,7 @@ try {
     Assert-Http 'Anon metric RPC — rotated visitor ID and spoofed header #2' $spoof2 @(200)
     if ([int](Parse-Json $spoof2.Text) -gt $firstCount) { throw 'Gateway spoofing/visitor rotation metric bypassı yaratdı.' }
     $script:Passed++
-  
+
     $tasks = [System.Collections.Generic.List[System.Threading.Tasks.Task[System.Net.Http.HttpResponseMessage]]]::new()
     for($i=0;$i -lt 24;$i++) {
       $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,($script:SupabaseUrl+'/rest/v1/rpc/austa_record_listing_detail_view'))
@@ -632,7 +632,7 @@ try {
     Assert-Http 'Anon metric parallel batch final read' $parallel @(200)
     if ([int](Parse-Json $parallel.Text) -gt $firstCount) { throw 'Paralel sorğular atomik dedup/kvotanı keçdi.' }
     $script:Passed++
-  
+
     # Authenticated users sharing one gateway IP remain independently identified by auth.uid().
     $authOne=Rpc 'austa_record_listing_detail_view' $a.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
     Assert-Http 'Authenticated A normal listing view' $authOne @(200)
@@ -651,8 +651,8 @@ try {
     # Private quota helper must remain inaccessible through public PostgREST.
     $helper = Rpc 'v453_consume_metric_quota' $script:AnonKey @{p_metric_kind='listing';p_identity_id=$fake1;p_limit=240}
     Assert-Http 'Anon private quota helper denial' $helper @(400,401,403,404)
-  
-    
+
+
     $script:SectionResults.Add('Visitor ID: PASS')
     Write-Host 'SECTION PASS  Visitor ID'
   } catch {
@@ -712,8 +712,8 @@ try {
     Assert-Http 'Charging subscription owner-scope read' $subscriptions @(200)
     if (@(Parse-Json $subscriptions.Text).Count -gt 0) { throw 'TEST registration real subscription/payment yaratdı; gözlənilməyən billing state.' }
     $script:Passed++; Write-Host 'PASS  TEST charging flow-da real ödəniş/subscription yaranmadı'
-  
-    
+
+
     $script:SectionResults.Add('Charging: PASS')
     Write-Host 'SECTION PASS  Charging'
   } catch {
