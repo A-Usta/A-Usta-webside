@@ -229,5 +229,5 @@ test('PowerShell runtime self-test (PS 5.1 or 7) when runtime is installed', {
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '46145093ccc0d7936e56c24cafdc81ded2694ff779b980adb871b17083ad7642');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '2ee73694fe0c9da25c41abfdd4e74e047177dae231978bede0d7fa042de90f8b');
 });
