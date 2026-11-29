@@ -94,7 +94,7 @@ test('messaging contract checks persisted IDs/content, idempotency, SQL ordering
   assert.match(source, /Üçüncü TEST istifadəçisi söhbətə yaza bilmir/);
   assert.match(source, /saxlanmış iki mesajı dəyişib/);
   const sql=fs.readFileSync(path.resolve(__dirname,'../../supabase/migrations/20261120120000_v38_seller_messaging.sql'),'utf8');
-  assert.match(sql,/RETURNS TABLE\(message_id uuid,\\s*sender_id uuid,\\s*body text,\\s*created_at timestamptz,\\s*read_at timestamptz\)/i);
+  assert.match(sql,/RETURNS TABLE\(message_id uuid,\s*sender_id uuid,\s*body text,\s*created_at timestamptz,\s*read_at timestamptz\)/i);
   assert.match(sql,/UNIQUE \(conversation_id,sender_id,client_message_id\)/);
   assert.match(sql,/ORDER BY m\.created_at,m\.id/);
 });
