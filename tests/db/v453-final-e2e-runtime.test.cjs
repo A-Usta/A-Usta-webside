@@ -28,7 +28,7 @@ test('PowerShell 5.1 compatible syntax and local no-network cleanup self-test ar
   assert.match(source, /Cleanup failure continuation self-test failed/);
   assert.match(source, /Primary error preservation self-test failed/);
   assert.match(source, /Message ordering timestamp\/UUID tie-break self-test failed/);
-  assert.match(source, /created_at ASC and equal-timestamp UUID ASC tie-break/);
+  assert.match(source, /created_at ASC and equal-timestamp UUID ASC tie-break/);\n  assert.match(source, /function Assert-MessageRuntimeCheck\\(\\[string\\]\\$Name,\\[bool\\]\\$Passed\\)/);\n  assert.match(source, /Message JSON response runtime self-test failed: '\\s*\\+\\s*\\$Name/);\n  assert.match(source, /two flat messages match IDs, senders, bodies, timestamps and deterministic ordering/);\n  assert.match(source, /duplicate retry row is rejected/);
   assert.ok(source.indexOf('if ($SelfTest) {') < source.indexOf("$confirm = Read-Host"), 'self-test must exit before interactive/network E2E');
 });
 
@@ -219,5 +219,5 @@ test('PowerShell runtime self-test (PS 5.1 or 7) when runtime is installed', {
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '8f215679071956bd6b7a1b694a2681ea894688c8fd4c408a0c10e6a599ffa4b6');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '6d4590a6b5d83f1e5a421dfff21b715b5c18f5e23369a9d76882ebbfb2d295f4');
 });
