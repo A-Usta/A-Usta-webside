@@ -7,6 +7,8 @@ const crypto = require('node:crypto');
 const scriptPath = path.resolve(__dirname, '../../backend/a-usta56/tools/v453-final-e2e.ps1');
 const bytes = fs.readFileSync(scriptPath);
 const source = bytes.toString('utf8').replace(/^\uFEFF/, '');
+const cleanupMigrationPath = path.resolve(__dirname, '../../supabase/migrations/20261129203439_v455_e2e_conversation_cleanup.sql');
+const cleanupMigration = fs.readFileSync(cleanupMigrationPath, 'utf8');
 
 test('V453 PowerShell file is UTF-8 BOM encoded and configures UTF-8 console streams', () => {
   assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
@@ -57,6 +59,106 @@ test('owner listing PATCH matches the approved app return projection and verifie
   assert.match(source, /function Assert-DeniedMutation[\s\S]*?\$Result\.Status -eq 200[\s\S]*?\$script:Passed\+\+/);
 });
 
+test('active E2E fixtures use the reviewed draft-to-publish contract and server lifecycle fields', () => {
+  const start = source.indexOf('function New-ActiveTestListing');
+  const end = source.indexOf('\nfunction Rpc(', start);
+  assert.ok(start >= 0 && end > start, 'shared active-listing fixture helper exists');
+  const helper = source.slice(start, end);
+  const insert = helper.slice(helper.indexOf('$draft = Rest'), helper.indexOf("Assert-Http ($Label+' — draft yaradılması')"));
+  assert.match(insert, /vehicle_listings\?select=id,owner_id,status/);
+  assert.match(insert, /status='draft'/);
+  assert.doesNotMatch(insert, /status='active'|published_at|expires_at/);
+  assert.match(helper, /Rest \('vehicle_listings\?id=eq\.'\+\$row\.id\+'&owner_id=eq\.'\+\$Owner\.Id\+'&status=eq\.draft&select=id,status'\) \$Owner\.Token 'PATCH' @\{status='active'\}/);
+  assert.match(helper, /published_at,expires_at/);
+  assert.match(helper, /server tərəfindən yaradılıb/);
+  assert.equal((source.match(/New-ActiveTestListing \$/g) || []).length, 2, 'both messaging and metrics fixtures share the helper');
+  assert.doesNotMatch(source, /published_at=\[DateTimeOffset\]|expires_at=\$activeExpiry|expires_at=\$metricExpiry/);
+});
+
+test('messaging contract checks participant responses, anonymous denial, and third-party denial', () => {
+  assert.match(source, /austa_open_listing_conversation' \$b\.Token @\{p_source='vehicle';p_listing_id=\$activeRow\.id\}/);
+  assert.match(source, /austa_send_listing_message' \$b\.Token @\{p_conversation_id=\$conversationId;p_client_message_id=\$messageId;p_body=\$buyerMessageBody\}/);
+  assert.match(source, /austa_get_listing_messages' \$a\.Token/);
+  assert.match(source, /austa_send_listing_message' \$a\.Token/);
+  assert.match(source, /buyerMessages\[0\]\.sender_id -ne \$b\.Id/);
+  assert.match(source, /buyerMessages\[1\]\.sender_id -ne \$a\.Id/);
+  assert.match(source, /Anon istifadəçi söhbət yarada bilmir/);
+  assert.match(source, /Anon istifadəçi söhbət mesajlarını oxuya bilmir/);
+  assert.match(source, /Anon istifadəçi söhbətə mesaj yaza bilmir/);
+  assert.match(source, /Üçüncü TEST istifadəçisi söhbəti oxuya bilmir/);
+  assert.match(source, /Üçüncü TEST istifadəçisi söhbətə yaza bilmir/);
+  assert.match(source, /Üçüncü istifadəçi rəddindən sonra mesajlar dəyişməyib/);
+});
+
+test('service-order E2E matches authenticated customer route and excludes dispatch/payment', () => {
+  assert.match(source, /Invoke-TestApi 'POST' \(\$script:RenderUrl\+'\/service-orders'\) \$script:AnonKey \$a\.Token \$orderRequest/);
+  assert.match(source, /service_category='mechanic_service'/);
+  assert.match(source, /payment_method='cash'/);
+  assert.match(source, /customer_id -ne \$a\.Id/);
+  assert.match(source, /client_order_id -ne \$orderRequest\.client_order_id/);
+  assert.match(source, /Başqa TEST istifadəçisi service order-i ləğv edə bilmir/);
+  assert.match(source, /status -eq 'pending'/);
+  assert.match(source, /PATCH' \(\$script:RenderUrl\+'\/service-orders\/'\+\$orderData\.id\+'\/cancel'\)/);
+  assert.match(source, /cancelData\.order\.status -ne 'cancelled'/);
+  assert.doesNotMatch(source, /\/service-orders\/[^\n]*\/dispatch|\/dispatch['"]/);
+  assert.doesNotMatch(source, /payment_intent|capture_payment|charge_customer|create_payment/);
+});
+
+test('charging E2E keeps company/station owner scope, public allowlists and payment fail-closed', () => {
+  assert.match(source, /register_charging_company' \$a\.Token/);
+  assert.match(source, /create_charging_station' \$a\.Token/);
+  assert.match(source, /Charging şirkəti owner-scope oxunur/);
+  assert.match(source, /Başqa TEST istifadəçisi charging şirkətini görə bilmir/);
+  assert.match(source, /Başqa TEST istifadəçisi charging station yarada bilmir/);
+  assert.match(source, /charging_public_stations məxfilik/);
+  assert.match(source, /provider listing məxfilik/);
+  assert.match(source, /Charging plan public sütun allowlist-i/);
+  assert.match(source, /request_charging_plan_change' \$a\.Token/);
+  assert.match(source, /TEST registration real subscription\/payment yaratdı/);
+  assert.doesNotMatch(source, /request_charging_plan_change' \$script:AnonKey/);
+});
+
+test('visitor identity abuse probes include server-bound anonymous identity, rotation, concurrency and owner exclusion', () => {
+  assert.match(source, /austa_record_listing_detail_view/);
+  assert.match(source, /cf-connecting-ip/);
+  assert.match(source, /visitor ID and spoofed header #2/);
+  assert.match(source, /for\(\$i=0;\$i -lt 24;\$i\+\+\)/);
+  assert.match(source, /auth.uid\(\) ayrı authenticated istifadəçi baxışlarını fərqləndirmədi/);
+  assert.match(source, /Elan sahibinin öz baxışı counter-i artırmır/);
+  assert.match(source, /Anon private quota helper denial/);
+});
+
+test('conversation cleanup migration deletes only the authenticated seller run-owned conversation', () => {
+  assert.match(cleanupMigration, /CREATE OR REPLACE FUNCTION public\.austa_v455_cleanup_e2e_listing_conversation\(\s*p_listing_id uuid,\s*p_conversation_id uuid,\s*p_run_id uuid/s);
+  assert.match(cleanupMigration, /SECURITY DEFINER[\s\S]*?SET search_path TO ''/);
+  assert.match(cleanupMigration, /auth\.uid\(\)/);
+  assert.match(cleanupMigration, /l\.owner_id = actor[\s\S]*?l\.details ->> 'austa_v453_test_run_id' = p_run_id::text/);
+  assert.match(cleanupMigration, /c\.id = p_conversation_id[\s\S]*?c\.listing_source = 'vehicle'[\s\S]*?c\.seller_id = actor/);
+  assert.match(cleanupMigration, /DELETE FROM austa_private\.listing_conversations AS c[\s\S]*?c\.id = p_conversation_id[\s\S]*?c\.listing_id = p_listing_id[\s\S]*?c\.seller_id = actor/);
+  assert.match(cleanupMigration, /REVOKE ALL ON FUNCTION public\.austa_v455_cleanup_e2e_listing_conversation\(uuid, uuid, uuid\) FROM PUBLIC, anon/);
+  assert.match(cleanupMigration, /GRANT EXECUTE ON FUNCTION public\.austa_v455_cleanup_e2e_listing_conversation\(uuid, uuid, uuid\) TO authenticated/);
+  assert.doesNotMatch(cleanupMigration, /DELETE\s+FROM\s+public\.(?:vehicle_listings|charging_[a-z_]+|auth\.)/i);
+  assert.match(source, /CreatedConversations\.Add\([\s\S]*?ListingId=\[string\]\$activeRow\.id[\s\S]*?Owner=\$a/);
+  assert.match(source, /austa_v455_cleanup_e2e_listing_conversation/);
+  assert.ok(source.indexOf("Invoke-ReverseCleanup 'Listing conversation'") < source.indexOf("Invoke-ReverseCleanup 'Vehicle listing'"), 'conversation must be removed before the tagged owner listing');
+});
+
+test('charging cleanup follows TEST-only foreign-key order and uses exact company/station/device scopes', () => {
+  const start=source.indexOf('function Cleanup-ChargingCompany');
+  const end=source.indexOf('\nfunction Cleanup {',start);
+  assert.ok(start>=0&&end>start);
+  const cleanup=source.slice(start,end);
+  const reservation=cleanup.indexOf('charging_reservations?station_id=eq.');
+  const connectors=cleanup.indexOf('charging_connectors?device_id=eq.');
+  const devices=cleanup.indexOf('charging_devices?id=eq.');
+  const station=cleanup.indexOf('charging_stations?id=eq.');
+  const company=cleanup.indexOf('charging_companies?id=eq.');
+  assert.ok(reservation<connectors&&connectors<devices&&devices<station&&station<company);
+  assert.match(cleanup,/charging_audit_log/);
+  assert.match(cleanup,/charging_subscription_requests/);
+  assert.doesNotMatch(cleanup,/\?[^\n]*(?:\*|prefix=|like=|ilike=)/i);
+});
+
 test('TEST URL guards, secure credentials and exact-run-owned cleanup remain enforced', () => {
   assert.match(source, /https:\/\/xnhxneziasqthkhhntkv\.supabase\.co/);
   assert.match(source, /\$script:SupabaseUrl\s+-ne\s+'https:\/\/xnhxneziasqthkhhntkv\.supabase\.co'/);
@@ -76,5 +178,5 @@ test('TEST URL guards, secure credentials and exact-run-owned cleanup remain enf
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), 'e779f35c8a4b851f1953187ae8a5f36e60c6f6b8dc28d8dbdf3c402ba8d24e36');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '202d12d8b9e62021cf0010818ba1c3c6ea2e03bdd1f0000ba1c7e60e905d9a8c');
 });
