@@ -341,7 +341,23 @@ if ($SelfTest) {
   $afterRetry=Get-MessageContractDiagnostics $flat $fixtureOne $fixtureTwo
   $retrySame=[pscustomobject]@{message_id=$fixtureOne.message_id;sender_id=$fixtureOne.sender_id;body=$fixtureOne.body;created_at=$fixtureOne.created_at}
   $retryDuplicate=Get-MessageContractDiagnostics (ConvertTo-Json -InputObject @($fixtureOne,$retrySame) -Depth 8 -Compress) $fixtureOne $fixtureTwo
-  if(-not $valid.ContractMatch -or $retryResponse.message_id -ne $fixtureOne.message_id -or -not $afterRetry.ContractMatch -or $empty.ActualCount -ne 0 -or $empty.ContractMatch -or $one.ActualCount -ne 1 -or $one.ContractMatch -or -not $nested.NestedArray -or $nested.ContractMatch -or $wrongSender.ContractMatch -or $wrongId.ContractMatch -or $extra.ContractMatch -or $retryDuplicate.ContractMatch){throw 'Message JSON response runtime self-test failed.'}
+  function Assert-MessageRuntimeCheck([string]$Name,[bool]$Passed) {
+    if (-not $Passed) { throw ('Message JSON response runtime self-test failed: ' + $Name) }
+    Write-Host ('PASS  Message JSON assertion: ' + $Name)
+  }
+  Assert-MessageRuntimeCheck 'two flat messages match IDs, senders, bodies, timestamps and deterministic ordering' ([bool]$valid.ContractMatch)
+  Assert-MessageRuntimeCheck 'idempotent retry returns the original message ID' ([bool]($retryResponse.message_id -eq $fixtureOne.message_id))
+  Assert-MessageRuntimeCheck 'retry leaves exactly the original two DB rows' ([bool]$afterRetry.ContractMatch)
+  Assert-MessageRuntimeCheck 'empty JSON array has zero rows' ([bool]($empty.ActualCount -eq 0))
+  Assert-MessageRuntimeCheck 'empty response cannot satisfy two-message contract' ([bool](-not $empty.ContractMatch))
+  Assert-MessageRuntimeCheck 'single JSON object has one row' ([bool]($one.ActualCount -eq 1))
+  Assert-MessageRuntimeCheck 'single response cannot satisfy two-message contract' ([bool](-not $one.ContractMatch))
+  Assert-MessageRuntimeCheck 'nested JSON array is detected' ([bool]$nested.NestedArray)
+  Assert-MessageRuntimeCheck 'nested JSON array cannot satisfy flat response contract' ([bool](-not $nested.ContractMatch))
+  Assert-MessageRuntimeCheck 'wrong sender is rejected' ([bool](-not $wrongSender.ContractMatch))
+  Assert-MessageRuntimeCheck 'wrong message ID is rejected' ([bool](-not $wrongId.ContractMatch))
+  Assert-MessageRuntimeCheck 'extra message row is rejected' ([bool](-not $extra.ContractMatch))
+  Assert-MessageRuntimeCheck 'duplicate retry row is rejected' ([bool](-not $retryDuplicate.ContractMatch))
   Write-Host 'PASS  Message JSON runtime: empty, one, two, nested, equal timestamp, idempotent retry, wrong sender/ID, extra rows'
   Write-Host 'PASS  Message RPC created_at ASC and equal-timestamp UUID ASC tie-break'
   Write-Host ('PASS  Cleanup reverse order, failure continuation, primary-error preservation ('+$PSVersionTable.PSVersion+')')
