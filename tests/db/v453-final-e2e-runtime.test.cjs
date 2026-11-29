@@ -31,6 +31,9 @@ test('PowerShell 5.1 compatible syntax and local no-network cleanup self-test ar
   assert.match(source, /created_at ASC and equal-timestamp UUID ASC tie-break/);
   assert.match(source, /function Assert-MessageRuntimeCheck\\(\\[string\\]\\$Name,\\[bool\\]\\$Passed\\)/);
   assert.match(source, /Message JSON response runtime self-test failed: '\\s*\\+\\s*\\$Name/);
+  assert.match(source, /function Read-MessageJson\(\[string\]\$Text\)/);
+  assert.match(source, /function Test-MessageNestedArray\(\[string\]\$Text\)/);
+  assert.match(source, /Rows=\[object\[\]\]\$rows\.ToArray\(\)/);
   assert.match(source, /two flat JSON rows returned/);
   assert.match(source, /message IDs match expected order/);
   assert.match(source, /sender IDs match expected users/);
@@ -201,7 +204,7 @@ test('message response diagnostics and section isolation are present without wea
   assert.match(source, /expected_count=.*actual_count=.*json_root=.*parsed_type=.*nested_array=.*fields=/);
   assert.match(source, /message_id_match=.*sender_id_match=.*body_match=.*timestamp_match=.*ordering_match=/);
   assert.match(source, /if \(\$buyerDiagnostics\.ActualCount -ne 2 -or \$buyerDiagnostics\.NestedArray\)/);
-  assert.match(source, /ContractMatch=\(\$rows\.Length -eq 2/);
+  assert.match(source, /ContractMatch=\(\$rows\.Count -eq 2/);
   for (const section of ['Messaging E2E','Service orders','Public views','Visitor ID','Charging']) {
     assert.ok(source.includes(`Register-SectionFailure '${section}'`));
     assert.match(source, new RegExp('SECTION PASS  ' + section));
@@ -226,5 +229,5 @@ test('PowerShell runtime self-test (PS 5.1 or 7) when runtime is installed', {
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '2bc501b859747a4af576cb328cf8be0767ca71361e2ffb8a887f244e383858fa');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '46145093ccc0d7936e56c24cafdc81ded2694ff779b980adb871b17083ad7642');
 });
