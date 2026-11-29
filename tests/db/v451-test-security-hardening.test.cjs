@@ -54,7 +54,7 @@ test('V4.5.1 migration is byte-for-byte limited to the reviewed TEST hardening s
     'REVOKE EXECUTE ON FUNCTION public.austa_validate_vehicle_seller_profile() FROM PUBLIC, anon, authenticated;',
     'REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;',
     '',
-  ].join('\\n');
+  ].join('\n');
   assert.equal(sql,expected);
 });
 
