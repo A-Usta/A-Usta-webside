@@ -345,7 +345,14 @@ if ($SelfTest) {
     if (-not $Passed) { throw ('Message JSON response runtime self-test failed: ' + $Name) }
     Write-Host ('PASS  Message JSON assertion: ' + $Name)
   }
-  Assert-MessageRuntimeCheck 'two flat messages match IDs, senders, bodies, timestamps and deterministic ordering' ([bool]$valid.ContractMatch)
+  Write-MessageContractDiagnostics $valid
+  Assert-MessageRuntimeCheck 'two flat JSON rows returned' ([bool]($valid.ActualCount -eq 2 -and $valid.JsonRootType -eq 'Array' -and -not $valid.NestedArray))
+  Assert-MessageRuntimeCheck 'message IDs match expected order' ([bool]$valid.MessageIdMatch)
+  Assert-MessageRuntimeCheck 'sender IDs match expected users' ([bool]$valid.SenderIdMatch)
+  Assert-MessageRuntimeCheck 'message bodies match expected synthetic values' ([bool]$valid.BodyMatch)
+  Assert-MessageRuntimeCheck 'message timestamps match expected values' ([bool]$valid.TimestampMatch)
+  Assert-MessageRuntimeCheck 'timestamp and UUID order is deterministic' ([bool]$valid.OrderingMatch)
+  Assert-MessageRuntimeCheck 'two flat messages satisfy the complete response contract' ([bool]$valid.ContractMatch)
   Assert-MessageRuntimeCheck 'idempotent retry returns the original message ID' ([bool]($retryResponse.message_id -eq $fixtureOne.message_id))
   Assert-MessageRuntimeCheck 'retry leaves exactly the original two DB rows' ([bool]$afterRetry.ContractMatch)
   Assert-MessageRuntimeCheck 'empty JSON array has zero rows' ([bool]($empty.ActualCount -eq 0))
