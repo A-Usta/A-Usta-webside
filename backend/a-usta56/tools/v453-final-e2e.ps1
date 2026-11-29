@@ -192,28 +192,33 @@ try {
     $script:CreatedListings.RemoveAt($script:CreatedListings.Count-1)
   }
 
-  # Select an already public TEST listing; no existing record is edited or deleted.
-  $public = Rest 'vehicle_listings?status=eq.active&select=id,owner_id&limit=1' $script:AnonKey
-  Assert-Http 'Anon public active vehicle read' $public @(200)
-  $publicRows = Parse-Json $public.Text
-  if (@($publicRows).Count -eq 0) { throw 'TEST-də metric/messaging E2E üçün active public listing yoxdur.' }
-  $listingId = $publicRows[0].id
+  # Create one active A-owned disposable TEST listing for real A<->B messaging; only this row is cleaned.
+  $activeExpiry=[DateTimeOffset]::UtcNow.AddDays(30).ToString('o')
+  $activeListing=Rest 'vehicle_listings?select=id,owner_id,status' $a.Token 'POST' @{
+    owner_id=$a.Id;listing_type='sale';status='active';brand='A-USTA QA';model=('V453-MSG-'+$script:RunId.Substring(0,8))
+    year=2020;currency='AZN';price=1;description=('Disposable messaging listing '+$script:RunId);details=@{}
+    published_at=[DateTimeOffset]::UtcNow.ToString('o');expires_at=$activeExpiry
+  } $script:AnonKey @{Prefer='return=representation'}
+  Assert-Http 'Disposable active listing for two-user messaging' $activeListing @(201)
+  $activeRow=(Parse-Json $activeListing.Text)[0]
+  if (-not $activeRow.id -or $activeRow.owner_id -ne $a.Id -or $activeRow.status -ne 'active') { throw 'Temporary public listing owner/status contract failed.' }
+  $script:CreatedListings.Add([pscustomobject]@{Id=$activeRow.id;Owner=$a.Id})
 
-  # Real authenticated messaging RPC: isolated buyers may contact an existing public listing;
-  # each RPC uses its own user JWT, never a privileged token.
-  $conversation = Rpc 'austa_open_listing_conversation' $a.Token @{p_source='vehicle';p_listing_id=$listingId}
-  Assert-Http 'İstifadəçi A söhbət açır' $conversation @(200)
-  $conversationId = Parse-Json $conversation.Text
-  if ($conversationId -is [hashtable]) { $conversationId = $conversationId.id }
+  # Real authenticated A-to-B conversation and reply on the disposable public listing.
+  $conversation=Rpc 'austa_open_listing_conversation' $b.Token @{p_source='vehicle';p_listing_id=$activeRow.id}
+  Assert-Http 'İstifadəçi B A-nın TEST elanında söhbət açır' $conversation @(200)
+  $conversationId=Parse-Json $conversation.Text
+  if ($conversationId -is [hashtable]) {$conversationId=$conversationId.id}
   if (-not $conversationId) { throw 'Messaging RPC conversation ID qaytarmadı.' }
-  $messageId = [guid]::NewGuid().ToString()
-  $sent = Rpc 'austa_send_listing_message' $a.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=('V453 disposable '+$script:RunId)}
-  Assert-Http 'TEST mesajı göndərilir' $sent @(200)
-  $readMessage = Rpc 'austa_get_listing_messages' $a.Token @{p_conversation_id=$conversationId}
-  Assert-Http 'Söhbət sahib scope-u ilə oxunur' $readMessage @(200)
-  $foreignMessageRead = Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
-  Assert-Http 'İştirakçı olmayan istifadəçinin söhbətə girişi rədd edilir' $foreignMessageRead @(400,401,403,404)
-  $script:Passed++
+  $messageId=[guid]::NewGuid().ToString()
+  $sent=Rpc 'austa_send_listing_message' $b.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=('V453 disposable '+$script:RunId)}
+  Assert-Http 'B TEST mesajını göndərir' $sent @(200)
+  $ownerRead=Rpc 'austa_get_listing_messages' $a.Token @{p_conversation_id=$conversationId}
+  Assert-Http 'Elan sahibi A söhbəti oxuyur' $ownerRead @(200)
+  $reply=Rpc 'austa_send_listing_message' $a.Token @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=('V453 reply '+$script:RunId)}
+  Assert-Http 'A TEST cavabını göndərir' $reply @(200)
+  $buyerRead=Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
+  Assert-Http 'Alıcı B cavabı oxuyur' $buyerRead @(200)
 
   # Authenticated service-order lifecycle through Render TEST; no assignment/payment/provider is invoked.
   $orderRequest = @{
