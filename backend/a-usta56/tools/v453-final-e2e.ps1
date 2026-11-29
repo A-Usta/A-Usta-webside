@@ -15,6 +15,7 @@ $script:Http = [System.Net.Http.HttpClient]::new()
 $script:Http.Timeout = [TimeSpan]::FromSeconds(35)
 $script:CreatedUsers = [System.Collections.Generic.List[object]]::new()
 $script:CreatedListings = [System.Collections.Generic.List[object]]::new()
+$script:CreatedConversations = [System.Collections.Generic.List[object]]::new()
 $script:CreatedOrders = [System.Collections.Generic.List[object]]::new()
 $script:CreatedCompanies = [System.Collections.Generic.List[object]]::new()
 $script:StorageObjects = [System.Collections.Generic.List[object]]::new()
@@ -109,6 +110,39 @@ function Assert-DeniedMutation([string]$Label,$Result,[int[]]$DeniedStatuses=@(2
 function Rest([string]$Path,[string]$Token,[string]$Method='GET',[object]$Body=$null,[string]$Key=$script:AnonKey,[hashtable]$Extra=$null) {
   Invoke-TestApi -Method $Method -Url ($script:SupabaseUrl + '/rest/v1/' + $Path) -ApiKey $Key -Bearer $(if($Token){$Token}else{$Key}) -Body $Body -ExtraHeaders $Extra
 }
+function New-ActiveTestListing([object]$Owner,[string]$Model,[string]$Label) {
+  # Match the production client contract: INSERT a draft, then activate only
+  # status as its owner. Publication/expiry timestamps remain server-managed.
+  $draft = Rest 'vehicle_listings?select=id,owner_id,status' $Owner.Token 'POST' @{
+    owner_id=$Owner.Id;listing_type='sale';status='draft';brand='A-USTA QA';model=$Model
+    year=2020;currency='AZN';price=1;description=('Disposable '+$Label+' '+$script:RunId);details=@{austa_v453_test_run_id=$script:RunId}
+  } $script:AnonKey @{Prefer='return=representation'}
+  Assert-Http ($Label+' — draft yaradılması') $draft @(201)
+  $draftRows=@(Parse-Json $draft.Text)
+  if ($draftRows.Count -ne 1) { throw ($Label+' draft insert bir sətri qaytarmadı.') }
+  $row=$draftRows[0]
+  # Record exact cleanup ownership before attempting activation.
+  if (-not $row.id -or $row.owner_id -ne $Owner.Id -or $row.status -ne 'draft') { throw ($Label+' draft owner/status müqaviləsi yanlışdır.') }
+  $script:CreatedListings.Add([pscustomobject]@{Id=$row.id;Owner=$Owner.Id})
+
+  $publish=Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$Owner.Id+'&status=eq.draft&select=id,status') $Owner.Token 'PATCH' @{status='active'} $script:AnonKey @{Prefer='return=representation'}
+  Assert-Http ($Label+' — draft-dan aktivə publish') $publish @(200)
+  $publishedRows=@(Parse-Json $publish.Text)
+  if ($publishedRows.Count -ne 1 -or $publishedRows[0].id -ne $row.id -or $publishedRows[0].status -ne 'active') { throw ($Label+' publish cavabı aktiv statusu təsdiqləmədi.') }
+
+  $state=Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$Owner.Id+'&select=id,owner_id,status,published_at,expires_at') $Owner.Token
+  Assert-Http ($Label+' — server lifecycle DB yoxlaması') $state @(200)
+  $stateRows=@(Parse-Json $state.Text)
+  if ($stateRows.Count -ne 1 -or $stateRows[0].id -ne $row.id -or $stateRows[0].owner_id -ne $Owner.Id -or $stateRows[0].status -ne 'active') { throw ($Label+' publish DB-də owner/status ilə saxlanmayıb.') }
+  try {
+    $publishedAt=[DateTimeOffset]::Parse([string]$stateRows[0].published_at).ToUniversalTime()
+    $expiresAt=[DateTimeOffset]::Parse([string]$stateRows[0].expires_at).ToUniversalTime()
+  } catch { throw ($Label+' server lifecycle published_at/expires_at dəyərlərini yaratmadı.') }
+  if ($publishedAt -gt [DateTimeOffset]::UtcNow.AddMinutes(1) -or $expiresAt -le [DateTimeOffset]::UtcNow -or $expiresAt -le $publishedAt) { throw ($Label+' server lifecycle tarixləri məntiqli deyil.') }
+  $script:Passed++
+  Write-Host ('PASS  '+$Label+' — published_at və expires_at server tərəfindən yaradılıb')
+  return $stateRows[0]
+}
 function Rpc([string]$Name,[string]$Token,[object]$Body,[string]$Key=$script:AnonKey,[hashtable]$Extra=$null) {
   Rest -Path ('rpc/' + $Name) -Token $Token -Method 'POST' -Body $Body -Key $Key -Extra $Extra
 }
@@ -170,6 +204,40 @@ function Invoke-ReverseCleanup([string]$Label,[object[]]$Items,[scriptblock]$Act
     [void](Invoke-CleanupAction -Label ($Label + ' #' + ($i + 1)) -Action $Action -ArgumentList @($Items[$i]))
   }
 }
+function Read-CleanupRows([string]$Label,[string]$Path) {
+  try {
+    $result=Rest $Path $script:ServiceKey 'GET' $null $script:ServiceKey
+    if ($result.Status -ne 200) { throw ('HTTP '+$result.Status) }
+    return ,@(Parse-Json $result.Text)
+  } catch {
+    $safe=Get-SafeErrorMessage $_.Exception.Message
+    $script:CleanupFailures.Add($Label+': '+$safe)
+    Write-Host ('CLEANUP FAIL  '+$Label+' — '+$safe)
+    return ,@()
+  }
+}
+function Cleanup-ChargingCompany([object]$Company) {
+  # FK order is exact to the unique company created by this run: reservations,
+  # connector/device children, station support rows, station, then company rows.
+  $stations=Read-CleanupRows ('Charging stations company '+$Company.Id) ('charging_stations?company_id=eq.'+$Company.Id+'&select=id')
+  for($si=$stations.Count-1;$si -ge 0;$si--){
+    $stationId=[string]$stations[$si].id
+    [void](Invoke-CleanupAction -Label ('Charging reservations station '+$stationId) -Action { param($item) Rest ('charging_reservations?station_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$stationId}))
+    [void](Invoke-CleanupAction -Label ('Charging station media '+$stationId) -Action { param($item) Rest ('charging_station_media?station_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$stationId}))
+    [void](Invoke-CleanupAction -Label ('Charging station hours '+$stationId) -Action { param($item) Rest ('charging_station_hours?station_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$stationId}))
+    $devices=Read-CleanupRows ('Charging devices station '+$stationId) ('charging_devices?station_id=eq.'+$stationId+'&select=id')
+    for($di=$devices.Count-1;$di -ge 0;$di--){
+      $deviceId=[string]$devices[$di].id
+      [void](Invoke-CleanupAction -Label ('Charging connectors device '+$deviceId) -Action { param($item) Rest ('charging_connectors?device_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$deviceId}))
+      [void](Invoke-CleanupAction -Label ('Charging device '+$deviceId) -Action { param($item) Rest ('charging_devices?id=eq.'+$item.Id+'&station_id=eq.'+$item.StationId) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$deviceId;StationId=$stationId}))
+    }
+    [void](Invoke-CleanupAction -Label ('Charging station '+$stationId) -Action { param($item) Rest ('charging_stations?id=eq.'+$item.Id+'&company_id=eq.'+$item.CompanyId) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$stationId;CompanyId=$Company.Id}))
+  }
+  foreach($table in @('charging_notifications','charging_subscription_events','charging_subscription_requests','charging_subscriptions','charging_audit_log')){
+    [void](Invoke-CleanupAction -Label ($table+' company '+$Company.Id) -Action { param($item) Rest ($item.Table+'?company_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$Company.Id;Table=$table}))
+  }
+  [void](Invoke-CleanupAction -Label ('Charging company '+$Company.Id) -Action { param($item) Rest ('charging_companies?id=eq.'+$item.Id+'&owner_id=eq.'+$item.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @($Company))
+}
 function Cleanup {
   # Cleanup only by IDs recorded by this run. Service-role is never used as a user session.
   Invoke-ReverseCleanup 'Storage obyekti' @($script:StorageObjects.ToArray()) {
@@ -179,14 +247,17 @@ function Cleanup {
   }
   $companyItems=@($script:CreatedCompanies.ToArray())
   for ($i = $companyItems.Count - 1; $i -ge 0; $i--) {
-    $company=$companyItems[$i]
-    [void](Invoke-CleanupAction -Label ('Charging stations company '+$company.Id) -Action { param($item) Rest ('charging_stations?company_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @($company))
-    [void](Invoke-CleanupAction -Label ('Charging subscriptions company '+$company.Id) -Action { param($item) Rest ('charging_subscriptions?company_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @($company))
-    [void](Invoke-CleanupAction -Label ('Charging company '+$company.Id) -Action { param($item) Rest ('charging_companies?id=eq.'+$item.Id+'&owner_id=eq.'+$item.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @($company))
+    Cleanup-ChargingCompany $companyItems[$i]
   }
   Invoke-ReverseCleanup 'Service order' @($script:CreatedOrders.ToArray()) {
     param($order)
     Rest ('service_orders?id=eq.'+$order.Id+'&customer_id=eq.'+$order.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey
+  }
+  Invoke-ReverseCleanup 'Listing conversation' @($script:CreatedConversations.ToArray()) {
+    param($conversation)
+    $result=Rpc 'austa_v455_cleanup_e2e_listing_conversation' $conversation.Owner.Token @{p_listing_id=$conversation.ListingId;p_conversation_id=$conversation.Id;p_run_id=$conversation.RunId}
+    if ($result.Status -ne 200 -or (Parse-Json $result.Text) -ne $true) { throw ('HTTP '+$result.Status+'; conversation cleanup təsdiqlənmədi.') }
+    $result
   }
   Invoke-ReverseCleanup 'Vehicle listing' @($script:CreatedListings.ToArray()) {
     param($listing)
@@ -318,27 +389,10 @@ try {
     $script:CreatedListings.RemoveAt($script:CreatedListings.Count-1)
   }
 
-  # Create one active A-owned disposable TEST listing for real A<->B messaging; only this row is cleaned.
-  $activeExpiry=[DateTimeOffset]::UtcNow.AddDays(30).ToString('o')
-  $activeListing=Rest 'vehicle_listings?select=id,owner_id,status' $a.Token 'POST' @{
-    owner_id=$a.Id;listing_type='sale';status='active';brand='A-USTA QA';model=('V453-MSG-'+$script:RunId.Substring(0,8))
-    year=2020;currency='AZN';price=1;description=('Disposable messaging listing '+$script:RunId);details=@{}
-    published_at=[DateTimeOffset]::UtcNow.ToString('o');expires_at=$activeExpiry
-  } $script:AnonKey @{Prefer='return=representation'}
-  Assert-Http 'Disposable active listing for two-user messaging' $activeListing @(201)
-  $activeRow=(Parse-Json $activeListing.Text)[0]
-  if (-not $activeRow.id -or $activeRow.owner_id -ne $a.Id -or $activeRow.status -ne 'active') { throw 'Temporary public listing owner/status contract failed.' }
-  $script:CreatedListings.Add([pscustomobject]@{Id=$activeRow.id;Owner=$a.Id})
-  $metricExpiry=[DateTimeOffset]::UtcNow.AddDays(30).ToString('o')
-  $metricListingResponse=Rest 'vehicle_listings?select=id,owner_id,status' $c.Token 'POST' @{
-    owner_id=$c.Id;listing_type='sale';status='active';brand='A-USTA QA';model=('V453-METRIC-'+$script:RunId.Substring(0,8))
-    year=2020;currency='AZN';price=1;description=('Disposable metric listing '+$script:RunId);details=@{}
-    published_at=[DateTimeOffset]::UtcNow.ToString('o');expires_at=$metricExpiry
-  } $script:AnonKey @{Prefer='return=representation'}
-  Assert-Http 'Disposable TEST listing for visitor-ID abuse tests' $metricListingResponse @(201)
-  $metricListingRow=(Parse-Json $metricListingResponse.Text)[0]
-  if (-not $metricListingRow.id -or $metricListingRow.owner_id -ne $c.Id -or $metricListingRow.status -ne 'active') { throw 'Metric listing TEST owner/status guard failed.' }
-  $script:CreatedListings.Add([pscustomobject]@{Id=$metricListingRow.id;Owner=$c.Id})
+  # Both active fixtures follow the app's draft -> owner-scoped publish path.
+  # The trigger, not this test client, supplies published_at and expires_at.
+  $activeRow=New-ActiveTestListing $a ('V453-MSG-'+$script:RunId.Substring(0,8)) 'Messaging TEST elanı'
+  $metricListingRow=New-ActiveTestListing $c ('V453-METRIC-'+$script:RunId.Substring(0,8)) 'Metric TEST elanı'
 
   # Real authenticated A-to-B conversation and reply on the disposable public listing.
   $conversation=Rpc 'austa_open_listing_conversation' $b.Token @{p_source='vehicle';p_listing_id=$activeRow.id}
@@ -346,15 +400,37 @@ try {
   $conversationId=Parse-Json $conversation.Text
   if ($conversationId -is [hashtable]) {$conversationId=$conversationId.id}
   if (-not $conversationId) { throw 'Messaging RPC conversation ID qaytarmadı.' }
+  $script:CreatedConversations.Add([pscustomobject]@{Id=[string]$conversationId;ListingId=[string]$activeRow.id;RunId=$script:RunId;Owner=$a})
+  $anonOpen=Rpc 'austa_open_listing_conversation' $script:AnonKey @{p_source='vehicle';p_listing_id=$activeRow.id}
+  Assert-DeniedMutation 'Anon istifadəçi söhbət yarada bilmir' $anonOpen @(400,401,403,404)
   $messageId=[guid]::NewGuid().ToString()
-  $sent=Rpc 'austa_send_listing_message' $b.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=('V453 disposable '+$script:RunId)}
+  $buyerMessageBody='V453 disposable '+$script:RunId
+  $sent=Rpc 'austa_send_listing_message' $b.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=$buyerMessageBody}
   Assert-Http 'B TEST mesajını göndərir' $sent @(200)
+  $sentRows=@(Parse-Json $sent.Text)
+  if ($sentRows.Count -ne 1 -or $sentRows[0].sender_id -ne $b.Id -or $sentRows[0].body -ne $buyerMessageBody) { throw 'Mesaj RPC response sender/body müqaviləsi yanlışdır.' }
   $ownerRead=Rpc 'austa_get_listing_messages' $a.Token @{p_conversation_id=$conversationId}
   Assert-Http 'Elan sahibi A söhbəti oxuyur' $ownerRead @(200)
-  $reply=Rpc 'austa_send_listing_message' $a.Token @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=('V453 reply '+$script:RunId)}
+  $ownerMessages=@(Parse-Json $ownerRead.Text)
+  if ($ownerMessages.Count -ne 1 -or $ownerMessages[0].sender_id -ne $b.Id -or $ownerMessages[0].body -ne $buyerMessageBody) { throw 'Satıcının mesaj oxunuşu iştirakçı/mətn müqaviləsinə uyğun deyil.' }
+  $ownerReplyBody='V453 reply '+$script:RunId
+  $reply=Rpc 'austa_send_listing_message' $a.Token @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=$ownerReplyBody}
   Assert-Http 'A TEST cavabını göndərir' $reply @(200)
   $buyerRead=Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
   Assert-Http 'Alıcı B cavabı oxuyur' $buyerRead @(200)
+  $buyerMessages=@(Parse-Json $buyerRead.Text)
+  if ($buyerMessages.Count -ne 2 -or $buyerMessages[0].sender_id -ne $b.Id -or $buyerMessages[0].body -ne $buyerMessageBody -or $buyerMessages[1].sender_id -ne $a.Id -or $buyerMessages[1].body -ne $ownerReplyBody) { throw 'Alıcı mesaj və satıcı cavabı gözlənilən ardıcıllıqda oxumadı.' }
+  $thirdRead=Rpc 'austa_get_listing_messages' $c.Token @{p_conversation_id=$conversationId}
+  Assert-DeniedMutation 'Üçüncü TEST istifadəçisi söhbəti oxuya bilmir' $thirdRead @(400,401,403)
+  $thirdSend=Rpc 'austa_send_listing_message' $c.Token @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=('forbidden '+$script:RunId)}
+  Assert-DeniedMutation 'Üçüncü TEST istifadəçisi söhbətə yaza bilmir' $thirdSend @(400,401,403)
+  $anonRead=Rpc 'austa_get_listing_messages' $script:AnonKey @{p_conversation_id=$conversationId}
+  Assert-DeniedMutation 'Anon istifadəçi söhbət mesajlarını oxuya bilmir' $anonRead @(400,401,403,404)
+  $anonSend=Rpc 'austa_send_listing_message' $script:AnonKey @{p_conversation_id=$conversationId;p_client_message_id=[guid]::NewGuid().ToString();p_body=('anon forbidden '+$script:RunId)}
+  Assert-DeniedMutation 'Anon istifadəçi söhbətə mesaj yaza bilmir' $anonSend @(400,401,403,404)
+  $afterThirdParty=Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
+  Assert-Http 'Üçüncü istifadəçi rəddindən sonra mesajlar dəyişməyib' $afterThirdParty @(200)
+  if (@(Parse-Json $afterThirdParty.Text).Count -ne 2) { throw 'Üçüncü istifadəçi cəhdi söhbətə mesaj əlavə edib.' }
 
   # Authenticated service-order lifecycle through Render TEST; no assignment/payment/provider is invoked.
   $orderRequest = @{
@@ -367,15 +443,27 @@ try {
   Assert-Http 'TEST service order yaradılır' $createOrder @(200,201)
   $orderData = Parse-Json $createOrder.Text
   if ($orderData.order) {$orderData=$orderData.order}
-  if (-not $orderData.id) { throw 'TEST service order ID qaytarılmadı.' }
+  if (-not $orderData.id -or $orderData.customer_id -ne $a.Id -or $orderData.client_order_id -ne $orderRequest.client_order_id) { throw 'TEST service order ID/customer/client-order kontraktı uyğun deyil.' }
   $script:CreatedOrders.Add([pscustomobject]@{Id=$orderData.id;Owner=$a.Id})
   $orders = Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $a.Token $null $null
   Assert-Http 'TEST service order oxunur' $orders @(200)
+  $ownOrders=@((Parse-Json $orders.Text).orders)
+  $ownMatch=@($ownOrders | Where-Object { $_.id -eq $orderData.id -and $_.customer_id -eq $a.Id -and $_.client_order_id -eq $orderRequest.client_order_id })
+  if ($ownMatch.Count -ne 1) { throw 'Customer öz service order-ini owner scope ilə oxuya bilmədi.' }
   $otherOrders = Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $b.Token $null $null
   Assert-Http 'Digər TEST istifadəçisinin order siyahısı izolə olunur' $otherOrders @(200)
-  if ((Parse-Json $otherOrders.Text).orders.id -contains $orderData.id) { throw 'Cross-user service order sızması aşkarlandı.' }
+  $foreignOrderRows=@((Parse-Json $otherOrders.Text).orders)
+  if (@($foreignOrderRows | Where-Object { $_.id -eq $orderData.id }).Count -gt 0) { throw 'Cross-user service order sızması aşkarlandı.' }
+  $foreignCancel=Invoke-TestApi 'PATCH' ($script:RenderUrl+'/service-orders/'+$orderData.id+'/cancel') $script:AnonKey $b.Token @{reason='V453 cross-user denial probe'} $null
+  Assert-DeniedMutation 'Başqa TEST istifadəçisi service order-i ləğv edə bilmir' $foreignCancel @(400,401,403,404)
+  $stillPending=Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $a.Token $null $null
+  Assert-Http 'Cross-user cancel rəddindən sonra order saxlanıb' $stillPending @(200)
+  $pendingMatch=@(@((Parse-Json $stillPending.Text).orders) | Where-Object { $_.id -eq $orderData.id -and $_.customer_id -eq $a.Id -and $_.status -eq 'pending' })
+  if ($pendingMatch.Count -ne 1) { throw 'Cross-user cancel cəhdindən sonra order dəyişib və ya sahibdən gizlənib.' }
   $cancel = Invoke-TestApi 'PATCH' ($script:RenderUrl+'/service-orders/'+$orderData.id+'/cancel') $script:AnonKey $a.Token @{reason='V453 disposable E2E cleanup'} $null
-  Assert-Http 'TEST service order ləğv edilir; ödəniş edilmir' $cancel @(200,204)
+  Assert-Http 'TEST service order ləğv edilir; ödəniş və dispatch edilmir' $cancel @(200)
+  $cancelData=Parse-Json $cancel.Text
+  if (-not $cancelData.order -or $cancelData.order.id -ne $orderData.id -or $cancelData.order.customer_id -ne $a.Id -or $cancelData.order.status -ne 'cancelled') { throw 'Service order cancel response status/owner kontraktı yanlışdır.' }
 
   # Public charging data and view allowlist checks, anon and authenticated.
   $stationFields = @('id','company_id','brand_name','logo_path','about','station_name','city','district','address','latitude','longitude','max_power_kw','price_per_kwh','price_currency','price_unit','contact_phone','supports_reservation','cancellation_policy','availability_label','connectors','opening_hours','approved_image_paths','approved_at')
@@ -395,14 +483,18 @@ try {
   $plans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code,display_name,monthly_price_minor,trial_days,min_stations,max_stations,reservation_commission_bps' $a.Token
   Assert-Http 'Charging abunə planları — authenticated read' $plans @(200)
   $anonPlans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code' $script:AnonKey
-  if ($anonPlans.Status -notin @(200,401,403,404)) { throw 'Anon plan/RPC icazəsi gözlənilməz status qaytardı.' }
-  $script:Passed++; Write-Host ('PASS  Charging anon plan access policy ['+$anonPlans.Status+']')
+  Assert-Http 'Charging aktiv planlar — public anon read' $anonPlans @(200)
+  Assert-ViewFields 'Charging plan public sütun allowlist-i' (Parse-Json $plans.Text) @('plan_code','display_name','monthly_price_minor','trial_days','min_stations','max_stations','reservation_commission_bps')
+  Assert-ViewFields 'Charging anon plan public sütun allowlist-i' (Parse-Json $anonPlans.Text) @('plan_code')
+  if (@(Parse-Json $plans.Text).Count -eq 0 -or @(Parse-Json $anonPlans.Text).Count -eq 0) { throw 'Charging public plan kataloqu boşdur.' }
 
   # Metric RPC probes use disposable/public listing only. Client IDs and forged header
   # values rotate; request body never contains a trusted identity.
   $metricListing=$metricListingRow.id
   $fake1=[guid]::NewGuid().ToString();$fake2=[guid]::NewGuid().ToString()
-  $baseCount = [int](Parse-Json ((Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}).Text))
+  $baselineCheck=Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
+  Assert-Http 'Anon metric ilkin counter read' $baselineCheck @(200)
+  $baseCount=[int](Parse-Json $baselineCheck.Text)
   $spoof1 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1} $script:AnonKey @{ 'cf-connecting-ip'='198.51.100.111' }
   Assert-Http 'Anon metric RPC — spoofed gateway header #1' $spoof1 @(200)
   $firstCount = [int](Parse-Json $spoof1.Text)
@@ -440,6 +532,9 @@ try {
   Assert-Http 'Authenticated B visitor ID rotation regression' $authRotated @(200)
   if ([int](Parse-Json $authRotated.Text) -ne $authCount2) { throw 'Authenticated visitor ID rotasiyası sayğacı təkrar artırdı.' }
   $script:Passed++; Write-Host 'PASS  Ortaq gateway IP-də auth.uid() fərqi və visitor ID rotasiyasına davamlılıq'
+  $ownerMetric=Rpc 'austa_record_listing_detail_view' $c.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
+  Assert-Http 'Elan sahibinin öz baxışı counter-i artırmır' $ownerMetric @(200)
+  if ([int](Parse-Json $ownerMetric.Text) -ne $authCount2) { throw 'Elan sahibinin öz baxışı view counter-ə əlavə edildi.' }
 
   # TEST charging registration/station flow uses synthetic legal data and a private TEST document.
   # Registration is non-payment; the unverified company must be denied plan changes.
@@ -460,6 +555,18 @@ try {
   $companyId=[string](Parse-Json $register.Text)
   if (-not $companyId) { throw 'Charging registration company ID qaytarmadı.' }
   $script:CreatedCompanies.Add([pscustomobject]@{Id=$companyId;Owner=$a.Id})
+  $companyOwnerRead=Rest ('charging_companies?id=eq.'+$companyId+'&select=id,owner_id,status,requested_plan_code') $a.Token
+  Assert-Http 'Charging şirkəti owner-scope oxunur' $companyOwnerRead @(200)
+  $companyOwnerRows=@(Parse-Json $companyOwnerRead.Text)
+  if ($companyOwnerRows.Count -ne 1 -or $companyOwnerRows[0].id -ne $companyId -or $companyOwnerRows[0].owner_id -ne $a.Id -or $companyOwnerRows[0].status -ne 'pending_verification') { throw 'Charging company owner/status scope müqaviləsi yanlışdır.' }
+  $companyForeignRead=Rest ('charging_companies?id=eq.'+$companyId+'&select=id,owner_id,status') $b.Token
+  Assert-Http 'Başqa TEST istifadəçisi charging şirkətini görə bilmir' $companyForeignRead @(200)
+  if (@(Parse-Json $companyForeignRead.Text).Count -gt 0) { throw 'Cross-user charging company sızması aşkarlandı.' }
+  $foreignStationCreate=Rpc 'create_charging_station' $b.Token @{
+    p_company_id=$companyId;p_station=@{station_name=('FORBIDDEN '+$script:RunId);city='Bakı';district='TEST';address='TEST-only';latitude=40.4093;longitude=49.8671;max_power_kw=22;price_per_kwh=0.1;contact_phone='+994000000000';supports_reservation=$false;cancellation_policy='TEST'}
+    p_device_name='FORBIDDEN';p_connector_types=@('Type 2')
+  }
+  Assert-DeniedMutation 'Başqa TEST istifadəçisi charging station yarada bilmir' $foreignStationCreate @(400,401,403)
   $station=Rpc 'create_charging_station' $a.Token @{
     p_company_id=$companyId
     p_station=@{station_name=('V453 TEST '+$script:RunId);city='Bakı';district='TEST';address='TEST-only location';latitude=40.4093;longitude=49.8671;max_power_kw=22;price_per_kwh=0.1;contact_phone='+994000000000';supports_reservation=$false;cancellation_policy='TEST'}
