@@ -1,5 +1,5 @@
 # V4.5.3 disposable TEST-only authenticated E2E.
-# Run from an elevated-free PowerShell 7 session; secrets are read as SecureString and never printed.
+# Run from an ordinary Windows PowerShell 5.1+ session; secrets are read as SecureString and never printed.
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 5) { throw 'Windows PowerShell 5.1 or newer is required.' }
 Add-Type -AssemblyName System.Net.Http
