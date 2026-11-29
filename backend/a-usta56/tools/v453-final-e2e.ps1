@@ -1,8 +1,12 @@
-# V4.5.3 disposable TEST-only authenticated E2E.
+﻿# V4.5.3 disposable TEST-only authenticated E2E.
 # Run from an ordinary Windows PowerShell 5.1+ session; secrets are read as SecureString and never printed.
+param([switch]$SelfTest)
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 5) { throw 'Windows PowerShell 5.1 or newer is required.' }
 Add-Type -AssemblyName System.Net.Http
+$script:Utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+try { [Console]::OutputEncoding = $script:Utf8NoBom; [Console]::InputEncoding = $script:Utf8NoBom } catch { }
+$OutputEncoding = $script:Utf8NoBom
 
 $script:SupabaseUrl = 'https://xnhxneziasqthkhhntkv.supabase.co'
 $script:RenderUrl = 'https://austa-v40-m7-test-api.onrender.com'
@@ -15,6 +19,8 @@ $script:CreatedOrders = [System.Collections.Generic.List[object]]::new()
 $script:CreatedCompanies = [System.Collections.Generic.List[object]]::new()
 $script:StorageObjects = [System.Collections.Generic.List[object]]::new()
 $script:Failures = [System.Collections.Generic.List[string]]::new()
+$script:CleanupFailures = [System.Collections.Generic.List[string]]::new()
+$script:PrimaryFailure = $null
 $script:Passed = 0
 $script:RunId = [guid]::NewGuid().ToString()
 $script:AnonKey = $null
@@ -104,31 +110,81 @@ function Assert-ViewFields([string]$Label,$Rows,[string[]]$Allowed) {
   $script:Passed++
   Write-Host ('PASS  ' + $Label + ' — yalnız allowlist sütunları')
 }
+function Get-SafeErrorMessage([string]$Message) {
+  if ($Message -match '(?i)eyJ|Bearer|password|token|service.?role|secret|apikey|authorization|sb_[a-z]+') {
+    return 'Xəta baş verdi; məxfi məlumatlar logdan çıxarıldı.'
+  }
+  return $Message
+}
+function Invoke-CleanupAction([string]$Label,[scriptblock]$Action,[object[]]$ArgumentList=@(),[int[]]$ExpectedStatus=@(200,201,204,404)) {
+  try {
+    $result = & $Action @ArgumentList
+    if ($null -ne $result -and $null -ne $result.PSObject.Properties['Status']) {
+      if ($ExpectedStatus -notcontains [int]$result.Status) { throw ('HTTP status ' + [int]$result.Status) }
+      Write-Host ('CLEANUP PASS  ' + $Label + ' [' + [int]$result.Status + ']')
+    } else {
+      Write-Host ('CLEANUP PASS  ' + $Label)
+    }
+    return $true
+  } catch {
+    $safe = Get-SafeErrorMessage $_.Exception.Message
+    $script:CleanupFailures.Add($Label + ': ' + $safe)
+    Write-Host ('CLEANUP FAIL  ' + $Label + ' — ' + $safe)
+    return $false
+  }
+}
+function Invoke-ReverseCleanup([string]$Label,[object[]]$Items,[scriptblock]$Action) {
+  for ($i = $Items.Count - 1; $i -ge 0; $i--) {
+    [void](Invoke-CleanupAction -Label ($Label + ' #' + ($i + 1)) -Action $Action -ArgumentList @($Items[$i]))
+  }
+}
 function Cleanup {
   # Cleanup only by IDs recorded by this run. Service-role is never used as a user session.
-  foreach ($order in $script:CreatedOrders) {
-    try { [void](Rest ('service_orders?id=eq.'+$order.Id+'&customer_id=eq.'+$order.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey) } catch {}
+  Invoke-ReverseCleanup 'Storage obyekti' @($script:StorageObjects.ToArray()) {
+    param($object)
+    $path = [Uri]::EscapeDataString($object.Path).Replace('%2F','/')
+    Invoke-TestApi -Method 'DELETE' -Url ($script:SupabaseUrl+'/storage/v1/object/'+$object.Bucket+'/'+$path) -ApiKey $script:AnonKey -Bearer $object.Token -Body $null -ExtraHeaders $null
   }
-  foreach ($listing in $script:CreatedListings) {
-    try { [void](Rest ('vehicle_listings?id=eq.'+$listing.Id+'&owner_id=eq.'+$listing.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey) } catch {}
+  $companyItems=@($script:CreatedCompanies.ToArray())
+  for ($i = $companyItems.Count - 1; $i -ge 0; $i--) {
+    $company=$companyItems[$i]
+    [void](Invoke-CleanupAction -Label ('Charging stations company '+$company.Id) -Action { param($item) Rest ('charging_stations?company_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @($company))
+    [void](Invoke-CleanupAction -Label ('Charging subscriptions company '+$company.Id) -Action { param($item) Rest ('charging_subscriptions?company_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @($company))
+    [void](Invoke-CleanupAction -Label ('Charging company '+$company.Id) -Action { param($item) Rest ('charging_companies?id=eq.'+$item.Id+'&owner_id=eq.'+$item.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @($company))
   }
-  foreach ($company in $script:CreatedCompanies) {
-    try { [void](Rest ('charging_stations?company_id=eq.'+$company.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey) } catch {}
-    try { [void](Rest ('charging_subscriptions?company_id=eq.'+$company.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey) } catch {}
-    try { [void](Rest ('charging_companies?id=eq.'+$company.Id+'&owner_id=eq.'+$company.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey) } catch {}
+  Invoke-ReverseCleanup 'Service order' @($script:CreatedOrders.ToArray()) {
+    param($order)
+    Rest ('service_orders?id=eq.'+$order.Id+'&customer_id=eq.'+$order.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey
   }
-  foreach ($object in $script:StorageObjects) {
-    try {
-      $path = [Uri]::EscapeDataString($object.Path).Replace('%2F','/')
-      [void](Invoke-TestApi -Method 'DELETE' -Url ($script:SupabaseUrl+'/storage/v1/object/'+$object.Bucket+'/'+$path) -ApiKey $script:AnonKey -Bearer $object.Token -Body $null -ExtraHeaders $null)
-    } catch {}
+  Invoke-ReverseCleanup 'Vehicle listing' @($script:CreatedListings.ToArray()) {
+    param($listing)
+    Rest ('vehicle_listings?id=eq.'+$listing.Id+'&owner_id=eq.'+$listing.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey
   }
-  foreach ($user in @($script:CreatedUsers | Select-Object -Reverse)) {
-    try { [void](Admin ('admin/users/'+$user.Id) 'DELETE' $null) } catch {}
-    $user.Password=$null; $user.Token=$null
+  Invoke-ReverseCleanup 'TEST Auth hesabı' @($script:CreatedUsers.ToArray()) {
+    param($user)
+    try { Admin ('admin/users/'+$user.Id) 'DELETE' $null }
+    finally { $user.Password=$null; $user.Token=$null }
   }
+  try { $script:Http.Dispose(); Write-Host 'CLEANUP PASS  HTTP client dispose' }
+  catch { $script:CleanupFailures.Add('HTTP client dispose: '+(Get-SafeErrorMessage $_.Exception.Message)); Write-Host 'CLEANUP FAIL  HTTP client dispose' }
+  finally { $script:ServiceKey=$null; $script:AnonKey=$null }
+}
+
+if ($SelfTest) {
+  $script:CleanupFailures.Clear()
+  $script:PrimaryFailure = 'PRIMARY_E2E_FAILURE_SENTINEL'
+  $script:SelfTestOrder = [System.Collections.Generic.List[string]]::new()
+  Invoke-ReverseCleanup 'self-test' @('first','second','third') {
+    param($item)
+    $script:SelfTestOrder.Add($item)
+    if ($item -eq 'second') { throw 'simulated cleanup failure' }
+  }
+  if (($script:SelfTestOrder -join ',') -ne 'third,second,first') { throw 'Cleanup reverse order self-test failed.' }
+  if ($script:CleanupFailures.Count -ne 1) { throw 'Cleanup failure continuation self-test failed.' }
+  if ($script:PrimaryFailure -ne 'PRIMARY_E2E_FAILURE_SENTINEL') { throw 'Primary error preservation self-test failed.' }
+  Write-Host ('PASS  Cleanup reverse order, failure continuation, primary-error preservation ('+$PSVersionTable.PSVersion+')')
   $script:Http.Dispose()
-  $script:ServiceKey=$null; $script:AnonKey=$null
+  exit 0
 }
 
 try {
@@ -136,6 +192,7 @@ try {
   if ($script:RenderUrl -ne 'https://austa-v40-m7-test-api.onrender.com') { throw 'Render TEST URL qoruması uğursuz oldu.' }
   $confirm = Read-Host 'Yalnız TEST-də müvəqqəti məlumat yaradılmasını təsdiqləmək üçün YES TEST yazın'
   if ($confirm -cne 'YES TEST') { throw 'İstifadəçi TEST icrasını təsdiqləmədi.' }
+  Write-Host ('TEST E2E RUN ID: ' + $script:RunId)
 
   $secureAnon = Read-Host 'Supabase TEST legacy anon JWT (gizli daxil edin)' -AsSecureString
   $secureService = Read-Host 'Supabase TEST service-role JWT (gizli daxil edin; yalnız Auth bootstrap və dəqiq cleanup üçün)' -AsSecureString
@@ -368,13 +425,21 @@ try {
   Write-Host 'Heç bir parol, JWT, service-role açarı və ya request body loglanmır.'
 }
 catch {
-  $safe = $_.Exception.Message
-  if ($safe -match 'eyJ|sb_publishable|Bearer|password|token|service.role|secret|apikey') { $safe='Test mərhələsi uğursuz oldu; məxfi məlumatlar çıxarılmadı.' }
+  $safe = Get-SafeErrorMessage $_.Exception.Message
+  $script:PrimaryFailure = $safe
   $script:Failures.Add($safe)
-  Write-Error $safe
+  Write-Host ('E2E FAIL  ' + $safe)
 }
 finally {
-  Cleanup
+  try { Cleanup } catch {
+    $cleanupSafe=Get-SafeErrorMessage $_.Exception.Message
+    $script:CleanupFailures.Add('Cleanup top-level: '+$cleanupSafe)
+    Write-Host ('CLEANUP FAIL  Top-level — '+$cleanupSafe)
+    try { $script:Http.Dispose() } catch { }
+    $script:ServiceKey=$null; $script:AnonKey=$null
+  }
 }
-Write-Host ('Nəticə: ' + $script:Passed + ' PASS, ' + $script:Failures.Count + ' FAIL; TEST disposable cleanup icra edildi.')
-if ($script:Failures.Count -gt 0) { exit 1 }
+Write-Host ('Nəticə: ' + $script:Passed + ' PASS, ' + $script:Failures.Count + ' E2E FAIL, ' + $script:CleanupFailures.Count + ' CLEANUP FAIL')
+if ($script:PrimaryFailure) { Write-Host ('Əsas E2E xətası: ' + $script:PrimaryFailure) }
+foreach ($cleanupFailure in $script:CleanupFailures) { Write-Host ('Açıq qalan cleanup: ' + $cleanupFailure) }
+if ($script:Failures.Count -gt 0 -or $script:CleanupFailures.Count -gt 0) { exit 1 }
