@@ -67,12 +67,44 @@ function Parse-Json([string]$Text) {
   if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
   try { return ConvertFrom-Json -InputObject $Text } catch { return $Text }
 }
+function Get-SafeHttpError([string]$Text) {
+  $parsed = Parse-Json $Text
+  if ($null -eq $parsed -or $parsed -is [string]) { return 'body=' + (Get-SafeErrorMessage ([string]$Text)) }
+  $parts = [System.Collections.Generic.List[string]]::new()
+  foreach ($name in @('code','message','details','hint')) {
+    $property = $parsed.PSObject.Properties[$name]
+    if ($null -ne $property -and -not [string]::IsNullOrWhiteSpace([string]$property.Value)) {
+      $value = [string]$property.Value
+      $value = [regex]::Replace($value,'(?i)Bearer\s+\S+','Bearer [REDACTED]')
+      $value = [regex]::Replace($value,'(?i)(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)','[JWT REDACTED]')
+      $value = [regex]::Replace($value,'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}','[EMAIL REDACTED]')
+      $value = [regex]::Replace($value,'(?i)(password|token|secret|apikey|authorization)\s*[:=]\s*[^,;\s]+','$1=[REDACTED]')
+      $value = [regex]::Replace($value,'[\r\n\t]+',' ')
+      if ($value.Length -gt 320) { $value=$value.Substring(0,320)+'…' }
+      $parts.Add($name+'='+$value)
+    }
+  }
+  if ($parts.Count -eq 0) { return 'PostgREST error body boşdur və ya tanınmadı.' }
+  return $parts -join '; '
+}
 function Assert-Http([string]$Label,$Result,[int[]]$Expected) {
   if ($Expected -notcontains $Result.Status) {
-    throw ($Label + ' gözlənilməyən HTTP status qaytardı: ' + $Result.Status)
+    $diagnostic = Get-SafeHttpError $Result.Text
+    throw ($Label + ' gözlənilməyən HTTP status qaytardı: ' + $Result.Status + '; DB/PostgREST: ' + $diagnostic)
   }
   $script:Passed++
   Write-Host ('PASS  ' + $Label + ' [' + $Result.Status + ']')
+}
+function Assert-DeniedMutation([string]$Label,$Result,[int[]]$DeniedStatuses=@(200,400,401,403)) {
+  if ($DeniedStatuses -notcontains $Result.Status) {
+    throw ($Label + ' rədd edilmədi; HTTP ' + $Result.Status + '; DB/PostgREST: ' + (Get-SafeHttpError $Result.Text))
+  }
+  if ($Result.Status -eq 200 -and -not [string]::IsNullOrWhiteSpace($Result.Text)) {
+    $rows=Parse-Json $Result.Text
+    if (@($rows).Count -gt 0) { throw ($Label + ' rədd edilmədi; server dəyişdirilmiş sətri qaytardı.') }
+  }
+  $script:Passed++
+  Write-Host ('PASS  ' + $Label + ' — dəyişiklik rədd edildi [' + $Result.Status + ']')
 }
 function Rest([string]$Path,[string]$Token,[string]$Method='GET',[object]$Body=$null,[string]$Key=$script:AnonKey,[hashtable]$Extra=$null) {
   Invoke-TestApi -Method $Method -Url ($script:SupabaseUrl + '/rest/v1/' + $Path) -ApiKey $Key -Bearer $(if($Token){$Token}else{$Key}) -Body $Body -ExtraHeaders $Extra
@@ -242,14 +274,47 @@ try {
     $script:CreatedListings.Add([pscustomobject]@{Id=$row.id;Owner=$user.Id})
     $read = Rest ('vehicle_listings?id=eq.'+$row.id+'&select=id,owner_id,status,description') $user.Token
     Assert-Http ('Elan sahibinin oxuması — '+$user.Actor) $read @(200)
-    $patch = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id) $user.Token 'PATCH' @{description=('Updated '+$script:RunId)} $script:AnonKey @{Prefer='return=representation'}
-    Assert-Http ('Elan sahibinin redaktəsi — '+$user.Actor) $patch @(200,204)
+    if (@((Parse-Json $read.Text)).Count -ne 1 -or (Parse-Json $read.Text)[0].owner_id -ne $user.Id) { throw 'Draft elan owner-scope oxunuşu düzgün deyil.' }
+    $anonDraft = Rest ('vehicle_listings?id=eq.'+$row.id+'&select=id,owner_id,status,description') $script:AnonKey
+    Assert-Http ('Anon draft elan oxuya bilmir — '+$user.Actor) $anonDraft @(200)
+    if (@((Parse-Json $anonDraft.Text)).Count -gt 0) { throw 'Anon istifadəçiyə private draft elan açıldı.' }
+    $editedDescription='Updated '+$script:RunId
+    # Match the app's reviewed edit path: optimistic status guard and RETURNING id only.
+    # Full-row RETURNING needs a table-level SELECT grant, which TEST deliberately does not give.
+    $patch = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&status=eq.draft&select=id') $user.Token 'PATCH' @{description=$editedDescription} $script:AnonKey @{Prefer='return=representation'}
+    Assert-Http ('Elan sahibinin redaktəsi — '+$user.Actor) $patch @(200)
+    $patchRow=Parse-Json $patch.Text
+    if (@($patchRow).Count -ne 1 -or $patchRow[0].id -ne $row.id) { throw 'Sahib redaktəsinin qaytarılmış ID-si uyğun deyil.' }
+    $verifiedEdit=Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&select=id,owner_id,status,description') $user.Token
+    Assert-Http ('Elan redaktəsinin DB-də saxlanması — '+$user.Actor) $verifiedEdit @(200)
+    $persisted=Parse-Json $verifiedEdit.Text
+    if (@($persisted).Count -ne 1 -or $persisted[0].id -ne $row.id -or $persisted[0].owner_id -ne $user.Id -or $persisted[0].status -ne 'draft' -or $persisted[0].description -ne $editedDescription) { throw 'Elan redaktəsi DB-də gözlənilən owner/status/mətnlə saxlanmayıb.' }
     $other = if ($user.Id -eq $a.Id) {$b} else {$a}
-    $denied = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id) $other.Token 'PATCH' @{description='cross-user-must-not-write'} $script:AnonKey @{Prefer='return=representation'}
-    Assert-Http ('Cross-user elan redaktəsi rədd edilir — '+$user.Actor) $denied @(200,204)
-    if ($denied.Text -and (Parse-Json $denied.Text).Count -gt 0) { throw 'Cross-user PATCH elan sətrini dəyişdi.' }
-    $deleted = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id) $user.Token 'DELETE' $null $script:AnonKey @{Prefer='return=representation'}
-    Assert-Http ('Elan sahibinin silməsi — '+$user.Actor) $deleted @(200,204)
+    $denied = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&status=eq.draft&select=id') $other.Token 'PATCH' @{description='cross-user-must-not-write'} $script:AnonKey @{Prefer='return=representation'}
+    Assert-DeniedMutation ('Cross-user elan redaktəsi — '+$user.Actor) $denied @(200,401,403)
+    $afterDenied=Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&select=id,owner_id,status,description') $user.Token
+    Assert-Http ('Cross-user rəddindən sonra elan dəyişməz qalıb — '+$user.Actor) $afterDenied @(200)
+    $unchanged=Parse-Json $afterDenied.Text
+    if (@($unchanged).Count -ne 1 -or $unchanged[0].owner_id -ne $user.Id -or $unchanged[0].status -ne 'draft' -or $unchanged[0].description -ne $editedDescription) { throw 'Cross-user cəhdindən sonra sahibin elan məlumatı dəyişib.' }
+    $ownerTamper = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&status=eq.draft&select=id') $user.Token 'PATCH' @{owner_id=$other.Id} $script:AnonKey @{Prefer='return=representation'}
+    Assert-DeniedMutation ('owner_id dəyişdirilməsi — '+$user.Actor) $ownerTamper @(200,400,403)
+    $premiumTamper = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&status=eq.draft&select=id') $user.Token 'PATCH' @{promotion_type='premium';promotion_until=[DateTimeOffset]::UtcNow.AddDays(30).ToString('o')} $script:AnonKey @{Prefer='return=representation'}
+    Assert-DeniedMutation ('VIP/Premium sahələrinin icazəsiz dəyişdirilməsi — '+$user.Actor) $premiumTamper @(400,403)
+    $sellerTamper = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&status=eq.draft&select=id') $user.Token 'PATCH' @{seller_profile_id=[guid]::NewGuid().ToString()} $script:AnonKey @{Prefer='return=representation'}
+    Assert-DeniedMutation ('Seller verification bypass — '+$user.Actor) $sellerTamper @(400,403)
+    $afterSecurityProbes=Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&select=id,owner_id,status,description,promotion_type,promotion_until,seller_profile_id') $user.Token
+    Assert-Http ('Təhlükəsizlik cəhdlərindən sonra draft məlumatı qorunur — '+$user.Actor) $afterSecurityProbes @(200)
+    $secureState=Parse-Json $afterSecurityProbes.Text
+    if (@($secureState).Count -ne 1 -or $secureState[0].owner_id -ne $user.Id -or $secureState[0].status -ne 'draft' -or $secureState[0].description -ne $editedDescription -or $secureState[0].promotion_type -ne 'standard' -or $null -ne $secureState[0].promotion_until -or $null -ne $secureState[0].seller_profile_id) { throw 'Təhlükəsizlik rəddlərindən sonra owner/status/promotion/seller state dəyişib.' }
+    $foreignDelete = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&status=eq.draft&select=id') $other.Token 'DELETE' $null $script:AnonKey @{Prefer='return=representation'}
+    Assert-DeniedMutation ('Cross-user elan silməsi — '+$user.Actor) $foreignDelete @(200,401,403)
+    $afterForeignDelete=Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&select=id,owner_id,status,description') $user.Token
+    Assert-Http ('Cross-user silmə cəhdindən sonra elan saxlanıb — '+$user.Actor) $afterForeignDelete @(200)
+    if (@((Parse-Json $afterForeignDelete.Text)).Count -ne 1) { throw 'Cross-user DELETE owner elanını sildi.' }
+    $deleted = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id+'&status=eq.draft&select=id') $user.Token 'DELETE' $null $script:AnonKey @{Prefer='return=representation'}
+    Assert-Http ('Elan sahibinin silməsi — '+$user.Actor) $deleted @(200)
+    $deletedRow=Parse-Json $deleted.Text
+    if (@($deletedRow).Count -ne 1 -or $deletedRow[0].id -ne $row.id) { throw 'Sahib draft elanı dəqiq ID ilə silə bilmədi.' }
     $script:CreatedListings.RemoveAt($script:CreatedListings.Count-1)
   }
 

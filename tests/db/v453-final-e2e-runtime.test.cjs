@@ -37,6 +37,26 @@ test('cleanup is reversed, logs each operation, continues after failures and kee
   assert.match(source, /CLEANUP PASS/);
 });
 
+test('owner listing PATCH matches the approved app return projection and verifies persisted state', () => {
+  assert.match(source, /owner_id=eq\.\'\+\$user\.Id\+\'&status=eq\.draft&select=id/);
+  assert.match(source, /\$patch = Rest[\s\S]*?\$patchRow=Parse-Json \$patch\.Text/);
+  assert.match(source, /Elan redaktəsinin DB-də saxlanması/);
+  assert.match(source, /\$persisted\[0\]\.owner_id -ne \$user\.Id/);
+  assert.match(source, /\$persisted\[0\]\.description -ne \$editedDescription/);
+  assert.match(source, /Cross-user elan redaktəsi[\s\S]*?\$afterDenied[\s\S]*?\$unchanged\[0\]\.description -ne \$editedDescription/);
+  assert.match(source, /function Get-SafeHttpError[\s\S]*?@\('code','message','details','hint'\)/);
+  assert.match(source, /\$diagnostic = Get-SafeHttpError \$Result\.Text/);
+  assert.match(source, /'PATCH' @\{description=\$editedDescription\}/);
+  assert.match(source, /'PATCH' @\{description='cross-user-must-not-write'\}/);
+  assert.match(source, /Anon draft elan oxuya bilmir/);
+  assert.match(source, /owner_id=\$other\.Id/);
+  assert.match(source, /promotion_type='premium'/);
+  assert.match(source, /seller_profile_id=\[guid\]::NewGuid\(\)\.ToString\(\)/);
+  assert.match(source, /Cross-user elan silməsi/);
+  assert.match(source, /'&status=eq\.draft&select=id'\) \$user\.Token 'DELETE'/);
+  assert.match(source, /function Assert-DeniedMutation[\s\S]*?\$Result\.Status -eq 200[\s\S]*?\$script:Passed\+\+/);
+});
+
 test('TEST URL guards, secure credentials and exact-run-owned cleanup remain enforced', () => {
   assert.match(source, /https:\/\/xnhxneziasqthkhhntkv\.supabase\.co/);
   assert.match(source, /\$script:SupabaseUrl\s+-ne\s+'https:\/\/xnhxneziasqthkhhntkv\.supabase\.co'/);
@@ -56,5 +76,5 @@ test('TEST URL guards, secure credentials and exact-run-owned cleanup remain enf
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '95154fb045b2da6ef1aecaf83b5a956a8460f501912d7743ca49ee80cd41e22d');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), 'e779f35c8a4b851f1953187ae8a5f36e60c6f6b8dc28d8dbdf3c402ba8d24e36');
 });
