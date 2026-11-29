@@ -122,6 +122,7 @@ function Cleanup {
   }
   foreach ($user in @($script:CreatedUsers | Select-Object -Reverse)) {
     try { [void](Admin ('admin/users/'+$user.Id) 'DELETE' $null) } catch {}
+    $user.Password=$null; $user.Token=$null
   }
   $script:Http.Dispose()
   $script:ServiceKey=$null; $script:AnonKey=$null
@@ -133,13 +134,14 @@ try {
   $confirm = Read-Host 'Yalnız TEST-də müvəqqəti məlumat yaradılmasını təsdiqləmək üçün YES TEST yazın'
   if ($confirm -cne 'YES TEST') { throw 'İstifadəçi TEST icrasını təsdiqləmədi.' }
 
-  $secureAnon = Read-Host 'Supabase TEST anon/publishable key (gizli daxil edin)' -AsSecureString
+  $secureAnon = Read-Host 'Supabase TEST legacy anon JWT (gizli daxil edin)' -AsSecureString
   $secureService = Read-Host 'Supabase TEST service-role JWT (gizli daxil edin; yalnız Auth bootstrap və dəqiq cleanup üçün)' -AsSecureString
   $script:AnonKey = Convert-SecureToPlain $secureAnon
   $script:ServiceKey = Convert-SecureToPlain $secureService
   $claims = Get-JwtClaims $script:ServiceKey
   if ($claims.ref -ne $script:ProjectRef -or $claims.role -ne 'service_role' -or $claims.iss -ne 'supabase' -or [long]$claims.exp -le [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) { throw 'Service-role JWT TEST project/role/expiry guard-dan keçmədi.' }
-  if ([string]::IsNullOrWhiteSpace($script:AnonKey)) { throw 'Anon/publishable key boş ola bilməz.' }
+  $anonClaims=Get-JwtClaims $script:AnonKey
+  if ($anonClaims.ref -ne $script:ProjectRef -or $anonClaims.role -ne 'anon' -or [long]$anonClaims.exp -le [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) { throw 'Anon JWT TEST project/role/expiry guard-dan keçmədi.' }
   $null = $secureAnon.Dispose(); $null = $secureService.Dispose()
 
   $health = Invoke-TestApi 'GET' ($script:RenderUrl+'/health') '' '' $null $null
@@ -242,12 +244,14 @@ try {
     Assert-ViewFields ($identity.Name+' charging_public_stations məxfilik') (Parse-Json $stations.Text) $stationFields
     $providers = Rest 'public_service_provider_listings?select=*' $identity.Token
     Assert-Http ($identity.Name+' public_service_provider_listings view') $providers @(200)
-    $providerFields = @('id','owner_id','provider_type','business_name','description','region','district','city','address','latitude','longitude','service_radius_km','services','created_at','updated_at','logo_url','avatar_url','verified_at')
-    Assert-ViewFields ($identity.Name+' provider listing məxfilik') (Parse-Json $providers.Text) $providerFields
+    $providerFields = @('id','owner_id','provider_type','status','title','name','phone','message_contact','specialty','services','about','experience','working_hours','region','district','address','latitude','longitude','rating','reviews_count','promotion_type','promotion_started_at','promotion_until','last_boosted_at','created_at','updated_at','published_at','details','seller_profile_id')
+    $providerRows=Parse-Json $providers.Text
+    Assert-ViewFields ($identity.Name+' provider listing məxfilik') $providerRows $providerFields
+    foreach ($providerRow in @($providerRows)) { if ($null -ne $providerRow.owner_id -or $null -ne $providerRow.message_contact -or $null -ne $providerRow.district) { throw ($identity.Name+' public provider view private owner fields leaked.') } }
   }
 
   # Public charging plans/stations are read-only here. Payment RPCs are never called.
-  $plans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code,display_name,monthly_price_minor,trial_days,station_limit,reservation_commission_bps' $a.Token
+  $plans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code,display_name,monthly_price_minor,trial_days,min_stations,max_stations,reservation_commission_bps' $a.Token
   Assert-Http 'Charging abunə planları — authenticated read' $plans @(200)
   $anonPlans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code' $script:AnonKey
   if ($anonPlans.Status -notin @(200,401,403,404)) { throw 'Anon plan/RPC icazəsi gözlənilməz status qaytardı.' }
@@ -278,7 +282,8 @@ try {
     $req.Content = [System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
     $tasks.Add($script:Http.SendAsync($req))
   }
-  [System.Threading.Tasks.Task]::WhenAll($tasks).GetAwaiter().GetResult() | Out-Null
+  $parallelResponses=[System.Threading.Tasks.Task]::WhenAll($tasks).GetAwaiter().GetResult()
+  if (@($parallelResponses).Count -ne 24 -or @($parallelResponses | Where-Object { [int]$_.StatusCode -ne 200 }).Count -gt 0) { throw 'Parallel anon RPC batch returned non-200 responses.' }
   $parallel = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
   Assert-Http 'Anon metric parallel batch final read' $parallel @(200)
   if ([int](Parse-Json $parallel.Text) -gt $firstCount) { throw 'Paralel sorğular atomik dedup/kvotanı keçdi.' }
