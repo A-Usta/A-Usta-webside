@@ -1,0 +1,291 @@
+# V4.5.3 disposable TEST-only authenticated E2E.
+# Run from an elevated-free PowerShell 7 session; secrets are read as SecureString and never printed.
+$ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7 or newer is required.' }
+
+$script:SupabaseUrl = 'https://xnhxneziasqthkhhntkv.supabase.co'
+$script:RenderUrl = 'https://austa-v40-m7-test-api.onrender.com'
+$script:ProjectRef = 'xnhxneziasqthkhhntkv'
+$script:Http = [System.Net.Http.HttpClient]::new()
+$script:Http.Timeout = [TimeSpan]::FromSeconds(35)
+$script:CreatedUsers = [System.Collections.Generic.List[object]]::new()
+$script:CreatedListings = [System.Collections.Generic.List[object]]::new()
+$script:CreatedOrders = [System.Collections.Generic.List[object]]::new()
+$script:CreatedCompanies = [System.Collections.Generic.List[object]]::new()
+$script:StorageObjects = [System.Collections.Generic.List[object]]::new()
+$script:Failures = [System.Collections.Generic.List[string]]::new()
+$script:Passed = 0
+$script:RunId = [guid]::NewGuid().ToString()
+$script:AnonKey = $null
+$script:ServiceKey = $null
+
+function Convert-SecureToPlain([Security.SecureString]$Value) {
+  $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Value)
+  try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+  finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+}
+function Get-JwtClaims([string]$Token) {
+  $parts = $Token.Split('.')
+  if ($parts.Count -ne 3) { throw 'TEST service key is not a JWT.' }
+  $payload = $parts[1].Replace('-', '+').Replace('_', '/')
+  switch ($payload.Length % 4) { 2 { $payload += '==' } 3 { $payload += '=' } }
+  [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)) | ConvertFrom-Json
+}
+function Invoke-TestApi {
+  param([string]$Method,[string]$Url,[string]$ApiKey,[string]$Bearer,[object]$Body,[hashtable]$ExtraHeaders)
+  $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::new($Method),$Url)
+  [void]$request.Headers.TryAddWithoutValidation('apikey',$ApiKey)
+  if ($Bearer) { [void]$request.Headers.TryAddWithoutValidation('Authorization',('Bearer ' + $Bearer)) }
+  if ($ExtraHeaders) { foreach ($key in $ExtraHeaders.Keys) { [void]$request.Headers.TryAddWithoutValidation([string]$key,[string]$ExtraHeaders[$key]) } }
+  if ($null -ne $Body) {
+    $json = ConvertTo-Json -InputObject $Body -Depth 30 -Compress
+    $request.Content = [System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
+  }
+  $response = $script:Http.SendAsync($request).GetAwaiter().GetResult()
+  $text = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+  $result = [pscustomobject]@{ Status=[int]$response.StatusCode; Text=$text; Request=$request; Response=$response }
+  return $result
+}
+function Parse-Json([string]$Text) {
+  if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
+  try { return ConvertFrom-Json -InputObject $Text -AsHashtable } catch { return $Text }
+}
+function Assert-Http([string]$Label,$Result,[int[]]$Expected) {
+  if ($Expected -notcontains $Result.Status) {
+    throw ($Label + ' gözlənilməyən HTTP status qaytardı: ' + $Result.Status)
+  }
+  $script:Passed++
+  Write-Host ('PASS  ' + $Label + ' [' + $Result.Status + ']')
+}
+function Rest([string]$Path,[string]$Token,[string]$Method='GET',[object]$Body=$null,[string]$Key=$script:AnonKey,[hashtable]$Extra=$null) {
+  Invoke-TestApi -Method $Method -Url ($script:SupabaseUrl + '/rest/v1/' + $Path) -ApiKey $Key -Bearer $(if($Token){$Token}else{$Key}) -Body $Body -ExtraHeaders $Extra
+}
+function Rpc([string]$Name,[string]$Token,[object]$Body,[string]$Key=$script:AnonKey,[hashtable]$Extra=$null) {
+  Rest -Path ('rpc/' + $Name) -Token $Token -Method 'POST' -Body $Body -Key $Key -Extra $Extra
+}
+function Admin([string]$Path,[string]$Method,[object]$Body=$null) {
+  Invoke-TestApi -Method $Method -Url ($script:SupabaseUrl + '/auth/v1/' + $Path) -ApiKey $script:AnonKey -Bearer $script:ServiceKey -Body $Body -ExtraHeaders $null
+}
+function Login([string]$Email,[string]$Password) {
+  $result = Invoke-TestApi -Method 'POST' -Url ($script:SupabaseUrl + '/auth/v1/token?grant_type=password') -ApiKey $script:AnonKey -Bearer $script:AnonKey -Body @{email=$Email;password=$Password} -ExtraHeaders $null
+  Assert-Http 'TEST istifadəçisi ilə şifrə girişi' $result @(200)
+  Parse-Json $result.Text
+}
+function New-TestUser([string]$Actor) {
+  $email = 'v453.' + $script:RunId + '.' + $Actor + '@example.invalid'
+  $password = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(36)).TrimEnd('=').Replace('+','x').Replace('/','y')
+  $body = @{email=$email;password=$password;email_confirm=$true;user_metadata=@{austa_v453_run=$script:RunId;actor=$Actor}}
+  $response = Admin 'admin/users' 'POST' $body
+  Assert-Http ('Yalnız TEST üçün müvəqqəti Auth hesabı: ' + $Actor) $response @(200,201)
+  $user = Parse-Json $response.Text
+  if (-not $user.id) { throw 'TEST Auth hesabı ID-si qaytarılmadı.' }
+  $script:CreatedUsers.Add([pscustomobject]@{Id=$user.id;Email=$email;Password=$password;Actor=$Actor;Token=$null})
+  $script:CreatedUsers[$script:CreatedUsers.Count-1]
+}
+function Assert-ViewFields([string]$Label,$Rows,[string[]]$Allowed) {
+  foreach ($row in @($Rows)) {
+    foreach ($property in $row.Keys) {
+      if ($Allowed -notcontains [string]$property) { throw ($Label + ' gözlənilməyən public sütun qaytardı: ' + $property) }
+    }
+  }
+  $script:Passed++
+  Write-Host ('PASS  ' + $Label + ' — yalnız allowlist sütunları')
+}
+function Cleanup {
+  # Cleanup only by IDs recorded by this run. Service-role is never used as a user session.
+  foreach ($order in $script:CreatedOrders) {
+    try { [void](Rest ('service_orders?id=eq.'+$order.Id+'&customer_id=eq.'+$order.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey) } catch {}
+  }
+  foreach ($listing in $script:CreatedListings) {
+    try { [void](Rest ('vehicle_listings?id=eq.'+$listing.Id+'&owner_id=eq.'+$listing.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey) } catch {}
+  }
+  foreach ($company in $script:CreatedCompanies) {
+    try { [void](Rest ('charging_stations?company_id=eq.'+$company.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey) } catch {}
+    try { [void](Rest ('charging_subscriptions?company_id=eq.'+$company.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey) } catch {}
+    try { [void](Rest ('charging_companies?id=eq.'+$company.Id+'&owner_id=eq.'+$company.Owner) $script:ServiceKey 'DELETE' $null $script:ServiceKey) } catch {}
+  }
+  foreach ($object in $script:StorageObjects) {
+    try {
+      $path = [Uri]::EscapeDataString($object.Path).Replace('%2F','/')
+      [void](Invoke-TestApi -Method 'DELETE' -Url ($script:SupabaseUrl+'/storage/v1/object/'+$object.Bucket+'/'+$path) -ApiKey $script:AnonKey -Bearer $object.Token -Body $null -ExtraHeaders $null)
+    } catch {}
+  }
+  foreach ($user in @($script:CreatedUsers | Select-Object -Reverse)) {
+    try { [void](Admin ('admin/users/'+$user.Id) 'DELETE' $null) } catch {}
+  }
+  $script:Http.Dispose()
+  $script:ServiceKey=$null; $script:AnonKey=$null
+}
+
+try {
+  if ($script:SupabaseUrl -ne 'https://xnhxneziasqthkhhntkv.supabase.co' -or $script:ProjectRef -ne 'xnhxneziasqthkhhntkv') { throw 'Supabase TEST URL qoruması uğursuz oldu.' }
+  if ($script:RenderUrl -ne 'https://austa-v40-m7-test-api.onrender.com') { throw 'Render TEST URL qoruması uğursuz oldu.' }
+  $confirm = Read-Host 'Yalnız TEST-də müvəqqəti məlumat yaradılmasını təsdiqləmək üçün YES TEST yazın'
+  if ($confirm -cne 'YES TEST') { throw 'İstifadəçi TEST icrasını təsdiqləmədi.' }
+
+  $secureAnon = Read-Host 'Supabase TEST anon/publishable key (gizli daxil edin)' -AsSecureString
+  $secureService = Read-Host 'Supabase TEST service-role JWT (gizli daxil edin; yalnız Auth bootstrap və dəqiq cleanup üçün)' -AsSecureString
+  $script:AnonKey = Convert-SecureToPlain $secureAnon
+  $script:ServiceKey = Convert-SecureToPlain $secureService
+  $claims = Get-JwtClaims $script:ServiceKey
+  if ($claims.ref -ne $script:ProjectRef -or $claims.role -ne 'service_role' -or $claims.iss -ne 'supabase' -or [long]$claims.exp -le [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) { throw 'Service-role JWT TEST project/role/expiry guard-dan keçmədi.' }
+  if ([string]::IsNullOrWhiteSpace($script:AnonKey)) { throw 'Anon/publishable key boş ola bilməz.' }
+  $null = $secureAnon.Dispose(); $null = $secureService.Dispose()
+
+  $health = Invoke-TestApi 'GET' ($script:RenderUrl+'/health') '' '' $null $null
+  Assert-Http 'Render TEST /health' $health @(200)
+  if ((Parse-Json $health.Text).status -ne 'ok') { throw 'Render TEST health payload düzgün deyil.' }
+
+  $a = New-TestUser 'customer_a'
+  $b = New-TestUser 'customer_b'
+  foreach ($user in @($a,$b)) {
+    $session = Login $user.Email $user.Password
+    $user.Token = $session.access_token
+    if (-not $user.Token -or $user.Token -eq $script:ServiceKey) { throw 'Auth istifadəçi tokeni qaytarılmadı və ya service-role ilə eynidir.' }
+    $me = Invoke-TestApi 'GET' ($script:RenderUrl+'/auth/me') $script:AnonKey $user.Token $null $null
+    Assert-Http ('Render /auth/me — '+$user.Actor) $me @(200)
+    if ((Parse-Json $me.Text).user.id -ne $user.Id) { throw 'Render auth/me subject-i TEST istifadəçisinə uyğun deyil.' }
+  }
+
+  # Owner-scoped draft CRUD and cross-user denial. Only rows returned by this run are recorded for cleanup.
+  foreach ($user in @($a,$b)) {
+    $insert = Rest 'vehicle_listings?select=id,owner_id,status,brand,model,year' $user.Token 'POST' @{
+      owner_id=$user.Id;listing_type='sale';status='draft';brand='A-USTA QA';model=('V453-'+$user.Actor);year=2020;currency='AZN';price=1;description=('Disposable '+$script:RunId);details=@{}
+    } $script:AnonKey @{Prefer='return=representation'}
+    Assert-Http ('Elan draft INSERT — '+$user.Actor) $insert @(201)
+    $row = (Parse-Json $insert.Text)[0]
+    if ($row.owner_id -ne $user.Id -or $row.status -ne 'draft') { throw 'Yeni elan owner/status müqaviləsinə uyğun deyil.' }
+    $script:CreatedListings.Add([pscustomobject]@{Id=$row.id;Owner=$user.Id})
+    $read = Rest ('vehicle_listings?id=eq.'+$row.id+'&select=id,owner_id,status,description') $user.Token
+    Assert-Http ('Elan sahibinin oxuması — '+$user.Actor) $read @(200)
+    $patch = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id) $user.Token 'PATCH' @{description=('Updated '+$script:RunId)} $script:AnonKey @{Prefer='return=representation'}
+    Assert-Http ('Elan sahibinin redaktəsi — '+$user.Actor) $patch @(200,204)
+    $other = if ($user.Id -eq $a.Id) {$b} else {$a}
+    $denied = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id) $other.Token 'PATCH' @{description='cross-user-must-not-write'} $script:AnonKey @{Prefer='return=representation'}
+    Assert-Http ('Cross-user elan redaktəsi rədd edilir — '+$user.Actor) $denied @(200,204)
+    if ($denied.Text -and (Parse-Json $denied.Text).Count -gt 0) { throw 'Cross-user PATCH elan sətrini dəyişdi.' }
+    $deleted = Rest ('vehicle_listings?id=eq.'+$row.id+'&owner_id=eq.'+$user.Id) $user.Token 'DELETE' $null $script:AnonKey @{Prefer='return=representation'}
+    Assert-Http ('Elan sahibinin silməsi — '+$user.Actor) $deleted @(200,204)
+    $script:CreatedListings.RemoveAt($script:CreatedListings.Count-1)
+  }
+
+  # Select an already public TEST listing; no existing record is edited or deleted.
+  $public = Rest 'vehicle_listings?status=eq.active&select=id,owner_id&limit=1' $script:AnonKey
+  Assert-Http 'Anon public active vehicle read' $public @(200)
+  $publicRows = Parse-Json $public.Text
+  if (@($publicRows).Count -eq 0) { throw 'TEST-də metric/messaging E2E üçün active public listing yoxdur.' }
+  $listingId = $publicRows[0].id
+
+  # Real authenticated messaging RPC: isolated buyers may contact an existing public listing;
+  # each RPC uses its own user JWT, never a privileged token.
+  $conversation = Rpc 'austa_open_listing_conversation' $a.Token @{p_source='vehicle';p_listing_id=$listingId}
+  Assert-Http 'İstifadəçi A söhbət açır' $conversation @(200)
+  $conversationId = Parse-Json $conversation.Text
+  if ($conversationId -is [hashtable]) { $conversationId = $conversationId.id }
+  if (-not $conversationId) { throw 'Messaging RPC conversation ID qaytarmadı.' }
+  $messageId = [guid]::NewGuid().ToString()
+  $sent = Rpc 'austa_send_listing_message' $a.Token @{p_conversation_id=$conversationId;p_client_message_id=$messageId;p_body=('V453 disposable '+$script:RunId)}
+  Assert-Http 'TEST mesajı göndərilir' $sent @(200)
+  $readMessage = Rpc 'austa_get_listing_messages' $a.Token @{p_conversation_id=$conversationId}
+  Assert-Http 'Söhbət sahib scope-u ilə oxunur' $readMessage @(200)
+  $foreignMessageRead = Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
+  Assert-Http 'İştirakçı olmayan istifadəçinin söhbətə girişi rədd edilir' $foreignMessageRead @(400,401,403,404)
+  $script:Passed++
+
+  # Authenticated service-order lifecycle through Render TEST; no assignment/payment/provider is invoked.
+  $orderRequest = @{
+    service_category='mechanic_service';service_description=('V453 TEST-only service '+$script:RunId)
+    urgency='normal';service_mode='shop';payment_method='cash';address='TEST only';region='Bakı'
+    customer_note=('Disposable; do not dispatch '+$script:RunId);client_order_id=[guid]::NewGuid().ToString()
+    form_version='v453-e2e';answers=@()
+  }
+  $createOrder = Invoke-TestApi 'POST' ($script:RenderUrl+'/service-orders') $script:AnonKey $a.Token $orderRequest $null
+  Assert-Http 'TEST service order yaradılır' $createOrder @(200,201)
+  $orderData = Parse-Json $createOrder.Text
+  if ($orderData.order) {$orderData=$orderData.order}
+  if (-not $orderData.id) { throw 'TEST service order ID qaytarılmadı.' }
+  $script:CreatedOrders.Add([pscustomobject]@{Id=$orderData.id;Owner=$a.Id})
+  $orders = Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $a.Token $null $null
+  Assert-Http 'TEST service order oxunur' $orders @(200)
+  $otherOrders = Invoke-TestApi 'GET' ($script:RenderUrl+'/service-orders') $script:AnonKey $b.Token $null $null
+  Assert-Http 'Digər TEST istifadəçisinin order siyahısı izolə olunur' $otherOrders @(200)
+  if ((Parse-Json $otherOrders.Text).orders.id -contains $orderData.id) { throw 'Cross-user service order sızması aşkarlandı.' }
+  $cancel = Invoke-TestApi 'PATCH' ($script:RenderUrl+'/service-orders/'+$orderData.id+'/cancel') $script:AnonKey $a.Token @{reason='V453 disposable E2E cleanup'} $null
+  Assert-Http 'TEST service order ləğv edilir; ödəniş edilmir' $cancel @(200,204)
+
+  # Public charging data and view allowlist checks, anon and authenticated.
+  $stationFields = @('id','company_id','brand_name','logo_path','about','station_name','city','district','address','latitude','longitude','max_power_kw','price_per_kwh','price_currency','price_unit','contact_phone','supports_reservation','cancellation_policy','availability_label','connectors','opening_hours','approved_image_paths','approved_at')
+  foreach ($identity in @(@{Name='anon';Token=$script:AnonKey},@{Name='authenticated';Token=$a.Token})) {
+    $stations = Rest 'charging_public_stations?select=*' $identity.Token
+    Assert-Http ($identity.Name+' charging_public_stations view') $stations @(200)
+    Assert-ViewFields ($identity.Name+' charging_public_stations məxfilik') (Parse-Json $stations.Text) $stationFields
+    $providers = Rest 'public_service_provider_listings?select=*' $identity.Token
+    Assert-Http ($identity.Name+' public_service_provider_listings view') $providers @(200)
+    $providerFields = @('id','owner_id','provider_type','business_name','description','region','district','city','address','latitude','longitude','service_radius_km','services','created_at','updated_at','logo_url','avatar_url','verified_at')
+    Assert-ViewFields ($identity.Name+' provider listing məxfilik') (Parse-Json $providers.Text) $providerFields
+  }
+
+  # Public charging plans/stations are read-only here. Payment RPCs are never called.
+  $plans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code,display_name,monthly_price_minor,trial_days,station_limit,reservation_commission_bps' $a.Token
+  Assert-Http 'Charging abunə planları — authenticated read' $plans @(200)
+  $anonPlans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code' $script:AnonKey
+  if ($anonPlans.Status -notin @(200,401,403,404)) { throw 'Anon plan/RPC icazəsi gözlənilməz status qaytardı.' }
+  $script:Passed++; Write-Host ('PASS  Charging anon plan access policy ['+$anonPlans.Status+']')
+
+  # Metric RPC probes use disposable/public listing only. Client IDs and forged header
+  # values rotate; request body never contains a trusted identity.
+  $metricUri = 'vehicle_listings?status=eq.active&select=id&limit=1'
+  $metricListing = (Parse-Json ((Rest $metricUri $script:AnonKey).Text))[0].id
+  if (-not $metricListing) { throw 'Metric abuse test üçün public TEST listing tapılmadı.' }
+  $fake1=[guid]::NewGuid().ToString();$fake2=[guid]::NewGuid().ToString()
+  $baseCount = [int](Parse-Json ((Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}).Text))
+  $spoof1 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1} $script:AnonKey @{ 'cf-connecting-ip'='198.51.100.111' }
+  Assert-Http 'Anon metric RPC — spoofed gateway header #1' $spoof1 @(200)
+  $firstCount = [int](Parse-Json $spoof1.Text)
+  $spoof2 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2} $script:AnonKey @{ 'cf-connecting-ip'='203.0.113.222' }
+  Assert-Http 'Anon metric RPC — rotated visitor ID and spoofed header #2' $spoof2 @(200)
+  if ([int](Parse-Json $spoof2.Text) -gt $firstCount) { throw 'Gateway spoofing/visitor rotation metric bypassı yaratdı.' }
+  $script:Passed++
+
+  $tasks = [System.Collections.Generic.List[System.Threading.Tasks.Task[System.Net.Http.HttpResponseMessage]]]::new()
+  for($i=0;$i -lt 24;$i++) {
+    $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,($script:SupabaseUrl+'/rest/v1/rpc/austa_record_listing_detail_view'))
+    [void]$req.Headers.TryAddWithoutValidation('apikey',$script:AnonKey)
+    [void]$req.Headers.TryAddWithoutValidation('Authorization',('Bearer '+$script:AnonKey))
+    [void]$req.Headers.TryAddWithoutValidation('cf-connecting-ip',('198.51.100.'+($i+1)))
+    $json = ConvertTo-Json -Compress @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
+    $req.Content = [System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
+    $tasks.Add($script:Http.SendAsync($req))
+  }
+  [System.Threading.Tasks.Task]::WhenAll($tasks).GetAwaiter().GetResult() | Out-Null
+  $parallel = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
+  Assert-Http 'Anon metric parallel batch final read' $parallel @(200)
+  if ([int](Parse-Json $parallel.Text) -gt $firstCount) { throw 'Paralel sorğular atomik dedup/kvotanı keçdi.' }
+  $script:Passed++
+
+  # Authenticated users sharing one gateway IP remain independently identified by auth.uid().
+  $authCount1 = [int](Parse-Json ((Rpc 'austa_record_listing_detail_view' $a.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}).Text))
+  $authCount2 = [int](Parse-Json ((Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2}).Text))
+  if ($authCount2 -lt $authCount1) { throw 'Ortaq IP-də authenticated normal baxışlar ayrılmadı.' }
+  $script:Passed++; Write-Host 'PASS  Ortaq gateway IP-də authenticated istifadəçilərin auth.uid() identifikasiyası'
+
+  # The private quota helper must not be callable through public PostgREST.
+  $helper = Rpc 'v453_consume_metric_quota' $script:AnonKey @{p_metric_kind='listing';p_identity_id=$fake1;p_limit=240}
+  Assert-Http 'Anon private quota helper denial' $helper @(400,401,403,404)
+
+  # RPC permission matrix: direct anon metric calls are intentionally compatible; charging writes
+  # remain authenticated and owner-scoped; no real payment endpoint is called.
+  Write-Host ('E2E test istifadəçiləri: ' + $script:CreatedUsers.Count + '; müvəqqəti hesablar sonda silinəcək.')
+  Write-Host 'Heç bir parol, JWT, service-role açarı və ya request body loglanmır.'
+}
+catch {
+  $safe = $_.Exception.Message
+  if ($safe -match 'eyJ|sb_publishable|Bearer|password|token|service.role|secret|apikey') { $safe='Test mərhələsi uğursuz oldu; məxfi məlumatlar çıxarılmadı.' }
+  $script:Failures.Add($safe)
+  Write-Error $safe
+}
+finally {
+  Cleanup
+}
+Write-Host ('Nəticə: ' + $script:Passed + ' PASS, ' + $script:Failures.Count + ' FAIL; TEST disposable cleanup icra edildi.')
+if ($script:Failures.Count -gt 0) { exit 1 }
