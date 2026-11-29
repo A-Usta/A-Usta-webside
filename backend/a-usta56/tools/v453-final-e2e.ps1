@@ -69,6 +69,16 @@ function Parse-Json([string]$Text) {
   if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
   try { return ConvertFrom-Json -InputObject $Text } catch { return $Text }
 }
+function Read-MessageJson([string]$Text) {
+  $parsed=ConvertFrom-Json -InputObject $Text
+  $rootType=if($null -eq $parsed){'null'}elseif($parsed -is [System.Array]){'Array'}else{'Object'}
+  $nestedArray=$false
+  $rows=New-Object 'System.Collections.Generic.List[object]'
+  if($parsed -is [System.Array]){
+    foreach($item in $parsed){if($item -is [System.Array]){$nestedArray=$true};[void]$rows.Add($item)}
+  }elseif($null -ne $parsed){[void]$rows.Add($parsed)}
+  [pscustomobject]@{RootType=$rootType;ParsedObjectType=$(if($null -eq $parsed){'null'}else{$parsed.GetType().FullName});Rows=[object[]]$rows.ToArray();NestedArray=$nestedArray}
+}
 function Compare-MessageOrder($Left,$Right) {
   $leftTicks=[DateTimeOffset]::Parse([string]$Left.created_at).UtcDateTime.Ticks
   $rightTicks=[DateTimeOffset]::Parse([string]$Right.created_at).UtcDateTime.Ticks
@@ -79,8 +89,7 @@ function Compare-MessageOrder($Left,$Right) {
 function Get-MessageContractDiagnostics([string]$Text,$ExpectedFirst,$ExpectedSecond) {
   $trimmed=if($null -eq $Text){''}else{$Text.TrimStart()}
   if($trimmed.StartsWith('[')){$rootType='Array'}elseif($trimmed.StartsWith('{')){$rootType='Object'}else{$rootType='ScalarOrEmpty'}
-  try{$parsed=ConvertFrom-Json -InputObject $Text;$parsedType=if($null -eq $parsed){'null'}else{$parsed.GetType().FullName}}catch{$parsed=$null;$parsedType='parse-error'}
-  $rows=@(Parse-Json $Text);$nestedArray=($trimmed -match '^\[\s*\[')
+  try{$json=Read-MessageJson $Text;$parsedType=$json.ParsedObjectType;$rows=$json.Rows;$nestedArray=$json.NestedArray;$rootType=$json.RootType}catch{$rows=@();$nestedArray=$false;$parsedType='parse-error'}
   $fieldNames=@()
   foreach($entry in $rows){if($null -ne $entry -and $entry -isnot [System.Array]){foreach($field in $entry.PSObject.Properties.Name){if($fieldNames -notcontains [string]$field){$fieldNames+=[string]$field}}}}
   [Array]::Sort($fieldNames,[StringComparer]::Ordinal)
@@ -94,7 +103,7 @@ function Get-MessageContractDiagnostics([string]$Text,$ExpectedFirst,$ExpectedSe
     $timestampMatch=($rows[0].created_at -eq $ExpectedFirst.created_at -and $rows[1].created_at -eq $ExpectedSecond.created_at)
     try{$orderMatch=(Compare-MessageOrder $rows[0] $rows[1]) -le 0}catch{$orderMatch=$false}
   }
-  [pscustomobject]@{ExpectedCount=2;ActualCount=$rows.Count;JsonRootType=$rootType;ParsedObjectType=$parsedType;NestedArray=$nestedArray;FieldNames=($fieldNames -join ',');MessageIdMatch=$idMatch;SenderIdMatch=$senderMatch;BodyMatch=$bodyMatch;TimestampMatch=$timestampMatch;OrderingMatch=$orderMatch;ContractMatch=($rows.Count -eq 2 -and -not $nestedArray -and $idMatch -and $senderMatch -and $bodyMatch -and $timestampMatch -and $orderMatch)}
+  [pscustomobject]@{ExpectedCount=2;ActualCount=$rows.Length;JsonRootType=$rootType;ParsedObjectType=$parsedType;NestedArray=$nestedArray;FieldNames=($fieldNames -join ',');MessageIdMatch=$idMatch;SenderIdMatch=$senderMatch;BodyMatch=$bodyMatch;TimestampMatch=$timestampMatch;OrderingMatch=$orderMatch;ContractMatch=($rows.Length -eq 2 -and $rootType -eq 'Array' -and -not $nestedArray -and $idMatch -and $senderMatch -and $bodyMatch -and $timestampMatch -and $orderMatch)}
 }
 function Write-MessageContractDiagnostics($D) {
   Write-Host ('MESSAGE DIAGNOSTIC expected_count='+$D.ExpectedCount+' actual_count='+$D.ActualCount+' json_root='+$D.JsonRootType+' parsed_type='+$D.ParsedObjectType+' nested_array='+$D.NestedArray+' fields='+$D.FieldNames+' message_id_match='+$D.MessageIdMatch+' sender_id_match='+$D.SenderIdMatch+' body_match='+$D.BodyMatch+' timestamp_match='+$D.TimestampMatch+' ordering_match='+$D.OrderingMatch)
@@ -518,7 +527,9 @@ try {
     if ((Compare-MessageOrder $expectedFirst $expectedSecond) -gt 0) { $swap=$expectedFirst; $expectedFirst=$expectedSecond; $expectedSecond=$swap }
     $buyerDiagnostics=Get-MessageContractDiagnostics $buyerRead.Text $expectedFirst $expectedSecond
     if ($buyerDiagnostics.ActualCount -ne 2 -or $buyerDiagnostics.NestedArray) { Write-MessageContractDiagnostics $buyerDiagnostics; throw 'Alıcı söhbətdə gözlənilən iki DB mesajını oxumadı.' }
-    $buyerMessages=@(Parse-Json $buyerRead.Text)
+    $buyerMessageResponse=Read-MessageJson $buyerRead.Text
+    if($buyerMessageResponse.RootType -ne 'Array' -or $buyerMessageResponse.NestedArray){Write-MessageContractDiagnostics $buyerDiagnostics;throw 'Alıcı mesaj RPC flat JSON array qaytarmadı.'}
+    $buyerMessages=$buyerMessageResponse.Rows
     $actualMessageKeys=@($buyerMessages | ForEach-Object { [string]$_.message_id })
     $expectedMessageKeys=@([string]$expectedFirst.message_id,[string]$expectedSecond.message_id)
     if (($actualMessageKeys -join ',') -ne ($expectedMessageKeys -join ',') -or
@@ -537,7 +548,9 @@ try {
     Assert-DeniedMutation 'Anon istifadəçi söhbətə mesaj yaza bilmir' $anonSend @(400,401,403,404)
     $afterThirdParty=Rpc 'austa_get_listing_messages' $b.Token @{p_conversation_id=$conversationId}
     Assert-Http 'Üçüncü istifadəçi rəddindən sonra mesajlar dəyişməyib' $afterThirdParty @(200)
-    $afterRows=@(Parse-Json $afterThirdParty.Text)
+    $afterMessageResponse=Read-MessageJson $afterThirdParty.Text
+    if($afterMessageResponse.RootType -ne 'Array' -or $afterMessageResponse.NestedArray){Write-MessageContractDiagnostics (Get-MessageContractDiagnostics $afterThirdParty.Text $expectedFirst $expectedSecond);throw 'Mesajların sonrakı oxunuşu flat JSON array qaytarmadı.'}
+    $afterRows=$afterMessageResponse.Rows
     $afterKeys=@($afterRows | ForEach-Object { [string]$_.message_id })
     if ($afterRows.Count -ne 2 -or ($afterKeys -join ',') -ne ($expectedMessageKeys -join ',') -or
         $afterRows[0].sender_id -ne $expectedFirst.sender_id -or $afterRows[0].body -ne $expectedFirst.body -or
