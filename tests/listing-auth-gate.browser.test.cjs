@@ -32,7 +32,7 @@ test('guest create is blocked for all 17 categories and existing login/register 
   await page.getByRole('button',{name:'Qeydiyyatdan keç'}).click();
   await page.waitForSelector('#austa-v39-auth-modal[open]');assert.equal(await page.locator('#austa-v39-auth-modal').getAttribute('data-mode'),'register');
   assert.equal(await page.evaluate(()=>window.__accountOpens),1);assert.equal(await page.evaluate(()=>window.__loginOpens),1);
-  await page.evaluate(()=>{window.__user={id:'test-owner'};window.__authListener?.('SIGNED_IN',{user:window.__user,access_token:'synthetic-token'});});
+  await page.evaluate(()=>{window.__user={id:'test-owner'};window.__authListener?.('SIGNED_IN',{user:window.__user,access_token:'synthetic-token'});document.getElementById('austa-v39-auth-modal')?.close();});
   await page.waitForFunction(()=>document.querySelector('#austaV153COverlay')?.dataset.austaAuthPassed==='true');
   assert.equal(await page.locator('#austaV153COverlay').evaluate(el=>el.hidden),false);
   assert.equal(await page.locator('[data-v354-category]').count(),17);
@@ -60,7 +60,7 @@ test('creation media accumulates repeat selections, avoids duplicates, and suppo
   await page.waitForFunction(()=>document.querySelector('#austaV153COverlay')?.dataset.austaAuthPassed==='true');
   await page.evaluate(()=>{const box=document.createElement('section');box.id='austaV153CMediaBox';box.innerHTML='<label>Şəkillər<input id="austaV153DImages" type="file" accept="image/*" multiple></label><label>Video<input id="austaV153DVideo" type="file" accept="video/*"></label><div id="austaV153DPreview"></div>';document.querySelector('#austaV153CFields').append(box);const render=()=>{const preview=document.getElementById('austaV153DPreview');preview.replaceChildren();for(const file of [...document.getElementById('austaV153DImages').files]){const card=document.createElement('div');card.className='austa-v153d-preview-item';const image=document.createElement('span');image.textContent=file.name;card.append(image);preview.append(card);}};document.getElementById('austaV153DImages').addEventListener('change',render);});
   await page.waitForFunction(()=>document.querySelector('#austaV153DImages')?.dataset.v354SelectionBound==='true');
-  const make=(name)=>({name,mimeType:'image/png',buffer:Buffer.from('synthetic image '+name)});
+  const make=(name)=>({name,mimeType:'image/png',buffer:Buffer.from('synthetic image '+name),lastModified:1700000000000});
   await page.locator('#austaV153DImages').setInputFiles(Array.from({length:5},(_,i)=>make(`image-${i+1}.png`)));
   await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===5);
   await page.locator('#austaV153DImages').setInputFiles(Array.from({length:5},(_,i)=>make(`image-${i+6}.png`)));
