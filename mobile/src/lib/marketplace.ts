@@ -331,18 +331,18 @@ export async function createPromotionPaymentIntent(client: SupabaseClient, listi
 export async function getListing(client: SupabaseClient, category: Category, id: string) {
   // Authentication is optional for public detail. A missing, expired, or
   // temporarily unreadable session must not block the consent-aware public DTO.
-  let user: { id: string } | null = null;
+  let auth: { user: { id: string } | null } = { user: null };
   try {
-    const {data:auth,error:authError}=await client.auth.getUser();
-    if(!authError&&auth.user?.id)user={id:auth.user.id};
+    const result=await client.auth.getUser();
+    if(!result.error&&result.data.user?.id)auth={user:result.data.user};
   } catch {
     // Continue as a guest; owner-only fallback below is simply unavailable.
   }
   // Public reads use the consent-aware DTO. Only a missing/private row is
   // followed by an owner-scoped projection; raw VIN comes from the owner RPC.
   let listing:Listing|null=await readPublicListing(client,category,id);
-  if(user&&(!listing||listing.owner_id===user.id)){
-    const owned:any=await client.from(SOURCE_TABLE[category.source]).select(OWNER_LISTING_SELECT[category.source] as any).eq('id',id).eq('owner_id',user.id).maybeSingle();
+  if(auth.user&&(!listing||listing.owner_id===auth.user.id)){
+    const owned:any=await client.from(SOURCE_TABLE[category.source]).select(OWNER_LISTING_SELECT[category.source] as any).eq('id',id).eq('owner_id',auth.user.id).maybeSingle();
     if(owned.error)throw owned.error;
     if(owned.data){
       listing={...owned.data,_category:category.key,_source:category.source} as Listing;
@@ -352,7 +352,7 @@ export async function getListing(client: SupabaseClient, category: Category, id:
       }
     }
   }
-  if(!listing||(listing.status!=='active'&&listing.owner_id!==user?.id))return null;
+  if(!listing||(listing.status!=='active'&&listing.owner_id!==auth.user?.id))return null;
   return attachMedia(client,category,listing);
 }
 
