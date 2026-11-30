@@ -37,8 +37,10 @@ test('guest create is blocked for all 17 categories and existing login/register 
   assert.equal(await page.locator('#austaV153COverlay').evaluate(el=>el.hidden),false);
   assert.equal(await page.locator('[data-v354-category]').count(),17);
   for(const category of categories){await page.locator(`[data-v354-category="${category}"]`).click();assert.equal(await page.locator('#austaV153CCategory').inputValue(),category);}
+  await page.locator('#test-field').evaluate(el=>{el.required=true;});
   await page.evaluate(()=>window.alert('SQLSTATE 42501 PGRST204 Bearer secret-value'));
   assert.equal(await page.locator('#austaV153CStatus').innerText(),'Elan yerləşdirilmədi. Məlumatlarınız saxlanılıb. Sahələri və bağlantını yoxlayıb yenidən cəhd edin.');
+  await page.waitForFunction(()=>document.activeElement?.id==='test-field');
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
