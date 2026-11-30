@@ -148,7 +148,8 @@ test('visitor identity abuse probes include server-bound anonymous identity, rot
   assert.match(source, /austa_record_listing_detail_view/);
   assert.match(source, /cf-connecting-ip/);
   assert.match(source, /visitor rotation ilə saxta gateway header #2/);
-  assert.match(source, /Cloudflare gateway forged header-i blokladı/);
+  assert.match(source, /Cloudflare edge sorğunu PostgREST-ə çatdırmadan rədd etdi/);
+  assert.match(source, /Headers\.Contains\('cf-ray'\)/);
   assert.match(source, /Anon metric spoof test-dən sonra normal RPC əlçatandır/);
   assert.doesNotMatch(source, /TryAddWithoutValidation\('cf-connecting-ip',\('198\.51\.100\.'/);
   assert.match(source, /for\(\$i=0;\$i -lt 24;\$i\+\+\)/);
@@ -237,7 +238,7 @@ test('PowerShell runtime self-test (PS 5.1 or 7) when runtime is installed', {
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '415d868ac8ce0870d6f880135cab38462269042632531d69c0e981be60590a3f');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '0fc94da7c619f74a43b3d138f16a5bd8df8c5824086574aa99f3c5f10662986e');
 });
 
 test('V4.5.9 charging tariff RLS keeps anon on active public rows without profiles grants', () => {
