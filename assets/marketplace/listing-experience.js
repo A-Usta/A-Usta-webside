@@ -86,8 +86,9 @@ function mediaInputs(s){
   if(videoFiles.length&&videos&&!setFiles(videos,videoFiles))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Videonu əlavə etmək mümkün olmadı. Faylı yenidən seçin.');
  };
  s.mediaBox.addEventListener('dragover',s.dragOver);s.mediaBox.addEventListener('dragleave',s.dragLeave);s.mediaBox.addEventListener('drop',s.dropFiles);
- s.preview=s.overlay.querySelector('#austaV153DPreview');if(s.preview){s.previewObserver=new MutationObserver(()=>decoratePreview(s));s.previewObserver.observe(s.preview,{childList:true});decoratePreview(s);}
+
 }
+function observePreview(s){const preview=s.overlay.querySelector('#austaV153DPreview');if(preview===s.preview)return;s.previewObserver?.disconnect();s.preview=preview;if(s.preview){s.previewObserver=new MutationObserver(()=>decoratePreview(s));s.previewObserver.observe(s.preview,{childList:true});decoratePreview(s);}}
 function decoratePreview(s){
  if(!s.preview||s.select.disabled)return;
  const images=s.overlay.querySelector('#austaV153DImages'),videos=s.overlay.querySelector('#austaV153DVideo');if(!images)return;
@@ -160,7 +161,7 @@ function sync(){
 }
 function safelySetStatus(status,message){status.textContent=safeMessage(message);status.classList.add('error');status.setAttribute('role','alert');status.setAttribute('aria-live','assertive');status.scrollIntoView?.({block:'nearest'});}
 function decorate(s){
- mediaInputs(s);
+ mediaInputs(s);observePreview(s);
  let changed=false;for(const child of s.fields.children){
   if(child.dataset.v354Group)continue;
   const inputs=[...child.querySelectorAll('[data-v153c-key]')],key=inputs[0]?.dataset.v153cKey;
