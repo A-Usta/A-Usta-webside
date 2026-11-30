@@ -64,7 +64,7 @@ test('video discovery pages beyond inactive recent uploads and returns freshly s
   assert.match(marketplace, /from\('austa_public_listing_feed'\)/);
   assert.match(marketplace, /eq\('source',source\.source\)/);
   assert.match(read('src/components/VideoFeedScreen.tsx'), /stopAfterFirstFrame\?\(\)=>player\.pause\(\)/);
-  assert.match(read('src/components/VideoFeedScreen.tsx'), /active=\{viewerOpen&&index===selectedIndex\}/);
+  assert.match(read('src/components/VideoFeedScreen.tsx'), /active=\{viewerOpen&&index===selectedIndex&&muteReady\}/);
   assert.match(screen, /function VideoPoster\(\{url,style\}:\{url\?:string/);
   assert.match(marketplace, /createSignedUrl\((?:item|row)\.poster_path,3600\)/);
   assert.doesNotMatch(screen, /generateThumbnailsAsync\(\[0\.2\]/);

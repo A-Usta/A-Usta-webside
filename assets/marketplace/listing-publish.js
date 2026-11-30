@@ -93,7 +93,7 @@ function run(options){
       a.activationStarted=true;
       const {data,error}=await a.client.from(a.config.parentTable)
         .update({status:'active'}).eq('id',listing.id).eq('owner_id',a.user.id)
-        .eq('status',a.stagingStatus).select().single();
+        .eq('status',a.stagingStatus).select('id,status').single();
       if(error||!data||data.status!=='active')throw failure('PUBLISH_FAILED');
       result=result?.listing?{...result,listing:data}:result?.data?{...result,data}:data;
     }catch(error){

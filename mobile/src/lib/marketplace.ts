@@ -109,7 +109,7 @@ const SOURCE_TABLE:Record<ListingSource,string>={vehicle:'vehicle_listings',mark
  * public view; lifecycle-owned first_published_at is not client-readable.
  */
 export const OWNER_LISTING_SELECT:Record<ListingSource,string>={
-  vehicle:'id,owner_id,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,deposit,region,district,address,latitude,longitude,description,phone,has_video,created_at,updated_at,published_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin,rental_type,contact_name,details,currency,expires_at',
+  vehicle:'id,owner_id,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,deposit,region,district,address,latitude,longitude,description,phone,has_video,created_at,updated_at,published_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details,currency,expires_at',
   marketplace:'id,owner_id,category,status,title,description,price,currency,brand,model,year,condition,region,district,address,phone,latitude,longitude,promotion_type,promotion_started_at,promotion_until,last_boosted_at,has_video,created_at,updated_at,published_at,details,seller_profile_id,expires_at',
   service_provider:'id,owner_id,provider_type,status,title,name,phone,message_contact,specialty,services,about,experience,working_hours,region,district,address,latitude,longitude,rating,reviews_count,promotion_type,promotion_started_at,promotion_until,last_boosted_at,created_at,updated_at,published_at,details,seller_profile_id',
   auto_dealer:'id,owner_id,status,dealer_name,contact_name,phone,message_contact,region,district,address,latitude,longitude,working_hours,brands,vehicle_condition,credit_available,leasing_available,barter_available,delivery_available,about,details,promotion_type,promotion_started_at,promotion_until,last_boosted_at,created_at,updated_at,published_at,seller_profile_id,expires_at',
@@ -331,17 +331,28 @@ export async function createPromotionPaymentIntent(client: SupabaseClient, listi
 export async function getListing(client: SupabaseClient, category: Category, id: string) {
   const {data:auth,error:authError}=await client.auth.getUser();
   if(authError)throw authError;
-  // Active public listings come from the canonical, privacy-safe DTO. Only
-  // private owner states fall back to the authenticated owner-scoped table
-  // query, with explicitly granted columns.
+  // Public reads use the consent-aware DTO. Only a missing/private row is
+  // followed by an owner-scoped projection; raw VIN comes from the owner RPC.
   let listing:Listing|null=await readPublicListing(client,category,id);
-  if(!listing&&auth.user){
+  if(auth.user&&(!listing||listing.owner_id===auth.user.id)){
     const owned:any=await client.from(SOURCE_TABLE[category.source]).select(OWNER_LISTING_SELECT[category.source] as any).eq('id',id).eq('owner_id',auth.user.id).maybeSingle();
     if(owned.error)throw owned.error;
-    if(owned.data)listing={...owned.data,_category:category.key,_source:category.source} as Listing;
+    if(owned.data){
+      listing={...owned.data,_category:category.key,_source:category.source} as Listing;
+      if(category.source==='vehicle'){
+        const vin=await readOwnedVehicleVin(client,id);
+        listing.vin=vin;
+      }
+    }
   }
   if(!listing||(listing.status!=='active'&&listing.owner_id!==auth.user?.id))return null;
   return attachMedia(client,category,listing);
+}
+
+export async function readOwnedVehicleVin(client:SupabaseClient,id:string):Promise<string|null>{
+  const {data,error}=await client.rpc('austa_get_owned_vehicle_listing_vin',{p_listing_id:id});
+  if(error)throw error;
+  return typeof data==='string'?data:null;
 }
 
 /** Public, verified seller profile listings only; respects each category's existing read policy. */

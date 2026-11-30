@@ -36,7 +36,7 @@ test('network timeouts tell the user to retry the same draft', () => {
 
 test('publication maps vehicle detail fields and cleans a failed new staged listing', () => {
   assert.match(screen, /body_type:values\.body_type\|\|null/);
-  assert.match(screen, /vin:values\.vin\?\.trim\(\)\.toUpperCase\(\)\|\|null/);
+  assert.match(screen, /vin:normalizeVin\(values\.vin\),vin_public:category\.key==='cars'&&Boolean\(normalizeVin\(values\.vin\)\)&&values\.vin_public==='true'/);
   assert.match(screen, /replace\(',',\s*'\.'\)/);
   assert.match(screen, /phase='draft'/);
   assert.match(screen, /phase='media-upload'/);

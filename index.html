@@ -9875,6 +9875,7 @@ window.addEventListener("austa:servicerequest:ready",()=>{});
 <script src="assets/marketplace/listing-detail.js"></script>
 <link rel="stylesheet" href="assets/marketplace/listing-cards.css">
 <script src="assets/vehicle/vin.js"></script>
+<script src="assets/runtime/environment.js"></script>
 <script src="assets/marketplace/listing-cards.js"></script>
 <link rel="stylesheet" href="assets/marketplace/seller-page.css">
 <script src="assets/marketplace/seller-page.js"></script>
@@ -23514,7 +23515,7 @@ ${
    ========================================================= */
 
 const AUSTA_LISTING_MEDIA_API =
-  'https://a-usta-webside.onrender.com';
+  window.AUSTA_ENVIRONMENT.apiBase();
 
 const AUSTA_LISTING_MEDIA_URL_CACHE =
   new Map();
@@ -25642,7 +25643,7 @@ if (
 
       const response =
         await fetch(
-          'https://a-usta-webside.onrender.com/service-orders',
+          `${window.AUSTA_ENVIRONMENT.apiBase()}/service-orders`,
           {
             method: 'POST',
 
@@ -25739,7 +25740,7 @@ try {
 
   const dispatchResponse =
     await fetch(
-      `https://a-usta-webside.onrender.com/service-orders/${backendOrder.id}/dispatch`,
+      `${window.AUSTA_ENVIRONMENT.apiBase()}/service-orders/${backendOrder.id}/dispatch`,
       {
         method: 'POST',
 
@@ -25992,7 +25993,7 @@ function route(raw){
 }
 function closeAll(){document.querySelectorAll('.austa-v55-overlay,.austa-v54-service-overlay,.austa-v45-master-overlay,.austa-v51-overlay,.austa-v50-overlay,.austa-v49-overlay,.austa-v48-overlay,.austa-v44-overlay,.austa-v43-service-overlay,#austaV22Overlay').forEach(x=>x.remove())}
 const AUSTA_API_BASE =
-  'https://a-usta-webside.onrender.com';
+  window.AUSTA_ENVIRONMENT.apiBase();
 
 async function createBackendServiceOrder(
   payload
@@ -26393,12 +26394,14 @@ window.AUSTA_V55_PROTECTED={openProtected,lockOldUstaUI,categories:Object.freeze
 const SUPABASE_URL = "https://yafpnqcoyvoclmxdlxxc.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlhZnBucWNveXZvY2xteGRseHhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2MzI3MzYsImV4cCI6MjEwNjIwODczNn0.qjxhkllRcyiiwQPo9ej3kIsd8mYOB7k0Jtt7u_nBmZY";
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
-);
-
+const austaRuntime = window.AUSTA_ENVIRONMENT.resolve(SUPABASE_URL,SUPABASE_ANON_KEY);
+const supabaseClient = austaRuntime ? window.supabase.createClient(austaRuntime.url,austaRuntime.key) : null;
+window.AUSTA_RUNTIME_ENV = austaRuntime?.environment || 'unavailable';
+window.AUSTA_API_BASE = window.AUSTA_ENVIRONMENT.apiBase();
 window.AUSTA_SUPABASE = supabaseClient;
+if(!austaRuntime && window.AUSTA_ENVIRONMENT.mode()==='test'){
+  window.dispatchEvent(new CustomEvent('austa:runtime:blocked',{detail:{environment:'test'}}));
+}
 </script>
 <!-- =========================================================
      A-USTA REAL PROVIDER SERVICE ORDER FLOW
@@ -26693,7 +26696,7 @@ window.AUSTA_SUPABASE = supabaseClient;
 (() => {
 
   const API_BASE =
-    "https://a-usta-webside.onrender.com";
+    window.AUSTA_ENVIRONMENT.apiBase();
 
   const list =
     document.getElementById(
@@ -28402,7 +28405,7 @@ const estimateText =
 (() => {
 
   const API_BASE =
-    "https://a-usta-webside.onrender.com";
+    window.AUSTA_ENVIRONMENT.apiBase();
 
   const list =
     document.getElementById(
@@ -29745,7 +29748,7 @@ const estimateText =
 'use strict';
 
 const BACKEND=
-  'https://a-usta-webside.onrender.com';
+  window.AUSTA_ENVIRONMENT.apiBase();
 
 const mediaCache=new Map();
 
@@ -46025,7 +46028,7 @@ listing?.addEventListener(
                 error
             } = await sb
                 .from("vehicle_listings")
-                .select("*")
+                .select("id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details")
                 .eq(
                     "id",
                     item.listingId
@@ -47596,7 +47599,7 @@ async function openListing(id){
     } =
       await supabase
         .from('vehicle_listings')
-        .select('*')
+        .select('id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details')
         .eq('id',id)
         .single();
 
@@ -50080,7 +50083,7 @@ async function loadNextHomeBatch(){
         let query = supabase.from("vehicle_listings")
             .select(`id,listing_type,status,brand,model,year,mileage,body_type,
                 fuel_type,transmission,engine,engine_volume,horsepower,color,
-                price,daily_price,region,district,vin,has_video,barter_available,credit_available,promotion_type,
+                price,daily_price,region,district,has_video,barter_available,credit_available,promotion_type,
                 promotion_started_at,promotion_until,last_boosted_at,published_at,created_at,seller_profile_id`)
             .eq("status", "active")
             .eq("listing_type", "sale")
@@ -50197,7 +50200,7 @@ async function openRealListing(
                 .from(
                     "vehicle_listings"
                 )
-                .select("*")
+                .select("id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details")
                 .eq(
                     "id",
                     listingId
@@ -52316,7 +52319,7 @@ async function saveVehicle(type, input, user, publishAttempt, sellerIntent) {
     } = await sb()
         .from("vehicle_listings")
         .insert(row)
-        .select()
+        .select('id,status')
         .single();
 
     if (error) throw error;
@@ -53036,7 +53039,7 @@ async function updateListing(
                 "owner_id",
                 user.id
             )
-            .select()
+            .select(table==='vehicle_listings'?'id,status':'*')
             .single();
 
 
@@ -53354,7 +53357,7 @@ async function fetchCategory(
 
         query = sb()
             .from("vehicle_listings")
-            .select("*", {
+            .select("id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details", {
                 count: "exact"
             })
             .eq("status", "active")
@@ -53367,7 +53370,7 @@ async function fetchCategory(
 
         query = sb()
             .from("vehicle_listings")
-            .select("*", {
+            .select("id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details", {
                 count: "exact"
             })
             .eq("status", "active")
@@ -53505,7 +53508,7 @@ async function findListingById(id,source='vehicle') {
             error
         } = await sb()
             .from(config.table)
-            .select("*")
+            .select(config.table==='vehicle_listings'?'id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details':'*')
             .eq("id", id)
             .maybeSingle();
 
@@ -54712,7 +54715,7 @@ function renderFields(){
                 `;
 
             })
-            .join('');
+            .join('') + (type==='cars' ? '<div class="austa-v153c-field full austa-vin-consent"><label><input type="checkbox" data-austa-vin-public> VIN kodunu ictimai elanda paylaş</label><small>Alıcılar VIN-i yalnız aktiv elanda görə bilər. Mövcud VIN-lər razılıq verilmədən ictimai göstərilmir.</small></div>' : '');
 
     if(type==='cars' || type==='rent'){
         window.AUSTA_VEHICLE_SELECTOR.mount(container);
@@ -54761,6 +54764,7 @@ function readFields(){
         });
 
 
+    if(type==='cars')values.vin_public=Boolean(document.querySelector('#austaV153CFields [data-austa-vin-public]')?.checked);
     delete details['VIN-kod']; // VIN authority is the dedicated production column only.
     if(window.AUSTA_LISTING_EQUIPMENT_V36?.categories.includes(type)){
         details.equipment=JSON.stringify(window.AUSTA_LISTING_EQUIPMENT_V36.selected(document.getElementById('austaV153CFields')));
@@ -55944,6 +55948,14 @@ if(
         seller_profile_id:item.seller_profile_id,
         type
     };
+
+    if(item.__austa_table==='vehicle_listings'){
+        const client=window.AUSTA_SUPABASE;
+        if(!client)throw new Error('Elan VIN-i üçün sessiya mövcud deyil.');
+        const {data:privateVin,error}=await client.rpc('austa_get_owned_vehicle_listing_vin',{p_listing_id:item.id});
+        if(error)throw new Error('VIN yalnız elan sahibinin sessiyası ilə oxuna bilər.');
+        item={...item,vin:typeof privateVin==='string'?privateVin:null};
+    }
 
 
     buildModal();
@@ -59573,7 +59585,7 @@ if(
         // Match the existing real viewer -> full listing handoff.
         const sb=window.AUSTA_SUPABASE;
         if(sb){
-          const {data:listing,error}=await sb.from('vehicle_listings').select('*').eq('id',id).single();
+          const {data:listing,error}=await sb.from('vehicle_listings').select('id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details').eq('id',id).single();
           if(error || !listing){console.error('[A-USTA V159] Listing not found:',error);return;}
           window.AUSTA_CURRENT_SUPABASE_LISTING=listing;
         }
@@ -59634,7 +59646,7 @@ if(
     close.type='button';close.className='austa-v159-viewer-close';close.textContent='×';
     close.setAttribute('aria-label','Video viewer-i bağla');
     const cards=[],videos=[];
-    let activeIndex=-1,closed=false,scrollFrame=0,viewerMuted=true;
+    let activeIndex=-1,closed=false,scrollFrame=0,viewerMuted=true;try{viewerMuted=localStorage.getItem("austa:video:muted:v1")!=="false";}catch{}
     function playActive(index){
       const video=videos[index];
       if(!video || closed || index!==activeIndex)return;
@@ -59661,7 +59673,7 @@ if(
       card.dataset.listingId=item.listingId;card.dataset.listingType=item.type;card.dataset.viewerIndex=String(index);
       const video=document.createElement('video');
       video.src=source.querySelector('video').src;
-      video.controls=true;video.muted=true;video.playsInline=true;video.preload=index===startIndex?'metadata':'none';
+      video.controls=true;video.muted=viewerMuted;video.loop=true;video.playsInline=true;video.preload=index===startIndex?'metadata':'none';
       const playback=document.createElement('button');playback.type='button';playback.className='austa-v159-play-toggle';
       playback.setAttribute('aria-label','Videonu oynat');
       video.addEventListener('play',()=>{if(closed || index!==activeIndex){video.pause();return;}playback.setAttribute('aria-label','Videonu dayandır');});
@@ -59681,7 +59693,7 @@ if(
       scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;if(!closed && feed.clientHeight)activate(Math.round(feed.scrollTop/feed.clientHeight));});
     },{passive:true});
     const resizeObserver=new ResizeObserver(()=>{if(!closed && activeIndex>=0)feed.scrollTop=activeIndex*feed.clientHeight;});
-    root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();videos.forEach(video=>video.pause());};
+    const pauseWhenHidden=()=>{if(document.hidden)videos.forEach(video=>video.pause());};document.addEventListener('visibilitychange',pauseWhenHidden);root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();document.removeEventListener('visibilitychange',pauseWhenHidden);videos.forEach(video=>video.pause());};
     root.addEventListener('click',event=>{
       event.stopPropagation();
       if(event.target.closest('.austa-v159-viewer-close')){closeRealVideoViewer();return;}
@@ -59700,7 +59712,7 @@ if(
         else if(action==='share')shareCard(card,button);
         return;
       }
-      if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});return;}
+      if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});try{localStorage.setItem('austa:video:muted:v1',String(viewerMuted));}catch{}return;}
       if(event.target.closest('.austa-v159-play-toggle')){if(video.paused)playActive(activeIndex);else video.pause();return;}
       if(event.target.closest('.austa-v159-detail')){const id=card.dataset.listingId;closeRealVideoViewer();openRealListing(id);}
     });

@@ -85,7 +85,7 @@ test('video viewer resolves the requested identity and stable sequence index', (
   assert.match(videoFeed, /resolveHomeVideoIndex\(rows,params\.listingId,params\.source,params\.index\)/);
   assert.match(videoFeed, /Seçilmiş video artıq aktiv deyil və ya video lentində tapılmadı/);
   assert.match(videoFeed, /onMomentumScrollEnd=\{onMomentumEnd\}/);
-  assert.match(videoFeed, /active=\{viewerOpen&&index===selectedIndex\}/);
+  assert.match(videoFeed, /active=\{viewerOpen&&index===selectedIndex&&muteReady\}/);
   assert.match(marketplace, /videos\.sort\(\(a,b\)=>\(Number\(a\.sort_order\)\|\|0\)/);
   assert.match(marketplace, /export function sortHomeVideos\(rows:Listing\[\]\)/);
   assert.match(marketplace, /return bTime-aTime\|\|`\$\{a\._source\}:\$\{a\.id\}`\.localeCompare\(`\$\{b\._source\}:\$\{b\.id\}`\)/);

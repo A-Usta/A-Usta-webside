@@ -11,6 +11,7 @@ const eas = JSON.parse(fs.readFileSync(path.join(root, 'eas.json'), 'utf8'));
 const app = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8')).expo;
 const TEST_URL = 'https://xnhxneziasqthkhhntkv.supabase.co';
 const TEST_API_URL = 'https://austa-v40-m7-test-api.onrender.com';
+const TEST_ANON_KEY = `e30.${Buffer.from(JSON.stringify({ ref: 'xnhxneziasqthkhhntkv', role: 'anon', exp: 4102444800 })).toString('base64url')}.signature`;
 const serviceApi = fs.readFileSync(path.join(root, 'src/lib/service-orders.ts'), 'utf8');
 const appConfig = fs.readFileSync(path.join(root, 'app.config.js'), 'utf8');
 
@@ -56,7 +57,7 @@ test('TEST app config accepts only the separate Supabase project and rejects the
     EXPO_PUBLIC_APP_ENV: 'test',
     EAS_BUILD_PLATFORM: 'android',
     EXPO_PUBLIC_SUPABASE_URL: TEST_URL,
-    EXPO_PUBLIC_SUPABASE_ANON_KEY: 'public-test-key-placeholder',
+    EXPO_PUBLIC_SUPABASE_ANON_KEY: TEST_ANON_KEY,
     EXPO_PUBLIC_SERVICE_API_URL: TEST_API_URL,
     GOOGLE_MAPS_ANDROID_API_KEY: 'test-only-map-key-sentinel',
   });
@@ -66,7 +67,7 @@ test('TEST app config accepts only the separate Supabase project and rejects the
     EXPO_PUBLIC_APP_ENV: 'test',
     EAS_BUILD_PLATFORM: 'android',
     EXPO_PUBLIC_SUPABASE_URL: 'https://yafpnqcoyvoclmxdlxxc.supabase.co',
-    EXPO_PUBLIC_SUPABASE_ANON_KEY: 'public-test-key-placeholder',
+    EXPO_PUBLIC_SUPABASE_ANON_KEY: TEST_ANON_KEY,
     EXPO_PUBLIC_SERVICE_API_URL: TEST_API_URL,
     GOOGLE_MAPS_ANDROID_API_KEY: 'test-only-map-key-sentinel',
   });
@@ -77,7 +78,7 @@ test('TEST app config accepts only the separate Supabase project and rejects the
     EXPO_PUBLIC_APP_ENV: 'test',
     EAS_BUILD_PLATFORM: 'android',
     EXPO_PUBLIC_SUPABASE_URL: TEST_URL,
-    EXPO_PUBLIC_SUPABASE_ANON_KEY: 'public-test-key-placeholder',
+    EXPO_PUBLIC_SUPABASE_ANON_KEY: TEST_ANON_KEY,
     EXPO_PUBLIC_SERVICE_API_URL: 'https://a-usta-webside.onrender.com',
     GOOGLE_MAPS_ANDROID_API_KEY: 'test-only-map-key-sentinel',
   });
@@ -88,7 +89,7 @@ test('TEST app config accepts only the separate Supabase project and rejects the
     EXPO_PUBLIC_APP_ENV: 'test',
     EAS_BUILD_PLATFORM: 'android',
     EXPO_PUBLIC_SUPABASE_URL: TEST_URL,
-    EXPO_PUBLIC_SUPABASE_ANON_KEY: 'public-test-key-placeholder',
+    EXPO_PUBLIC_SUPABASE_ANON_KEY: TEST_ANON_KEY,
     EXPO_PUBLIC_SERVICE_API_URL: 'https://unverified-test-api.example.invalid',
     GOOGLE_MAPS_ANDROID_API_KEY: 'test-only-map-key-sentinel',
   });
@@ -111,7 +112,7 @@ test('TEST Android EAS preview forwards the map key only to the native map plugi
       EXPO_PUBLIC_APP_ENV: 'test',
       EAS_BUILD_PLATFORM: 'android',
       EXPO_PUBLIC_SUPABASE_URL: TEST_URL,
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: 'public-test-key-placeholder',
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: TEST_ANON_KEY,
       EXPO_PUBLIC_SERVICE_API_URL: TEST_API_URL,
       GOOGLE_MAPS_ANDROID_API_KEY: 'test-only-map-key-sentinel',
     },
@@ -124,7 +125,7 @@ test('TEST Android EAS preview forwards the map key only to the native map plugi
   const missing = spawnSync(process.execPath, ['-e', script], {
     cwd: root, encoding: 'utf8', env: {
       ...process.env, EXPO_PUBLIC_APP_ENV: 'test', EAS_BUILD_PLATFORM: 'android',
-      EXPO_PUBLIC_SUPABASE_URL: TEST_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY: 'public-test-key-placeholder',
+      EXPO_PUBLIC_SUPABASE_URL: TEST_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY: TEST_ANON_KEY,
       EXPO_PUBLIC_SERVICE_API_URL: TEST_API_URL,
     },
   });
@@ -132,7 +133,7 @@ test('TEST Android EAS preview forwards the map key only to the native map plugi
   assert.match(missing.stderr, /requires GOOGLE_MAPS_ANDROID_API_KEY/);
 
   const ios = loadConfig({ EXPO_PUBLIC_APP_ENV: 'test', EAS_BUILD_PLATFORM: 'ios',
-    EXPO_PUBLIC_SUPABASE_URL: TEST_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY: 'public-test-key-placeholder',
+    EXPO_PUBLIC_SUPABASE_URL: TEST_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY: TEST_ANON_KEY,
     EXPO_PUBLIC_SERVICE_API_URL: TEST_API_URL });
   assert.equal(ios.status, 0, ios.stderr);
 

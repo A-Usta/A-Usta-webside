@@ -7,6 +7,10 @@ const sources=Object.freeze({
   service_provider:{table:'service_provider_listings',field:'provider_type',types:['service','usta','leasing','insurance','sober_driver']},
   auto_dealer:{table:'auto_dealer_listings',types:['dealer']}
 });
+const ownerColumns=Object.freeze({
+  vehicle:'id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details',
+  marketplace:'*',service_provider:'*',auto_dealer:'*'
+});
 const aliases=Object.freeze({provider:'service_provider',dealer:'auto_dealer'});
 const labels=Object.freeze({active:'Aktiv',inactive:'Aktiv deyil',draft:'Qaralama',sold:'Satılıb',rented:'İcarəyə verilib',expired:'Vaxtı bitib',archived:'Arxivdə'});
 const statusFilters=Object.freeze([['all','Bütün elanlar'],['active','Aktiv'],['vip','VIP'],['premium','Premium'],['expired','Vaxtı bitmiş'],['draft','Qaralamalar'],['inactive','Deaktiv']]);
@@ -140,7 +144,7 @@ async function load(host){
       try{
         const rows=[];
         for(let offset=0;;){
-          const {data,error}=await context.client.from(config.table).select('*').eq('owner_id',context.user.id)
+          const {data,error}=await context.client.from(config.table).select(ownerColumns[source]).eq('owner_id',context.user.id)
             .order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+999);
           if(error||!Array.isArray(data)||data.some(row=>row.owner_id!==context.user.id))throw failure('load');
           rows.push(...data);if(!data.length)break;offset+=data.length;
@@ -156,7 +160,7 @@ async function load(host){
 }
 async function parent(context,reference){
   await auth(context);
-  const {data,error}=await context.client.from(reference.config.table).select('*').eq('id',reference.id).eq('owner_id',context.user.id).maybeSingle();
+  const {data,error}=await context.client.from(reference.config.table).select(ownerColumns[reference.source]).eq('id',reference.id).eq('owner_id',context.user.id).maybeSingle();
   if(!current(context))throw failure('Hesab dəyişib.','LIFECYCLE_STALE');
   if(error||!data||data.id!==reference.id||data.owner_id!==context.user.id)throw failure('Elan tapılmadı və ya sahibliyi təsdiqlənmədi.','LIFECYCLE_CONFLICT');
   subtype(reference.source,data);return data;
@@ -175,7 +179,7 @@ function transition(item,action){
       let query=context.client.from(reference.config.table).update({status:next,updated_at:new Date().toISOString()})
         .eq('id',reference.id).eq('owner_id',context.user.id).eq('status',row.status);
       if(reference.config.field)query=query.eq(reference.config.field,row[reference.config.field]);
-      const {data,error}=await query.select('*');
+      const {data,error}=await query.select(ownerColumns[reference.source]);
       if(!current(context))throw failure('Hesab dəyişib.','LIFECYCLE_STALE');
       if(error||!Array.isArray(data)||data.length!==1||data[0].id!==reference.id||data[0].owner_id!==context.user.id||data[0].status!==next)throw failure('Elan dəyişib və ya əməliyyat təsdiqlənmədi. Yenidən yoxlayın.','LIFECYCLE_CONFLICT');
       const persisted=await parent(context,reference);

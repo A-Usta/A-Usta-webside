@@ -57,9 +57,15 @@ async function read(c){
   const result=await c.client.from('public_service_provider_listings').select('*').eq('id',c.id).maybeSingle();check(c);
   data=result.data;error=result.error;
  }else if(c.user){
-  const owned=await c.client.from(c.config.table).select('*').eq('id',c.id).eq('owner_id',c.user.id).maybeSingle();check(c);
+  const vehicleOwnerColumns='id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,deposit,region,district,address,latitude,longitude,description,phone,has_video,created_at,updated_at,published_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details,currency,expires_at';
+  const owned=await c.client.from(c.config.table).select(c.source==='vehicle'?vehicleOwnerColumns:'*').eq('id',c.id).eq('owner_id',c.user.id).maybeSingle();check(c);
   if(owned.error)throw new Error('Unavailable');
   data=owned.data;
+  if(data&&c.source==='vehicle'){
+   const privateVin=await c.client.rpc('austa_get_owned_vehicle_listing_vin',{p_listing_id:c.id});check(c);
+   if(privateVin.error)throw new Error('Unavailable');
+   data.vin=typeof privateVin.data==='string'?privateVin.data:null;
+  }
  }
  if(!data){
   const result=await c.client.from('austa_public_listing_feed').select('*').eq('source',c.source).eq('id',c.id).maybeSingle();check(c);

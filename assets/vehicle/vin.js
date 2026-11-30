@@ -13,10 +13,10 @@ function normalize(value){
   if(!valid(vin))throw new Error('VIN-kod 17 simvoldan ibarət olmalıdır və I, O, Q hərflərindən istifadə edilmir.');
   return vin;
 }
-function payload(type,input){return type==='cars'&&own(input,'vin')&&input.vin!==undefined?{vin:normalize(input.vin)}:{};}
+function payload(type,input){if(type!=='cars')return {};const vin=own(input,'vin')?normalize(input.vin):null;return {...(own(input,'vin')?{vin}:{}),vin_public:Boolean(vin&&input.vin_public===true)};}
 function remember(container,item){
   const input=container.querySelector('[data-v153c-key="vin"]');
-  if(input){input.value=item.vin??'';snapshots.set(container,input.value);}
+  if(input){input.value=item.vin??'';snapshots.set(container,input.value);}const consent=container.querySelector('[data-austa-vin-public]');if(consent)consent.checked=item.vin_public===true;
 }
 function read(container,data,editing){
   if(editing&&snapshots.has(container)&&data.vin===snapshots.get(container))delete data.vin;
@@ -26,7 +26,7 @@ const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 function detail(item){
   const vin=item?.listing_type==='sale'?valid(item.vin):'';
   if(!vin)return '';
-  return `<div class="austa-vin-detail"><span>VIN-kod</span><strong>${esc(vin)}</strong><button type="button" data-austa-copy-vin="${esc(vin)}" title="VIN-kodu kopyala" aria-label="VIN-kodu kopyala">Kopyala</button><a href="https://www.google.com/search?q=${encodeURIComponent(vin)}" target="_blank" rel="noopener noreferrer">İnternetdə axtar</a><small role="status" aria-live="polite"></small></div>`;
+  return `<div class="austa-vin-detail"><span>VIN-kod</span><strong>${esc(vin)}</strong><button type="button" data-austa-copy-vin="${esc(vin)}" title="VIN-kodu kopyala" aria-label="VIN-kodu kopyala">Kopyala</button><a href="https://www.google.com/search?q=${encodeURIComponent(vin)}" target="_blank" rel="noopener noreferrer">VIN tarixçəsini yoxla</a><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(vin)}" target="_blank" rel="noopener noreferrer">Google Images</a><small role="status" aria-live="polite"></small></div>`;
 }
 document.addEventListener('click',async event=>{
   const button=event.target.closest?.('[data-austa-copy-vin]');if(!button)return;

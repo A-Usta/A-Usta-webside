@@ -14,6 +14,7 @@ const executable = ts.transpile(declaration.getFullText(parsed), { module: ts.Mo
 const context = {
   mediaFor: key => ({ staging: key === 'cars' || key === 'rent' ? 'draft' : 'inactive' }),
   numericValue: value => value === undefined || value === '' ? null : Number(String(value).replace(',', '.')),
+  normalizeVin: value => { if(value==null||value==='') return null; const normalized=String(value).trim().toUpperCase(); return /^[A-HJ-NPR-Z0-9]{17}$/.test(normalized)?normalized:null; },
   equipmentOptions: key => key === 'cars' || key === 'rent' ? ['ABS'] : ['ABS'],
   selectedEquipment: raw => Array.isArray(raw) ? raw : JSON.parse(raw || '[]'),
 };
@@ -22,7 +23,7 @@ vm.runInContext(`${executable}\nglobalThis.buildPayload = parentPayload;`, conte
 
 // Snapshot of the read-only TEST Supabase information_schema after migration 20261119120000.
 const columns = {
-  vehicle_listings: new Set('id owner_id listing_type status brand model year mileage body_type fuel_type transmission engine color price daily_price currency deposit region district address latitude longitude description phone has_video created_at updated_at published_at promotion_type promotion_started_at promotion_until last_boosted_at engine_volume horsepower drivetrain vehicle_condition seats damage_condition market barter_available credit_available seller_profile_id vin rental_type contact_name details'.split(' ')),
+  vehicle_listings: new Set('id owner_id listing_type status brand model year mileage body_type fuel_type transmission engine color price daily_price currency deposit region district address latitude longitude description phone has_video created_at updated_at published_at promotion_type promotion_started_at promotion_until last_boosted_at engine_volume horsepower drivetrain vehicle_condition seats damage_condition market barter_available credit_available seller_profile_id vin vin_public rental_type contact_name details'.split(' ')),
   auto_dealer_listings: new Set('id owner_id status dealer_name contact_name phone message_contact region district address latitude longitude working_hours brands vehicle_condition credit_available leasing_available barter_available delivery_available about details promotion_type promotion_started_at promotion_until last_boosted_at created_at updated_at published_at seller_profile_id'.split(' ')),
   service_provider_listings: new Set('id owner_id provider_type status title name phone message_contact specialty services about experience working_hours region district address latitude longitude rating reviews_count promotion_type promotion_started_at promotion_until last_boosted_at created_at updated_at published_at details seller_profile_id'.split(' ')),
   marketplace_listings: new Set('id owner_id category status title description price currency brand model year condition region district address phone latitude longitude promotion_type promotion_started_at promotion_until last_boosted_at has_video created_at updated_at published_at details seller_profile_id'.split(' ')),

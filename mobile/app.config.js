@@ -5,8 +5,11 @@ if (process.env.EXPO_PUBLIC_APP_ENV === 'test') {
   if (process.env.EXPO_PUBLIC_SUPABASE_URL !== TEST_SUPABASE_URL) {
     throw new Error('TEST build only accepts the verified A-USTA-TEST Supabase URL.');
   }
-  if (!process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY) {
-    throw new Error('TEST build requires the public Supabase anon key from the TEST project.');
+  try {
+    const claims = JSON.parse(Buffer.from(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY.split('.')[1], 'base64url').toString('utf8'));
+    if (claims.ref !== 'xnhxneziasqthkhhntkv' || claims.role !== 'anon' || Number(claims.exp) * 1000 <= Date.now()) throw new Error();
+  } catch {
+    throw new Error('TEST build requires a valid, unexpired public anon key from the TEST project; service-role keys are rejected.');
   }
   const serviceApiUrl = process.env.EXPO_PUBLIC_SERVICE_API_URL;
   if (!serviceApiUrl) {

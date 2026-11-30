@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const BATCH_SIZE=40;
-const fields='id,listing_type,status,seller_profile_id,brand,model,year,mileage,engine,engine_volume,horsepower,fuel_type,price,region,district,vin,barter_available,credit_available,promotion_type,promotion_started_at,promotion_until,published_at,created_at';
+const fields='id,listing_type,status,seller_profile_id,brand,model,year,mileage,engine,engine_volume,horsepower,fuel_type,price,region,district,barter_available,credit_available,promotion_type,promotion_started_at,promotion_until,published_at,created_at';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let current=null,session=0;
 const active=state=>current===state&&state.session===session&&state.root.isConnected;

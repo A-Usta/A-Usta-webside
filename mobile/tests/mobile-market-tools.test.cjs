@@ -190,7 +190,7 @@ test('home video cards render a first-frame preview and open the video viewer, n
   assert.match(screen, /pathname:'\/videos',params:\{listingId:item\.id,source:item\._source,index:String\(index\),direct:'1'\}/);
   assert.match(screen, /videoStrip:\{gap:9,paddingHorizontal:14/);
   assert.match(feed, /initialNumToRender=\{1\}/);
-  assert.match(feed, /active=\{viewerOpen&&index===selectedIndex\}/);
+  assert.match(feed, /active=\{viewerOpen&&index===selectedIndex&&muteReady\}/);
   assert.match(feed, /onCloseViewer=\{closeViewer\}/);
   assert.match(feed, /onOpenListing=\{\(\)=>openListing\(item\)\}/);
 });
