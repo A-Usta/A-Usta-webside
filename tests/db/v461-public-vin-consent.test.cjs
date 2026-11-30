@@ -10,6 +10,18 @@ const ownerSelect=fs.readFileSync(path.join(root,'mobile/src/lib/marketplace.ts'
 const marketplace=ownerSelect;
 const webVin=fs.readFileSync(path.join(root,'assets/vehicle/vin.js'),'utf8');
 const webDetail=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail.js'),'utf8');
+const vm=require('node:vm');
+
+test('partial listing updates omit an undefined VIN and never enable sharing implicitly',()=>{
+  const window={};
+  vm.runInNewContext(webVin,{window,document:{addEventListener(){}},navigator:{}});
+  const payload=window.AUSTA_VEHICLE_VIN.payload;
+  assert.deepEqual({...payload('cars',{})},{});
+  assert.deepEqual({...payload('cars',{vin:undefined,vin_public:undefined})},{});
+  assert.deepEqual({...payload('cars',{vin:'1HGCM82633A004352'})},{vin:'1HGCM82633A004352',vin_public:false});
+  assert.deepEqual({...payload('cars',{vin:'',vin_public:true})},{vin:null,vin_public:false});
+  assert.deepEqual({...payload('rent',{vin:'1HGCM82633A004352',vin_public:true})},{});
+});
 
 test('existing VINs remain private by default and explicit consent is owner writable only',()=>{
   assert.match(migration,/ADD COLUMN IF NOT EXISTS vin_public boolean NOT NULL DEFAULT false/);

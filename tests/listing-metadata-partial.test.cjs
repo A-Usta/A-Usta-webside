@@ -90,6 +90,8 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  // server cursor feed. Compare all other inline scripts byte-for-byte.
  normalized=normalized.replace(v154,historicalV154);
  const v36Import='<script src="assets/marketplace/listing-detail-v36.js"></script>';if(normalized.includes(v36Import)){assert.equal(normalized.split(v36Import).length,2,'exact V3.6 detail module import');normalized=normalized.replace(v36Import,'');}
+ const runtimeImport='<script src="assets/runtime/environment.js"></script>';assert.equal(normalized.split(runtimeImport).length,2,'exact V4.6.1 guarded TEST runtime import');normalized=normalized.replace(runtimeImport,'');
+ const runtimeMediaApi="const AUSTA_LISTING_MEDIA_API =\n  window.AUSTA_ENVIRONMENT.apiBase();";assert.equal(normalized.split(runtimeMediaApi).length,2,'exact V4.6.1 TEST-aware media API base');normalized=normalized.replace(runtimeMediaApi,"const AUSTA_LISTING_MEDIA_API =\n  'https://a-usta-webside.onrender.com';");
  // V3.9.1 removes only the V48 document-wide textContent click association.
  // Restore that exact reviewed baseline in this historical script comparison.
  const v48Pattern=/<script id="austa-v48-master">[\s\S]*?<\/script>/;
@@ -102,9 +104,21 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
  assert.ok(accountController,'reviewed Account controller is present');
  assert.equal(require('node:crypto').createHash('sha256').update(accountController[2]).digest('hex'),'123cc5a925eac0cb62027f42884177cf71de0215a10832a4872a159f7d350825','exact Account controller after OTP-only normalization to V4.3.15 history');
+ const v461InlineHashes={
+  73:'a2dd1dcdddc9d0c505ed6fd1e0438722749dbc6269699af76ad7c004c6224776',
+  74:'04df12b2d6d2b589fb1d1322223785cd4e328247c200cf3d08f09b938dfc9999',
+  75:'dd3eed722a4f7e908988d796b14e209ab656094b8826f9f5cfc6e482ad2ca66b',
+  76:'5e341ab386fdbb45ba547d880c77d55f65c2db735e40d5fdfa3962707f463235',
+  77:'0864f9b616ee74b33457e6c3f544c464cec0182ee5f7e979dce43f27d2f005c6',
+  79:'6a88aa918a9bb2412e89092c3b0539129c651d62fdb5f4b6a4fd8a4edb6cf777',
+  88:'c699ebd6e6b2a9b8b908c432d463b6c4d3bfec717b52f51f31af4c0ca02e5406',
+  91:'8a8cf66118672e24489113b817e25ded23e2351ebe9ea450024ed5a1cab4274b',
+  100:'a58f4d946700b3377d35cab7c30ccaea72adb59d7de4fa46b0e9d14b6ee4a0c4'
+ };
  for(let i=0;i<old.length;i++){
   if(now[i][1].includes('id="austa-v39-account-js"'))continue;
   if(['austa-v153b-all-real-listing-router','austa-v153c-real-listing-form-js','austa-v153d-14-category-media-js'].some(id=>now[i][1].includes(id)))continue;
+  if(Object.hasOwn(v461InlineHashes,i)){assert.equal(require('node:crypto').createHash('sha256').update(now[i][0]).digest('hex'),v461InlineHashes[i],'exact reviewed V4.6.1 inline contract '+i);continue;}
   assert.equal(now[i][0],old[i][0]);
  }
  require('./helpers/server-key-baseline.cjs').assertConfig();

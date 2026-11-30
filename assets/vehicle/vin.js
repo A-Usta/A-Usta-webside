@@ -13,7 +13,7 @@ function normalize(value){
   if(!valid(vin))throw new Error('VIN-kod 17 simvoldan ibarət olmalıdır və I, O, Q hərflərindən istifadə edilmir.');
   return vin;
 }
-function payload(type,input){if(type!=='cars')return {};const vin=own(input,'vin')?normalize(input.vin):null;return {...(own(input,'vin')?{vin}:{}),vin_public:Boolean(vin&&input.vin_public===true)};}
+function payload(type,input){if(type!=='cars')return {};const hasVin=own(input,'vin')&&input.vin!==undefined,hasConsent=own(input,'vin_public')&&input.vin_public!==undefined;if(!hasVin&&!hasConsent)return {};const vin=hasVin?normalize(input.vin):null;return {...(hasVin?{vin}:{}),...(hasVin||hasConsent?{vin_public:Boolean(vin&&input.vin_public===true)}:{})};}
 function remember(container,item){
   const input=container.querySelector('[data-v153c-key="vin"]');
   if(input){input.value=item.vin??'';snapshots.set(container,input.value);}const consent=container.querySelector('[data-austa-vin-public]');if(consent)consent.checked=item.vin_public===true;
