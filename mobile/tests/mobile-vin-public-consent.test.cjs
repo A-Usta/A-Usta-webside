@@ -21,6 +21,8 @@ test('VIN consent is opt-in, owner-scoped and public DTO filters active sale VIN
  assert.match(ownerMigration,/l\.owner_id=\(SELECT auth\.uid\(\)\)/);
  assert.match(screens,/vin_public:category\.key==='cars'/);
  assert.match(screens,/VIN tarixçəsini yoxla/);
+ assert.match(screens,/if\(ownsListing&&found\._source==='vehicle'&&found\.listing_type==='sale'\)\{try\{const ownerVin=await readOwnedVehicleVin\(sb,found\.id\);if\(ownerVin\)setItem\(current=>current\?\{\.\.\.current,vin:ownerVin\}:current\)/);
+ assert.match(screens,/accessibilityRole="link" accessibilityLabel="VIN üzrə Google-da axtar"[\s\S]*?Linking\.openURL\(urls\.web\)/);
 });
 test('public DTO remains a fixed allowlist and does not expose unconsented VIN',()=>{
  assert.match(migration,/jsonb_strip_nulls\(jsonb_build_object\([\s\S]*?'vin',public\.austa_public_consented_vehicle_vin\(l\.id\)/);
