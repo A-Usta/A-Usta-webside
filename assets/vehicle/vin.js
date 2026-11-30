@@ -26,7 +26,7 @@ const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 function detail(item){
   const vin=item?.listing_type==='sale'?valid(item.vin):'';
   if(!vin)return '';
-  return `<div class="austa-vin-detail"><span>VIN-kod</span><strong>${esc(vin)}</strong><button type="button" data-austa-copy-vin="${esc(vin)}" title="VIN-kodu kopyala" aria-label="VIN-kodu kopyala">Kopyala</button><a href="https://www.google.com/search?q=${encodeURIComponent(vin)}" target="_blank" rel="noopener noreferrer">VIN tarixçəsini yoxla</a><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(vin)}" target="_blank" rel="noopener noreferrer">Google Images</a><small role="status" aria-live="polite"></small></div>`;
+  return `<div class="austa-vin-detail"><span>VIN-kod</span><a href="https://www.google.com/search?q=${encodeURIComponent(vin)}" target="_blank" rel="noopener noreferrer" aria-label="VIN üzrə Google-da axtar" style="color:inherit;text-decoration:underline">${esc(vin)}</a><button type="button" data-austa-copy-vin="${esc(vin)}" title="VIN-kodu kopyala" aria-label="VIN-kodu kopyala">Kopyala</button><a href="https://www.google.com/search?q=${encodeURIComponent(vin)}" target="_blank" rel="noopener noreferrer">VIN tarixçəsini yoxla</a><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(vin)}" target="_blank" rel="noopener noreferrer">Google Images</a><small role="status" aria-live="polite"></small></div>`;
 }
 document.addEventListener('click',async event=>{
   const button=event.target.closest?.('[data-austa-copy-vin]');if(!button)return;
