@@ -162,9 +162,14 @@ function Get-SafeHttpError([string]$Text) {
   return $parts -join '; '
 }
 function Assert-GatewaySpoofBlocked([string]$Label,$Result,[int]$BaselineCount) {
-  if ($Result.Status -eq 403 -and $Result.Text -match '(?i)1000') {
+  $cloudflareEdge=$false
+  try {
+    $serverHeader=(@($Result.Response.Headers.Server) -join ' ')
+    $cloudflareEdge=($serverHeader -match '(?i)cloudflare' -and $Result.Response.Headers.Contains('cf-ray'))
+  } catch { }
+  if ($Result.Status -eq 403 -and $Result.Text -match '(?i)1000' -and $cloudflareEdge) {
     $script:Passed++
-    Write-Host ('PASS  '+$Label+' — Cloudflare gateway forged header-i blokladı [403 / 1000]')
+    Write-Host ('PASS  '+$Label+' — Cloudflare edge sorğunu PostgREST-ə çatdırmadan rədd etdi [403 / 1000; cf-ray mövcuddur]')
     return
   }
   if ($Result.Status -eq 200) {
