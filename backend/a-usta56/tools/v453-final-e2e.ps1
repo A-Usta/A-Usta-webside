@@ -239,6 +239,26 @@ function New-ActiveTestListing([object]$Owner,[string]$Model,[string]$Label) {
 function Rpc([string]$Name,[string]$Token,[object]$Body,[string]$Key=$script:AnonKey,[hashtable]$Extra=$null) {
   Rest -Path ('rpc/' + $Name) -Token $Token -Method 'POST' -Body $Body -Key $Key -Extra $Extra
 }
+function Get-MetricCounter([string]$Label,[string]$Token,[string]$ListingId) {
+  # STABLE metadata RPC returns a read-only count for publicly visible listings.
+  $result=Rpc 'austa_get_listing_detail_metadata' $Token @{p_source='vehicle';p_listing_id=$ListingId}
+  Assert-Http $Label $result @(200)
+  $document=Read-JsonRows $result.Text
+  if($document.NestedArray -or $document.Rows.Length -ne 1 -or $null -eq $document.Rows[0].PSObject.Properties['view_count']) {
+    throw ($Label+' response contract yanlışdır: root='+$document.RootType+'; rows='+$document.Rows.Length+'; nested='+$document.NestedArray)
+  }
+  return [long]$document.Rows[0].view_count
+}
+function Get-MetricDelta([long]$Before,[long]$After) {
+  return ($After-$Before)
+}
+function Assert-MetricCounterDelta([string]$Label,[long]$Before,[long]$After,[long]$ExpectedDelta) {
+  $delta=Get-MetricDelta $Before $After
+  Write-Host ('METRIC COUNTER '+$Label+' before='+$Before+' after='+$After+' delta='+$delta+' expected_delta='+$ExpectedDelta)
+  if($delta -ne $ExpectedDelta){throw ($Label+' counter delta mismatch: before='+$Before+' after='+$After+' delta='+$delta+' expected='+$ExpectedDelta)}
+  $script:Passed++
+  Write-Host ('PASS  '+$Label+' counter delta')
+}
 function Admin([string]$Path,[string]$Method,[object]$Body=$null) {
   Invoke-TestApi -Method $Method -Url ($script:SupabaseUrl + '/auth/v1/' + $Path) -ApiKey $script:AnonKey -Bearer $script:ServiceKey -Body $Body -ExtraHeaders $null
 }
@@ -449,6 +469,8 @@ if ($SelfTest) {
   Assert-MessageRuntimeCheck 'cleanup UUID gate accepts canonical UUID only' ([bool]((Test-ValidUuid '11111111-1111-4111-8111-111111111111') -and -not (Test-ValidUuid '')))
   Write-Host 'PASS  Cleanup JSON row shape: empty, one, nested; canonical UUID gate'
   Write-Host 'PASS  Message JSON runtime: empty, one, two, nested, equal timestamp, idempotent retry, wrong sender/ID, extra rows'
+  if((Get-MetricDelta 41 41) -ne 0 -or (Get-MetricDelta 41 42) -ne 1 -or (Get-MetricDelta 42 42) -ne 0){throw 'Metric counter delta self-test failed.'}
+  Write-Host 'PASS  Metric counter delta helper: blocked=0, normal=+1, idempotent retry=0'
   Write-Host 'PASS  Message RPC created_at ASC and equal-timestamp UUID ASC tie-break'
   Write-Host ('PASS  Cleanup reverse order, failure continuation, primary-error preservation ('+$PSVersionTable.PSVersion+')')
   $script:Http.Dispose()
@@ -684,13 +706,17 @@ try {
     foreach ($identity in @(@{Name='anon';Token=$script:AnonKey},@{Name='authenticated';Token=$a.Token})) {
       $stations = Rest 'charging_public_stations?select=*' $identity.Token
       Assert-Http ($identity.Name+' charging_public_stations view') $stations @(200)
-      Assert-ViewFields ($identity.Name+' charging_public_stations məxfilik') (Parse-Json $stations.Text) $stationFields
+      $stationDocument=Read-JsonRows $stations.Text
+      if($stationDocument.NestedArray){throw ($identity.Name+' charging public station view nested array qaytardı.')}
+      Assert-ViewFields ($identity.Name+' charging_public_stations məxfilik') $stationDocument.Rows $stationFields
       $providers = Rest 'public_service_provider_listings?select=*' $identity.Token
       Assert-Http ($identity.Name+' public_service_provider_listings view') $providers @(200)
       $providerFields = @('id','owner_id','provider_type','status','title','name','phone','message_contact','specialty','services','about','experience','working_hours','region','district','address','latitude','longitude','rating','reviews_count','promotion_type','promotion_started_at','promotion_until','last_boosted_at','created_at','updated_at','published_at','details','seller_profile_id')
-      $providerRows=Parse-Json $providers.Text
+      $providerDocument=Read-JsonRows $providers.Text
+      if($providerDocument.NestedArray){throw ($identity.Name+' public provider view nested array qaytardı.')}
+      $providerRows=$providerDocument.Rows
       Assert-ViewFields ($identity.Name+' provider listing məxfilik') $providerRows $providerFields
-      foreach ($providerRow in @($providerRows)) { if ($null -ne $providerRow.owner_id -or $null -ne $providerRow.message_contact -or $null -ne $providerRow.district) { throw ($identity.Name+' public provider view private owner fields leaked.') } }
+      foreach ($providerRow in $providerRows) { if ($null -ne $providerRow.owner_id -or $null -ne $providerRow.message_contact -or $null -ne $providerRow.district) { throw ($identity.Name+' public provider view private owner fields leaked.') } }
     }
 
     # Public charging plans/stations are read-only here. Payment RPCs are never called.
@@ -699,10 +725,11 @@ try {
     $anonPlans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code' $script:AnonKey
     Assert-Http 'Charging aktiv planlar — public anon read' $anonPlans @(200)
     $publicPlanDocument=Read-JsonRows $anonPlans.Text
+    $authenticatedPlanDocument=Read-JsonRows $plans.Text
     if ($publicPlanDocument.NestedArray -or $publicPlanDocument.Rows.Length -eq 0) { throw 'Anon public plan response boş və ya nested JSON-dur.' }
-    Assert-ViewFields 'Charging plan public sütun allowlist-i' (Parse-Json $plans.Text) @('plan_code','display_name','monthly_price_minor','trial_days','min_stations','max_stations','reservation_commission_bps')
+    if ($authenticatedPlanDocument.NestedArray -or $authenticatedPlanDocument.Rows.Length -eq 0) { throw 'Authenticated public plan response boş və ya nested JSON-dur.' }
+    Assert-ViewFields 'Charging plan public sütun allowlist-i' $authenticatedPlanDocument.Rows @('plan_code','display_name','monthly_price_minor','trial_days','min_stations','max_stations','reservation_commission_bps')
     Assert-ViewFields 'Charging anon plan public sütun allowlist-i' $publicPlanDocument.Rows @('plan_code')
-    if (@(Parse-Json $plans.Text).Count -eq 0) { throw 'Charging public plan kataloqu boşdur.' }
 
 
     $script:SectionResults.Add('Public views: PASS')
@@ -717,50 +744,79 @@ try {
     $metricListingRow=New-ActiveTestListing $c ('V453-METRIC-'+$script:RunId.Substring(0,8)) 'Metric TEST elanı'
     $metricListing=$metricListingRow.id
     $fake1=[guid]::NewGuid().ToString();$fake2=[guid]::NewGuid().ToString()
-    $baselineCheck=Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
-    Assert-Http 'Anon metric ilkin counter read' $baselineCheck @(200)
-    $baseCount=[int](Parse-Json $baselineCheck.Text)
-    $spoof1 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1} $script:AnonKey @{ 'cf-connecting-ip'='198.51.100.111' }
+    # The STABLE metadata RPC is read-only; record_listing_detail_view mutates.
+    $baseCount=Get-MetricCounter 'Anon metric baseline — read-only metadata RPC' $script:AnonKey $metricListing
+    $spoof1=Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1} $script:AnonKey @{ 'cf-connecting-ip'='198.51.100.111' }
     Assert-GatewaySpoofBlocked 'Anon metric — saxta gateway header #1' $spoof1 $baseCount
-    $spoof2 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2} $script:AnonKey @{ 'cf-connecting-ip'='203.0.113.222' }
+    $afterSpoof1=Get-MetricCounter 'Anon metric after spoof #1 — read-only' $script:AnonKey $metricListing
+    Assert-MetricCounterDelta 'Blocked spoof #1' $baseCount $afterSpoof1 0
+    $spoof2=Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2} $script:AnonKey @{ 'cf-connecting-ip'='203.0.113.222' }
     Assert-GatewaySpoofBlocked 'Anon metric — visitor rotation ilə saxta gateway header #2' $spoof2 $baseCount
+    $afterSpoof2=Get-MetricCounter 'Anon metric after spoof #2 — read-only' $script:AnonKey $metricListing
+    Assert-MetricCounterDelta 'Blocked spoof #2' $afterSpoof1 $afterSpoof2 0
+
+    # A legal anonymous mutation must add exactly one view to this fresh TEST listing.
     $normalAfterSpoof=Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
-    Assert-Http 'Anon metric spoof test-dən sonra normal RPC əlçatandır' $normalAfterSpoof @(200)
-    if ([int](Parse-Json $normalAfterSpoof.Text) -ne $baseCount) { throw 'Blocked gateway spoof normal metric counter-i dəyişdirdi.' }
-    $firstCount=$baseCount
+    Assert-Http 'Anon metric normal listing mutation' $normalAfterSpoof @(200)
+    $normalRpcCount=[long](Parse-Json $normalAfterSpoof.Text)
+    $afterNormal=Get-MetricCounter 'Anon metric after normal mutation — read-only' $script:AnonKey $metricListing
+    Assert-MetricCounterDelta 'Normal anonymous view' $afterSpoof2 $afterNormal 1
+    if($normalRpcCount -ne $afterNormal){throw 'Normal metric RPC count response read-only DB count ilə uyğun gəlmədi.'}
+    # Client visitor IDs are not authority; rotating the supplied ID remains idempotent.
+    $normalRotated=Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2}
+    Assert-Http 'Anon metric visitor ID rotation retry' $normalRotated @(200)
+    $afterRotation=Get-MetricCounter 'Anon metric after visitor ID rotation — read-only' $script:AnonKey $metricListing
+    Assert-MetricCounterDelta 'Anonymous visitor ID rotation/idempotency' $afterNormal $afterRotation 0
+    if([long](Parse-Json $normalRotated.Text) -ne $afterRotation){throw 'Visitor ID rotasiyası normal anon counter-i dəyişdirdi.'}
+    $firstCount=$afterRotation
     $script:Passed++
 
-    $tasks = [System.Collections.Generic.List[System.Threading.Tasks.Task[System.Net.Http.HttpResponseMessage]]]::new()
-    for($i=0;$i -lt 24;$i++) {
-      $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,($script:SupabaseUrl+'/rest/v1/rpc/austa_record_listing_detail_view'))
+    # Race the first anonymous view across a fresh listing: 24 different client IDs
+    # from one gateway identity must yield exactly one counted view.
+    $concurrentMetricRow=New-ActiveTestListing $c ('V453-METRIC-PAR-'+$script:RunId.Substring(0,8)) 'Metric parallel TEST elanı'
+    $concurrentListing=$concurrentMetricRow.id
+    $concurrentBaseline=Get-MetricCounter 'Anon concurrent metric baseline — read-only' $script:AnonKey $concurrentListing
+    $tasks=[System.Collections.Generic.List[System.Threading.Tasks.Task[System.Net.Http.HttpResponseMessage]]]::new()
+    for($i=0;$i -lt 24;$i++){
+      $req=[System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,($script:SupabaseUrl+'/rest/v1/rpc/austa_record_listing_detail_view'))
       [void]$req.Headers.TryAddWithoutValidation('apikey',$script:AnonKey)
       [void]$req.Headers.TryAddWithoutValidation('Authorization',('Bearer '+$script:AnonKey))
-      $json = ConvertTo-Json -Compress @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
-      $req.Content = [System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
+      $json=ConvertTo-Json -Compress @{p_source='vehicle';p_listing_id=$concurrentListing;p_visitor_id=[guid]::NewGuid().ToString()}
+      $req.Content=[System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
       $tasks.Add($script:Http.SendAsync($req))
     }
     $parallelResponses=[System.Threading.Tasks.Task]::WhenAll($tasks).GetAwaiter().GetResult()
-    if (@($parallelResponses).Count -ne 24 -or @($parallelResponses | Where-Object { [int]$_.StatusCode -ne 200 }).Count -gt 0) { throw 'Parallel anon RPC batch returned non-200 responses.' }
-    $parallel = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
-    Assert-Http 'Anon metric parallel batch final read' $parallel @(200)
-    if ([int](Parse-Json $parallel.Text) -gt $firstCount) { throw 'Paralel sorğular atomik dedup/kvotanı keçdi.' }
+    if(@($parallelResponses).Count -ne 24 -or @($parallelResponses|Where-Object{[int]$_.StatusCode -ne 200}).Count -gt 0){throw 'Parallel anon RPC batch returned non-200 responses.'}
+    $parallelAfter=Get-MetricCounter 'Anon metric after 24 parallel first-use calls — read-only' $script:AnonKey $concurrentListing
+    Assert-MetricCounterDelta 'Anonymous parallel atomic dedup' $concurrentBaseline $parallelAfter 1
     $script:Passed++
 
     # Authenticated users sharing one gateway IP remain independently identified by auth.uid().
+    $beforeAuthA=Get-MetricCounter 'Authenticated metric A baseline — read-only' $a.Token $metricListing
     $authOne=Rpc 'austa_record_listing_detail_view' $a.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
     Assert-Http 'Authenticated A normal listing view' $authOne @(200)
-    $authCount1=[int](Parse-Json $authOne.Text)
+    $authCount1=[long](Parse-Json $authOne.Text)
+    $afterAuthA=Get-MetricCounter 'Authenticated metric A after mutation — read-only' $a.Token $metricListing
+    Assert-MetricCounterDelta 'Authenticated A identity' $beforeAuthA $afterAuthA 1
+    if($authCount1 -ne $afterAuthA){throw 'Authenticated A RPC count cavabı read-only DB count ilə uyğun gəlmədi.'}
+    $beforeAuthB=$afterAuthA
     $authTwo=Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2}
     Assert-Http 'Authenticated B normal listing view on same gateway IP' $authTwo @(200)
-    $authCount2=[int](Parse-Json $authTwo.Text)
-    if ($authCount2 -ne ($authCount1+1)) { throw 'Ortaq IP-də auth.uid() ayrı authenticated istifadəçi baxışlarını fərqləndirmədi.' }
+    $authCount2=[long](Parse-Json $authTwo.Text)
+    $afterAuthB=Get-MetricCounter 'Authenticated metric B after mutation — read-only' $b.Token $metricListing
+    Assert-MetricCounterDelta 'Authenticated B on shared IP uses auth.uid()' $beforeAuthB $afterAuthB 1
+    if($authCount2 -ne $afterAuthB){throw 'Authenticated B RPC count cavabı read-only DB count ilə uyğun gəlmədi.'}
     $authRotated=Rpc 'austa_record_listing_detail_view' $b.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
     Assert-Http 'Authenticated B visitor ID rotation regression' $authRotated @(200)
-    if ([int](Parse-Json $authRotated.Text) -ne $authCount2) { throw 'Authenticated visitor ID rotasiyası sayğacı təkrar artırdı.' }
+    $afterAuthRotation=Get-MetricCounter 'Authenticated B after visitor ID rotation — read-only' $b.Token $metricListing
+    Assert-MetricCounterDelta 'Authenticated visitor ID rotation/idempotency' $afterAuthB $afterAuthRotation 0
+    if([long](Parse-Json $authRotated.Text) -ne $afterAuthRotation){throw 'Authenticated visitor ID rotasiyası count cavabını dəyişdirdi.'}
     $script:Passed++; Write-Host 'PASS  Ortaq gateway IP-də auth.uid() fərqi və visitor ID rotasiyasına davamlılıq'
     $ownerMetric=Rpc 'austa_record_listing_detail_view' $c.Token @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
     Assert-Http 'Elan sahibinin öz baxışı counter-i artırmır' $ownerMetric @(200)
-    if ([int](Parse-Json $ownerMetric.Text) -ne $authCount2) { throw 'Elan sahibinin öz baxışı view counter-ə əlavə edildi.' }
+    $afterOwnerMetric=Get-MetricCounter 'Owner self-view after mutation — read-only' $c.Token $metricListing
+    Assert-MetricCounterDelta 'Elan sahibinin öz baxışı' $afterAuthRotation $afterOwnerMetric 0
+    if([long](Parse-Json $ownerMetric.Text) -ne $afterOwnerMetric){throw 'Elan sahibinin RPC count cavabı read-only counter ilə uyğun gəlmədi.'}
     # Private quota helper must remain inaccessible through public PostgREST.
     $helper = Rpc 'v453_consume_metric_quota' $script:AnonKey @{p_metric_kind='listing';p_identity_id=$fake1;p_limit=240}
     Assert-Http 'Anon private quota helper denial' $helper @(400,401,403,404)
@@ -784,6 +840,10 @@ try {
     $docUpload=Invoke-RawApi 'POST' ($script:SupabaseUrl+'/storage/v1/object/charging-company-documents/'+$docPath) $script:AnonKey $a.Token $png 'image/png'
     Assert-Http 'TEST charging private document upload' $docUpload @(200,201)
     $script:StorageObjects.Add([pscustomobject]@{Bucket='charging-company-documents';Path=$docPath;Token=$a.Token})
+    $chargingDocumentOwnerRead=Invoke-TestApi 'GET' ($script:SupabaseUrl+'/storage/v1/object/charging-company-documents/'+$docPath) $script:AnonKey $a.Token $null $null
+    Assert-Http 'Charging private document owner read' $chargingDocumentOwnerRead @(200)
+    $chargingDocumentForeignRead=Invoke-TestApi 'GET' ($script:SupabaseUrl+'/storage/v1/object/charging-company-documents/'+$docPath) $script:AnonKey $b.Token $null $null
+    Assert-Http 'Charging private document cross-user denial' $chargingDocumentForeignRead @(400,401,403,404)
     $taxId=([long](Get-Random -Minimum 1000000000 -Maximum 1999999999)).ToString()
     $register=Rpc 'register_charging_company' $a.Token @{
       p_legal_name=('V453 QA '+$script:RunId);p_tax_id=$taxId;p_brand_name=('V453 QA '+$script:RunId)
@@ -796,8 +856,10 @@ try {
     $script:CreatedCompanies.Add([pscustomobject]@{Id=$companyId;Owner=$a.Id})
     $companyOwnerRead=Rest ('charging_companies?id=eq.'+$companyId+'&select=id,owner_id,status,requested_plan_code') $a.Token
     Assert-Http 'Charging şirkəti owner-scope oxunur' $companyOwnerRead @(200)
-    $companyOwnerRows=@(Parse-Json $companyOwnerRead.Text)
-    if ($companyOwnerRows.Count -ne 1 -or $companyOwnerRows[0].id -ne $companyId -or $companyOwnerRows[0].owner_id -ne $a.Id -or $companyOwnerRows[0].status -ne 'pending_verification') { throw 'Charging company owner/status scope müqaviləsi yanlışdır.' }
+    $companyOwnerDocument=Read-JsonRows $companyOwnerRead.Text
+    if ($companyOwnerDocument.NestedArray -or $companyOwnerDocument.Rows.Length -ne 1) { throw ('Charging company owner response rows='+$companyOwnerDocument.Rows.Length+' nested='+$companyOwnerDocument.NestedArray) }
+    $companyOwnerRows=$companyOwnerDocument.Rows
+    if ($companyOwnerRows[0].id -ne $companyId -or $companyOwnerRows[0].owner_id -ne $a.Id -or $companyOwnerRows[0].status -ne 'pending_verification') { throw 'Charging company owner/status scope müqaviləsi yanlışdır.' }
     if ($a.Id -eq $b.Id -or $a.Token -eq $b.Token) { throw 'İzolyasiya edilmiş TEST istifadəçiləri eyni Auth identity/token aldı.' }
     $companyForeignRead=Rest ('charging_companies?id=eq.'+$companyId+'&select=id,owner_id,status') $b.Token
     Assert-Http 'Başqa TEST istifadəçisi charging şirkətini görə bilmir' $companyForeignRead @(200)
@@ -821,14 +883,50 @@ try {
     if (-not (Test-ValidUuid $stationId)) { throw 'Charging station etibarlı UUID qaytarmadı; cleanup ID qeydiyyata alınmadı.' }
     $stationRows=Rest ('charging_stations?id=eq.'+$stationId+'&company_id=eq.'+$companyId+'&select=id,company_id,station_name,moderation_status') $a.Token
     Assert-Http 'Charging station owner read' $stationRows @(200)
+    $stationDocument=Read-JsonRows $stationRows.Text
+    if($stationDocument.NestedArray -or $stationDocument.Rows.Length -ne 1){throw ('Charging station owner row count yanlışdır: rows='+$stationDocument.Rows.Length+' nested='+$stationDocument.NestedArray)}
+    $ownerStationRow=$stationDocument.Rows[0]
+    if($ownerStationRow.id -ne $stationId -or $ownerStationRow.company_id -ne $companyId -or $ownerStationRow.moderation_status -ne 'draft'){throw 'Charging station owner ID/company/draft status uyğunluğu yanlışdır.'}
     $foreignStation=Rest ('charging_stations?id=eq.'+$stationId+'&select=id') $b.Token
     Assert-Http 'Başqa owner charging station görə bilmir' $foreignStation @(200)
-    if (@(Parse-Json $foreignStation.Text).Count -gt 0) { throw 'Cross-user charging station sızması aşkarlandı.' }
+    $foreignStationDocument=Read-JsonRows $foreignStation.Text
+    if($foreignStationDocument.NestedArray -or $foreignStationDocument.Rows.Length -ne 0){$foreignOwnerMatches=[bool]($foreignStationDocument.Rows|Where-Object{$_.company_id -eq $companyId});throw ('Charging station cross-user read contract pozuldu: rows='+$foreignStationDocument.Rows.Length+' root='+$foreignStationDocument.RootType+' owner_match='+$foreignOwnerMatches)}
+    $deviceResult=Rest ('charging_devices?station_id=eq.'+$stationId+'&select=id,station_id,device_name') $a.Token
+    Assert-Http 'Charging device owner read' $deviceResult @(200)
+    $deviceDocument=Read-JsonRows $deviceResult.Text
+    if($deviceDocument.NestedArray -or $deviceDocument.Rows.Length -ne 1 -or $deviceDocument.Rows[0].station_id -ne $stationId){throw ('Charging device owner row contract pozuldu: rows='+$deviceDocument.Rows.Length+' nested='+$deviceDocument.NestedArray)}
+    $deviceId=[string]$deviceDocument.Rows[0].id
+    if(-not (Test-ValidUuid $deviceId)){throw 'Charging device owner response etibarlı ID qaytarmadı.'}
+    $foreignDeviceResult=Rest ('charging_devices?station_id=eq.'+$stationId+'&select=id') $b.Token
+    Assert-Http 'Charging device cross-user denial' $foreignDeviceResult @(200)
+    $foreignDeviceDocument=Read-JsonRows $foreignDeviceResult.Text
+    if($foreignDeviceDocument.NestedArray -or $foreignDeviceDocument.Rows.Length -ne 0){throw ('Charging device cross-user read contract pozuldu: rows='+$foreignDeviceDocument.Rows.Length)}
+    $connectorResult=Rest ('charging_connectors?device_id=eq.'+$deviceId+'&select=id,device_id,connector_type') $a.Token
+    Assert-Http 'Charging connector owner read' $connectorResult @(200)
+    $connectorDocument=Read-JsonRows $connectorResult.Text
+    if($connectorDocument.NestedArray -or $connectorDocument.Rows.Length -ne 1 -or $connectorDocument.Rows[0].device_id -ne $deviceId -or $connectorDocument.Rows[0].connector_type -ne 'Type 2'){throw ('Charging connector owner contract pozuldu: rows='+$connectorDocument.Rows.Length+' nested='+$connectorDocument.NestedArray)}
+    $foreignConnectorResult=Rest ('charging_connectors?device_id=eq.'+$deviceId+'&select=id') $b.Token
+    Assert-Http 'Charging connector cross-user denial' $foreignConnectorResult @(200)
+    $foreignConnectorDocument=Read-JsonRows $foreignConnectorResult.Text
+    if($foreignConnectorDocument.NestedArray -or $foreignConnectorDocument.Rows.Length -ne 0){throw ('Charging connector cross-user read contract pozuldu: rows='+$foreignConnectorDocument.Rows.Length)}
+    $ownerReservationResult=Rest ('charging_reservations?station_id=eq.'+$stationId+'&select=id,station_id,status') $a.Token
+    Assert-Http 'Charging reservation owner/operator read — empty draft station' $ownerReservationResult @(200)
+    $ownerReservationDocument=Read-JsonRows $ownerReservationResult.Text
+    if($ownerReservationDocument.NestedArray -or $ownerReservationDocument.Rows.Length -ne 0){throw 'Boş draft TEST stansiyasında gözlənilməyən reservation mövcuddur.'}
+    $foreignReservationResult=Rest ('charging_reservations?station_id=eq.'+$stationId+'&select=id,station_id') $b.Token
+    Assert-Http 'Charging reservation cross-user read — empty draft station' $foreignReservationResult @(200)
+    $foreignReservationDocument=Read-JsonRows $foreignReservationResult.Text
+    if($foreignReservationDocument.NestedArray -or $foreignReservationDocument.Rows.Length -ne 0){throw ('Charging reservation cross-user scope pozuldu: rows='+$foreignReservationDocument.Rows.Length)}
     $planDenied=Rpc 'request_charging_plan_change' $a.Token @{p_company_id=$companyId;p_plan_code=$planCode;p_request_type='change_plan'}
     Assert-Http 'Təsdiqlənməmiş charging şirkətində ödənişsiz plan dəyişikliyi rədd edilir' $planDenied @(400,403)
     $subscriptions=Rest ('charging_subscriptions?company_id=eq.'+$companyId+'&select=id,status,source,monthly_price_minor') $a.Token
     Assert-Http 'Charging subscription owner-scope read' $subscriptions @(200)
-    if (@(Parse-Json $subscriptions.Text).Count -gt 0) { throw 'TEST registration real subscription/payment yaratdı; gözlənilməyən billing state.' }
+    $subscriptionDocument=Read-JsonRows $subscriptions.Text
+    if($subscriptionDocument.NestedArray -or $subscriptionDocument.Rows.Length -ne 0){throw ('TEST registration subscription/payment yaratdı: rows='+$subscriptionDocument.Rows.Length)}
+    $foreignSubscriptions=Rest ('charging_subscriptions?company_id=eq.'+$companyId+'&select=id,company_id,status') $b.Token
+    Assert-Http 'Charging subscription cross-user denial' $foreignSubscriptions @(200)
+    $foreignSubscriptionDocument=Read-JsonRows $foreignSubscriptions.Text
+    if($foreignSubscriptionDocument.NestedArray -or $foreignSubscriptionDocument.Rows.Length -ne 0){throw ('Charging subscription cross-user scope pozuldu: rows='+$foreignSubscriptionDocument.Rows.Length)}
     $script:Passed++; Write-Host 'PASS  TEST charging flow-da real ödəniş/subscription yaranmadı'
 
 

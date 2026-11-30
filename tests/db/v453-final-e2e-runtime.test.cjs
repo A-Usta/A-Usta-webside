@@ -238,7 +238,7 @@ test('PowerShell runtime self-test (PS 5.1 or 7) when runtime is installed', {
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '0fc94da7c619f74a43b3d138f16a5bd8df8c5824086574aa99f3c5f10662986e');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '59e0b75bf9bea3c4001b04ff28a687d7076805a3f5d88f4f9e0fb91fffe9d967');
 });
 
 test('V4.5.9 charging tariff RLS keeps anon on active public rows without profiles grants', () => {
@@ -248,4 +248,27 @@ test('V4.5.9 charging tariff RLS keeps anon on active public rows without profil
   assert.doesNotMatch(chargingPlansMigration, /GRANT\s+SELECT[^;]*profiles|TO\s+anon[^;]*profiles/i);
   assert.match(source, /Charging aktiv planlar — public anon read/);
   assert.match(source, /Charging anon plan public sütun allowlist-i/);
+});
+
+test('V4.5.10 visitor counter reads are separate from mutations and assert deltas', () => {
+  assert.match(source, /function Get-MetricCounter/);
+  assert.match(source, /austa_get_listing_detail_metadata/);
+  assert.match(source, /Anon metric baseline — read-only metadata RPC/);
+  assert.match(source, /Blocked spoof #1/);
+  assert.match(source, /Blocked spoof #2/);
+  assert.match(source, /Normal anonymous view/);
+  assert.match(source, /Anonymous visitor ID rotation\/idempotency/);
+  assert.match(source, /Anon metric after 24 parallel first-use calls — read-only/);
+  assert.match(source, /Anonymous parallel atomic dedup/);
+  assert.match(source, /Authenticated B on shared IP uses auth.uid\(\)/);
+  assert.match(source, /counter delta mismatch/);
+});
+test('V4.5.10 charging station, device, connector, reservation, subscription and document rows use typed parsing', () => {
+  assert.match(source, /Charging station cross-user read contract pozuldu: rows=/);
+  assert.match(source, /Charging device cross-user read contract pozuldu: rows=/);
+  assert.match(source, /Charging connector cross-user read contract pozuldu: rows=/);
+  assert.match(source, /Charging reservation cross-user scope pozuldu: rows=/);
+  assert.match(source, /Charging subscription cross-user scope pozuldu: rows=/);
+  assert.match(source, /Charging private document owner read/);
+  assert.match(source, /Charging private document cross-user denial/);
 });
