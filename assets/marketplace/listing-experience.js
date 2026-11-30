@@ -53,7 +53,7 @@ function bindAuth(){const next=window.AUSTA_SUPABASE;if(next===authClient)return
 function protectErrorStatus(status){const value=status.textContent||'';if(!value.trim())return;const safe=safeMessage(value);if(safe!==value){status.textContent=safe;status.setAttribute('role','alert');status.classList.add('error');}}
 function focusInvalidField(s){const field=[...s.fields.querySelectorAll('input,select,textarea')].find(input=>!input.disabled&&(input.getAttribute('aria-invalid')==='true'||!input.checkValidity()));if(!field)return;field.setAttribute('aria-invalid','true');field.focus({preventScroll:true});field.scrollIntoView?.({block:'center'}); }
 function cleanup(s){s.observer.disconnect();s.statusObserver?.disconnect();s.selectObserver?.disconnect();s.previewObserver?.disconnect();document.removeEventListener('keydown',s.keys,true);document.removeEventListener('change',s.fileChange,true);s.mediaBox?.removeEventListener('dragover',s.dragOver);s.mediaBox?.removeEventListener('dragleave',s.dragLeave);s.mediaBox?.removeEventListener('drop',s.dropFiles);s.confirmBox?.remove();if(window.alert===s.alertProxy)window.alert=s.originalAlert;for(const [n,inert]of s.background)if(n.isConnected)n.inert=inert;document.body.style.overflow=s.overflow;if(!topLayer())s.focus?.focus?.();}
-function applyCategory(s,option){s.confirmBox?.remove();s.confirmBox=null;s.picker=false;s.step='basic';s.dirty=false;if(s.select.value!==option.value){s.select.value=option.value;s.select.dispatchEvent(new Event('change',{bubbles:true}));}decorate(s);paint(s);s.heading.focus();}
+function applyCategory(s,option){const changing=s.select.value!==option.value;s.confirmBox?.remove();s.confirmBox=null;s.picker=false;s.step='basic';if(changing)s.dirty=false;if(changing){s.select.value=option.value;s.select.dispatchEvent(new Event('change',{bubbles:true}));}decorate(s);paint(s);s.heading.focus();}
 function confirmCategoryReset(s,option){
  s.confirmBox?.remove();const box=node('section');box.className='v354-category-confirm';box.setAttribute('role','alertdialog');box.setAttribute('aria-label','Kateqoriyanı dəyişmək');
  box.append(node('strong','Formadakı məlumatlar silinə bilər.'));box.append(node('p','Kateqoriyanı dəyişdikdə hazırkı formanın daxil edilmiş məlumatları sıfırlanacaq. Davam edilsin?'));
@@ -63,7 +63,7 @@ function mediaInputs(s){
  const images=s.overlay.querySelector('#austaV153DImages'),videos=s.overlay.querySelector('#austaV153DVideo');
  if(!images||s.fileChange)return;
  s.fileLists=new WeakMap();s.replaceFileList=new WeakSet();s.fileLists.set(images,[]);if(videos)s.fileLists.set(videos,[]);
- images.dataset.v354SelectionBound='true';const signature=file=>[file.name,file.size,file.lastModified,file.type].join('\u0000');
+ images.dataset.v354SelectionBound='true';const signature=file=>[file.name,file.size,file.type].join('\u0000');
  const setFiles=(input,list)=>{try{const transfer=new DataTransfer();list.forEach(file=>transfer.items.add(file));input.files=transfer.files;s.fileLists.set(input,[...list]);s.replaceFileList.add(input);input.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch{return false;}};
  s.fileChange=event=>{
   const input=event.target;if(input!==images&&input!==videos||s.select.disabled)return;
