@@ -89,7 +89,7 @@ test('active E2E fixtures use the reviewed draft-to-publish contract and server 
   assert.match(helper, /Rest \('vehicle_listings\?id=eq\.'\+\$row\.id\+'&owner_id=eq\.'\+\$Owner\.Id\+'&status=eq\.draft&select=id,status'\) \$Owner\.Token 'PATCH' @\{status='active'\}/);
   assert.match(helper, /published_at,expires_at/);
   assert.match(helper, /server tərəfindən yaradılıb/);
-  assert.equal((source.match(/New-ActiveTestListing \$/g) || []).length, 2, 'both messaging and metrics fixtures share the helper');
+  assert.equal((source.match(/New-ActiveTestListing \$/g) || []).length, 3, 'messaging plus isolated metric and concurrency fixtures share the helper');
   assert.doesNotMatch(source, /published_at=\[DateTimeOffset\]|expires_at=\$activeExpiry|expires_at=\$metricExpiry/);
 });
 
@@ -140,7 +140,7 @@ test('charging E2E keeps company/station owner scope, public allowlists and paym
   assert.match(source, /provider listing məxfilik/);
   assert.match(source, /Charging plan public sütun allowlist-i/);
   assert.match(source, /request_charging_plan_change' \$a\.Token/);
-  assert.match(source, /TEST registration real subscription\/payment yaratdı/);
+  assert.match(source, /TEST registration subscription\/payment yaratdı/);
   assert.doesNotMatch(source, /request_charging_plan_change' \$script:AnonKey/);
 });
 
@@ -150,7 +150,14 @@ test('visitor identity abuse probes include server-bound anonymous identity, rot
   assert.match(source, /visitor rotation ilə saxta gateway header #2/);
   assert.match(source, /Cloudflare edge sorğunu PostgREST-ə çatdırmadan rədd etdi/);
   assert.match(source, /Headers\.Contains\('cf-ray'\)/);
-  assert.match(source, /Anon metric spoof test-dən sonra normal RPC əlçatandır/);
+  assert.match(source, /Anon metric baseline — read-only metadata RPC/);
+  assert.match(source, /austa_get_listing_detail_metadata/);
+  assert.match(source, /Blocked spoof #1/);
+  assert.match(source, /Blocked spoof #2/);
+  assert.match(source, /Normal anonymous view/);
+  assert.match(source, /Anon metric after 24 parallel first-use calls — read-only/);
+  assert.match(source, /Anonymous parallel atomic dedup/);
+  assert.match(source, /METRIC COUNTER/);
   assert.doesNotMatch(source, /TryAddWithoutValidation\('cf-connecting-ip',\('198\.51\.100\.'/);
   assert.match(source, /for\(\$i=0;\$i -lt 24;\$i\+\+\)/);
   assert.match(source, /auth.uid\(\) ayrı authenticated istifadəçi baxışlarını fərqləndirmədi/);
