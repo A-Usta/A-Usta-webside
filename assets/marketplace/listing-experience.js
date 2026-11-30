@@ -63,7 +63,7 @@ function mediaInputs(s){
  const images=s.overlay.querySelector('#austaV153DImages'),videos=s.overlay.querySelector('#austaV153DVideo');
  if(!images||s.fileChange)return;
  s.fileLists=new WeakMap();s.replaceFileList=new WeakSet();s.fileLists.set(images,[]);if(videos)s.fileLists.set(videos,[]);
- images.dataset.v354SelectionBound='true';const signature=file=>[file.name,file.size,file.type].join('\u0000');
+ images.dataset.v354SelectionBound='true';const signature=file=>[file.name,file.size,file.lastModified,file.type].join('\u0000');
  const setFiles=(input,list)=>{try{const transfer=new DataTransfer();list.forEach(file=>transfer.items.add(file));input.files=transfer.files;s.fileLists.set(input,[...list]);s.replaceFileList.add(input);input.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch{return false;}};
  s.fileChange=event=>{
   const input=event.target;if(input!==images&&input!==videos||s.select.disabled)return;
