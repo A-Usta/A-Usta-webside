@@ -48,6 +48,28 @@
 @media(max-width:600px){#austaV153COverlay[data-v354]{padding:8px!important}#austaV153COverlay[data-v354] #austaV153CModal{max-height:calc(100dvh - 16px)!important;border-radius:14px!important}#austaV153COverlay[data-v354] .austa-v153c-head{padding:16px!important}#austaV153COverlay[data-v354] h2{font-size:21px!important}#austaV153COverlay[data-v354] .austa-v153c-body{padding:16px!important}#austaV153COverlay[data-v354] .v354-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#austaV153COverlay[data-v354] .v354-category{padding:10px!important;min-height:160px}#austaV153COverlay[data-v354] .v354-category strong{font-size:14px}#austaV153COverlay[data-v354] .v354-category-caption{font-size:11px}#austaV153COverlay[data-v354] #austaV153CFields,#austaV153COverlay[data-v354] .austa-v153d-media-row{grid-template-columns:1fr}#austaV153COverlay[data-v354] .v354-steps{gap:3px}#austaV153COverlay[data-v354] .v354-steps button{font-size:12px;padding:7px}#austaV153COverlay[data-v354] .v354-intro{font-size:14px;margin-bottom:18px}}
 @media(prefers-reduced-motion:reduce){#austaV153COverlay[data-v354] .v354-category{transition:none}}
 
+.austa-listing-auth-gate{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:18px;background:transparent;color:#202a35;box-shadow:0 24px 80px #0003}
+.austa-listing-auth-gate::backdrop{background:#17221dcc;backdrop-filter:blur(3px)}
+.austa-listing-auth-card{box-sizing:border-box;padding:30px;background:#fff;border:1px solid #e8ebef;border-radius:18px;text-align:center}
+.austa-listing-auth-mark{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 16px;border-radius:16px;background:#eaf3ee;color:#176244;font-size:13px;font-weight:900;letter-spacing:.3px}
+.austa-listing-auth-card h2{margin:0;color:#202a35;font-size:22px;line-height:1.3}
+.austa-listing-auth-card p{margin:10px 0 22px;color:#69737f;font-size:14px;line-height:1.6}
+.austa-listing-auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.austa-listing-auth-actions button,.v354-category-confirm button{min-height:46px;padding:10px 14px;border:1px solid #d9e0dc;border-radius:9px;background:#fff;color:#28352e;font:inherit;font-weight:700;cursor:pointer}
+.austa-listing-auth-actions .austa-listing-auth-primary,.v354-category-confirm .v354-primary{background:#176244;color:#fff;border-color:#176244}
+.austa-listing-auth-actions button:last-child{grid-column:1/-1;border-color:transparent;color:#66716a}
+.austa-listing-auth-actions button:focus-visible,.v354-category-confirm button:focus-visible{outline:3px solid #176244;outline-offset:3px}
+.v354-category-confirm{grid-column:1/-1;padding:16px;border:1px solid #d8e5dc;border-radius:12px;background:#f5faf7;color:#293b30}
+.v354-category-confirm p{margin:7px 0 14px;color:#59675f;line-height:1.55}
+.v354-category-confirm-actions{display:flex;flex-wrap:wrap;gap:8px}
+.v354-category-confirm-actions button{flex:1}
+#austaV153COverlay[data-v354] #austaV153CMediaBox[data-dragover=true]{border-color:#176244!important;background:#eef7f1!important;outline:3px solid #17624433}
+#austaV153COverlay[data-v354] .austa-v153d-preview-item{position:relative;overflow:hidden}
+#austaV153COverlay[data-v354] .v354-media-file-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 4px;color:#26352d;font-size:11px}
+#austaV153COverlay[data-v354] .v354-media-actions{display:flex;flex-wrap:wrap;gap:4px;padding:4px}
+#austaV153COverlay[data-v354] .v354-media-action{min-height:32px!important;padding:4px 7px!important;font-size:11px!important}
+@media(max-width:520px){.austa-listing-auth-card{padding:22px}.austa-listing-auth-card h2{font-size:19px}.austa-listing-auth-actions{grid-template-columns:1fr}.austa-listing-auth-actions button:last-child{grid-column:auto}}
+
 #austaV153COverlay[data-v354] .v354-required{color:#176244}
 #austaV153COverlay[data-v354] .v354-field-error{display:block;font-size:12px;color:#a22218;margin-top:6px}
 #austaV153COverlay[data-v354] [aria-invalid=true]{border-color:#b43c31!important}
