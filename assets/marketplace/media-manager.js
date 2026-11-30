@@ -62,9 +62,13 @@ function render(s){
             card.appendChild(preview);
         }else card.appendChild(el('p','Faylın önizləməsi alınmadı; media vəziyyətini yeniləyin.'));
         const controls=el('div');card.appendChild(controls);
-        controls.appendChild(button('Sil',()=>{
-            if(window.confirm('Bu medianı silmək istəyirsiniz?'))void operate(s,()=>api().remove(s.handle,row.id));
-        },unavailable));
+        if(s.confirmDelete===row.id){
+            const prompt=el('div');prompt.className='austa-media-delete-confirm';
+            prompt.appendChild(el('p','Bu media faylını elandan silmək istəyirsiniz?'));
+            prompt.appendChild(button('Saxla',()=>{s.confirmDelete=null;render(s);},unavailable));
+            prompt.appendChild(button('Bəli, sil',()=>{s.confirmDelete=null;void operate(s,()=>api().remove(s.handle,row.id));},unavailable));
+            controls.appendChild(prompt);
+        }else controls.appendChild(button('Sil',()=>{s.confirmDelete=row.id;render(s);},unavailable));
         if(row.media_type==='image')controls.appendChild(button('Əsas şəkil et',()=>operate(s,()=>api().cover(s.handle,row.id)),unavailable || row.is_cover));
         for(const [step,label] of [[-1,'← Əvvələ'],[1,'Sonraya →']])controls.appendChild(button(label,()=>{
             const ids=s.rows.map(item=>item.id),other=i+step;[ids[i],ids[other]]=[ids[other],ids[i]];
@@ -102,7 +106,7 @@ function render(s){
 async function mount(root,type,id){
     dispose();if(!root || !id || !api())return;
     if(!document.getElementById('austaMediaManagerStyle')){
-        const style=el('style');style.id='austaMediaManagerStyle';style.textContent='.austa-media-manager-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.austa-media-manager-card{border:1px solid #ddd;border-radius:10px;padding:10px;min-width:0;margin:8px 0}.austa-media-manager-card img,.austa-media-manager-card video{width:100%;max-height:170px;object-fit:contain;background:#f7f7f7}.austa-media-manager-card button{min-height:40px;margin:4px;padding:6px 10px}.austa-media-manager-card strong{display:block;margin-bottom:6px}';document.head.appendChild(style);
+        const style=el('style');style.id='austaMediaManagerStyle';style.textContent='.austa-media-manager-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.austa-media-manager-card{border:1px solid #ddd;border-radius:10px;padding:10px;min-width:0;margin:8px 0}.austa-media-manager-card img,.austa-media-manager-card video{width:100%;max-height:170px;object-fit:contain;background:#f7f7f7}.austa-media-manager-card button{min-height:40px;margin:4px;padding:6px 10px}.austa-media-manager-card strong{display:block;margin-bottom:6px}.austa-media-delete-confirm{padding:10px;border-radius:8px;background:#fff5f3;border:1px solid #d92d20}.austa-media-delete-confirm p{margin:4px 0 8px;color:#682820}';document.head.appendChild(style);
     }
     let box=document.getElementById('austaV153CMediaBox');if(!box || !root.contains(box)){box=el('section');box.id='austaV153CMediaBox';root.appendChild(box);}
     const s={root,box,type,id,token:Object.freeze({}),client:window.AUSTA_SUPABASE,handle:null,rows:null,pending:{images:[],videos:[]},localUrls:new Map(),busy:true,closed:false,revision:0,message:'Media yüklənir…'};
