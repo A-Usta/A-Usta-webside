@@ -8,9 +8,10 @@ exports.normalize=html=>{
  if(html.includes(catalog)){assert.equal(html.split(catalog).length,2,"exact V3.5.3 read-only catalog export");html=html.replace(catalog,()=>"window.AUSTA_V55_PROTECTED={openProtected,lockOldUstaUI};");}
 
  if(!html.includes('async function dispatchProtectedServiceOrder('))return html;
- const tag='<script id="austa-v55-protected-service-forms">',start=html.indexOf(tag)+tag.length,end=html.indexOf('</script>',start),body=html.slice(start,end);
- assert.equal(createHash('sha256').update(body).digest('hex'),'f09ef1caa9600ae4f6953bfc5a10b9a4ef1aff0c49d7830805b1115fd0eced6a','exact P2.F1 protected-form scope');
+ const tag='<script id="austa-v55-protected-service-forms">',start=html.indexOf(tag)+tag.length,end=html.indexOf('</script>',start);let body=html.slice(start,end);
+ assert.equal(createHash('sha256').update(body).digest('hex'),'70e5d21e6567735afba2b1adce0e9fed8a395ce79da18fb0618ff9d18702652e','exact P2.F1 protected-form scope including V4.6.1 runtime/VIN contract');
  // Reverse only the exact reviewed hotfix hunks; all other bytes remain protected.
- for(const [a,b,current,baseline] of [...edits].reverse()){assert.equal(html.slice(start+a,start+b),current);html=html.slice(0,start+a)+baseline+html.slice(start+b);}
+ for(const [, ,current,baseline] of edits){assert.equal(body.split(current).length,2,'one exact reviewed P2.F1 hunk');body=body.replace(current,baseline);}
+ html=html.slice(0,start)+body+html.slice(end);
  return html;
 };

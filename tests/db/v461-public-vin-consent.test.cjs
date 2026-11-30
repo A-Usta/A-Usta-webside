@@ -9,6 +9,7 @@ const mobile=fs.readFileSync(path.join(root,'mobile/src/components/MarketplaceSc
 const ownerSelect=fs.readFileSync(path.join(root,'mobile/src/lib/marketplace.ts'),'utf8');
 const marketplace=ownerSelect;
 const webVin=fs.readFileSync(path.join(root,'assets/vehicle/vin.js'),'utf8');
+const webDetail=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail.js'),'utf8');
 
 test('existing VINs remain private by default and explicit consent is owner writable only',()=>{
   assert.match(migration,/ADD COLUMN IF NOT EXISTS vin_public boolean NOT NULL DEFAULT false/);
@@ -23,6 +24,9 @@ test('existing VINs remain private by default and explicit consent is owner writ
   assert.match(ownerMigration,/l\.owner_id=\(SELECT auth\.uid\(\)\)/);
   assert.match(ownerMigration,/GRANT EXECUTE ON FUNCTION public\.austa_get_owned_vehicle_listing_vin\(uuid\) TO authenticated/);
   assert.match(marketplace,/austa_get_owned_vehicle_listing_vin/);
+  assert.match(webDetail,/austa_get_owned_vehicle_listing_vin/);
+  assert.match(webDetail,/vehicleOwnerColumns='id,owner_id,listing_type,status[\s\S]*vin_public,rental_type/);
+  assert.doesNotMatch(webDetail,/vehicleOwnerColumns=[^\n]*\bvin,/);
   assert.match(mobile,/VIN kodunu elanda paylaş/);
   assert.match(mobile,/vin_public:category\.key==='cars'/);
 });
