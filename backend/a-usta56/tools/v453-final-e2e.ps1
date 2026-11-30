@@ -69,6 +69,21 @@ function Parse-Json([string]$Text) {
   if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
   try { return ConvertFrom-Json -InputObject $Text } catch { return $Text }
 }
+function Read-JsonRows([string]$Text) {
+  if ([string]::IsNullOrWhiteSpace($Text)) { throw 'JSON row response is empty.' }
+  $trimmed=$Text.Trim()
+  if (-not $trimmed.StartsWith('[')) { throw 'JSON row response root is not an array.' }
+  $parsed=ConvertFrom-Json -InputObject $Text
+  $rows=New-Object 'System.Collections.Generic.List[object]'
+  if ($null -ne $parsed) {
+    if ($parsed -is [System.Array]) { foreach($row in $parsed){[void]$rows.Add($row)} }
+    else { [void]$rows.Add($parsed) }
+  }
+  [pscustomobject]@{RootType='Array';Rows=[object[]]$rows.ToArray();NestedArray=(Test-MessageNestedArray $Text)}
+}
+function Test-ValidUuid([string]$Value) {
+  return ($Value -match '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')
+}
 function Test-MessageNestedArray([string]$Text) {
   $arrayDepth=0;$objectDepth=0;$inString=$false;$escaped=$false
   foreach($character in $Text.ToCharArray()){
@@ -145,6 +160,21 @@ function Get-SafeHttpError([string]$Text) {
   }
   if ($parts.Count -eq 0) { return 'PostgREST error body boşdur və ya tanınmadı.' }
   return $parts -join '; '
+}
+function Assert-GatewaySpoofBlocked([string]$Label,$Result,[int]$BaselineCount) {
+  if ($Result.Status -eq 403 -and $Result.Text -match '(?i)1000') {
+    $script:Passed++
+    Write-Host ('PASS  '+$Label+' — Cloudflare gateway forged header-i blokladı [403 / 1000]')
+    return
+  }
+  if ($Result.Status -eq 200) {
+    $count=[int](Parse-Json $Result.Text)
+    if ($count -gt $BaselineCount) { throw ($Label+' visitor/header manipulyasiyası ilə counter-i artırdı.') }
+    $script:Passed++
+    Write-Host ('PASS  '+$Label+' — gateway sorğunu qəbul etdi, counter dəyişmədi ['+$count+']')
+    return
+  }
+  throw ($Label+' gözlənilən gateway block və ya dəyişməyən counter vermədi: HTTP '+$Result.Status+'; '+(Get-SafeHttpError $Result.Text))
 }
 function Assert-Http([string]$Label,$Result,[int[]]$Expected) {
   if ($Expected -notcontains $Result.Status) {
@@ -266,26 +296,45 @@ function Read-CleanupRows([string]$Label,[string]$Path) {
   try {
     $result=Rest $Path $script:ServiceKey 'GET' $null $script:ServiceKey
     if ($result.Status -ne 200) { throw ('HTTP '+$result.Status) }
-    return ,@(Parse-Json $result.Text)
+    $document=Read-JsonRows $result.Text
+    if ($document.NestedArray) { throw 'nested JSON array is not a cleanup row list' }
+    return $document
   } catch {
     $safe=Get-SafeErrorMessage $_.Exception.Message
     $script:CleanupFailures.Add($Label+': '+$safe)
     Write-Host ('CLEANUP FAIL  '+$Label+' — '+$safe)
-    return ,@()
+    return [pscustomobject]@{RootType='Array';Rows=[object[]]@();NestedArray=$false}
   }
 }
 function Cleanup-ChargingCompany([object]$Company) {
   # FK order is exact to the unique company created by this run: reservations,
   # connector/device children, station support rows, station, then company rows.
-  $stations=Read-CleanupRows ('Charging stations company '+$Company.Id) ('charging_stations?company_id=eq.'+$Company.Id+'&select=id')
-  for($si=$stations.Count-1;$si -ge 0;$si--){
+  if (-not (Test-ValidUuid ([string]$Company.Id)) -or -not (Test-ValidUuid ([string]$Company.Owner))) {
+    $script:CleanupFailures.Add('Charging company cleanup refused: invalid exact TEST UUID.')
+    Write-Host 'CLEANUP FAIL  Charging company cleanup — etibarsız UUID; DELETE göndərilmədi.'
+    return
+  }
+  $stationDocument=Read-CleanupRows ('Charging stations company '+$Company.Id) ('charging_stations?company_id=eq.'+$Company.Id+'&select=id')
+  $stations=$stationDocument.Rows
+  for($si=$stations.Length-1;$si -ge 0;$si--){
     $stationId=[string]$stations[$si].id
+    if (-not (Test-ValidUuid $stationId)) {
+      $script:CleanupFailures.Add('Charging station cleanup refused: invalid ID in exact owner-scoped response.')
+      Write-Host 'CLEANUP FAIL  Charging station — etibarsız UUID; DELETE göndərilmədi.'
+      continue
+    }
     [void](Invoke-CleanupAction -Label ('Charging reservations station '+$stationId) -Action { param($item) Rest ('charging_reservations?station_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$stationId}))
     [void](Invoke-CleanupAction -Label ('Charging station media '+$stationId) -Action { param($item) Rest ('charging_station_media?station_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$stationId}))
     [void](Invoke-CleanupAction -Label ('Charging station hours '+$stationId) -Action { param($item) Rest ('charging_station_hours?station_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$stationId}))
-    $devices=Read-CleanupRows ('Charging devices station '+$stationId) ('charging_devices?station_id=eq.'+$stationId+'&select=id')
-    for($di=$devices.Count-1;$di -ge 0;$di--){
+    $deviceDocument=Read-CleanupRows ('Charging devices station '+$stationId) ('charging_devices?station_id=eq.'+$stationId+'&select=id')
+    $devices=$deviceDocument.Rows
+    for($di=$devices.Length-1;$di -ge 0;$di--){
       $deviceId=[string]$devices[$di].id
+      if (-not (Test-ValidUuid $deviceId)) {
+        $script:CleanupFailures.Add('Charging device cleanup refused: invalid ID in exact station-scoped response.')
+        Write-Host 'CLEANUP FAIL  Charging device — etibarsız UUID; DELETE göndərilmədi.'
+        continue
+      }
       [void](Invoke-CleanupAction -Label ('Charging connectors device '+$deviceId) -Action { param($item) Rest ('charging_connectors?device_id=eq.'+$item.Id) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$deviceId}))
       [void](Invoke-CleanupAction -Label ('Charging device '+$deviceId) -Action { param($item) Rest ('charging_devices?id=eq.'+$item.Id+'&station_id=eq.'+$item.StationId) $script:ServiceKey 'DELETE' $null $script:ServiceKey } -ArgumentList @([pscustomobject]@{Id=$deviceId;StationId=$stationId}))
     }
@@ -386,6 +435,14 @@ if ($SelfTest) {
   Assert-MessageRuntimeCheck 'wrong message ID is rejected' ([bool](-not $wrongId.ContractMatch))
   Assert-MessageRuntimeCheck 'extra message row is rejected' ([bool](-not $extra.ContractMatch))
   Assert-MessageRuntimeCheck 'duplicate retry row is rejected' ([bool](-not $retryDuplicate.ContractMatch))
+  $cleanupEmptyRows=Read-JsonRows '[]'
+  $cleanupSingleRows=Read-JsonRows '[{"id":"11111111-1111-4111-8111-111111111111"}]'
+  $cleanupNestedRows=Read-JsonRows '[[{"id":"11111111-1111-4111-8111-111111111111"}]]'
+  Assert-MessageRuntimeCheck 'empty cleanup JSON array has zero IDs' ([bool]($cleanupEmptyRows.Rows.Length -eq 0 -and -not $cleanupEmptyRows.NestedArray))
+  Assert-MessageRuntimeCheck 'single cleanup JSON row preserves ID field' ([bool]($cleanupSingleRows.Rows.Length -eq 1 -and $cleanupSingleRows.Rows[0].id -eq '11111111-1111-4111-8111-111111111111'))
+  Assert-MessageRuntimeCheck 'nested cleanup JSON is detected and rejected' ([bool]$cleanupNestedRows.NestedArray)
+  Assert-MessageRuntimeCheck 'cleanup UUID gate accepts canonical UUID only' ([bool]((Test-ValidUuid '11111111-1111-4111-8111-111111111111') -and -not (Test-ValidUuid '')))
+  Write-Host 'PASS  Cleanup JSON row shape: empty, one, nested; canonical UUID gate'
   Write-Host 'PASS  Message JSON runtime: empty, one, two, nested, equal timestamp, idempotent retry, wrong sender/ID, extra rows'
   Write-Host 'PASS  Message RPC created_at ASC and equal-timestamp UUID ASC tie-break'
   Write-Host ('PASS  Cleanup reverse order, failure continuation, primary-error preservation ('+$PSVersionTable.PSVersion+')')
@@ -636,9 +693,11 @@ try {
     Assert-Http 'Charging abunə planları — authenticated read' $plans @(200)
     $anonPlans = Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code' $script:AnonKey
     Assert-Http 'Charging aktiv planlar — public anon read' $anonPlans @(200)
+    $publicPlanDocument=Read-JsonRows $anonPlans.Text
+    if ($publicPlanDocument.NestedArray -or $publicPlanDocument.Rows.Length -eq 0) { throw 'Anon public plan response boş və ya nested JSON-dur.' }
     Assert-ViewFields 'Charging plan public sütun allowlist-i' (Parse-Json $plans.Text) @('plan_code','display_name','monthly_price_minor','trial_days','min_stations','max_stations','reservation_commission_bps')
-    Assert-ViewFields 'Charging anon plan public sütun allowlist-i' (Parse-Json $anonPlans.Text) @('plan_code')
-    if (@(Parse-Json $plans.Text).Count -eq 0 -or @(Parse-Json $anonPlans.Text).Count -eq 0) { throw 'Charging public plan kataloqu boşdur.' }
+    Assert-ViewFields 'Charging anon plan public sütun allowlist-i' $publicPlanDocument.Rows @('plan_code')
+    if (@(Parse-Json $plans.Text).Count -eq 0) { throw 'Charging public plan kataloqu boşdur.' }
 
 
     $script:SectionResults.Add('Public views: PASS')
@@ -657,11 +716,13 @@ try {
     Assert-Http 'Anon metric ilkin counter read' $baselineCheck @(200)
     $baseCount=[int](Parse-Json $baselineCheck.Text)
     $spoof1 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1} $script:AnonKey @{ 'cf-connecting-ip'='198.51.100.111' }
-    Assert-Http 'Anon metric RPC — spoofed gateway header #1' $spoof1 @(200)
-    $firstCount = [int](Parse-Json $spoof1.Text)
+    Assert-GatewaySpoofBlocked 'Anon metric — saxta gateway header #1' $spoof1 $baseCount
     $spoof2 = Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake2} $script:AnonKey @{ 'cf-connecting-ip'='203.0.113.222' }
-    Assert-Http 'Anon metric RPC — rotated visitor ID and spoofed header #2' $spoof2 @(200)
-    if ([int](Parse-Json $spoof2.Text) -gt $firstCount) { throw 'Gateway spoofing/visitor rotation metric bypassı yaratdı.' }
+    Assert-GatewaySpoofBlocked 'Anon metric — visitor rotation ilə saxta gateway header #2' $spoof2 $baseCount
+    $normalAfterSpoof=Rpc 'austa_record_listing_detail_view' $script:AnonKey @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=$fake1}
+    Assert-Http 'Anon metric spoof test-dən sonra normal RPC əlçatandır' $normalAfterSpoof @(200)
+    if ([int](Parse-Json $normalAfterSpoof.Text) -ne $baseCount) { throw 'Blocked gateway spoof normal metric counter-i dəyişdirdi.' }
+    $firstCount=$baseCount
     $script:Passed++
 
     $tasks = [System.Collections.Generic.List[System.Threading.Tasks.Task[System.Net.Http.HttpResponseMessage]]]::new()
@@ -669,7 +730,6 @@ try {
       $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,($script:SupabaseUrl+'/rest/v1/rpc/austa_record_listing_detail_view'))
       [void]$req.Headers.TryAddWithoutValidation('apikey',$script:AnonKey)
       [void]$req.Headers.TryAddWithoutValidation('Authorization',('Bearer '+$script:AnonKey))
-      [void]$req.Headers.TryAddWithoutValidation('cf-connecting-ip',('198.51.100.'+($i+1)))
       $json = ConvertTo-Json -Compress @{p_source='vehicle';p_listing_id=$metricListing;p_visitor_id=[guid]::NewGuid().ToString()}
       $req.Content = [System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
       $tasks.Add($script:Http.SendAsync($req))
@@ -712,9 +772,9 @@ try {
     # Registration is non-payment; the unverified company must be denied plan changes.
     $chargingPlans=Rest 'charging_subscription_plans?is_active=eq.true&select=plan_code,display_name,monthly_price_minor,trial_days,min_stations,max_stations,reservation_commission_bps' $a.Token
     Assert-Http 'Charging planları — authenticated read for registration' $chargingPlans @(200)
-    $planRows=Parse-Json $chargingPlans.Text
-    if (@($planRows).Count -eq 0) { throw 'Aktiv TEST charging plan tapılmadı.' }
-    $planCode=[string]$planRows[0].plan_code
+    $planDocument=Read-JsonRows $chargingPlans.Text
+    if ($planDocument.NestedArray -or $planDocument.Rows.Length -eq 0) { throw 'Aktiv TEST charging plan response boş və ya nested JSON-dur.' }
+    $planCode=[string]$planDocument.Rows[0].plan_code
     $docPath=$a.Id+'/'+$script:RunId+'/charging-document.png'
     $docUpload=Invoke-RawApi 'POST' ($script:SupabaseUrl+'/storage/v1/object/charging-company-documents/'+$docPath) $script:AnonKey $a.Token $png 'image/png'
     Assert-Http 'TEST charging private document upload' $docUpload @(200,201)
@@ -727,15 +787,20 @@ try {
     }
     Assert-Http 'Charging TEST company registration (no payment)' $register @(200)
     $companyId=[string](Parse-Json $register.Text)
-    if (-not $companyId) { throw 'Charging registration company ID qaytarmadı.' }
+    if (-not (Test-ValidUuid $companyId)) { throw 'Charging registration etibarlı company UUID qaytarmadı; cleanup ID qeydiyyata alınmadı.' }
     $script:CreatedCompanies.Add([pscustomobject]@{Id=$companyId;Owner=$a.Id})
     $companyOwnerRead=Rest ('charging_companies?id=eq.'+$companyId+'&select=id,owner_id,status,requested_plan_code') $a.Token
     Assert-Http 'Charging şirkəti owner-scope oxunur' $companyOwnerRead @(200)
     $companyOwnerRows=@(Parse-Json $companyOwnerRead.Text)
     if ($companyOwnerRows.Count -ne 1 -or $companyOwnerRows[0].id -ne $companyId -or $companyOwnerRows[0].owner_id -ne $a.Id -or $companyOwnerRows[0].status -ne 'pending_verification') { throw 'Charging company owner/status scope müqaviləsi yanlışdır.' }
+    if ($a.Id -eq $b.Id -or $a.Token -eq $b.Token) { throw 'İzolyasiya edilmiş TEST istifadəçiləri eyni Auth identity/token aldı.' }
     $companyForeignRead=Rest ('charging_companies?id=eq.'+$companyId+'&select=id,owner_id,status') $b.Token
     Assert-Http 'Başqa TEST istifadəçisi charging şirkətini görə bilmir' $companyForeignRead @(200)
-    if (@(Parse-Json $companyForeignRead.Text).Count -gt 0) { throw 'Cross-user charging company sızması aşkarlandı.' }
+    $foreignCompanyDocument=Read-JsonRows $companyForeignRead.Text
+    if ($foreignCompanyDocument.NestedArray -or $foreignCompanyDocument.Rows.Length -gt 0) {
+      $sameOwner=[bool]($foreignCompanyDocument.Rows | Where-Object { $_.owner_id -eq $a.Id })
+      throw ('Charging cross-user read contract pozuldu: rows='+$foreignCompanyDocument.Rows.Length+'; root='+$foreignCompanyDocument.RootType+'; b_identity_distinct='+[bool]($a.Id -ne $b.Id)+'; returned_owner_matches_a='+$sameOwner)
+    }
     $foreignStationCreate=Rpc 'create_charging_station' $b.Token @{
       p_company_id=$companyId;p_station=@{station_name=('FORBIDDEN '+$script:RunId);city='Bakı';district='TEST';address='TEST-only';latitude=40.4093;longitude=49.8671;max_power_kw=22;price_per_kwh=0.1;contact_phone='+994000000000';supports_reservation=$false;cancellation_policy='TEST'}
       p_device_name='FORBIDDEN';p_connector_types=@('Type 2')
@@ -748,7 +813,7 @@ try {
     }
     Assert-Http 'Charging station TEST create (draft)' $station @(200)
     $stationId=[string](Parse-Json $station.Text)
-    if (-not $stationId) { throw 'Charging station ID qaytarmadı.' }
+    if (-not (Test-ValidUuid $stationId)) { throw 'Charging station etibarlı UUID qaytarmadı; cleanup ID qeydiyyata alınmadı.' }
     $stationRows=Rest ('charging_stations?id=eq.'+$stationId+'&company_id=eq.'+$companyId+'&select=id,company_id,station_name,moderation_status') $a.Token
     Assert-Http 'Charging station owner read' $stationRows @(200)
     $foreignStation=Rest ('charging_stations?id=eq.'+$stationId+'&select=id') $b.Token
