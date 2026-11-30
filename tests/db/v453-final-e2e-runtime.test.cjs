@@ -10,7 +10,7 @@ const bytes = fs.readFileSync(scriptPath);
 const source = bytes.toString('utf8').replace(/^\uFEFF/, '');
 const cleanupMigrationPath = path.resolve(__dirname, '../../supabase/migrations/20261129203439_v455_e2e_conversation_cleanup.sql');
 const cleanupMigration = fs.readFileSync(cleanupMigrationPath, 'utf8');
-const chargingPlansMigrationPath = path.resolve(__dirname, '../../supabase/migrations/20261130100000_v459_charging_plan_public_anon_read.sql');
+const chargingPlansMigrationPath = path.resolve(__dirname, '../../supabase/migrations/20261130094041_v459_charging_plan_public_anon_read.sql');
 const chargingPlansMigration = fs.readFileSync(chargingPlansMigrationPath, 'utf8');
 
 test('V453 PowerShell file is UTF-8 BOM encoded and configures UTF-8 console streams', () => {
