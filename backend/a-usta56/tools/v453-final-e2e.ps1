@@ -771,25 +771,68 @@ try {
     $firstCount=$afterRotation
     $script:Passed++
 
-    # Race the first anonymous view across a fresh listing: 24 different client IDs
-    # from one gateway identity must yield exactly one counted view.
-    $concurrentMetricRow=New-ActiveTestListing $c ('V453-METRIC-PAR-'+$script:RunId.Substring(0,8)) 'Metric parallel TEST elanı'
-    $concurrentListing=$concurrentMetricRow.id
-    $concurrentBaseline=Get-MetricCounter 'Anon concurrent metric baseline — read-only' $script:AnonKey $concurrentListing
-    $tasks=[System.Collections.Generic.List[System.Threading.Tasks.Task[System.Net.Http.HttpResponseMessage]]]::new()
-    for($i=0;$i -lt 24;$i++){
-      $req=[System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,($script:SupabaseUrl+'/rest/v1/rpc/austa_record_listing_detail_view'))
-      [void]$req.Headers.TryAddWithoutValidation('apikey',$script:AnonKey)
-      [void]$req.Headers.TryAddWithoutValidation('Authorization',('Bearer '+$script:AnonKey))
-      $json=ConvertTo-Json -Compress @{p_source='vehicle';p_listing_id=$concurrentListing;p_visitor_id=[guid]::NewGuid().ToString()}
-      $req.Content=[System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
-      $tasks.Add($script:Http.SendAsync($req))
+    # The TEST egress may legitimately use multiple Cloudflare source addresses.
+    # Therefore anonymous parallel sockets are not a same-visitor test. Keep the
+    # anonymous gateway/rotation checks above, and stress atomic dedup with the
+    # server-verified auth.uid() identity, independent of caller visitor IDs.
+    foreach($batchCount in @(2,10,24,50)){
+      try {
+        $parallelRow=New-ActiveTestListing $c ('V453-AUTH-PAR-'+$batchCount+'-'+$script:RunId.Substring(0,8)) ('Authenticated metric parallel '+$batchCount)
+        $parallelListing=[string]$parallelRow.id
+        $parallelBaseline=Get-MetricCounter ('Authenticated parallel '+$batchCount+' baseline — read-only') $script:AnonKey $parallelListing
+        $tasks=[System.Collections.Generic.List[System.Threading.Tasks.Task[System.Net.Http.HttpResponseMessage]]]::new()
+        for($i=0;$i -lt $batchCount;$i++){
+          $req=[System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,($script:SupabaseUrl+'/rest/v1/rpc/austa_record_listing_detail_view'))
+          [void]$req.Headers.TryAddWithoutValidation('apikey',$script:AnonKey)
+          [void]$req.Headers.TryAddWithoutValidation('Authorization',('Bearer '+$a.Token))
+          $json=ConvertTo-Json -Compress @{p_source='vehicle';p_listing_id=$parallelListing;p_visitor_id=[guid]::NewGuid().ToString()}
+          $req.Content=[System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
+          $tasks.Add($script:Http.SendAsync($req))
+        }
+        $parallelResponses=[System.Threading.Tasks.Task]::WhenAll($tasks).GetAwaiter().GetResult()
+        $badResponses=@($parallelResponses|Where-Object{[int]$_.StatusCode -ne 200})
+        if(@($parallelResponses).Count -ne $batchCount -or $badResponses.Count -gt 0){throw ('Authenticated parallel batch size '+$batchCount+' returned '+$badResponses.Count+' non-200 responses.')}
+        $parallelAfter=Get-MetricCounter ('Authenticated parallel '+$batchCount+' after — read-only') $script:AnonKey $parallelListing
+        Assert-MetricCounterDelta ('Authenticated atomic dedup '+$batchCount+' parallel requests, auth.uid()') $parallelBaseline $parallelAfter 1
+        Write-Host ('PASS  Authenticated same-identity parallel batch size='+$batchCount)
+        $script:SectionResults.Add(('Visitor ID concurrency '+$batchCount+': PASS'))
+      } catch {
+        Register-SectionFailure ('Visitor ID concurrency '+$batchCount) $_ @('Only the failed authenticated parallel batch')
+      }
     }
-    $parallelResponses=[System.Threading.Tasks.Task]::WhenAll($tasks).GetAwaiter().GetResult()
-    if(@($parallelResponses).Count -ne 24 -or @($parallelResponses|Where-Object{[int]$_.StatusCode -ne 200}).Count -gt 0){throw 'Parallel anon RPC batch returned non-200 responses.'}
-    $parallelAfter=Get-MetricCounter 'Anon metric after 24 parallel first-use calls — read-only' $script:AnonKey $concurrentListing
-    Assert-MetricCounterDelta 'Anonymous parallel atomic dedup' $concurrentBaseline $parallelAfter 1
-    $script:Passed++
+
+    # The same authenticated identity viewing different listings counts once per
+    # listing, even when both first-view requests run concurrently.
+    try {
+      $multiListingRows=@()
+      for($i=0;$i -lt 2;$i++){
+        $multiListingRows+=New-ActiveTestListing $c ('V453-AUTH-MULTI-'+$i+'-'+$script:RunId.Substring(0,8)) ('Authenticated multi-listing '+$i)
+      }
+      $multiBaselines=@()
+      foreach($row in $multiListingRows){$multiBaselines+=Get-MetricCounter 'Authenticated multi-listing baseline — read-only' $script:AnonKey ([string]$row.id)}
+      $multiTasks=[System.Collections.Generic.List[System.Threading.Tasks.Task[System.Net.Http.HttpResponseMessage]]]::new()
+      foreach($row in $multiListingRows){
+        for($i=0;$i -lt 2;$i++){
+          $req=[System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,($script:SupabaseUrl+'/rest/v1/rpc/austa_record_listing_detail_view'))
+          [void]$req.Headers.TryAddWithoutValidation('apikey',$script:AnonKey)
+          [void]$req.Headers.TryAddWithoutValidation('Authorization',('Bearer '+$a.Token))
+          $json=ConvertTo-Json -Compress @{p_source='vehicle';p_listing_id=[string]$row.id;p_visitor_id=[guid]::NewGuid().ToString()}
+          $req.Content=[System.Net.Http.StringContent]::new($json,[Text.Encoding]::UTF8,'application/json')
+          $multiTasks.Add($script:Http.SendAsync($req))
+        }
+      }
+      $multiResponses=[System.Threading.Tasks.Task]::WhenAll($multiTasks).GetAwaiter().GetResult()
+      $multiBad=@($multiResponses|Where-Object{[int]$_.StatusCode -ne 200})
+      if(@($multiResponses).Count -ne 4 -or $multiBad.Count -gt 0){throw 'Authenticated parallel requests across different listings returned non-200.'}
+      for($i=0;$i -lt $multiListingRows.Count;$i++){
+        $multiAfter=Get-MetricCounter 'Authenticated multi-listing after — read-only' $script:AnonKey ([string]$multiListingRows[$i].id)
+        Assert-MetricCounterDelta ('Same auth.uid() across distinct listing '+($i+1)) $multiBaselines[$i] $multiAfter 1
+      }
+      $script:SectionResults.Add('Visitor ID same identity/different listings: PASS')
+      Write-Host 'PASS  Same auth.uid() counts once per distinct listing under parallel requests'
+    } catch {
+      Register-SectionFailure 'Visitor ID same identity/different listings' $_ @('Only the failed multi-listing concurrency check')
+    }
 
     # Authenticated users sharing one gateway IP remain independently identified by auth.uid().
     $beforeAuthA=Get-MetricCounter 'Authenticated metric A baseline — read-only' $a.Token $metricListing

@@ -89,7 +89,7 @@ test('active E2E fixtures use the reviewed draft-to-publish contract and server 
   assert.match(helper, /Rest \('vehicle_listings\?id=eq\.'\+\$row\.id\+'&owner_id=eq\.'\+\$Owner\.Id\+'&status=eq\.draft&select=id,status'\) \$Owner\.Token 'PATCH' @\{status='active'\}/);
   assert.match(helper, /published_at,expires_at/);
   assert.match(helper, /server tərəfindən yaradılıb/);
-  assert.equal((source.match(/New-ActiveTestListing \$/g) || []).length, 3, 'messaging plus isolated metric and concurrency fixtures share the helper');
+  assert.equal((source.match(/New-ActiveTestListing \$/g) || []).length, 4, 'messaging, metric, batch, and multi-listing fixtures share the helper');
   assert.doesNotMatch(source, /published_at=\[DateTimeOffset\]|expires_at=\$activeExpiry|expires_at=\$metricExpiry/);
 });
 
@@ -155,8 +155,11 @@ test('visitor identity abuse probes include server-bound anonymous identity, rot
   assert.match(source, /Blocked spoof #1/);
   assert.match(source, /Blocked spoof #2/);
   assert.match(source, /Normal anonymous view/);
-  assert.match(source, /Anon metric after 24 parallel first-use calls — read-only/);
-  assert.match(source, /Anonymous parallel atomic dedup/);
+  assert.match(source, /TEST egress may legitimately use multiple Cloudflare source addresses/);
+  assert.match(source, /Authenticated atomic dedup '\+\$batchCount\+' parallel requests, auth\.uid\(\)/);
+  assert.match(source, /foreach\(\$batchCount in @\(2,10,24,50\)\)/);
+  assert.match(source, /Visitor ID same identity\/different listings: PASS/);
+  assert.doesNotMatch(source, /Anonymous parallel atomic dedup/);
   assert.match(source, /METRIC COUNTER/);
   assert.doesNotMatch(source, /TryAddWithoutValidation\('cf-connecting-ip',\('198\.51\.100\.'/);
   assert.match(source, /for\(\$i=0;\$i -lt 24;\$i\+\+\)/);
@@ -247,7 +250,7 @@ test('PowerShell runtime self-test (PS 5.1 or 7) when runtime is installed', {
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '59e0b75bf9bea3c4001b04ff28a687d7076805a3f5d88f4f9e0fb91fffe9d967');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '5378e74aacff518df1ab3c009682cb7cc50e21c10896e0e372271fabb6bc03d0');
 });
 
 test('V4.5.9 charging tariff RLS keeps anon on active public rows without profiles grants', () => {
@@ -267,8 +270,11 @@ test('V4.5.10 visitor counter reads are separate from mutations and assert delta
   assert.match(source, /Blocked spoof #2/);
   assert.match(source, /Normal anonymous view/);
   assert.match(source, /Anonymous visitor ID rotation\/idempotency/);
-  assert.match(source, /Anon metric after 24 parallel first-use calls — read-only/);
-  assert.match(source, /Anonymous parallel atomic dedup/);
+  assert.match(source, /TEST egress may legitimately use multiple Cloudflare source addresses/);
+  assert.match(source, /Authenticated atomic dedup '\+\$batchCount\+' parallel requests, auth\.uid\(\)/);
+  assert.match(source, /foreach\(\$batchCount in @\(2,10,24,50\)\)/);
+  assert.match(source, /Visitor ID same identity\/different listings: PASS/);
+  assert.doesNotMatch(source, /Anonymous parallel atomic dedup/);
   assert.match(source, /Authenticated B on shared IP uses auth.uid\(\)/);
   assert.match(source, /counter delta mismatch/);
 });
