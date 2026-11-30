@@ -26,9 +26,9 @@ function fixture({type='rent',stored=null}={}){
  }
  const sb={auth:{getSession:async()=>({data:{session:{user:{id:'owner'}}}}),getUser:async()=>({data:{user:{id:'owner'}}})},from:table=>new Q(table)};
  const status={style:{},textContent:''},button={disabled:false,textContent:''},container={innerHTML:'',querySelectorAll(){return state.nodes},querySelector(){return null}};
- const document={readyState:'loading',addEventListener(){},querySelectorAll(){return state.nodes},getElementById(id){return id==='austaV153CCategory'?{value:type}:id==='austaV153CFields'?container:id==='austaV153CStatus'?status:id==='austaV153CSave'?button:null}};
+ const document={readyState:'loading',addEventListener(){},querySelector(){return null},querySelectorAll(){return state.nodes},getElementById(id){return id==='austaV153CCategory'?{value:type}:id==='austaV153CFields'?container:id==='austaV153CStatus'?status:id==='austaV153CSave'?button:null}};
  const window={AUSTA_SUPABASE:sb,dispatchEvent(e){state.events.push(e)},AUSTA_MARKETPLACE_CARD_DATA:{salePayload:()=>({}),mount(){},read:()=>({}),remember(){}},AUSTA_VEHICLE_SELECTOR:{mount(){}}};
- const c=vm.createContext({window,document,console:{log(){},warn(){},error(){}},CustomEvent:class{constructor(type,init){this.type=type;this.detail=init?.detail}},setTimeout(fn){state.timers.push(fn)},clearTimeout(){}});
+ const c=vm.createContext({window,document,alert(){},console:{log(){},warn(){},error(){}},CustomEvent:class{constructor(type,init){this.type=type;this.detail=init?.detail}},setTimeout(fn){state.timers.push(fn)},clearTimeout(){}});
  for(const f of ['assets/vehicle/catalog.js','assets/vehicle/technical.js','assets/vehicle/vin.js','assets/marketplace/listing-publish.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),c);
  vm.runInContext(block('austa-v153b-all-real-listing-router'),c);
  let form=block('austa-v153c-real-listing-form-js'),end=form.lastIndexOf('})();');
@@ -97,5 +97,7 @@ test('Vehicle detail/edit DB loads and mappers retain canonical contact column',
  for(const start of [html.indexOf('function mapSupabaseListing(item){'),html.indexOf('function mapSupabaseListing(item){',html.indexOf('function mapSupabaseListing(item){')+1)]){
   const end=html.indexOf('\nfunction ',start+1);assert.match(html.slice(start,end),/\.\.\.item/);
  }
- const detail=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail.js'),'utf8');assert.match(detail,/from\(c.config.table\)\.select\('\*'\)\.eq\('id',c.id\)\.eq\('owner_id',c.user.id\)/);assert.match(detail,/from\('austa_public_listing_feed'\)/);
+ const detail=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail.js'),'utf8');assert.match(detail,/from\(c.config.table\)\.select\(c.source==='vehicle'\?vehicleOwnerColumns:'\*'\)\.eq\('id',c.id\)\.eq\('owner_id',c.user.id\)\.maybeSingle\(\)/);assert.match(detail,/const vehicleOwnerColumns='(?=[^']*contact_name)(?=[^']*vin_public)[^']*'/);assert.match(detail,/from\('austa_public_listing_feed'\)/);
+ assert.equal((html.match(/\.select\(\"id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details\"\)/g)||[]).length,2);
+ assert.equal((html.match(/\.select\(\'id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details\'\)/g)||[]).length,2);
 });

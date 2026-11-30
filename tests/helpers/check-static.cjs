@@ -13,7 +13,7 @@ const reviewedFiles = {
   "tests/package.json": "156d49124509a070a0e05f5a067da746a6ad52bb1339a4111f89ed378f9deba1",
   "tests/package-lock.json": "a8c0592f8094f5eec64e3f2ddd1e626083339c99d41c763d6f407c7c732033d1",
   "tests/db/package.json": "6ba43139036db3440a1222832c6db9fc3254693c7031cb61b12f0170dc60c1a2",
-  "tests/category-detail-presentation.test.cjs": "8e156d910d955f8cbb33b574bcc0961ba7482e1403aca753f2cc3087b7d5f3c0",
+  "tests/category-detail-presentation.test.cjs": "1ff59cefa932eaf0df87136c6709e8a50008e3470f0cf469dfe4b0dae298c207",
   "tests/dealer-legacy-condition.test.cjs": "c4e0ecc38e21ef3dc55623d4f502d32f46e3992d24b12ba9910483853df8d400"
 };
 const legacy = [

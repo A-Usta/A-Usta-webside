@@ -53,6 +53,7 @@ const dependencies = {
   'expo-router': { useIsFocused: () => homeFocused, useLocalSearchParams: () => ({ key: routeKey, title: categoryIndex.get(routeKey)?.title }), useRouter: () => ({ push() {}, back() {} }) },
   'expo-image': { Image: RNW.Image },
   'expo-image-picker': {},
+  'expo-clipboard': { setStringAsync: async () => {}, getStringAsync: async () => '' },
   '@react-native-async-storage/async-storage': { default: {} },
   'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) },
   '../data/vehicle-catalog.json': JSON.parse(fs.readFileSync(path.join(mobile, 'src/data/vehicle-catalog.json'), 'utf8')),

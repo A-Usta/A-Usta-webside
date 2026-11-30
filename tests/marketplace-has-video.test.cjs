@@ -204,7 +204,7 @@ test('no files means no upload or sync work',async()=>{
 test('unrelated inline scripts and five pre-existing syntax issues remain unchanged',()=>{
   const base=cp.execFileSync('git',['show','b79d65485cad6ad27b5bbfb62536e0d728907936:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
   const scripts=text=>[...text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
-  const old=scripts(require('./helpers/seller-integration-baseline.cjs').withoutSellerPresentation(base)),current=scripts(require('./helpers/seller-integration-baseline.cjs').withoutSellerPresentation(require('./helpers/seller-integration-baseline.cjs').withBaselineOwnerDelete(html,base)));assert.equal(old.length,current.length);let legacy=0;
+  const baseline=require('./helpers/seller-integration-baseline.cjs'),old=scripts(baseline.withoutSellerPresentation(base));let normalizedCurrent=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(html,base));const routed="return window.AUSTA_LISTING_DETAIL.open(id,'vehicle');\n";const videoViewer=scripts(html).find(([attrs])=>/id=["']austa-v159-real-home-videos["']/.test(attrs));assert.ok(videoViewer,'V4.6 video viewer script exists');assert.equal(videoViewer[2].split(routed).length,2,'exact V4.6 video-to-detail router');normalizedCurrent=normalizedCurrent.replace(routed,'');const current=scripts(normalizedCurrent);assert.equal(old.length,current.length);let legacy=0;
   for(let i=0;i<old.length;i++){
     const id=current[i][1];let before,after;
     try{new vm.Script(old[i][2]);}catch(e){before=e.message;legacy++;}
@@ -216,3 +216,5 @@ test('unrelated inline scripts and five pre-existing syntax issues remain unchan
   }
   assert.equal(legacy,5);
 });
+
+test('V4.6 video viewer keeps source-aware detail, persisted mute, loop, autoplay and background pause',()=>{const body=script('austa-v159-real-home-videos');assert.match(body,/url\.searchParams\.set\('source','vehicle'\)/);assert.match(body,/return window\.AUSTA_LISTING_DETAIL\.open\(id,'vehicle'\)/);assert.match(body,/localStorage\.getItem\(\"austa:video:muted:v1\"\)/);assert.match(body,/video\.muted=viewerMuted;video\.loop=true/);assert.match(body,/localStorage\.setItem\('austa:video:muted:v1',String\(viewerMuted\)\)/);assert.match(body,/document\.addEventListener\('visibilitychange',pauseWhenHidden\)/);assert.match(body,/playActive\(activeIndex\)/);});
