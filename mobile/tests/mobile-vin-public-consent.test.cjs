@@ -46,7 +46,7 @@ function detailClient({userId=null,publicRow=null,ownerRow=null,privateVin=null}
   tables,ownerScopes,
   auth:{getUser:async()=>userId?{data:{user:{id:userId}},error:null}:{data:{user:null},error:Object.assign(new Error('Auth session missing!'),{name:'AuthSessionMissingError'})}},
   from(table){tables.push(table);if(table==='austa_public_listing_feed')return builder(filters=>({data:publicRow&&publicRow.id===filters.id&&publicRow.source===filters.source&&publicRow.category===filters.category?publicRow:null,error:null}));if(table==='listing_media'||table==='marketplace_listing_media'||table==='service_provider_media'||table==='auto_dealer_media')return builder(()=>({data:[],error:null}));return builder(filters=>{ownerScopes.push({table,...filters});return {data:ownerRow&&filters.id===ownerRow.id&&filters.owner_id===userId?ownerRow:null,error:null};});},
-  rpc:async(name)=>name==='austa_get_owned_vehicle_listing_vin'?{data:privateVin,error:null}:{data:null,error:null;}
+  rpc:async(name)=>name==='austa_get_owned_vehicle_listing_vin'?{data:privateVin,error:null}:{data:null,error:null}
  };
  return client;
 }
