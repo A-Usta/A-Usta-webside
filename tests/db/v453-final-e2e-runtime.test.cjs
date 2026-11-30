@@ -160,7 +160,9 @@ test('visitor identity abuse probes include server-bound anonymous identity, rot
   assert.match(source, /METRIC COUNTER/);
   assert.doesNotMatch(source, /TryAddWithoutValidation\('cf-connecting-ip',\('198\.51\.100\.'/);
   assert.match(source, /for\(\$i=0;\$i -lt 24;\$i\+\+\)/);
-  assert.match(source, /auth.uid\(\) ayrı authenticated istifadəçi baxışlarını fərqləndirmədi/);
+  assert.match(source, /Authenticated B on shared IP uses auth.uid\(\)/);
+  assert.match(source, /Authenticated A identity/);
+  assert.match(source, /Ortaq gateway IP-də auth.uid\(\) fərqi/);
   assert.match(source, /Elan sahibinin öz baxışı counter-i artırmır/);
   assert.match(source, /Anon private quota helper denial/);
 });
