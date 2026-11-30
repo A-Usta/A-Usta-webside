@@ -10,6 +10,8 @@ const bytes = fs.readFileSync(scriptPath);
 const source = bytes.toString('utf8').replace(/^\uFEFF/, '');
 const cleanupMigrationPath = path.resolve(__dirname, '../../supabase/migrations/20261129203439_v455_e2e_conversation_cleanup.sql');
 const cleanupMigration = fs.readFileSync(cleanupMigrationPath, 'utf8');
+const chargingPlansMigrationPath = path.resolve(__dirname, '../../supabase/migrations/20261130100000_v459_charging_plan_public_anon_read.sql');
+const chargingPlansMigration = fs.readFileSync(chargingPlansMigrationPath, 'utf8');
 
 test('V453 PowerShell file is UTF-8 BOM encoded and configures UTF-8 console streams', () => {
   assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
@@ -32,6 +34,9 @@ test('PowerShell 5.1 compatible syntax and local no-network cleanup self-test ar
   assert.match(source, /function Assert-MessageRuntimeCheck\(\[string\]\$Name,\[bool\]\$Passed\)/);
   assert.match(source, /Message JSON response runtime self-test failed: '\s*\+\s*\$Name/);
   assert.match(source, /function Read-MessageJson\(\[string\]\$Text\)/);
+  assert.match(source, /function Read-JsonRows\(\[string\]\$Text\)/);
+  assert.match(source, /Rows=\[object\[\]\]\$rows\.ToArray\(\)/);
+  assert.match(source, /function Test-ValidUuid\(\[string\]\$Value\)/);
   assert.match(source, /function Test-MessageNestedArray\(\[string\]\$Text\)/);
   assert.match(source, /Rows=\[object\[\]\]\$rows\.ToArray\(\)/);
   assert.match(source, /two flat JSON rows returned/);
@@ -142,7 +147,10 @@ test('charging E2E keeps company/station owner scope, public allowlists and paym
 test('visitor identity abuse probes include server-bound anonymous identity, rotation, concurrency and owner exclusion', () => {
   assert.match(source, /austa_record_listing_detail_view/);
   assert.match(source, /cf-connecting-ip/);
-  assert.match(source, /visitor ID and spoofed header #2/);
+  assert.match(source, /visitor rotation ilə saxta gateway header #2/);
+  assert.match(source, /Cloudflare gateway forged header-i blokladı/);
+  assert.match(source, /Anon metric spoof test-dən sonra normal RPC əlçatandır/);
+  assert.doesNotMatch(source, /TryAddWithoutValidation\('cf-connecting-ip',\('198\.51\.100\.'/);
   assert.match(source, /for\(\$i=0;\$i -lt 24;\$i\+\+\)/);
   assert.match(source, /auth.uid\(\) ayrı authenticated istifadəçi baxışlarını fərqləndirmədi/);
   assert.match(source, /Elan sahibinin öz baxışı counter-i artırmır/);
@@ -229,5 +237,14 @@ test('PowerShell runtime self-test (PS 5.1 or 7) when runtime is installed', {
 });
 
 test('only the reviewed V453 E2E PowerShell source is fingerprinted by the DB guard', () => {
-  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '2ee73694fe0c9da25c41abfdd4e74e047177dae231978bede0d7fa042de90f8b');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), '415d868ac8ce0870d6f880135cab38462269042632531d69c0e981be60590a3f');
+});
+
+test('V4.5.9 charging tariff RLS keeps anon on active public rows without profiles grants', () => {
+  assert.match(chargingPlansMigration, /DROP POLICY IF EXISTS charging_plans_public_read/);
+  assert.match(chargingPlansMigration, /FOR SELECT TO anon\s+USING \(is_active\)/);
+  assert.match(chargingPlansMigration, /FOR SELECT TO authenticated[\s\S]*?is_active[\s\S]*?profiles AS p[\s\S]*?p\.role = 'admin'/);
+  assert.doesNotMatch(chargingPlansMigration, /GRANT\s+SELECT[^;]*profiles|TO\s+anon[^;]*profiles/i);
+  assert.match(source, /Charging aktiv planlar — public anon read/);
+  assert.match(source, /Charging anon plan public sütun allowlist-i/);
 });
