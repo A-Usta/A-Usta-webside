@@ -167,7 +167,7 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  require('../helpers/personal-account-baseline.cjs').assertSellerMount(fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8'));
  protectedPaths.splice(protectedPaths.indexOf('assets/marketplace/seller-verification.js'),1);
  assert.equal(cp.execFileSync('git',['diff',base,'--',...protectedPaths],{cwd:root,encoding:'utf8'}),'');
- assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tools/v453-final-e2e.ps1'))).digest('hex'),'2ee73694fe0c9da25c41abfdd4e74e047177dae231978bede0d7fa042de90f8b','exact V453 disposable TEST E2E script');
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tools/v453-final-e2e.ps1'))).digest('hex'),'415d868ac8ce0870d6f880135cab38462269042632531d69c0e981be60590a3f','exact V453 disposable TEST E2E script');
  for(const file of cp.execFileSync('git',['ls-files','-z','--',...protectedPaths],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean)){
   assert.deepEqual(fs.readFileSync(path.join(root,file)),cp.execFileSync('git',['show',base+':'+file],{cwd:root}),file);
  }
