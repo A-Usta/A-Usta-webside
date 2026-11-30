@@ -64,7 +64,7 @@ test('creation media accumulates repeat selections, avoids duplicates, and suppo
   await page.locator('#austaV153DImages').setInputFiles(Array.from({length:5},(_,i)=>make(`image-${i+1}.png`)));
   await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===5);
   await page.locator('#austaV153DImages').setInputFiles(Array.from({length:5},(_,i)=>make(`image-${i+6}.png`)));
-  await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===10);await page.waitForFunction(()=>document.querySelectorAll('.austa-v153d-preview-item').length===10);
+  await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===10);await page.waitForFunction(()=>document.querySelectorAll('.austa-v153d-preview-item').length===10);await page.waitForFunction(()=>document.querySelectorAll('.austa-v153d-preview-item')[9]?.querySelector('button')?.textContent==='Əsas et');
   await page.evaluate(()=>{const input=document.getElementById('austaV153DImages'),same=input.files[9],transfer=new DataTransfer();transfer.items.add(same);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));});
   assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),10);
   await page.locator('.austa-v153d-preview-item').nth(9).getByRole('button',{name:'Əsas et'}).click();
