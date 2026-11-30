@@ -162,7 +162,7 @@ test('visitor identity abuse probes include server-bound anonymous identity, rot
   assert.doesNotMatch(source, /Anonymous parallel atomic dedup/);
   assert.match(source, /METRIC COUNTER/);
   assert.doesNotMatch(source, /TryAddWithoutValidation\('cf-connecting-ip',\('198\.51\.100\.'/);
-  assert.match(source, /for\(\$i=0;\$i -lt 24;\$i\+\+\)/);
+  assert.match(source, /foreach\(\$batchCount in @\(2,10,24,50\)\)/);
   assert.match(source, /Authenticated B on shared IP uses auth.uid\(\)/);
   assert.match(source, /Authenticated A identity/);
   assert.match(source, /Ortaq gateway IP-də auth.uid\(\) fərqi/);
