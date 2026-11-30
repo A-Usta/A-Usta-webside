@@ -67,12 +67,14 @@ function mediaInputs(s){
  const setFiles=(input,list)=>{try{const transfer=new DataTransfer();list.forEach(file=>transfer.items.add(file));input.files=transfer.files;s.fileLists.set(input,[...list]);s.replaceFileList.add(input);input.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch{return false;}};
  s.fileChange=event=>{
   const input=event.target;if(input!==images&&input!==videos||s.select.disabled)return;
-  const incoming=[...(input.files||[])];if(s.replaceFileList.has(input)){s.replaceFileList.delete(input);s.fileLists.set(input,incoming);return;}
-  if(input===videos){s.fileLists.set(input,incoming);return;}
+  const refresh=()=>queueMicrotask(()=>{observePreview(s);decoratePreview(s);});
+  const incoming=[...(input.files||[])];if(s.replaceFileList.has(input)){s.replaceFileList.delete(input);s.fileLists.set(input,incoming);refresh();return;}
+  if(input===videos){s.fileLists.set(input,incoming);refresh();return;}
   const old=s.fileLists.get(input)||[],seen=new Set(old.map(signature)),merged=[...old];for(const file of incoming)if(!seen.has(signature(file))){seen.add(signature(file));merged.push(file);}
   if(merged.length!==incoming.length||merged.some((file,index)=>file!==incoming[index])){
    if(!setFiles(input,merged))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Bu brauzer fayl seçimini birləşdirə bilmədi. Şəkilləri yenidən seçin.');
   }else s.fileLists.set(input,merged);
+  refresh();
  };
  s.setFiles=setFiles;s.fileLists.set(images,[...(images.files||[])]);if(videos)s.fileLists.set(videos,[...(videos.files||[])]);
  document.addEventListener('change',s.fileChange,true);
