@@ -37,6 +37,10 @@ exports.normalizeV461Runtime=html=>{
   [` .select(config.table==='vehicle_listings'?'${vehicleProjection}':'*')`,' .select("*")',1,'lifecycle detail projection']
  ];
  for(const [from,to,count,label] of queryGuards){if(html.includes(from)){assert.equal(html.split(from).length,count+1,'exact V4.6 '+label);html=html.split(from).join(to);}}
+ const v461VinFormatting="\n\n\n\n    delete details['VIN-kod']; // VIN authority is the dedicated production column only.";
+ if(html.includes(v461VinFormatting)){assert.equal(html.split(v461VinFormatting).length,2,'exact V4.6.1 VIN cleanup formatting');html=html.replace(v461VinFormatting,"\n\n\n    delete details['VIN-kod']; // VIN authority is the dedicated production column only.");}
+ const ownerVehicleSelect="price,daily_price,region,district,has_video,barter_available,credit_available,promotion_type,";
+ if(html.includes(ownerVehicleSelect)){assert.equal(html.split(ownerVehicleSelect).length,2,'exact V4.6 owner-only Account vehicle projection');html=html.replace(ownerVehicleSelect,"price,daily_price,region,district,vin,has_video,barter_available,credit_available,promotion_type,");}
  const consentMarkup=`.join('') + (type==='cars' ? '<div class=\"austa-v153c-field full austa-vin-consent\"><label><input type=\"checkbox\" data-austa-vin-public> VIN kodunu ictimai elanda paylaş</label><small>Alıcılar VIN-i yalnız aktiv elanda görə bilər. Mövcud VIN-lər razılıq verilmədən ictimai göstərilmir.</small></div>' : '');`;
  if(html.includes(consentMarkup)){assert.equal(html.split(consentMarkup).length,2,'exact owner VIN consent control');html=html.replace(consentMarkup,".join('');");}
  const consentPayload="    if(type==='cars')values.vin_public=Boolean(document.querySelector('#austaV153CFields [data-austa-vin-public]')?.checked);";
@@ -52,12 +56,10 @@ exports.normalizeV461Runtime=html=>{
 `;
  if(html.includes(privateVin)){assert.equal(html.split(privateVin).length,2,'exact owner-only private VIN hydration');html=html.replace(privateVin,'');}
  const videoEdits=[
-  ["url.searchParams.set('listing',card.dataset.listingId);url.searchParams.set('source','vehicle');url.hash='';","url.searchParams.set('listing',card.dataset.listingId);url.hash='';",1,'video card source-aware share'],
   ['let activeIndex=-1,closed=false,scrollFrame=0,viewerMuted=true;try{viewerMuted=localStorage.getItem(\"austa:video:muted:v1\")!==\"false\";}catch{}','let activeIndex=-1,closed=false,scrollFrame=0,viewerMuted=true;',1,'persistent video mute restore'],
   ['video.controls=true;video.muted=viewerMuted;video.loop=true;video.playsInline=true;','video.controls=true;video.muted=true;video.playsInline=true;',1,'video loop and mute state'],
   ['const pauseWhenHidden=()=>{if(document.hidden)videos.forEach(video=>video.pause());};document.addEventListener(\'visibilitychange\',pauseWhenHidden);root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();document.removeEventListener(\'visibilitychange\',pauseWhenHidden);videos.forEach(video=>video.pause());};', 'root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();videos.forEach(video=>video.pause());};',1,'video background cleanup'],
   ["if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});try{localStorage.setItem('austa:video:muted:v1',String(viewerMuted));}catch{}return;}","if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});return;}",1,'persistent video mute write'],
-  ['        // P1.6 canonical source-aware router owns shared listing links.\n',"        const sharedId=new URL(location.href).searchParams.get('listing');\n        if(sharedId)openRealListing(sharedId);\n",1,'shared listing entry routing']
  ];
  for(const [from,to,count,label] of videoEdits){if(html.includes(from)){assert.equal(html.split(from).length,count+1,'exact V4.6 '+label);html=html.replace(from,to);}}
  return html;

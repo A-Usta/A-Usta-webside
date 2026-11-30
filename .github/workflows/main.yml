@@ -291,7 +291,11 @@ jobs:
           done
           [[ "$(git rev-parse HEAD)" == "$head" ]]
           git cat-file -e "$authority^{commit}"
-          git update-ref refs/remotes/origin/main "$authority"
+          git fetch --no-tags origin main
+          main_sha="$(git rev-parse FETCH_HEAD)"
+          [[ "$main_sha" =~ ^[0-9a-f]{40}$ ]]
+          git cat-file -e "$main_sha^{commit}"
+          git update-ref refs/remotes/origin/main "$main_sha"
           if [[ "$base" == "0000000000000000000000000000000000000000" ]]; then
             base="$(git hash-object -t tree /dev/null)"
           else
@@ -308,9 +312,11 @@ jobs:
       - name: Install pinned Playwright Chromium
         run: npm run browser:install --prefix tests
 
-      - name: Fetch pinned listing detail contract baseline
+      - name: Fetch pinned historical frontend baselines
         run: |
-          git fetch --no-tags origin efffe4a7804f6ad1ca17001ba096970c8f5f692b
+          git fetch --no-tags origin a47021931dde3505f43331abbe3a8468eeaa7c47 535cdbacedd80b0e2ba5a1f18ebdeafb4cda14d3 efffe4a7804f6ad1ca17001ba096970c8f5f692b
+          git cat-file -e a47021931dde3505f43331abbe3a8468eeaa7c47^{commit}
+          git cat-file -e 535cdbacedd80b0e2ba5a1f18ebdeafb4cda14d3^{commit}
           git cat-file -e efffe4a7804f6ad1ca17001ba096970c8f5f692b:index.html
 
       - name: Complete frontend including real Chromium and P2.A

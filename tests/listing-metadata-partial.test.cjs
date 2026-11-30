@@ -74,6 +74,11 @@ for(const type of [...marketplace,'service','usta'])test(type+': create payload 
  const normalize=f=>{const row=f.state.writes.at(-1).row;delete row.published_at;delete row.rating;delete row.reviews_count;row.seller_profile_id??=null;return row;};assert.deepEqual(normalize(current),normalize(old));
 });
 test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
+ const runtimeSource=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const runtimeImport='<script src="assets/runtime/environment.js"></script>\n';
+ assert.equal(runtimeSource.split(runtimeImport).length,2,'exact V4.6.1 guarded TEST runtime import in current source');
+ const runtimeMediaApi="const AUSTA_LISTING_MEDIA_API =\n  window.AUSTA_ENVIRONMENT.apiBase();";
+ assert.equal(runtimeSource.split(runtimeMediaApi).length,2,'exact V4.6.1 TEST-aware media API base in current source');
  assertP2D1Configuration();
  const categoryDelta='        "dealer",\n        "leasing",\n        "insurance",\n        "sober_driver"';
  assert.equal(html.split(categoryDelta).length,2,'exact V3.7 primary category additions in current HTML');
@@ -90,8 +95,6 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  // server cursor feed. Compare all other inline scripts byte-for-byte.
  normalized=normalized.replace(v154,historicalV154);
  const v36Import='<script src="assets/marketplace/listing-detail-v36.js"></script>';if(normalized.includes(v36Import)){assert.equal(normalized.split(v36Import).length,2,'exact V3.6 detail module import');normalized=normalized.replace(v36Import,'');}
- const runtimeImport='<script src="assets/runtime/environment.js"></script>';assert.equal(normalized.split(runtimeImport).length,2,'exact V4.6.1 guarded TEST runtime import');normalized=normalized.replace(runtimeImport,'');
- const runtimeMediaApi="const AUSTA_LISTING_MEDIA_API =\n  window.AUSTA_ENVIRONMENT.apiBase();";assert.equal(normalized.split(runtimeMediaApi).length,2,'exact V4.6.1 TEST-aware media API base');normalized=normalized.replace(runtimeMediaApi,"const AUSTA_LISTING_MEDIA_API =\n  'https://a-usta-webside.onrender.com';");
  // V3.9.1 removes only the V48 document-wide textContent click association.
  // Restore that exact reviewed baseline in this historical script comparison.
  const v48Pattern=/<script id="austa-v48-master">[\s\S]*?<\/script>/;
@@ -104,23 +107,21 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
  assert.ok(accountController,'reviewed Account controller is present');
  assert.equal(require('node:crypto').createHash('sha256').update(accountController[2]).digest('hex'),'123cc5a925eac0cb62027f42884177cf71de0215a10832a4872a159f7d350825','exact Account controller after OTP-only normalization to V4.3.15 history');
- const v461InlineHashes={
-  73:'a2dd1dcdddc9d0c505ed6fd1e0438722749dbc6269699af76ad7c004c6224776',
-  74:'04df12b2d6d2b589fb1d1322223785cd4e328247c200cf3d08f09b938dfc9999',
-  75:'dd3eed722a4f7e908988d796b14e209ab656094b8826f9f5cfc6e482ad2ca66b',
-  76:'5e341ab386fdbb45ba547d880c77d55f65c2db735e40d5fdfa3962707f463235',
-  77:'0864f9b616ee74b33457e6c3f544c464cec0182ee5f7e979dce43f27d2f005c6',
-  79:'6a88aa918a9bb2412e89092c3b0539129c651d62fdb5f4b6a4fd8a4edb6cf777',
-  88:'c699ebd6e6b2a9b8b908c432d463b6c4d3bfec717b52f51f31af4c0ca02e5406',
-  91:'8a8cf66118672e24489113b817e25ded23e2351ebe9ea450024ed5a1cab4274b',
-  100:'a58f4d946700b3377d35cab7c30ccaea72adb59d7de4fa46b0e9d14b6ee4a0c4'
+ const v461InlineHashesById={
+  'austa-v153b-all-real-listing-router':'197ef5a2bc89a70c98294e20036ba2a0da7a02f3c8e9c5e8c699fd2625efdf0e',
+  'austa-v153c-real-listing-form-js':'0a289317855af5ead88e1387ae1df3870b5e4eb865489bf425cd64476b3598c7',
+  'austa-v153d-14-category-media-js':'214976822bca2b9edd100c065befa8104851774cd3d542b3de5629fa24413842'
  };
  for(let i=0;i<old.length;i++){
   if(now[i][1].includes('id="austa-v39-account-js"'))continue;
-  if(['austa-v153b-all-real-listing-router','austa-v153c-real-listing-form-js','austa-v153d-14-category-media-js'].some(id=>now[i][1].includes(id)))continue;
-  if(Object.hasOwn(v461InlineHashes,i)){assert.equal(require('node:crypto').createHash('sha256').update(now[i][0]).digest('hex'),v461InlineHashes[i],'exact reviewed V4.6.1 inline contract '+i);continue;}
+  const v461Id=now[i][1].match(/\bid="([^"]+)"/)?.[1];
+  if(Object.hasOwn(v461InlineHashesById,v461Id)){
+   assert.equal(require('node:crypto').createHash('sha256').update(now[i][0]).digest('hex'),v461InlineHashesById[v461Id],'exact reviewed V4.6.1 inline contract '+v461Id);
+   continue;
+  }
   assert.equal(now[i][0],old[i][0]);
  }
+ assert.deepEqual(Object.keys(v461InlineHashesById).sort(),['austa-v153b-all-real-listing-router','austa-v153c-real-listing-form-js','austa-v153d-14-category-media-js'].sort(),'only the three reviewed V4.6.1 inline modules receive explicit fingerprints');
  require('./helpers/server-key-baseline.cjs').assertConfig();
  const changed=cp.execFileSync('git',['diff','--name-only','19c91a76502dad439811fa86d95af0fac922c88a','--','assets','backend',':(exclude)backend/a-usta56/tools/v453-final-e2e.ps1',':(exclude).github/workflows/v39-service-category-discovery.yml'],{cwd:root,encoding:'utf8'}).trim().split('\n').filter(Boolean);
  require('./helpers/personal-account-baseline.cjs').assertSellerMount(fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8'));
@@ -153,7 +154,7 @@ function assertP2D1Configuration(){
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "f7ce340a5c028c1bc7ec18bf04eb215d40cd9f7b0d3f415ae91d7d8985e22b12"
+  ".github/workflows/main.yml": "9b3924af43ecd3f6d166dbe41df772bade459b568dab83d8f2b71ab52be10ff2"
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);

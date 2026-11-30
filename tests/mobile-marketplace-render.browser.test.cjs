@@ -29,6 +29,7 @@ let viewportWidth = 390;
 const currency = { getCurrencySnapshot: () => ({ currency: 'AZN', rates: null }) };
 const actualMarketplace = transpileModule(path.join(mobile, 'src/lib/marketplace.ts'), name => name === './currency' ? currency : requireMobile(name));
 const actualNavigation = transpileModule(path.join(mobile, 'src/lib/navigation.ts'), name => requireMobile(name));
+const actualVin = transpileModule(path.join(mobile, 'src/lib/vin.ts'), name => requireMobile(name));
 const categories = actualMarketplace.CATEGORIES;
 const categoryIndex = new Map(categories.map(category => [category.key, category]));
 
@@ -50,6 +51,7 @@ const dependencies = {
   'react/jsx-runtime': requireMobile('react/jsx-runtime'),
   'react-native': { Alert: { alert() {} }, Linking: {}, Platform: { OS: 'web' }, Share: {}, StyleSheet: { ...RNW.StyleSheet, create: value => value, absoluteFill: {} }, useWindowDimensions: () => ({ width: viewportWidth, height: 844 }) },
   '../lib/themed-native': themedNative,
+  '../lib/vin': actualVin,
   'expo-router': { useIsFocused: () => homeFocused, useLocalSearchParams: () => ({ key: routeKey, title: categoryIndex.get(routeKey)?.title }), useRouter: () => ({ push() {}, back() {} }) },
   'expo-image': { Image: RNW.Image },
   'expo-image-picker': {},

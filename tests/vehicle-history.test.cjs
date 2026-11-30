@@ -34,7 +34,10 @@ test('approved Account shell and exact V4.3.15 page remain unchanged outside pho
  const js=require('./helpers/account-polish-baseline.cjs').normalizeAsset('personal-account.js',source('assets/account/personal-account.js')).replace('Phase 1 approved presentation; Phase 2 garage mount adapter.','Phase 1: presentation only; no vehicle persistence.').replace('function vehicles(){return window.AUSTA_MY_VEHICLES.shell();}',()=>require('./helpers/approved-vehicle-placeholder.cjs')).replace("window.AUSTA_MY_VEHICLES?.mount(document.querySelector('#austaV39Main [data-my-vehicles]'));",'');
  assert.equal(hash(js),'3d7a5294115d32d07c3cc238d0f6bcb15477351a14b00bae14446d603b591afa');
  const v4315=cp.execFileSync('git',['show','aed5d72^:index.html'],{cwd:root,encoding:'utf8',maxBuffer:10_000_000});
- assert.equal(require('./helpers/account-polish-baseline.cjs').normalizeToV4315(source('index.html')),v4315,'only exact reviewed OTP blocks differ from the actual V4.3.15 branch page');
+ const priorPage=require('./helpers/account-polish-baseline.cjs').normalizeToV4315(require('./helpers/homepage-baseline.cjs').normalizeV461Runtime(source('index.html')));
+ const vinFormatting='\n\n\n\n    delete details[\'VIN-kod\']; // VIN authority is the dedicated production column only.';
+ assert.equal(priorPage.split(vinFormatting).length,2,'one exact V4.6 VIN privacy-removal boundary in the normalized historical page');
+ assert.equal(priorPage.replace(vinFormatting,'\n\n\n    delete details[\'VIN-kod\']; // VIN authority is the dedicated production column only.'),v4315,'only reviewed V4.6 privacy and OTP changes differ from the actual V4.3.15 branch page');
 });
 
 test('pagination fetches more than 1000 rows in bounded API batches',async()=>{const f=fixture(),c=await f.api.context();f.state.tables.vehicles=Array.from({length:1100},(_,i)=>({id:String(i),user_id:A,is_active:true}));const rows=await f.api.vehicles(c,{limit:1100});assert.equal(rows.length,1100);assert.equal(f.state.ops.filter(x=>x.operation==='read').length,12);});
