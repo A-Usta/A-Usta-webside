@@ -37,6 +37,9 @@ test('existing VINs remain private by default and explicit consent is owner writ
   assert.match(ownerMigration,/GRANT EXECUTE ON FUNCTION public\.austa_get_owned_vehicle_listing_vin\(uuid\) TO authenticated/);
   assert.match(marketplace,/austa_get_owned_vehicle_listing_vin/);
   assert.match(webDetail,/austa_get_owned_vehicle_listing_vin/);
+  assert.match(webDetail,/if\(data&&c\.source==='vehicle'\)\{[\s\S]*?austa_get_owned_vehicle_listing_vin/);
+  assert.match(webVin,/<a href="https:\/\/www\.google\.com\/search\?q=\$\{encodeURIComponent\(vin\)\}" target="_blank" rel="noopener noreferrer" aria-label="VIN üzrə Google-da axtar"/);
+  assert.match(mobile,/if\(ownsListing&&found\._source==='vehicle'&&found\.listing_type==='sale'\)[\s\S]*?readOwnedVehicleVin\(sb,found\.id\)/);
   assert.match(webDetail,/vehicleOwnerColumns='id,owner_id,listing_type,status[\s\S]*vin_public,rental_type/);
   assert.doesNotMatch(webDetail,/vehicleOwnerColumns=[^\n]*\bvin,/);
   assert.match(mobile,/VIN kodunu elanda paylaş/);
