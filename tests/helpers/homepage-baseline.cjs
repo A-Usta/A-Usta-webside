@@ -331,7 +331,7 @@ const files={
  "assets/marketplace/listing-lifecycle.js": "d4355c9fd9adea5d92cedd03b282ff50e36658335b594acb9226e2f2d19d3726",
  "assets/marketplace/seller-intent.js": "043f8ef855069f7e70fbe57da992f24728c3b6c842ca9c1cd24d92856147a7c9",
  "assets/marketplace/seller-page.js": "54a2c4eac176ff96dc8a89eda2ffccb289f0eedcb6110d0c02d53fb326b4b20a",
- "assets/vehicle/vin.js": "cf9867c80db8a21453441bf9a12b2a3366c7ce84d4e44b32126bd29d1b36bbb4",
+ "assets/vehicle/vin.js": "84bc7d7e214fd8ae776c1680ca5bcac0209839375d2b622b6a577c7312c3f242",
  "assets/marketplace/service-company-v37.css": "9564c7ae0d889cf7d2d99e3324d888f64400ebd94c4e9516932c6df58aeeecf0",
  "assets/marketplace/service-company-v37.js": "f2f6efffa58d3fc59f9e78c40bf0762ee621dfbbf898eccd242bcbd57297a4a6",
  // V3.8 reviewed assets: hashes are pinned and revalidated on every legacy protected-asset gate.
