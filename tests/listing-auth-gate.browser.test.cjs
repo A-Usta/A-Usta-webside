@@ -1,0 +1,75 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright'),root=path.resolve(__dirname,'..');
+const experience=fs.readFileSync(path.join(root,'assets/marketplace/listing-experience.js'),'utf8');
+const categories=['cars','rent','dealer','service','parts','accessories','moto','special','bus','water','caravan','trailer','plate','usta','leasing','insurance','sober_driver'];
+async function fixture(page){
+ await page.setContent(`<!doctype html><html lang="az"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body>
+ <a href="#account" id="headerAccountLink">Hesab</a>
+ <main id="austaAccountModal"><button type="button" data-action="login">Giriş / qeydiyyat</button><button type="button" class="austa-v39-close">Bağla</button></main>
+ <div id="austaV153COverlay"><section id="austaV153CModal"><div class="austa-v153c-head"><h2>Elan yerləşdir</h2></div><div class="austa-v153c-body"><label class="austa-v153c-category-label">Kateqoriya<select id="austaV153CCategory">${categories.map(k=>`<option value="${k}">${k}</option>`).join('')}</select></label><div id="austaV153CFields"><div class="austa-v153c-field"><label for="test-field">Məlumat</label><input id="test-field" data-v153c-key="title" data-v153c-label="Başlıq"></div></div><div class="austa-v153c-actions"><button id="austaV153CSave">Elana ön baxış</button></div><p id="austaV153CStatus"></p><p class="austa-v153c-note">Məlumat qeydi</p><button id="austaV153CClose" type="button">Bağla</button></div></section></div></body></html>`);
+ await page.evaluate(keys=>{
+  window.__user=null;window.__authListener=null;window.__accountOpens=0;window.__loginOpens=0;
+  window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:window.__user},error:null}),onAuthStateChange:fn=>{window.__authListener=fn;return {data:{subscription:{unsubscribe(){}}}};}}};
+  window.AUSTA_V153C={categories:Object.fromEntries(keys.map(k=>[k,{fields:[]}]))};
+  document.getElementById('headerAccountLink').addEventListener('click',e=>{e.preventDefault();window.__accountOpens++;});
+  document.querySelector('#austaAccountModal [data-action=login]').addEventListener('click',()=>{
+   window.__loginOpens++;const dialog=document.createElement('dialog');dialog.id='austa-v39-auth-modal';
+   dialog.innerHTML='<button id="austa-v39-auth-register-tab">Qeydiyyat</button><input id="austa-v39-auth-email"><button id="austa-v39-auth-close">Bağla</button>';
+   dialog.querySelector('#austa-v39-auth-register-tab').onclick=()=>dialog.dataset.mode='register';dialog.querySelector('#austa-v39-auth-close').onclick=()=>dialog.close();
+   document.body.append(dialog);dialog.showModal();
+  });
+  document.querySelector('.austa-v39-close').addEventListener('click',()=>{document.getElementById('austaAccountModal').dataset.closed='true';});
+ },categories);
+ await page.addScriptTag({content:experience});
+ await page.waitForSelector('.austa-listing-auth-gate');
+}
+test('guest create is blocked for all 17 categories and existing login/register resumes the form',async()=>{
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',error=>errors.push(error.message));await fixture(page);
+  assert.equal(await page.locator('#austaV153COverlay').evaluate(el=>el.hidden),true);
+  assert.equal(await page.locator('#austaV153COverlay [data-v354-category]').count(),0);
+  await page.getByRole('button',{name:'Qeydiyyatdan keç'}).click();
+  await page.waitForSelector('#austa-v39-auth-modal[open]');assert.equal(await page.locator('#austa-v39-auth-modal').getAttribute('data-mode'),'register');
+  assert.equal(await page.evaluate(()=>window.__accountOpens),1);assert.equal(await page.evaluate(()=>window.__loginOpens),1);
+  await page.evaluate(()=>{window.__user={id:'test-owner'};window.__authListener?.('SIGNED_IN',{user:window.__user,access_token:'synthetic-token'});});
+  await page.waitForFunction(()=>document.querySelector('#austaV153COverlay')?.dataset.austaAuthPassed==='true');
+  assert.equal(await page.locator('#austaV153COverlay').evaluate(el=>el.hidden),false);
+  assert.equal(await page.locator('[data-v354-category]').count(),17);
+  for(const category of categories){await page.locator(`[data-v354-category="${category}"]`).click();assert.equal(await page.locator('#austaV153CCategory').inputValue(),category);}
+  await page.evaluate(()=>window.alert('SQLSTATE 42501 PGRST204 Bearer secret-value'));
+  assert.equal(await page.locator('#austaV153CStatus').innerText(),'Elan yerləşdirilmədi. Məlumatlarınız saxlanılıb. Sahələri və bağlantını yoxlayıb yenidən cəhd edin.');
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+test('a signed-out or expired session hides an already open listing form again',async()=>{
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});await fixture(page);
+  await page.evaluate(()=>{window.__user={id:'owner'};window.__authListener?.('SIGNED_IN',{user:window.__user,access_token:'synthetic-token'});});
+  await page.waitForFunction(()=>document.querySelector('#austaV153COverlay')?.dataset.austaAuthPassed==='true');
+  await page.evaluate(()=>{window.__user=null;window.__authListener?.('SIGNED_OUT',null);});
+  await page.waitForSelector('.austa-listing-auth-gate');assert.equal(await page.locator('#austaV153COverlay').evaluate(el=>el.hidden),true);
+ }finally{await browser.close();}
+});
+test('creation media accumulates repeat selections, avoids duplicates, and supports cover/order/removal/drop',async()=>{
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});await fixture(page);
+  await page.evaluate(()=>{window.__user={id:'owner'};window.__authListener?.('SIGNED_IN',{user:window.__user,access_token:'synthetic-token'});});
+  await page.waitForFunction(()=>document.querySelector('#austaV153COverlay')?.dataset.austaAuthPassed==='true');
+  await page.evaluate(()=>{const box=document.createElement('section');box.id='austaV153CMediaBox';box.innerHTML='<label>Şəkillər<input id="austaV153DImages" type="file" accept="image/*" multiple></label><label>Video<input id="austaV153DVideo" type="file" accept="video/*"></label><div id="austaV153DPreview"></div>';document.querySelector('#austaV153CFields').append(box);const render=()=>{const preview=document.getElementById('austaV153DPreview');preview.replaceChildren();for(const file of [...document.getElementById('austaV153DImages').files]){const card=document.createElement('div');card.className='austa-v153d-preview-item';const image=document.createElement('span');image.textContent=file.name;card.append(image);preview.append(card);}};document.getElementById('austaV153DImages').addEventListener('change',render);});
+  await page.waitForFunction(()=>document.querySelector('#austaV153DImages')?.dataset.v354SelectionBound==='true');
+  const make=(name)=>({name,mimeType:'image/png',buffer:Buffer.from('synthetic image '+name)});
+  await page.locator('#austaV153DImages').setInputFiles(Array.from({length:5},(_,i)=>make(`image-${i+1}.png`)));
+  await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===5);
+  await page.locator('#austaV153DImages').setInputFiles(Array.from({length:5},(_,i)=>make(`image-${i+6}.png`)));
+  await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===10);
+  await page.locator('#austaV153DImages').setInputFiles(make('image-10.png'));
+  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),10);
+  await page.locator('.austa-v153d-preview-item').nth(9).getByRole('button',{name:'Əsas et'}).click();
+  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files[0].name),'image-10.png');
+  await page.locator('.austa-v153d-preview-item').first().getByRole('button',{name:'Sil'}).click();
+  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),9);
+  await page.evaluate(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['dropped'], 'dropped.png',{type:'image/png'}));const box=document.getElementById('austaV153CMediaBox');box.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));});
+  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),10);
+ }finally{await browser.close();}
+});
