@@ -67,14 +67,12 @@ function mediaInputs(s){
  const setFiles=(input,list)=>{try{const transfer=new DataTransfer();list.forEach(file=>transfer.items.add(file));input.files=transfer.files;s.fileLists.set(input,[...list]);s.replaceFileList.add(input);input.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch{return false;}};
  s.fileChange=event=>{
   const input=event.target;if(input!==images&&input!==videos||s.select.disabled)return;
-  const refresh=()=>queueMicrotask(()=>{observePreview(s);decoratePreview(s);});
-  const incoming=[...(input.files||[])];if(s.replaceFileList.has(input)){s.replaceFileList.delete(input);s.fileLists.set(input,incoming);refresh();return;}
-  if(input===videos){s.fileLists.set(input,incoming);refresh();return;}
+  const incoming=[...(input.files||[])];if(s.replaceFileList.has(input)){s.replaceFileList.delete(input);s.fileLists.set(input,incoming);return;}
+  if(input===videos){s.fileLists.set(input,incoming);return;}
   const old=s.fileLists.get(input)||[],seen=new Set(old.map(signature)),merged=[...old];for(const file of incoming)if(!seen.has(signature(file))){seen.add(signature(file));merged.push(file);}
   if(merged.length!==incoming.length||merged.some((file,index)=>file!==incoming[index])){
    if(!setFiles(input,merged))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Bu brauzer fayl seçimini birləşdirə bilmədi. Şəkilləri yenidən seçin.');
   }else s.fileLists.set(input,merged);
-  refresh();
  };
  s.setFiles=setFiles;s.fileLists.set(images,[...(images.files||[])]);if(videos)s.fileLists.set(videos,[...(videos.files||[])]);
  document.addEventListener('change',s.fileChange,true);
@@ -88,9 +86,8 @@ function mediaInputs(s){
   if(videoFiles.length&&videos&&!setFiles(videos,videoFiles))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Videonu əlavə etmək mümkün olmadı. Faylı yenidən seçin.');
  };
  s.mediaBox.addEventListener('dragover',s.dragOver);s.mediaBox.addEventListener('dragleave',s.dragLeave);s.mediaBox.addEventListener('drop',s.dropFiles);
-
+ s.preview=s.overlay.querySelector('#austaV153DPreview');if(s.preview){s.previewObserver=new MutationObserver(()=>decoratePreview(s));s.previewObserver.observe(s.preview,{childList:true});decoratePreview(s);}
 }
-function observePreview(s){const preview=s.overlay.querySelector('#austaV153DPreview');if(preview===s.preview)return;s.previewObserver?.disconnect();s.preview=preview;if(s.preview){s.previewObserver=new MutationObserver(()=>decoratePreview(s));s.previewObserver.observe(s.preview,{childList:true});decoratePreview(s);}}
 function decoratePreview(s){
  if(!s.preview||s.select.disabled)return;
  const images=s.overlay.querySelector('#austaV153DImages'),videos=s.overlay.querySelector('#austaV153DVideo');if(!images)return;
@@ -163,7 +160,7 @@ function sync(){
 }
 function safelySetStatus(status,message){status.textContent=safeMessage(message);status.classList.add('error');status.setAttribute('role','alert');status.setAttribute('aria-live','assertive');status.scrollIntoView?.({block:'nearest'});}
 function decorate(s){
- mediaInputs(s);observePreview(s);
+ mediaInputs(s);
  let changed=false;for(const child of s.fields.children){
   if(child.dataset.v354Group)continue;
   const inputs=[...child.querySelectorAll('[data-v153c-key]')],key=inputs[0]?.dataset.v153cKey;
