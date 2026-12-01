@@ -225,11 +225,11 @@ test('Firebase Android SDK config is bound to TEST only and matches the register
   const configuredSounds = notifications[1].sounds.map(sound => path.basename(sound));
   assert.ok(configuredSounds.length > 0);
   for (const sound of configuredSounds) {
-    assert.match(sound, /^[a-z][a-z0-9_]*\\.wav$/, 'Android raw resource names must use lowercase letters, digits, and underscores');
+    assert.match(sound, /^[a-z][a-z0-9_]*\.wav$/, 'Android raw resource names must use lowercase letters, digits, and underscores');
     assert.equal(fs.existsSync(path.join(root, 'assets', sound)), true);
   }
-  assert.match(mobilePush, /const ORDER_SOUND = 'austa_order\\.wav'/);
+  assert.match(mobilePush, /const ORDER_SOUND = 'austa_order\.wav'/);
   assert.match(mobilePush, /setNotificationChannelAsync\\('new_orders'/);
-  assert.match(backendPush, /channelId: 'new_orders', sound: 'austa_order\\.wav'/);
-  assert.match(backendPush, /sound: channelFor\\(job\\.event_type\\)\\.sound/);
+  assert.match(backendPush, /channelId: 'new_orders', sound: 'austa_order\.wav'/);
+  assert.match(backendPush, /sound: channelFor\\(job\.event_type\\)\.sound/);
 });
