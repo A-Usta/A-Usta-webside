@@ -1,3 +1,6 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
 const TEST_SUPABASE_URL = 'https://xnhxneziasqthkhhntkv.supabase.co';
 const TEST_SERVICE_API_URL = 'https://austa-v40-m7-test-api.onrender.com';
 
@@ -30,6 +33,16 @@ if (process.env.EXPO_PUBLIC_APP_ENV === 'test') {
 }
 
 module.exports = ({ config }) => {
+  const android = { ...(config.android || {}) };
+  // The uploaded Firebase client config belongs only to the isolated TEST project.
+  delete android.googleServicesFile;
+  if (process.env.EXPO_PUBLIC_APP_ENV === 'test') {
+    const firebaseConfigPath = path.join(__dirname, 'firebase', 'test', 'google-services.json');
+    if (!fs.existsSync(firebaseConfigPath)) {
+      throw new Error('TEST Android build requires the Firebase TEST google-services.json file.');
+    }
+    android.googleServicesFile = './firebase/test/google-services.json';
+  }
   const isAndroidBuild = process.env.EAS_BUILD_PLATFORM === 'android';
   const mapsKey = process.env.EXPO_PUBLIC_APP_ENV === 'test' && isAndroidBuild
     ? process.env.GOOGLE_MAPS_ANDROID_API_KEY?.trim()
@@ -40,6 +53,7 @@ module.exports = ({ config }) => {
   const extra = { ...(config.extra || {}), googleMapsAndroidConfigured: Boolean(mapsKey) };
   return {
     ...config,
+    android,
     extra,
     plugins: [
       ...(config.plugins || []),

@@ -180,3 +180,44 @@ test('service-orders client allows the verified TEST host only in TEST runtime',
   assert.throws(() => resolveServiceApiBase('https://a-usta-webside-test.onrender.com', 'test'), /təsdiqlənmiş A-USTA Render hostunda/);
   assert.throws(() => resolveServiceApiBase(TEST_API_URL, 'development'), /təsdiqlənmiş A-USTA Render hostunda/);
 });
+
+test('Firebase Android SDK config is bound to TEST only and matches the registered app', () => {
+  const firebasePath = path.join(root, 'firebase/test/google-services.json');
+  const firebase = JSON.parse(fs.readFileSync(firebasePath, 'utf8'));
+  assert.equal(firebase.project_info.project_id, 'a-usta-test-push');
+  assert.equal(firebase.project_info.project_number, '302848839836');
+  assert.equal(firebase.client.length, 1);
+  assert.equal(firebase.client[0].client_info.android_client_info.package_name, 'az.austa.mobile');
+  assert.ok(firebase.client[0].client_info.mobilesdk_app_id.startsWith('1:302848839836:android:'));
+  assert.equal(app.android.package, 'az.austa.mobile');
+
+  const script = [
+    "const config=require('./app.config.js')({config:require('./app.json').expo});",
+    "process.stdout.write(JSON.stringify(config.android));",
+  ].join('');
+  const testConfig = spawnSync(process.execPath, ['-e', script], {
+    cwd: root, encoding: 'utf8', env: {
+      ...process.env, EXPO_PUBLIC_APP_ENV: 'test', EAS_BUILD_PLATFORM: 'ios',
+      EXPO_PUBLIC_SUPABASE_URL: TEST_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY: TEST_ANON_KEY,
+      EXPO_PUBLIC_SERVICE_API_URL: TEST_API_URL,
+    },
+  });
+  assert.equal(testConfig.status, 0, testConfig.stderr);
+  assert.equal(JSON.parse(testConfig.stdout).googleServicesFile, './firebase/test/google-services.json');
+
+  const productionConfig = spawnSync(process.execPath, ['-e', script], {
+    cwd: root, encoding: 'utf8', env: {
+      ...process.env, EXPO_PUBLIC_APP_ENV: 'production',
+      GOOGLE_MAPS_ANDROID_API_KEY: 'must-not-enter-production-config',
+    },
+  });
+  assert.equal(productionConfig.status, 0, productionConfig.stderr);
+  assert.equal('googleServicesFile' in JSON.parse(productionConfig.stdout), false);
+
+  assert.equal(app.scheme, 'austa');
+  const notifications = app.plugins.find(item => Array.isArray(item) && item[0] === 'expo-notifications');
+  assert.ok(notifications);
+  assert.ok(notifications[1].sounds.includes('./assets/austa-order.wav'));
+  assert.equal(notifications[1].color, '#FF0000');
+  assert.equal(fs.existsSync(path.join(root, 'assets/austa-order.wav')), true);
+});
