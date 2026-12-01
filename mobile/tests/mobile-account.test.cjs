@@ -89,7 +89,7 @@ test('push notifications use the private token registry, service-side outbox, an
   assert.match(pushNotifications, /austa_register_push_device/);
   assert.match(pushNotifications, /austa_unregister_push_device/);
   assert.match(pushNotifications, /new_orders/);
-  assert.match(pushNotifications, /austa-order\.wav/);
+  assert.match(pushNotifications, /austa_order\.wav/);
   assert.match(account, /registerPushDevice\(sb\)/);
   assert.match(account, /unregisterPushDevice\(sb\)/);
   assert.match(outbox, /notification_outbox/);
