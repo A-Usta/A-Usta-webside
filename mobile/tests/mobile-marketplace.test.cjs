@@ -17,7 +17,7 @@ vm.runInNewContext(`(function(exports,module){${currencyJs}\n})(module.exports,m
 const tsModule = { exports: {} };
 const js = ts.transpile(marketplaceSource, { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
 vm.runInNewContext(`(function(exports,module,require){${js}\n})(module.exports,module,require)`, { module: tsModule, require: name => name === './currency' ? currencyModule.exports : require(name) });
-const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
+const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, attachMedia, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
 const formOptionsModule = { exports: {} };
 const formOptionsJs = ts.transpile(read('src/lib/listing-form-options.ts'), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
 vm.runInNewContext(`(function(exports,module){${formOptionsJs}\n})(module.exports,module)`, { module: formOptionsModule });
@@ -38,6 +38,44 @@ test('17 active categories route to the existing public source and media bucket'
   assert.equal(categoryConfig('usta').sourceValue, 'usta');
   assert.equal(categoryConfig('leasing').sourceValue, 'leasing');
   assert.equal(categoryConfig('parts').table, 'marketplace_listings');
+});
+
+test('all 17 category galleries sign image, video, and poster media from their existing private bucket', async () => {
+  for (const category of CATEGORIES) {
+    const paths = [];
+    const rows = [
+      { id: `${category.key}-image`, listing_id: 'listing-1', storage_path: 'owner/listing/image.jpg', media_type: 'image', sort_order: 0, is_cover: true },
+      { id: `${category.key}-video`, listing_id: 'listing-1', storage_path: 'owner/listing/video.mp4', poster_path: 'owner/listing/poster.jpg', media_type: 'video', sort_order: 1, is_cover: false },
+    ];
+    const client = {
+      from(table) {
+        assert.equal(table, category.mediaTable, `${category.key} uses its existing media relation`);
+        const query = {
+          select() { return this; },
+          eq(column, value) { assert.equal(column, 'listing_id'); assert.equal(value, 'listing-1'); return this; },
+          order() { return this; },
+          then(resolve) { return Promise.resolve({ data: rows, error: null }).then(resolve); },
+        };
+        return query;
+      },
+      storage: { from(bucket) { assert.equal(bucket, category.bucket, `${category.key} uses its existing bucket`); return { createSignedUrl: async path => { paths.push(path); return { data: { signedUrl: `https://test.invalid/${encodeURIComponent(path)}` }, error: null }; } }; } },
+    };
+    const attached = await attachMedia(client, category, { id: 'listing-1', _category: category.key, _source: category.source });
+    assert.deepEqual(Array.from(attached._media, item => item.media_type), ['image', 'video'], category.key);
+    assert.equal(attached._media[0].url, 'https://test.invalid/owner%2Flisting%2Fimage.jpg', category.key);
+    assert.equal(attached._media[1].url, 'https://test.invalid/owner%2Flisting%2Fvideo.mp4', category.key);
+    assert.equal(attached._media[1].poster_url, 'https://test.invalid/owner%2Flisting%2Fposter.jpg', category.key);
+    assert.deepEqual(paths, ['owner/listing/image.jpg', 'owner/listing/video.mp4', 'owner/listing/poster.jpg'], category.key);
+  }
+});
+
+test('Android listing images use Expo Image in cards, detail, thumbnails, and full-screen viewer', () => {
+  assert.match(appSource, /function ListingMediaImage[\s\S]*?source=\{\{uri:url\}\}[\s\S]*?cachePolicy="memory-disk"[\s\S]*?allowDownscaling[\s\S]*?onError=/);
+  assert.match(appSource, /cover\?\.url\?<ListingMediaImage/);
+  assert.match(appSource, /entry\.media_type==='image'&&entry\.url\?<ListingMediaImage/g);
+  assert.match(appSource, /posterImage\?\.url\?<ListingMediaImage/);
+  assert.match(appSource, /sellerAvatarUrl\?<ListingMediaImage/);
+  assert.doesNotMatch(appSource, /<Image source=\{\{uri:(?:cover\.url|posterImage\.url|entry\.url|sellerAvatarUrl)\}\}/);
 });
 
 test('all 17 homepage categories expose their own real-query filters and clear stale values', () => {

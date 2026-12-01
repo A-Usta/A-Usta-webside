@@ -68,7 +68,7 @@ test('listing media step supports direct camera capture and safe native permissi
 test('listing detail provides paged full-screen media and truthful A-USTA listing labels', () => {
   const screen = read('src/components/MarketplaceScreens.tsx');
   assert.match(screen, /pagingEnabled/);
-  assert.match(screen, /resizeMode="contain"/);
+  assert.match(screen, /contentFit="contain"/);
   assert.match(screen, /austa_get_listing_detail_metadata/);
   assert.match(screen, /item\.credit_available===true/);
   assert.match(screen, /item\.barter_available===true/);
