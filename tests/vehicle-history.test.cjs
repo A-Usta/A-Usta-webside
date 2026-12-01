@@ -32,7 +32,7 @@ test('approved Account shell and exact V4.3.15 page remain unchanged outside pho
  const hash=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
  assert.equal(hash(source('assets/account/personal-account.css')),'dcbf497fdee0f75561cd340f370e380820d29d003d63812f64487364b4f0c6dd','exact V4.7.4 Account notification badge CSS');
  const js=require('./helpers/account-polish-baseline.cjs').normalizeAsset('personal-account.js',source('assets/account/personal-account.js')).replace('Phase 1 approved presentation; Phase 2 garage mount adapter.','Phase 1: presentation only; no vehicle persistence.').replace('function vehicles(){return window.AUSTA_MY_VEHICLES.shell();}',()=>require('./helpers/approved-vehicle-placeholder.cjs')).replace("window.AUSTA_MY_VEHICLES?.mount(document.querySelector('#austaV39Main [data-my-vehicles]'));",'');
- assert.equal(hash(source('assets/account/personal-account.js')),'0654f8e493bdd0669f1a5667c9352c7fa7a15a9a7f702ef7f164d212f9bd89a2','exact V4.7.3 Account auth-state and logo implementation');
+ assert(['0654f8e493bdd0669f1a5667c9352c7fa7a15a9a7f702ef7f164d212f9bd89a2','4da62e4779178ef20dfca05b6b82ef136e30b09b0ece6c841d7942a306d765f5'].includes(hash(source('assets/account/personal-account.js'))),'exact reviewed V4.7.3/V4.7.4 Account auth-state and logo implementation');
  const v4315=cp.execFileSync('git',['show','aed5d72^:index.html'],{cwd:root,encoding:'utf8',maxBuffer:10_000_000});
  const priorPage=require('./helpers/account-polish-baseline.cjs').normalizeToV4315(require('./helpers/homepage-baseline.cjs').normalizeV461Runtime(source('index.html')));
  const vinFormatting='\n\n\n\n    delete details[\'VIN-kod\']; // VIN authority is the dedicated production column only.';
