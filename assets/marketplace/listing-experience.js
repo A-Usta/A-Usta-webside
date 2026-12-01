@@ -76,7 +76,6 @@ function mediaInputs(s){
  };
  s.setFiles=setFiles;s.fileLists.set(images,[...(images.files||[])]);if(videos)s.fileLists.set(videos,[...(videos.files||[])]);
  document.addEventListener('change',s.fileChange,true);
- s.preview=s.overlay.querySelector('#austaV153DPreview');if(s.preview){s.previewObserver=new MutationObserver(()=>decoratePreview(s));s.previewObserver.observe(s.preview,{childList:true});decoratePreview(s);}
  s.mediaBox=s.overlay.querySelector('#austaV153CMediaBox');if(!s.mediaBox)return;
  s.dragOver=event=>{if(s.select.disabled)return;event.preventDefault();s.mediaBox.dataset.dragover='true';};
  s.dragLeave=event=>{if(!s.mediaBox.contains(event.relatedTarget))delete s.mediaBox.dataset.dragover;};
@@ -87,7 +86,7 @@ function mediaInputs(s){
   if(videoFiles.length&&videos&&!setFiles(videos,videoFiles))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Videonu əlavə etmək mümkün olmadı. Faylı yenidən seçin.');
  };
  s.mediaBox.addEventListener('dragover',s.dragOver);s.mediaBox.addEventListener('dragleave',s.dragLeave);s.mediaBox.addEventListener('drop',s.dropFiles);
-
+ s.preview=s.overlay.querySelector('#austaV153DPreview');if(s.preview){s.previewObserver=new MutationObserver(()=>decoratePreview(s));s.previewObserver.observe(s.preview,{childList:true});decoratePreview(s);}
 }
 function decoratePreview(s){
  if(!s.preview||s.select.disabled)return;
