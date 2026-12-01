@@ -88,6 +88,14 @@ test('messages and business profile use the existing participant and seller RPC 
 test('push notifications use the private token registry, service-side outbox, and safe logout', () => {
   assert.match(pushNotifications, /getDevicePushTokenAsync/);
   assert.match(pushNotifications, /getExpoPushTokenAsync/);
+  assert.match(pushNotifications, /devicePushToken: nativeToken/);
+  assert.match(pushNotifications, /nativeToken\.type !== Platform\.OS/);
+  assert.doesNotMatch(pushNotifications, /nativeToken\.type !== 'fcm'/);
+  assert.match(pushNotifications, /MAX_REGISTRATION_ATTEMPTS = 5/);
+  assert.match(pushNotifications, /registrationFlights/);
+  assert.match(pushNotifications, /successfulRegistrations/);
+  assert.match(pushNotifications, /RETRY_DELAYS_MS/);
+  assert.match(pushNotifications, /scheduleRegistration\(nativeToken\)/);
   assert.match(pushNotifications, /PUSH_PERMISSION_GRANTED/);
   assert.match(pushNotifications, /FCM_TOKEN_SUCCESS/);
   assert.match(pushNotifications, /EXPO_TOKEN_SUCCESS/);
