@@ -24,7 +24,7 @@ function showGate(overlay){
  if(gate?.isConnected)return;
  gate=node('dialog');gate.className='austa-listing-auth-gate';gate.setAttribute('aria-labelledby','austa-listing-auth-title');gate.setAttribute('aria-describedby','austa-listing-auth-copy');
  const card=node('section');card.className='austa-listing-auth-card';
- card.append(node('span','A-USTA','austa-listing-auth-mark'),node('h2','Elan yerləşdirmək üçün hesabınıza daxil olun','austa-listing-auth-title'),node('p','Elan məlumatlarınızı təhlükəsiz saxlamaq və idarə etmək üçün giriş edin və ya hesab yaradın.','austa-listing-auth-copy'));
+ const brand=node('img');brand.className='austa-listing-auth-mark';brand.src='mobile/assets/icon.png';brand.alt='A-USTA loqosu';card.append(brand,node('h2','Elan yerləşdirmək üçün hesabınıza daxil olun','austa-listing-auth-title'),node('p','Elan məlumatlarınızı təhlükəsiz saxlamaq və idarə etmək üçün giriş edin və ya hesab yaradın.','austa-listing-auth-copy'));
  const actions=node('div');actions.className='austa-listing-auth-actions';
  const login=button('Daxil ol',()=>launchAuth('login'),'austa-listing-auth-primary');
  const register=button('Qeydiyyatdan keç',()=>launchAuth('register'));
@@ -41,7 +41,7 @@ function launchAuth(mode){
   if(revision!==gateLaunchRevision||!pendingAccess)return;
   const account=document.getElementById('austaAccountModal');
   const login=[...(account?.querySelectorAll('[data-action="login"]')||[])].find(item=>!item.closest('[hidden]')&&item.getClientRects().length);
-  if(login){login.click();const choose=()=>{if(revision!==gateLaunchRevision)return;const auth=document.getElementById('austa-v39-auth-modal');if(!auth){if(attempts++<40)setTimeout(choose,50);return;}if(mode==='register')auth.querySelector('#austa-v39-auth-register-tab')?.click();auth.querySelector('#austa-v39-auth-email')?.focus();auth.addEventListener('close',()=>{const held=pendingAccess;if(held)setTimeout(()=>{if(held===pendingAccess)void verifiedUser(window.AUSTA_SUPABASE).then(user=>{if(user)void resumePending();else showGate(held);});},0);},{once:true});};setTimeout(choose,0);return;}
+  if(login&&window.AUSTA_ACCOUNT_FEEDBACK?.openAuth){window.AUSTA_ACCOUNT_FEEDBACK.openAuth({mode});return;}
   if(attempts++<40)setTimeout(open,50);
   else if(pendingAccess){showGate(pendingAccess);const status=pendingAccess.querySelector('#austaV153CStatus');if(status){status.textContent='Giriş pəncərəsi açıla bilmədi. Hesab düyməsindən yenidən cəhd edin.';status.classList.add('error');}}
  };

@@ -74,3 +74,16 @@
 #austaV153COverlay[data-v354] .v354-field-error{display:block;font-size:12px;color:#a22218;margin-top:6px}
 #austaV153COverlay[data-v354] [aria-invalid=true]{border-color:#b43c31!important}
 #austaV153COverlay[data-v354][data-v354-error=true] #austaV153CStatus{color:#a22218!important}
+
+/* V4.7.3 brand system: red is the action color; green signals success only. */
+#austaV153COverlay[data-v354] :is(button,.v354-category):hover:not(:disabled){border-color:#FF0000!important;background:#fff1f1!important}
+#austaV153COverlay[data-v354] :is(button,input,select,textarea,[role=button]):focus-visible{outline-color:#FF0000!important}
+#austaV153COverlay[data-v354] .v354-category-mark{color:#FF0000}
+#austaV153COverlay[data-v354] .v354-steps [aria-current=step]{background:#fff1f1!important;color:#FF0000!important}
+#austaV153COverlay[data-v354] input::file-selector-button{background:#fff1f1;color:#c00}
+#austaV153COverlay[data-v354] :is(.v354-primary,#austaV153CSave){background:#FF0000!important;color:#fff!important;border-color:#FF0000!important}
+.austa-listing-auth-mark{display:block;object-fit:contain;background:#fff;border-radius:12px}
+.austa-listing-auth-actions .austa-listing-auth-primary,.v354-category-confirm .v354-primary{background:#FF0000;color:#fff;border-color:#FF0000}
+.austa-listing-auth-actions button:focus-visible,.v354-category-confirm button:focus-visible{outline:3px solid #FF0000;outline-offset:3px}
+#austaV153COverlay[data-v354] #austaV153CMediaBox[data-dragover=true]{border-color:#FF0000!important;background:#fff6f6!important;outline-color:#FF000033}
+#austaV153COverlay[data-v354] .v354-required{color:#FF0000}

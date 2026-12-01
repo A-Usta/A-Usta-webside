@@ -37,9 +37,9 @@ test('logout clears identity immediately before pending work completes',async()=
  const f=fixture();let listener;
  f.window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:null}}),onAuthStateChange:fn=>(listener=fn,{data:{subscription:{unsubscribe(){}}}})}};f.api.bindAuth();await tick();listener('SIGNED_OUT',null);assert.equal(f.email.textContent,'Daxil olmamısınız');assert.equal(f.entry.hidden,false);
 });
-test('all CSS selectors are scoped to Account',()=>{
+test('all CSS selectors are scoped to Account or its generated account dialogs',()=>{
  const css=fs.readFileSync(path.join(root,'assets/account/personal-account.css'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
- for(const match of css.matchAll(/([^{}]+)\{/g)){const selector=match[1].trim();if(selector.startsWith('@media'))continue;for(const part of selector.split(','))assert.match(part.trim(),/^(?:#austaAccountModal\b|#austa-v39-auth-modal\[data-account-auth\])/);}
+ for(const match of css.matchAll(/([^{}]+)\{/g)){const selector=match[1].trim();if(selector.startsWith('@media'))continue;for(const part of selector.split(','))assert.match(part.trim(),/^(?:#austaAccountModal\b|#austa-v39-auth-modal\[data-account-auth\]|\.pa-auth-dialog\b|\.pa-confirm-dialog\b)/);}
 });
 test('index outside approved V39 controller and new asset references is byte-identical to approved baseline',()=>{
  const body=require('./helpers/vehicle-history-baseline.cjs').normalize(html).replace(/<script id="austa-v39-account-js">[\s\S]*?<\/script>/,'ACCOUNT_CONTROLLER').replace('<script src="assets/account/personal-account.js"></script>\n','').replace('<link rel="stylesheet" href="assets/account/personal-account.css">\n','').trim();

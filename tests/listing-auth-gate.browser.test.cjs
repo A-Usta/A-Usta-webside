@@ -10,18 +10,15 @@ async function fixture(page){
  <div id="austaV153COverlay"><section id="austaV153CModal"><div class="austa-v153c-head"><h2>Elan yerləşdir</h2></div><div class="austa-v153c-body"><label class="austa-v153c-category-label">Kateqoriya<select id="austaV153CCategory">${categories.map(k=>`<option value="${k}">${k}</option>`).join('')}</select></label><div id="austaV153CFields"><div class="austa-v153c-field"><label for="test-field">Məlumat</label><input id="test-field" data-v153c-key="title" data-v153c-label="Başlıq"></div></div><div class="austa-v153c-actions"><button id="austaV153CSave">Elana ön baxış</button></div><p id="austaV153CStatus"></p><p class="austa-v153c-note">Məlumat qeydi</p><button id="austaV153CClose" type="button">Bağla</button></div></section></div></body></html>`);
  await page.evaluate(keys=>{
   window.__user=null;window.__authListener=null;window.__accountOpens=0;window.__loginOpens=0;
-  window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:window.__user},error:null}),onAuthStateChange:fn=>{window.__authListener=fn;return {data:{subscription:{unsubscribe(){}}}};}}};
+  Object.defineProperty(window,'localStorage',{configurable:true,value:{setItem(){},getItem(){return null},removeItem(){}}});
+  window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:window.__user},error:null}),getSession:async()=>({data:{session:window.__user?{user:window.__user,access_token:'synthetic-token'}:null},error:null}),signInWithPassword:async({email,password})=>{if(password!=='Safe-test-password')return{data:{session:null},error:{message:'Invalid login credentials'}};window.__user={id:'test-owner',email};window.__authListener?.('SIGNED_IN',{user:window.__user,access_token:'synthetic-token'});return {data:{session:{user:window.__user,access_token:'synthetic-token'}},error:null};},onAuthStateChange:fn=>{window.__authListener=fn;return {data:{subscription:{unsubscribe(){}}}};}}};
+  window.AUSTA_SUPABASE.from=()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null,error:null})})})});
   window.AUSTA_V153C={categories:Object.fromEntries(keys.map(k=>[k,{fields:[]}]))};
   document.getElementById('headerAccountLink').addEventListener('click',e=>{e.preventDefault();window.__accountOpens++;});
-  document.querySelector('#austaAccountModal [data-action=login]').addEventListener('click',()=>{
-   window.__loginOpens++;const dialog=document.createElement('dialog');dialog.id='austa-v39-auth-modal';
-   dialog.innerHTML='<button id="austa-v39-auth-register-tab">Qeydiyyat</button><input id="austa-v39-auth-email"><button id="austa-v39-auth-close">Bağla</button>';
-   dialog.querySelector('#austa-v39-auth-register-tab').onclick=()=>dialog.dataset.mode='register';dialog.querySelector('#austa-v39-auth-close').onclick=()=>dialog.close();
-   document.body.append(dialog);dialog.showModal();
-  });
   document.querySelector('.austa-v39-close').addEventListener('click',()=>{document.getElementById('austaAccountModal').dataset.closed='true';});
  },categories);
  await page.addScriptTag({content:experience});
+ await page.addScriptTag({content:fs.readFileSync(path.join(root,'assets/account/web-auth.js'),'utf8')});
  await page.waitForSelector('.austa-listing-auth-gate');
 }
 test('guest create is blocked for all 17 categories and existing login/register resumes the form',async()=>{
@@ -30,9 +27,9 @@ test('guest create is blocked for all 17 categories and existing login/register 
   assert.equal(await page.locator('#austaV153COverlay').evaluate(el=>el.hidden),true);
   assert.equal(await page.locator('#austaV153COverlay [data-v354-category]').count(),0);
   await page.getByRole('button',{name:'Qeydiyyatdan keç'}).click();
-  await page.waitForSelector('#austa-v39-auth-modal[open]');assert.equal(await page.locator('#austa-v39-auth-modal').getAttribute('data-mode'),'register');
-  assert.equal(await page.evaluate(()=>window.__accountOpens),1);assert.equal(await page.evaluate(()=>window.__loginOpens),1);
-  await page.evaluate(()=>{window.__user={id:'test-owner'};window.__authListener?.('SIGNED_IN',{user:window.__user,access_token:'synthetic-token'});document.getElementById('austa-v39-auth-modal')?.close();});
+  await page.waitForSelector('#austaWebAuthDialog[open]');assert.equal(await page.locator('#austaWebAuthDialog').getAttribute('data-mode'),'signup');
+  assert.equal(await page.evaluate(()=>window.__accountOpens),1);
+  await page.locator('#austaWebAuthDialog [data-mode="signin"]').click();await page.locator('#austaWebAuthDialog [name="email"]').fill('qa@example.test');await page.locator('#austaWebAuthDialog [name="password"]').fill('wrong-password');await page.locator('#austaWebAuthDialog .pa-auth-submit').click();await page.getByRole('alert').waitFor();assert.match(await page.getByRole('alert').innerText(),/E-poçt və ya parol yanlışdır/);await page.locator('#austaWebAuthDialog [name="password"]').fill('Safe-test-password');await page.locator('#austaWebAuthDialog .pa-auth-submit').click();
   await page.waitForFunction(()=>document.querySelector('#austaV153COverlay')?.dataset.austaAuthPassed==='true');
   assert.equal(await page.locator('#austaV153COverlay').evaluate(el=>el.hidden),false);
   assert.equal(await page.locator('[data-v354-category]').count(),17);

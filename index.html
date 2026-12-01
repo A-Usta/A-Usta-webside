@@ -19161,6 +19161,7 @@ body.austa-account-open{overflow:hidden!important}
 <script src="assets/account/vehicle-data.js"></script>
 <script src="assets/account/my-vehicles.js"></script>
 <script src="assets/account/personal-account.js"></script>
+<script src="assets/account/web-auth.js?v=20261201-v473"></script>
 <script id="austa-v39-account-js">
 (function(){
 'use strict';
@@ -19279,7 +19280,7 @@ localStorage.removeItem(
           'customer'
         );
 
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           '✓ A-USTA hesabından çıxış edildi.'
         );
 
@@ -19289,7 +19290,7 @@ localStorage.removeItem(
           error
         );
 
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Hesabdan çıxış zamanı xəta baş verdi.\n\n' +
           (
             error?.message ||
@@ -19798,9 +19799,7 @@ async function loadAdminKyc() {
               }
 
               const confirmed =
-                confirm(
-                  'Bu KYC müraciətini təsdiqləmək istəyirsiniz?'
-                );
+                await window.AUSTA_ACCOUNT_FEEDBACK.confirm({title:'KYC müraciətini təsdiqlə',message:'Bu KYC müraciətini təsdiqləmək istəyirsiniz?',confirmLabel:'Təsdiqlə'});
 
               if (!confirmed) {
                 return;
@@ -19830,7 +19829,7 @@ async function loadAdminKyc() {
                   throw result.error;
                 }
 
-                alert(
+                window.AUSTA_ACCOUNT_FEEDBACK.show(
                   '✓ KYC təsdiqləndi və usta aktivləşdirildi.'
                 );
 
@@ -19842,7 +19841,7 @@ async function loadAdminKyc() {
                   error
                 );
 
-                alert(
+                window.AUSTA_ACCOUNT_FEEDBACK.show(
                   'KYC təsdiqlənmədi.\n\n' +
                   (
                     error?.message ||
@@ -19874,9 +19873,7 @@ async function loadAdminKyc() {
               }
 
               const reason =
-                prompt(
-                  'Rədd səbəbini daxil edin:'
-                );
+                await window.AUSTA_ACCOUNT_FEEDBACK.prompt({title:'KYC müraciətini rədd et',message:'Rədd səbəbini qeyd edin.'});
 
               if (
                 reason === null
@@ -19908,7 +19905,7 @@ async function loadAdminKyc() {
                   throw result.error;
                 }
 
-                alert(
+                window.AUSTA_ACCOUNT_FEEDBACK.show(
                   '✓ KYC müraciəti rədd edildi.'
                 );
 
@@ -19920,7 +19917,7 @@ async function loadAdminKyc() {
                   error
                 );
 
-                alert(
+                window.AUSTA_ACCOUNT_FEEDBACK.show(
                   'KYC rədd edilmədi.\n\n' +
                   (
                     error?.message ||
@@ -20238,7 +20235,7 @@ function bindPage(page, role) {
   loginButtons.forEach((button) => {
     button.onclick = async () => {
       if (!supabaseClient?.auth) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'A-USTA giriş sistemi hazır deyil. Supabase bağlantısını yoxlayın.'
         );
 
@@ -21258,7 +21255,7 @@ if (p) {
           ?.session;
 
       if (!session) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Usta qeydiyyatını göndərmək üçün əvvəlcə A-USTA hesabına daxil olun.'
         );
 
@@ -21291,7 +21288,7 @@ if (p) {
         ) ||
         !photo?.files?.length
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Usta qeydiyyatı üçün bütün xanaları və şəxsiyyət vəsiqəsinin şəklini doldurun.'
         );
 
@@ -21305,7 +21302,7 @@ if (p) {
         !file.type ||
         !file.type.startsWith('image/')
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Şəxsiyyət vəsiqəsinin yalnız şəkil faylını yükləyin.'
         );
 
@@ -21316,7 +21313,7 @@ if (p) {
         file.size >
         10 * 1024 * 1024
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Şəxsiyyət vəsiqəsinin şəkli 10 MB-dan böyük ola bilməz.'
         );
 
@@ -21340,7 +21337,7 @@ if (p) {
           phone
         )
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Telefon nömrəsini düzgün formatda daxil edin. Məsələn: +994501234567'
         );
 
@@ -21356,7 +21353,7 @@ if (p) {
           fin
         )
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'FIN kodu 7 simvoldan ibarət olmalıdır.'
         );
 
@@ -21463,7 +21460,7 @@ if (p) {
         existing?.kyc_status ===
         'approved'
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           '✓ Sizin usta KYC müraciətiniz artıq təsdiqlənib.'
         );
 
@@ -21663,7 +21660,7 @@ if (p) {
         autoCheck?.status ===
         'passed'
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           '✓ Usta müraciəti qəbul edildi.\n\n' +
           'Telefon: ' +
           phone +
@@ -21679,14 +21676,14 @@ if (p) {
         autoCheck?.status ===
         'manual_review'
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           '⚠ Usta müraciəti qəbul edildi.\n\n' +
           'FIN əlavə yoxlama tələb edir.\n' +
           'Status: Manual yoxlama'
         );
 
       } else {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           '⚠ Usta müraciəti qəbul edildi, ' +
           'lakin avtomatik yoxlama keçmədi.\n\n' +
           'Səbəb: ' +
@@ -21702,7 +21699,7 @@ if (p) {
         error
       );
 
-      alert(
+      window.AUSTA_ACCOUNT_FEEDBACK.show(
         '⚠ Usta qeydiyyatı zamanı xəta baş verdi.\n\n' +
         (
           error?.message ||
@@ -21732,7 +21729,7 @@ if (p) {
           ?.session;
 
       if (!session) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Mağaza qeydiyyatını göndərmək üçün əvvəlcə A-USTA hesabına daxil olun.'
         );
 
@@ -21758,7 +21755,7 @@ if (p) {
           (v) => !v
         )
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Mağaza qeydiyyatı üçün bütün xanaları doldurun.'
         );
 
@@ -21777,7 +21774,7 @@ if (p) {
         }
       );
 
-      alert(
+      window.AUSTA_ACCOUNT_FEEDBACK.show(
         '✓ Mağaza profili yaradıldı.'
       );
     };
@@ -21803,7 +21800,7 @@ if (p) {
           ?.session;
 
       if (!session) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Tərəfdaş qeydiyyatını göndərmək üçün əvvəlcə A-USTA hesabına daxil olun.'
         );
 
@@ -21829,7 +21826,7 @@ if (p) {
           (v) => !v
         )
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Tərəfdaş qeydiyyatı üçün bütün xanaları doldurun.'
         );
 
@@ -21848,7 +21845,7 @@ if (p) {
         }
       );
 
-      alert(
+      window.AUSTA_ACCOUNT_FEEDBACK.show(
         '✓ Tərəfdaş qeydiyyat məlumatları qəbul edildi.'
       );
     };
@@ -21862,7 +21859,7 @@ if (p) {
 
   $$('[data-video-action]').forEach(
     (b) => {
-      b.onclick = () => {
+      b.onclick = async () => {
         const action =
           b.dataset.videoAction;
 
@@ -21871,9 +21868,7 @@ if (p) {
           'comment'
         ) {
           const text =
-            prompt(
-              'Rəyinizi yazın:'
-            );
+            await window.AUSTA_ACCOUNT_FEEDBACK.prompt({title:'Video rəyi',message:'Rəyinizi yazın.'});
 
           if (text) {
             const arr =
@@ -21896,7 +21891,7 @@ if (p) {
               arr
             );
 
-            alert(
+            window.AUSTA_ACCOUNT_FEEDBACK.show(
               '✓ Rəy əlavə edildi.'
             );
           }
@@ -21909,7 +21904,7 @@ if (p) {
               location.href
             );
 
-          alert(
+          window.AUSTA_ACCOUNT_FEEDBACK.show(
             '✓ Video paylaşım bağlantısı hazırlandı.'
           );
         } else {

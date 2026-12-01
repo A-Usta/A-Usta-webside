@@ -132,3 +132,46 @@
 #austaAccountModal .austa-v39-phone-row span{font-size:13px;font-weight:700}
 #austaAccountModal .austa-v39-phone-row input,#austaAccountModal .austa-v39-auth-phone-label+input{width:100%;box-sizing:border-box;min-width:0;padding:11px 0;border:0;outline:0;background:transparent;color:#eef7fb;font:inherit}
 #austaAccountModal .austa-v39-auth-phone-label{display:block;margin:12px 0 4px;color:#a9bdca;font-size:12px}
+
+/* V4.7.3: white account surfaces, original app mark and red brand actions. */
+#austaAccountModal[data-personal-account]{--pa-red:#FF0000;--pa-green:#176244;--pa-ink:#000;--pa-muted:#52565c}
+#austaAccountModal .pa-brand-logo{width:44px;height:44px;object-fit:contain;border-radius:8px;flex:none}
+#austaAccountModal .austa-v39-nav button:hover,#austaAccountModal .austa-v39-nav button.active{background:#fff1f1;border:0}
+#austaAccountModal .austa-v39-nav button.active,#austaAccountModal .austa-v39-nav button.active svg{color:#FF0000}
+#austaAccountModal .austa-v39-btn.primary{background:#FF0000;color:#fff;border-color:#FF0000}
+#austaAccountModal .pa-auth-entry{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:18px;margin:28px 0 0;padding:22px;border:1px solid #e3e5e8;border-radius:16px;background:#fff;box-shadow:0 8px 26px #00000008}
+#austaAccountModal .pa-auth-logo{width:58px;height:58px;object-fit:contain;border-radius:10px}
+#austaAccountModal .pa-auth-entry h2{margin:0 0 5px;color:#000;font-size:20px;line-height:1.3}
+#austaAccountModal .pa-auth-entry p{margin:0;color:#52565c;font-size:14px;line-height:1.5}
+#austaAccountModal .pa-auth-entry .pa-auth-status{margin-top:5px;color:#9b1c16;font-size:12px}
+#austaAccountModal .pa-auth-actions{display:flex;flex-wrap:wrap;gap:9px}
+#austaAccountModal .pa-auth-entry .austa-v39-btn{min-height:44px;padding:11px 17px}
+#austaAccountModal .pa-dashboard-card:focus-visible,#austaAccountModal .austa-v39-nav button:focus-visible,#austaAccountModal .austa-v39-btn:focus-visible{outline:3px solid #FF0000;outline-offset:3px}
+#austaAccountModal .pa-operation-feedback{margin:14px 0;padding:13px 16px;border:1px solid #d7e7dd;border-left:4px solid #176244;border-radius:10px;background:#f3faf5;color:#173d29;font-size:14px;line-height:1.5}
+#austaAccountModal .pa-operation-feedback[data-kind=error]{border-color:#ffd0cc;border-left-color:#FF0000;background:#fff5f4;color:#6f1812}
+.pa-auth-dialog,.pa-confirm-dialog{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:1px solid #e4e6e9;border-radius:20px;background:#fff;color:#000;box-shadow:0 24px 80px #0004}
+.pa-auth-dialog::backdrop,.pa-confirm-dialog::backdrop{background:#1119;backdrop-filter:blur(3px)}
+.pa-auth-dialog .pa-auth-card,.pa-confirm-dialog section{position:relative;padding:30px}
+.pa-auth-dialog .pa-auth-logo{display:block;width:76px;height:76px;object-fit:contain;border-radius:14px;margin:0 auto 10px}
+.pa-auth-dialog .pa-auth-eyebrow{text-align:center;margin:0;color:#FF0000;font-size:11px;font-weight:800;letter-spacing:.12em}
+.pa-auth-dialog .pa-auth-card h2{text-align:center;color:#000;font-size:25px;line-height:1.3;margin:7px 0}
+.pa-auth-dialog .pa-auth-intro{text-align:center;color:#52565c;font-size:14px;line-height:1.55;margin:0 0 20px}
+.pa-auth-dialog .pa-auth-close{position:absolute;top:12px;right:13px;width:38px;height:38px;border:0;border-radius:50%;background:#f2f3f5;color:#202124;font-size:25px;cursor:pointer}
+.pa-auth-dialog .pa-auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.pa-auth-dialog .pa-auth-tabs button,.pa-auth-dialog .pa-auth-submit,.pa-auth-dialog .pa-auth-reset,.pa-confirm-dialog .pa-confirm-actions button{min-height:44px;border:1px solid #d8dade;border-radius:9px;background:#fff;color:#202124;font:inherit;font-weight:700;cursor:pointer}
+.pa-auth-dialog .pa-auth-tabs button.active,.pa-auth-dialog .pa-auth-submit{background:#FF0000;border-color:#FF0000;color:#fff}
+.pa-auth-dialog .pa-auth-card form{display:grid;gap:14px}
+.pa-auth-dialog .pa-auth-card form>label{display:grid;gap:7px;color:#222;font-size:13px;font-weight:700}
+.pa-auth-dialog .pa-auth-card input{box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:11px 12px;border:1px solid #c9cdd2;border-radius:8px;background:#fff;color:#000;font:inherit;font-weight:400}
+.pa-auth-dialog .pa-auth-card input:focus-visible{outline:3px solid #FF000055;border-color:#FF0000}
+.pa-auth-dialog .pa-password-wrap{display:flex;align-items:center;border:1px solid #c9cdd2;border-radius:8px;padding-right:8px}.pa-auth-dialog .pa-password-wrap input{border:0}.pa-auth-dialog .pa-password-wrap button{border:0;background:#fff;color:#a00;font-weight:700;cursor:pointer}
+.pa-auth-dialog .pa-auth-card form small{min-height:0;color:#a61d14;font-size:12px;font-weight:500;line-height:1.4}
+.pa-auth-dialog .pa-auth-submit:disabled{opacity:.65;cursor:wait}
+.pa-auth-dialog .pa-auth-reset{display:block;width:100%;border:0;margin-top:9px;color:#a00}
+.pa-auth-dialog .pa-auth-feedback{margin-top:14px;padding:12px;border:1px solid #cfd8d2;border-radius:9px;background:#f7f8f9;color:#242424;font-size:13px;line-height:1.55}
+.pa-auth-dialog .pa-auth-feedback[data-kind=error]{border-color:#ffd0cc;background:#fff5f4;color:#7a1d16}
+.pa-auth-dialog .pa-auth-feedback[data-kind=success]{border-color:#cde3d3;background:#f3faf5;color:#17472c}
+.pa-auth-dialog .pa-auth-privacy{text-align:center;margin:16px 0 0;color:#60656d;font-size:11px;line-height:1.5}
+.pa-confirm-dialog h2{margin:0 0 9px;color:#000;font-size:20px}.pa-confirm-dialog p{color:#52565c;line-height:1.55}.pa-confirm-dialog .pa-confirm-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}.pa-confirm-dialog .pa-confirm-actions [data-confirm]{background:#FF0000;border-color:#FF0000;color:#fff}.pa-confirm-dialog .pa-confirm-actions [data-confirm].danger{background:#a61d14;border-color:#a61d14}
+@media(max-width:700px){#austaAccountModal .pa-auth-entry{grid-template-columns:50px minmax(0,1fr);gap:12px;padding:16px}#austaAccountModal .pa-auth-actions{grid-column:1/-1}#austaAccountModal .pa-auth-actions button{flex:1}.pa-auth-dialog .pa-auth-card,.pa-confirm-dialog section{padding:24px 18px}}
+@media(max-width:360px){#austaAccountModal .pa-brand{padding:0 8px;font-size:24px}#austaAccountModal .pa-auth-entry{grid-template-columns:1fr}#austaAccountModal .pa-auth-logo{width:48px;height:48px}#austaAccountModal .pa-auth-actions{grid-column:auto}}
