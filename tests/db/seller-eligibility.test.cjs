@@ -162,10 +162,11 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  // P2.C: two exact production paths and one exact dedicated test path.
  require('../helpers/server-key-baseline.cjs').assertConfig();
  const cardBaseline=require('../helpers/homepage-baseline.cjs');assert(cardBaseline.isReviewedFile('assets/marketplace/listing-cards.css'));assert(cardBaseline.isReviewedFile('assets/marketplace/listing-cards.js'));
- const protectedPaths=['backend',':(exclude)backend/a-usta56/tools/v453-final-e2e.ps1',':(exclude)backend/a-usta56/src/config/privileged-fetch.ts',':(exclude)backend/a-usta56/tests/privileged-fetch.test.ts',':(exclude)backend/a-usta56/src/config/supabase.ts',':(exclude)backend/a-usta56/src/authority/worker.ts',':(exclude)backend/a-usta56/tests/durable-uploads.test.ts',':(exclude)backend/a-usta56/src/authority/reconcile-uploads.ts',':(exclude)backend/a-usta56/src/authority/upload-reservations.ts',':(exclude)backend/a-usta56/src/authority/durable-quotas.ts',':(exclude)backend/a-usta56/src/config/server.ts',':(exclude)backend/a-usta56/.env.example',':(exclude)backend/a-usta56/src/config/cors.ts',':(exclude)backend/a-usta56/src/config/env.ts',':(exclude)backend/a-usta56/tests/cors.test.ts',':(exclude)backend/a-usta56/src/diagnostics/foundation.ts',':(exclude)backend/a-usta56/src/diagnostics/admission.ts',':(exclude)backend/a-usta56/src/routes/listing-media.ts',':(exclude)backend/a-usta56/package.json',':(exclude)backend/a-usta56/package-lock.json',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.mjs',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.test.mjs',':(exclude)backend/a-usta56/src/notifications/push-worker.ts',':(exclude)backend/a-usta56/src/notifications/worker.ts',':(exclude)supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql',':(exclude)backend/a-usta56/.gitignore',':(exclude)backend/a-usta56/src/routes/service-orders.ts',':(exclude)backend/a-usta56/src/validation/service-orders.ts',':(exclude)backend/a-usta56/tests/service-orders.test.ts',':(exclude)backend/a-usta56/src/payments/provider.ts',':(exclude)backend/a-usta56/tests/payment-provider.test.ts',':(exclude)backend/a-usta56/tests/listing-media.test.ts',':(exclude)backend/a-usta56/src/routes/google-places.ts',':(exclude)backend/a-usta56/tests/google-places.test.ts',':(exclude)backend/a-usta56/src/payments/charging-subscription-provider.ts',':(exclude)backend/a-usta56/tests/charging-subscription-provider.test.ts','assets/marketplace/seller-verification.js','assets/marketplace/seller-identity.js',':(exclude)assets/marketplace/seller-page.js',':(exclude)assets/marketplace/category-filters.js','assets/marketplace/seller-page.js','assets/marketplace/category-filters.js'];
+ const protectedPaths=['backend',':(exclude)backend/a-usta56/tools/v453-final-e2e.ps1',':(exclude)backend/a-usta56/src/config/privileged-fetch.ts',':(exclude)backend/a-usta56/tests/privileged-fetch.test.ts',':(exclude)backend/a-usta56/src/config/supabase.ts',':(exclude)backend/a-usta56/src/authority/worker.ts',':(exclude)backend/a-usta56/tests/durable-uploads.test.ts',':(exclude)backend/a-usta56/src/authority/reconcile-uploads.ts',':(exclude)backend/a-usta56/src/authority/upload-reservations.ts',':(exclude)backend/a-usta56/src/authority/durable-quotas.ts',':(exclude)backend/a-usta56/src/config/server.ts',':(exclude)backend/a-usta56/.env.example',':(exclude)backend/a-usta56/src/config/cors.ts',':(exclude)backend/a-usta56/src/config/env.ts',':(exclude)backend/a-usta56/tests/cors.test.ts',':(exclude)backend/a-usta56/src/diagnostics/foundation.ts',':(exclude)backend/a-usta56/src/diagnostics/admission.ts',':(exclude)backend/a-usta56/src/routes/listing-media.ts',':(exclude)backend/a-usta56/package.json',':(exclude)backend/a-usta56/package-lock.json',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.mjs',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.test.mjs',':(exclude)backend/a-usta56/src/notifications/push-worker.ts',':(exclude)backend/a-usta56/src/notifications/worker.ts',':(exclude)backend/a-usta56/src/notifications/worker-gate.ts',':(exclude)supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql',':(exclude)backend/a-usta56/.gitignore',':(exclude)backend/a-usta56/src/routes/service-orders.ts',':(exclude)backend/a-usta56/src/validation/service-orders.ts',':(exclude)backend/a-usta56/tests/service-orders.test.ts',':(exclude)backend/a-usta56/src/payments/provider.ts',':(exclude)backend/a-usta56/tests/payment-provider.test.ts',':(exclude)backend/a-usta56/tests/listing-media.test.ts',':(exclude)backend/a-usta56/src/routes/google-places.ts',':(exclude)backend/a-usta56/tests/google-places.test.ts',':(exclude)backend/a-usta56/src/payments/charging-subscription-provider.ts',':(exclude)backend/a-usta56/tests/charging-subscription-provider.test.ts','assets/marketplace/seller-verification.js','assets/marketplace/seller-identity.js',':(exclude)assets/marketplace/seller-page.js',':(exclude)assets/marketplace/category-filters.js','assets/marketplace/seller-page.js','assets/marketplace/category-filters.js'];
  // V4.7.4 notification code is excluded only by exact paths and pinned full-content hashes.
  const v474NotificationFiles=[
-  ['backend/a-usta56/src/notifications/push-worker.ts','bb35aa18fe7e58bca1df1e9bdddc31b287e98c1537a305eddedadbfc2edf2738'],
+  ['backend/a-usta56/src/notifications/push-worker.ts','07af3fc1fe37e5f38cb5f218d0f3344fdf6c3ee83f81deb925af51fea98a986c'],
+  ['backend/a-usta56/src/notifications/worker-gate.ts','f6ba58b0ecde70a3baf63fd7db3a200e6cc8d0684b276c7e3fa1f90868640dcc'],
   ['backend/a-usta56/src/notifications/worker.ts','e2faffec71d8e0e4cad1f4576aa319d4f8440eeae140525aa1e9cd364c733228'],
   ['supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql','0d421481858793d8b868a6d039d089588e7ce4fd7021328be300da58c27d5332']
  ];
@@ -240,10 +241,10 @@ function assertP2D1Configuration(){
  const reviewed={
   "backend/a-usta56/src/diagnostics/admission.ts": "02d2cee6a650ffd3962ba39b4a284bd62540b756c7ece2ba8b3390e0f6b4ee8b",
   "backend/a-usta56/src/routes/listing-media.ts": "c5856ed33bac19d6f0a30b4cb4dc30e0a8831712af949350a1fc61021b9bdbe8",
-  "backend/a-usta56/src/config/server.ts": "94a52b6cd6ce78eeae8879cb5d455a4cb161d8b07ec70f18105171503e05a8a4",
+  "backend/a-usta56/src/config/server.ts": "77cb7613dea995ecabe63bf40463162e78e5d5eb468b72f1db2031fe47347082",
   "backend/a-usta56/.env.example": "ec156a5a9081202759d5576019c3c998997dc15fef2edfa7be70196d9f932078",
   "backend/a-usta56/src/config/cors.ts": "24b3ffa59a096bfb74c42e26fa2c76e1a8e95dbe747e9383deb0a3eb65082c7e",
-  "backend/a-usta56/src/config/env.ts": "18043abbd03da353f481e46674563b2de063a47cfd63c0f819ab5a3c804ebe83",
+  "backend/a-usta56/src/config/env.ts": "cce30ee7759f81465f19d3edaf7cc462df2cce84ac89a29dc8366a5001394807",
   "backend/a-usta56/tests/cors.test.ts": "bb91f9f8bc1c02146ab6819d14615019e889d9f9494bebdae8ade6bd3587763c",
   "backend/a-usta56/src/diagnostics/foundation.ts": "fc6a6cdeda3f510326baf785c3c779d3ccc1719f52e1f1bdffde73437700acee",
   "backend/a-usta56/package.json": "cfee11ceea3568a764983e5d4e1b132500c6c4dedce963d2083445b9e4544802",
@@ -266,13 +267,14 @@ for(const candidate of [
  'backend/a-usta56/src/config/server.ts',
  'backend/a-usta56/src/diagnostics/admission.ts',
  'backend/a-usta56/src/routes/listing-media.ts',
+ 'backend/a-usta56/src/notifications/worker-gate.ts',
  'backend/a-usta56/src/diagnostics/unapproved-neighbor.ts',
  'backend/a-usta56/src/config/unapproved-neighbor.ts',
  'backend/a-usta56/src/middleware/auth.ts',
  'backend/a-usta56/package.json',
  'backend/a-usta56/package-lock.json',
 ])test('E2A historical guard exact candidate: '+candidate,()=>{
- const approved=['backend/a-usta56/src/config/server.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/routes/listing-media.ts'];
+ const approved=['backend/a-usta56/src/config/server.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/routes/listing-media.ts','backend/a-usta56/src/notifications/worker-gate.ts'];
  const protectedBytes=['backend/a-usta56/src/middleware/auth.ts','backend/a-usta56/package.json','backend/a-usta56/package-lock.json'].includes(candidate);
  const bootstrap=`const cp=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),old=cp.execFileSync,read=fs.readFileSync;
  cp.execFileSync=function(cmd,args,opts){if(cmd==='git'&&args[0]==='diff'&&args.includes('backend')){if(args.includes('--name-only'))return ${JSON.stringify(candidate+'\n')};if(!args.includes(':(exclude)'+${JSON.stringify(candidate)}))return 'unauthorized tracked diff';}return old.apply(this,arguments);};
@@ -283,7 +285,7 @@ for(const candidate of [
  if(approved.includes(candidate)){assert.equal(run.status,0,run.stdout+run.stderr);assert.match(run.stdout,/# pass 3/);}else{assert.notEqual(run.status,0);assert.match(run.stdout,/AssertionError/);}
  assert.doesNotMatch(run.stdout+run.stderr,/SyntaxError|Cannot find (?:module|package)/);
 });
-for(const candidate of ['backend/a-usta56/src/config/server.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/routes/listing-media.ts'])test('E2A newly reviewed content remains fingerprint protected: '+candidate,()=>{
+for(const candidate of ['backend/a-usta56/src/config/server.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/routes/listing-media.ts','backend/a-usta56/src/notifications/worker-gate.ts'])test('E2A newly reviewed content remains fingerprint protected: '+candidate,()=>{
  const bootstrap=`const fs=require('node:fs'),path=require('node:path'),read=fs.readFileSync;let hits=0;
  fs.readFileSync=function(file){const data=read.apply(this,arguments);if(path.resolve(String(file))!==${JSON.stringify(path.join(root,candidate))})return data;hits++;const changed=String(data)+'\\n/* unreviewed change */\\n';return typeof data==='string'?changed:Buffer.from(changed);};
  process.on('beforeExit',()=>require('node:assert/strict').ok(hits>0,'mutation not exercised'));

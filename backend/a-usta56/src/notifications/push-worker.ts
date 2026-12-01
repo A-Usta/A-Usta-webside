@@ -15,8 +15,6 @@ type PushJob = {
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_RECEIPTS_URL = 'https://exp.host/--/api/v2/push/getReceipts';
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 function channelFor(type: string) {
   if (type === 'service_order_offered') return { channelId: 'new_orders', sound: 'austa-order.wav' };
   if (type === 'listing_message') return { channelId: 'messages', sound: 'default' };
@@ -102,17 +100,64 @@ export async function notificationPushCycle() {
   return { sent, receipts };
 }
 
-export async function runNotificationPushWorker() {
+export type NotificationPushWorkerHealth = {
+  enabled: true;
+  running: boolean;
+  completedCycles: number;
+  consecutiveFailures: number;
+  lastCycleAt: string | null;
+  lastSuccessfulCycleAt: string | null;
+};
+
+export function startNotificationPushWorker(pollIntervalMs = 5000) {
   let stopping = false;
-  process.once('SIGTERM', () => { stopping = true; });
-  process.once('SIGINT', () => { stopping = true; });
-  while (!stopping) {
-    try {
-      const result = await notificationPushCycle();
-      if (result.sent || result.receipts) console.info(JSON.stringify({ event: 'notification_push_cycle', ...result }));
-    } catch {
-      console.warn(JSON.stringify({ event: 'notification_push_worker_unavailable' }));
+  let running = true;
+  let wake: (() => void) | null = null;
+  let completedCycles = 0;
+  let consecutiveFailures = 0;
+  let lastCycleAt: string | null = null;
+  let lastSuccessfulCycleAt: string | null = null;
+  const completion = (async () => {
+    while (!stopping) {
+      lastCycleAt = new Date().toISOString();
+      try {
+        const result = await notificationPushCycle();
+        completedCycles += 1;
+        consecutiveFailures = 0;
+        lastSuccessfulCycleAt = new Date().toISOString();
+        if (result.sent || result.receipts) console.info(JSON.stringify({ event: 'notification_push_cycle', ...result }));
+      } catch {
+        consecutiveFailures += 1;
+        console.warn(JSON.stringify({ event: 'notification_push_worker_unavailable', consecutiveFailures }));
+      }
+      if (!stopping) {
+        const backoff = consecutiveFailures > 0
+          ? Math.min(60_000, pollIntervalMs * 2 ** Math.min(consecutiveFailures, 4))
+          : pollIntervalMs;
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(() => { wake = null; resolve(); }, backoff);
+          wake = () => { clearTimeout(timer); wake = null; resolve(); };
+        });
+      }
     }
-    if (!stopping) await sleep(5000);
-  }
+  })().finally(() => { running = false; });
+
+  return {
+    health(): NotificationPushWorkerHealth {
+      return { enabled: true, running, completedCycles, consecutiveFailures, lastCycleAt, lastSuccessfulCycleAt };
+    },
+    async stop() {
+      stopping = true;
+      wake?.();
+      await completion;
+    },
+    completion,
+  };
+}
+
+export async function runNotificationPushWorker() {
+  const worker = startNotificationPushWorker();
+  process.once('SIGTERM', () => { void worker.stop(); });
+  process.once('SIGINT', () => { void worker.stop(); });
+  await worker.completion;
 }
