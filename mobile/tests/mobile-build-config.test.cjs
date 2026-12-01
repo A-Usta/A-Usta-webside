@@ -233,3 +233,39 @@ test('Firebase Android SDK config is bound to TEST only and matches the register
   assert.match(backendPush, /channelId: 'new_orders', sound: 'austa_order\.wav'/);
   assert.match(backendPush, /sound: channelFor\(job\.event_type\)\.sound/);
 });
+
+
+test('TEST Android Expo prebuild copies the valid order sound and Firebase configuration', { timeout: 180000 }, (t) => {
+  const nativeProject = path.join(root, 'android');
+  if (fs.existsSync(nativeProject)) {
+    t.skip('Native Android project already exists; avoid overwriting a developer checkout.');
+    return;
+  }
+
+  const expoCli = path.join(root, 'node_modules', 'expo', 'bin', 'cli');
+  assert.equal(fs.existsSync(expoCli), true, 'Expo CLI must be installed by the mobile CI job');
+  const result = spawnSync(process.execPath, [expoCli, 'prebuild', '--platform', 'android', '--no-install'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 8 * 1024 * 1024,
+    env: {
+      ...process.env,
+      EXPO_PUBLIC_APP_ENV: 'test',
+      EXPO_PUBLIC_SUPABASE_URL: TEST_URL,
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: TEST_ANON_KEY,
+      EXPO_PUBLIC_SERVICE_API_URL: TEST_API_URL,
+      GOOGLE_MAPS_ANDROID_API_KEY: 'ci-native-prebuild-map-key',
+      EAS_BUILD_PLATFORM: 'android',
+    },
+  });
+  assert.equal(result.status, 0, \`\${result.stdout}\\n\${result.stderr}\`);
+
+  const generatedSound = path.join(nativeProject, 'app/src/main/res/raw/austa_order.wav');
+  assert.equal(fs.existsSync(generatedSound), true, 'Expo must generate Android raw/austa_order.wav');
+  assert.deepEqual(fs.readFileSync(generatedSound), fs.readFileSync(path.join(root, 'assets/austa_order.wav')));
+  assert.equal(fs.existsSync(path.join(nativeProject, 'app/google-services.json')), true);
+  const gradle = fs.readFileSync(path.join(nativeProject, 'app/build.gradle'), 'utf8');
+  assert.match(gradle, /com\\.google\\.gms\\.google-services/);
+  const manifest = fs.readFileSync(path.join(nativeProject, 'app/src/main/AndroidManifest.xml'), 'utf8');
+  assert.match(manifest, /android\\.intent\\.action\\.VIEW/);
+});
