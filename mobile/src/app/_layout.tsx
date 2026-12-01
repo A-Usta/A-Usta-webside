@@ -7,6 +7,8 @@ import { useEffect, useRef } from 'react';
 import { Pressable, Text, View } from '../lib/themed-native';
 import { AppSettingsProvider, useAppTheme } from '../lib/app-settings';
 import * as Notifications from 'expo-notifications';
+import { getSupabaseClient } from '../lib/supabase';
+import { startPushRegistrationLifecycle } from '../lib/push-notifications';
 
 export function ErrorBoundary({ retry }: { error: Error; retry: () => void }) {
   return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: '#F4F6F8' }}>
@@ -84,6 +86,11 @@ function AppNavigation() {
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    return startPushRegistrationLifecycle(client);
+  }, []);
   return <SafeAreaProvider>
     <AppSettingsProvider><AppNavigation /></AppSettingsProvider>
   </SafeAreaProvider>;

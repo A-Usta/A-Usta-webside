@@ -5,6 +5,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const account = fs.readFileSync(path.join(root, 'src/components/AccountScreens.tsx'), 'utf8');
+const rootLayout = fs.readFileSync(path.join(root, 'src/app/_layout.tsx'), 'utf8');
 const supabase = fs.readFileSync(path.join(root, 'src/lib/supabase.ts'), 'utf8');
 const schema = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261111235300_v33d2_personal_vehicle_history.sql'), 'utf8');
 const idempotency = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261112112645_v33d2_record_idempotency_hardening.sql'), 'utf8');
@@ -85,13 +86,28 @@ test('messages and business profile use the existing participant and seller RPC 
 });
 
 test('push notifications use the private token registry, service-side outbox, and safe logout', () => {
+  assert.match(pushNotifications, /getDevicePushTokenAsync/);
   assert.match(pushNotifications, /getExpoPushTokenAsync/);
+  assert.match(pushNotifications, /PUSH_PERMISSION_GRANTED/);
+  assert.match(pushNotifications, /FCM_TOKEN_SUCCESS/);
+  assert.match(pushNotifications, /EXPO_TOKEN_SUCCESS/);
+  assert.match(pushNotifications, /PUSH_DEVICE_REGISTER_SUCCESS/);
+  assert.match(pushNotifications, /PUSH_DEVICE_REGISTER_FAILED/);
+  assert.match(pushNotifications, /Crypto\.randomUUID\(\)/);
+  assert.doesNotMatch(pushNotifications, /globalThis\.crypto\?\.randomUUID/);
+  assert.match(pushNotifications, /TRANSIENT_CODES/);
+  assert.match(pushNotifications, /addPushTokenListener/);
+  assert.match(pushNotifications, /getSession\(\)/);
+  assert.match(pushNotifications, /AppState\.addEventListener/);
+  assert.match(pushNotifications, /EXPO_PUBLIC_APP_ENV/);
   assert.match(pushNotifications, /austa_register_push_device/);
   assert.match(pushNotifications, /austa_unregister_push_device/);
   assert.match(pushNotifications, /new_orders/);
   assert.match(pushNotifications, /austa_order\.wav/);
   assert.match(account, /registerPushDevice\(sb\)/);
   assert.match(account, /unregisterPushDevice\(sb\)/);
+  assert.match(rootLayout, /startPushRegistrationLifecycle\(client\)/);
+  assert.match(rootLayout, /getSupabaseClient\(\)/);
   assert.match(outbox, /notification_outbox/);
   assert.match(outbox, /UNIQUE\(event_key,push_device_id\)/);
   assert.match(outbox, /REVOKE ALL ON austa_private\.user_notifications,austa_private\.push_devices,austa_private\.notification_outbox FROM PUBLIC,anon,authenticated/);
