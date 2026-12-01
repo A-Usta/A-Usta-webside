@@ -110,7 +110,7 @@ test('provider journey stage is atomic, ordered, owner scoped, and not a replace
 test('migration uses private Realtime topics, strict service authorization, and no public token table grants',async()=>{
  assert.ok(migration.includes("to_regprocedure('realtime.broadcast_changes(text,text,text,text,text,record,record,text)')"),'preflight recognizes TEST Realtime with default ROW level');
  assert.ok(migration.includes("to_regprocedure('realtime.broadcast_changes(text,text,text,text,text,anyelement,anyelement)')"),'preflight keeps compatibility with the legacy seven-argument mock');
- for(const topic of ['user','conversation','service-order']) assert.ok(migration.includes(`realtime.topic() ~ '^${topic}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} assert.match(migration,/FOR SELECT TO authenticated USING \(austa_private\.authorize_realtime_topic\(\)\)/);
+ const strictTopicPatterns=['user','conversation','service-order'].map(topic => "realtime.topic() ~ '^"+topic+"-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} assert.match(migration,/FOR SELECT TO authenticated USING \(austa_private\.authorize_realtime_topic\(\)\)/);
  assert.match(migration,/auth\.role\(\) IS DISTINCT FROM 'service_role'/);
  assert.match(migration,/REVOKE ALL ON austa_private\.user_notifications,austa_private\.push_devices,austa_private\.notification_outbox FROM PUBLIC,anon,authenticated/);
  assert.match(migration,/UNIQUE\(owner_id,event_key\)/);
@@ -118,7 +118,8 @@ test('migration uses private Realtime topics, strict service authorization, and 
  const clientWritePolicies=(await db.query("select policyname,permissive,with_check from pg_policies where schemaname='realtime' and tablename='messages' and cmd='INSERT' and roles @> ARRAY['authenticated']::name[] order by policyname")).rows;
  assert.deepEqual(clientWritePolicies,[{policyname:'austa_v474_realtime_no_client_insert',permissive:'RESTRICTIVE',with_check:'false'},{policyname:'legacy_broad_realtime_insert',permissive:'PERMISSIVE',with_check:'true'}],'a restrictive owner migration must override even a legacy broad broadcast policy');
  await assert.rejects(as(A,'authenticated',()=>db.query("insert into realtime.messages(topic) values('user-'||$1)",[A])),'client cannot write server broadcast rows');
-});`),`strict canonical UUID topic guard for ${topic}`);
+});");
+ for(const pattern of strictTopicPatterns) assert.ok(migration.includes(pattern),'strict canonical UUID topic guard: '+pattern.slice(0,30));
  assert.match(migration,/FOR SELECT TO authenticated USING \(austa_private\.authorize_realtime_topic\(\)\)/);
  assert.match(migration,/auth\.role\(\) IS DISTINCT FROM 'service_role'/);
  assert.match(migration,/REVOKE ALL ON austa_private\.user_notifications,austa_private\.push_devices,austa_private\.notification_outbox FROM PUBLIC,anon,authenticated/);
