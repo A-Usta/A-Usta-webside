@@ -12,7 +12,8 @@ BEGIN
      OR to_regclass('storage.objects') IS NULL THEN
     RAISE EXCEPTION 'V4.7.4 requires service orders, V3.8 private messaging, and Supabase Storage';
   END IF;
-  IF to_regprocedure('realtime.broadcast_changes(text,text,text,text,text,anyelement,anyelement)') IS NULL THEN
+  IF to_regprocedure('realtime.broadcast_changes(text,text,text,text,text,record,record,text)') IS NULL
+     AND to_regprocedure('realtime.broadcast_changes(text,text,text,text,text,anyelement,anyelement)') IS NULL THEN
     RAISE EXCEPTION 'V4.7.4 requires Supabase Realtime broadcast_changes';
   END IF;
 END;
@@ -520,9 +521,9 @@ CREATE OR REPLACE FUNCTION austa_private.authorize_realtime_topic()
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
 AS $fn$
 SELECT CASE
- WHEN realtime.topic() ~ '^user-[0-9a-f-]{36}$' THEN substring(realtime.topic() from 6)=auth.uid()::text
- WHEN realtime.topic() ~ '^conversation-[0-9a-f-]{36}$' THEN EXISTS(SELECT 1 FROM austa_private.listing_conversations c WHERE c.id=substring(realtime.topic() from 14)::uuid AND auth.uid() IN(c.buyer_id,c.seller_id))
- WHEN realtime.topic() ~ '^service-order-[0-9a-f-]{36}$' THEN EXISTS(SELECT 1 FROM public.service_orders o LEFT JOIN public.service_order_assignments a ON a.order_id=o.id WHERE o.id=substring(realtime.topic() from 15)::uuid AND (o.customer_id=auth.uid() OR a.provider_id=auth.uid()))
+ WHEN realtime.topic() ~ '^user-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN substring(realtime.topic() from 6)=auth.uid()::text
+ WHEN realtime.topic() ~ '^conversation-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN EXISTS(SELECT 1 FROM austa_private.listing_conversations c WHERE c.id=substring(realtime.topic() from 14)::uuid AND auth.uid() IN(c.buyer_id,c.seller_id))
+ WHEN realtime.topic() ~ '^service-order-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN EXISTS(SELECT 1 FROM public.service_orders o LEFT JOIN public.service_order_assignments a ON a.order_id=o.id WHERE o.id=substring(realtime.topic() from 15)::uuid AND (o.customer_id=auth.uid() OR a.provider_id=auth.uid()))
  ELSE false END
 $fn$;
 REVOKE ALL ON FUNCTION austa_private.enqueue_notification(uuid,text,text,text,text,text) FROM PUBLIC,anon,authenticated;
