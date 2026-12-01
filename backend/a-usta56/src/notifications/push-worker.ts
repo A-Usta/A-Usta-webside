@@ -16,7 +16,7 @@ type PushJob = {
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_RECEIPTS_URL = 'https://exp.host/--/api/v2/push/getReceipts';
 function channelFor(type: string) {
-  if (type === 'service_order_offered') return { channelId: 'new_orders', sound: 'austa-order.wav' };
+  if (type === 'service_order_offered') return { channelId: 'new_orders', sound: 'austa_order.wav' };
   if (type === 'listing_message') return { channelId: 'messages', sound: 'default' };
   if (type === 'service_order_status') return { channelId: 'order_updates', sound: 'default' };
   return { channelId: 'system', sound: 'default' };

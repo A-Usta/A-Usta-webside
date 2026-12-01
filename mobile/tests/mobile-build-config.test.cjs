@@ -217,7 +217,19 @@ test('Firebase Android SDK config is bound to TEST only and matches the register
   assert.equal(app.scheme, 'austa');
   const notifications = app.plugins.find(item => Array.isArray(item) && item[0] === 'expo-notifications');
   assert.ok(notifications);
-  assert.ok(notifications[1].sounds.includes('./assets/austa-order.wav'));
+  assert.ok(notifications[1].sounds.includes('./assets/austa_order.wav'));
   assert.equal(notifications[1].color, '#FF0000');
-  assert.equal(fs.existsSync(path.join(root, 'assets/austa-order.wav')), true);
+
+  const mobilePush = fs.readFileSync(path.join(root, 'src/lib/push-notifications.ts'), 'utf8');
+  const backendPush = fs.readFileSync(path.join(root, '../backend/a-usta56/src/notifications/push-worker.ts'), 'utf8');
+  const configuredSounds = notifications[1].sounds.map(sound => path.basename(sound));
+  assert.ok(configuredSounds.length > 0);
+  for (const sound of configuredSounds) {
+    assert.match(sound, /^[a-z][a-z0-9_]*\\.wav$/, 'Android raw resource names must use lowercase letters, digits, and underscores');
+    assert.equal(fs.existsSync(path.join(root, 'assets', sound)), true);
+  }
+  assert.match(mobilePush, /const ORDER_SOUND = 'austa_order\\.wav'/);
+  assert.match(mobilePush, /setNotificationChannelAsync\\('new_orders'/);
+  assert.match(backendPush, /channelId: 'new_orders', sound: 'austa_order\\.wav'/);
+  assert.match(backendPush, /sound: channelFor\\(job\\.event_type\\)\\.sound/);
 });

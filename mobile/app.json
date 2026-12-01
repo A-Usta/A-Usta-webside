@@ -45,7 +45,7 @@
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#FF0000",
           "defaultChannel": "system",
-          "sounds": ["./assets/austa-order.wav"]
+          "sounds": ["./assets/austa_order.wav"]
         }
       ],
       [

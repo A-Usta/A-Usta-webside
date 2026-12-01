@@ -6,7 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const DEVICE_KEY = 'austa-push-device-id-v1';
-const ORDER_SOUND = 'austa-order.wav';
+const ORDER_SOUND = 'austa_order.wav';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
