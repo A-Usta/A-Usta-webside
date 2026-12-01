@@ -229,7 +229,7 @@ test('Firebase Android SDK config is bound to TEST only and matches the register
     assert.equal(fs.existsSync(path.join(root, 'assets', sound)), true);
   }
   assert.match(mobilePush, /const ORDER_SOUND = 'austa_order\.wav'/);
-  assert.match(mobilePush, /setNotificationChannelAsync\\('new_orders'/);
+  assert.match(mobilePush, /setNotificationChannelAsync\('new_orders'/);
   assert.match(backendPush, /channelId: 'new_orders', sound: 'austa_order\.wav'/);
-  assert.match(backendPush, /sound: channelFor\\(job\.event_type\\)\.sound/);
+  assert.match(backendPush, /sound: channelFor\(job\.event_type\)\.sound/);
 });
