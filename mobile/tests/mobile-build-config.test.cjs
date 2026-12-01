@@ -258,14 +258,14 @@ test('TEST Android Expo prebuild copies the valid order sound and Firebase confi
       EAS_BUILD_PLATFORM: 'android',
     },
   });
-  assert.equal(result.status, 0, \`\${result.stdout}\\n\${result.stderr}\`);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 
   const generatedSound = path.join(nativeProject, 'app/src/main/res/raw/austa_order.wav');
   assert.equal(fs.existsSync(generatedSound), true, 'Expo must generate Android raw/austa_order.wav');
   assert.deepEqual(fs.readFileSync(generatedSound), fs.readFileSync(path.join(root, 'assets/austa_order.wav')));
   assert.equal(fs.existsSync(path.join(nativeProject, 'app/google-services.json')), true);
   const gradle = fs.readFileSync(path.join(nativeProject, 'app/build.gradle'), 'utf8');
-  assert.match(gradle, /com\\.google\\.gms\\.google-services/);
+  assert.match(gradle, /com\.google\.gms\.google-services/);
   const manifest = fs.readFileSync(path.join(nativeProject, 'app/src/main/AndroidManifest.xml'), 'utf8');
-  assert.match(manifest, /android\\.intent\\.action\\.VIEW/);
+  assert.match(manifest, /android\.intent\.action\.VIEW/);
 });
