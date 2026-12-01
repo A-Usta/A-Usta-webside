@@ -292,8 +292,9 @@ const files={
  "assets/map/map.css": "cc9d5ca39488fbf619881b36b27cad4ea5292df4a5d9d758a209edcfc8c3ab35",
  "assets/map/data.js": "273ef6a47cf544d99ec8567b06d61f40e2854a864424071b679ffb1f4b1d3d0e",
  "assets/map/config.js": "09f8c9393a4222bffb59df07bfe54aa0135b8358353d6c6e97c77ad5238d8d91",
-  "assets/marketplace/listing-experience.css": "515e38bd2679328ea84cd2f99dedc979ac0216e57690231346a24a57b76bb071",
-  "assets/marketplace/listing-experience.js": "7c282a14a6a54e3fda8caee463d39ae751d363d2f5e737d1ac5e29eaed3101df",
+  // V4.7.3 auth/brand changes are pinned byte-for-byte; these are not wildcard scope exemptions.
+  "assets/marketplace/listing-experience.css": "1849a62573fd7e74fab5156aa2bd5331047144cda94c3ab0006347b9bf7ea77b",
+  "assets/marketplace/listing-experience.js": "9c881690fb5b4c2c730f11f7a92dbcb36dfdcdb8f65d95f9802c33632e5f6da3",
   "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
   "assets/marketplace/media-manager.js": "ce19d854d351e20421a18703f02124f17a83e6d93e0da56c6eb8dc2764bb61cd",
   "assets/homepage/service-experience.css": "318fa417f541c77ef58ef04b35f33a5a4dffc8059cca9a78c46f1964b1aa3b44",
@@ -338,7 +339,9 @@ const files={
  "assets/marketplace/service-company-v37.js": "f2f6efffa58d3fc59f9e78c40bf0762ee621dfbbf898eccd242bcbd57297a4a6",
  // V3.8 reviewed assets: hashes are pinned and revalidated on every legacy protected-asset gate.
  "assets/marketplace/listing-detail-v38.css": "393023a1d60985947870cd282167c4e6face011ea2fa99eda6078f5d728d4814",
- "assets/marketplace/seller-messaging.js": "7a63bec25ea0cd3ef27ba7901f222817d327757c1d11aa4e3278c29a8e870ad6",
+ "assets/marketplace/seller-messaging.js": "be589e376f4e6351091d2f259bbb06ef16798b3ec6c2dda46418eaec92c034d1",
+ "assets/account/my-vehicles.js": "33f0c0ab98602465924b27f779501b16bee90c8cbe84c26943a95bf967858409",
+ "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",
  "assets/austa-home/sigorta-sirketleri.webp": "3d1f3e45ba2dbd2db960bd22e6751563ee4dae572f3748208084990820b21c44",
  "assets/austa-home/ayiq-surucu.webp": "c92664ba7a51469d8c7571d3b0396aa46e956f458ef748ad020f24e79eebac66",
