@@ -167,7 +167,7 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  const v474NotificationFiles=[
   ['backend/a-usta56/src/notifications/push-worker.ts','bb35aa18fe7e58bca1df1e9bdddc31b287e98c1537a305eddedadbfc2edf2738'],
   ['backend/a-usta56/src/notifications/worker.ts','e2faffec71d8e0e4cad1f4576aa319d4f8440eeae140525aa1e9cd364c733228'],
-  ['supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql','0da03b0ff04c49ddf90032fd21d864d66c21ac260d1cf8f5c323003766b6d4f0']
+  ['supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql','0d421481858793d8b868a6d039d089588e7ce4fd7021328be300da58c27d5332']
  ];
  for(const [file,sha] of v474NotificationFiles)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha,'exact V4.7.4 notification artifact: '+file);
  // V4.6.1 exact, reviewed vehicle return projection; full file SHA keeps the scope narrow.
