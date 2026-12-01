@@ -6,6 +6,7 @@ import { BackHandler, Platform, ToastAndroid } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { Pressable, Text, View } from '../lib/themed-native';
 import { AppSettingsProvider, useAppTheme } from '../lib/app-settings';
+import * as Notifications from 'expo-notifications';
 
 export function ErrorBoundary({ retry }: { error: Error; retry: () => void }) {
   return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: '#F4F6F8' }}>
@@ -45,6 +46,17 @@ function AppNavigation() {
     });
     return () => subscription.remove();
   }, [pathname, router]);
+  useEffect(() => {
+    const response = Notifications.addNotificationResponseReceivedListener((event) => {
+      const target = String(event.notification.request.content.data?.target_path || '');
+      const message = target.match(/^\/messages\/([0-9a-f-]{36})$/i);
+      const order = target.match(/^\/orders\/([0-9a-f-]{36})$/i);
+      if (message) router.push({ pathname: '/(drawer)/(tabs)/messages', params: { conversation_id: message[1] } });
+      else if (order) router.push({ pathname: '/(drawer)/(tabs)/account', params: { order_id: order[1] } });
+      else if (target === '/account') router.push('/(drawer)/(tabs)/account');
+    });
+    return () => response.remove();
+  }, [router]);
   return <>
     <StatusBar style={dark ? 'light' : 'dark'} />
     <Stack screenOptions={{

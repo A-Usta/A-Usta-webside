@@ -10,6 +10,10 @@ const schema = fs.readFileSync(path.resolve(root, '../supabase/migrations/202611
 const idempotency = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261112112645_v33d2_record_idempotency_hardening.sql'), 'utf8');
 const messaging = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261120120000_v38_seller_messaging.sql'), 'utf8');
 const ownedListings = fs.readFileSync(path.join(root, 'src/lib/owned-listings.ts'), 'utf8');
+const pushNotifications = fs.readFileSync(path.join(root, 'src/lib/push-notifications.ts'), 'utf8');
+const outbox = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql'), 'utf8');
+const pushWorker = fs.readFileSync(path.resolve(root, '../backend/a-usta56/src/notifications/push-worker.ts'), 'utf8');
+const marketplace = fs.readFileSync(path.join(root, 'src/components/MarketplaceScreens.tsx'), 'utf8');
 
 test('M5 account uses existing email auth and secure persisted Supabase session', () => {
   assert.match(supabase, /expo-secure-store/);
@@ -80,7 +84,27 @@ test('messages and business profile use the existing participant and seller RPC 
   assert.match(messaging, /actor IN\(c\.buyer_id,c\.seller_id\)/);
 });
 
-test('push capability is not fabricated when the repository has no notification delivery contract', () => {
-  assert.match(account, /Push bildirişləri hazır deyil/);
-  assert.match(account, /Saxta bildiriş göstərilmir və cihaz tokeni qeydə alınmır/);
+test('push notifications use the private token registry, service-side outbox, and safe logout', () => {
+  assert.match(pushNotifications, /getExpoPushTokenAsync/);
+  assert.match(pushNotifications, /austa_register_push_device/);
+  assert.match(pushNotifications, /austa_unregister_push_device/);
+  assert.match(pushNotifications, /new_orders/);
+  assert.match(pushNotifications, /austa-order\.wav/);
+  assert.match(account, /registerPushDevice\(sb\)/);
+  assert.match(account, /unregisterPushDevice\(sb\)/);
+  assert.match(outbox, /notification_outbox/);
+  assert.match(outbox, /UNIQUE\(event_key,push_device_id\)/);
+  assert.match(outbox, /REVOKE ALL ON austa_private\.user_notifications,austa_private\.push_devices,austa_private\.notification_outbox FROM PUBLIC,anon,authenticated/);
+  assert.match(pushWorker, /austa_claim_notification_push/);
+  assert.match(pushWorker, /austa_finish_notification_receipt/);
+  assert.doesNotMatch(pushWorker, /console\.(?:log|info|warn)\([^\n]*(?:expo_push_token|EXPO_ACCESS_TOKEN)/i);
+});
+
+test('message inbox refreshes over private Realtime and keeps a bounded polling fallback', () => {
+  const screen = marketplace.slice(marketplace.indexOf('export function MarketplaceMessagesScreen'), marketplace.indexOf('export function MarketplaceCreateScreen'));
+  assert.match(screen, /useIsFocused\(\)/);
+  assert.match(screen, /channel\(`user-\$\{auth\.data\.user\.id\}`,[\s\S]*?event:'notifications'[\s\S]*?load\(\)/);
+  assert.match(screen, /setInterval\(\(\)=>\{if\(active\)void load\(\);\},15000\)/);
+  assert.match(screen, /austa_list_listing_conversations/);
+  assert.match(screen, /austa_mark_listing_messages_read/);
 });

@@ -15,22 +15,28 @@ test('role normalization handles server roles and rejects unknown/prototype keys
  const {api}=fixture();for(const [input,expected] of Object.entries({customer:'customer',provider:'provider',mechanic:'mechanic',shop:'mechanic',tow:'mechanic',cargo:'mechanic',store:'store',partner:'partner',admin:'admin',unknown:'customer',__proto__:'customer',constructor:'customer',toString:'customer'}))assert.equal(api.normalizeRole(input),expected);
  assert.equal(api.normalizeRole('__proto__'),'customer');assert.equal(api.normalizeRole(null),'customer');
 });
-test('dashboard preserves reference card order and adds vehicles in sixth slot',()=>{
- const {api}=fixture();assert.deepEqual([...api.dashboard().matchAll(/data-page-open="([^"]+)"/g)].map(m=>m[1]),['listings','orders','ratings','registration','business','vehicles','settings']);assert.doesNotMatch(api.dashboard(),/example@mail|DEMO|BMW/);
+test('Account dashboard follows the 12-section mobile parity order',()=>{
+ const {api}=fixture();const expected=['listings','favorites','orders','vehicles','reminders','messages','wallet','notifications','business','profile','security','app-settings'];
+ assert.deepEqual([...api.dashboard().matchAll(/data-page-open="([^"]+)"/g)].map(m=>m[1]),expected);
+ assert.deepEqual([...api.items].map(([id])=>id),expected);assert.doesNotMatch(api.dashboard(),/example@mail|DEMO|BMW/);
 });
 test('vehicle page delegates to the authenticated garage module',()=>{assert.match(fixture().api.vehicles(),/data-my-vehicles/);});
-test('personal presentation module cannot persist or modify vehicles',()=>{
- assert.doesNotMatch(source,/\.insert\(|\.update\(|\.upsert\(|\.delete\(|\.rpc\(|localStorage|storage\.from|from\(['"]vehicles/);
+test('Account server writes are owner scoped and never write vehicle records here',()=>{
+ assert.match(source,/from\('profiles'\)\.update\(\{full_name:value\}\)\.eq\('id',user\.id\)/);
+ assert.match(source,/from\('listing_favorites'\)\.select\('listing_source,listing_id'\)\.eq\('user_id',auth\.data\.user\.id\)/);
+ assert.match(source,/from\('vehicles'\)\.select\('id,make,model,year,mileage'\)\.eq\('user_id',auth\.data\.user\.id\)/);
+ assert.doesNotMatch(source,/from\(['"]vehicles['"]\)\.(?:insert|update|upsert|delete)\(/);
+ assert.doesNotMatch(source,/storage\.from\(['"](?:vehicle-service-evidence|seller-profile-avatars)['"]\)\.(?:upload|remove)\(/);
 });
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 test('auth header reads only its profile and falls back safely',async()=>{
  const f=fixture();let selected;
- f.window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:{id:'a',email:'a@test.invalid'}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:table=>{assert.equal(table,'profiles');return {select:fields=>{selected=fields;return {eq:(key,id)=>{assert.equal(key,'id');assert.equal(id,'a');return {maybeSingle:async()=>({data:{full_name:'A user',avatar_url:'javascript:alert(1)'}})};}};}};}};
+ f.window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:{id:'a',email:'a@test.invalid'}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:table=>{assert.equal(table,'profiles');return {select:fields=>{selected=fields;return {eq:(key,id)=>{assert.equal(key,'id');assert.equal(id,'a');return {maybeSingle:async()=>({data:{full_name:'A user',avatar_url:'javascript:alert(1)'}})};}};}};},rpc:async()=>({data:0})};
  f.api.bindAuth();await tick();assert.equal(selected,'full_name,avatar_url');assert.equal(f.name.textContent,'A user');assert.equal(f.email.textContent,'a@test.invalid');assert.equal(f.entry.hidden,true);
 });
 test('slow profile response from account A cannot overwrite account B',async()=>{
  const f=fixture();let listener,resolveA,current={id:'a',email:'a@test.invalid'};
- f.window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:current}}),onAuthStateChange:fn=>(listener=fn,{data:{subscription:{unsubscribe(){}}}})},from:()=>({select:()=>({eq:(_key,id)=>({maybeSingle:()=>id==='a'?new Promise(resolve=>resolveA=resolve):Promise.resolve({data:{full_name:'B user'}})})})})};
+ f.window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:current}}),onAuthStateChange:fn=>(listener=fn,{data:{subscription:{unsubscribe(){}}}})},rpc:async()=>({data:0}),from:()=>({select:()=>({eq:(_key,id)=>({maybeSingle:()=>id==='a'?new Promise(resolve=>resolveA=resolve):Promise.resolve({data:{full_name:'B user'}})})})})};
  f.api.bindAuth();await tick();current={id:'b',email:'b@test.invalid'};listener('SIGNED_IN',{user:current});assert.equal(f.name.textContent,'İstifadəçi');f.timers.splice(0).forEach(fn=>fn());await tick();assert.equal(f.name.textContent,'B user');resolveA({data:{full_name:'A user'}});await tick();assert.equal(f.name.textContent,'B user');assert.equal(f.email.textContent,'b@test.invalid');
 });
 test('logout clears identity immediately before pending work completes',async()=>{
