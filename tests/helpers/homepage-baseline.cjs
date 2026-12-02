@@ -8,6 +8,15 @@ const v351suffix="<!-- V3.5.1 header and Home advertising only. -->\n<link rel=\
 const v352suffix="<!-- V3.5.2 header/search presentation; existing contracts retained. -->\n<link rel=\"stylesheet\" href=\"assets/homepage/header-search-polish.css\">\n<script src=\"assets/homepage/header-search-polish.js\"></script>\n";
 const v353suffix="<!-- V3.5.3 service presentation and Home cleanup only. -->\n<link rel=\"stylesheet\" href=\"assets/homepage/service-experience.css\">\n<script src=\"assets/homepage/service-experience.js\"></script>\n";
 const serviceExports=[["window.AUSTA_V54={openService,addCategoryImages};", "window.AUSTA_V54={openService,addCategoryImages,categories:Object.freeze(Object.keys(Q))};"], ["window.AUSTA_V55_PROTECTED={openProtected,lockOldUstaUI};", "window.AUSTA_V55_PROTECTED={openProtected,lockOldUstaUI,categories:Object.freeze(Object.keys(FORMS))};"]];
+function normalizeServiceCardIdentitySelectors(html){
+ const selectors=[['button[data-v22-top-title="Evakuator"]','button:first-child'],['button[data-v22-top-title*="Yük"]','button:last-child']];
+ for(const [current,baseline] of selectors){
+  const count=html.split(current).length-1;
+  assert(count===0||count===4,'exact four service-card image selector boundaries: '+current);
+  if(count)html=html.replaceAll(current,baseline);
+ }
+ return html;
+}
 exports.normalizeV461Runtime=html=>{
  const runtimeTag='<script src="assets/runtime/environment.js"></script>\n';
  if(html.includes(runtimeTag)){assert.equal(html.split(runtimeTag).length,2,'one exact V4.6 runtime module import');html=html.replace(runtimeTag,'');}
@@ -62,7 +71,7 @@ exports.normalizeV461Runtime=html=>{
   ["if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});try{localStorage.setItem('austa:video:muted:v1',String(viewerMuted));}catch{}return;}","if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});return;}",1,'persistent video mute write'],
  ];
  for(const [from,to,count,label] of videoEdits){if(html.includes(from)){assert.equal(html.split(from).length,count+1,'exact V4.6 '+label);html=html.replace(from,to);}}
- return html;
+ return normalizeServiceCardIdentitySelectors(html);
 };
 exports.withoutServiceCatalog=html=>{html=exports.normalizeV461Runtime(html);for(const [old,next]of serviceExports){if(html.includes(next)){assert.equal(html.split(next).length,2,"exact V3.5.3 catalog export");html=html.replace(next,()=>old);}else assert.equal(html.split(old).length,2,"exact V3.5.3 baseline catalog export");}return html;};
 const v354suffix="<!-- V3.5.4 listing presentation; existing publication controller retained. -->\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-experience.css\">\n<script src=\"assets/marketplace/listing-experience.js\"></script>\n";
@@ -329,7 +338,7 @@ const files={
   "assets/homepage/premium-homepage.js": "8dffa44c2e41a1b4e87d13bdcf930a51143cee4c68188278e577323653bbd7ad",
 
   "assets/homepage/company-contact.js": "5a052ff00b5af1a54c133e0a84382a3506b7690856f431eabea378fc916a1939",
-  "assets/homepage/homepage.css": "0daf223f139349b584db20b3b67d43a656042fd3a5f4166acfe0e52fcc35fdfc",
+  "assets/homepage/homepage.css": "142421b4ae64514569fa89a05c43e63219fb43cb3b190165466cb2f6782ac4ab",
   "assets/homepage/homepage.js": "f9d5fbdcbb08e0b9f8e7196ef000571eaa19abfd79626bae69d7b061d8fe0f4d",
  "assets/vehicle/brand-catalog.js": "d0c8c415c966a90ada5ef68c4cc4a6ca6130350a5794d55caa1e8641b28a65ee",
   "assets/homepage/mobile-links.js": "7cc65b44b999d06f70825a914e81e24d0d14d326eedc57b558a5e09abe485af6",
