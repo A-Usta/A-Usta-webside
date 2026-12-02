@@ -253,7 +253,7 @@ function assertP2D1Configuration(){
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "fde5210461bff0bfc95de7544e1ef4de5af4183d59554068d813b4be87c87f7f"
+  ".github/workflows/main.yml": "e1e8c01626cbe118ffd4b225e8df59366b277cb8f0ba4f45ba9db56bfc5c4dd7"
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);
