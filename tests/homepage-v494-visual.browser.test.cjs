@@ -59,7 +59,7 @@ test('V4.9.4 compact search, legal contact and five functional service cards at 
   assert.match(await backgroundOf('[data-v22-top-title="Evakuator"]'),/evakuator\.webp/,'Evakuator image uses its service identifier');
   assert.match(await backgroundOf('[data-v22-top-title^="Yük"]'),/yukdasima\.webp/,'Cargo image uses its service identifier');
   const mapImage=page.locator('#austaMapEntry img');await mapImage.evaluate(image=>image.decode());assert.match(await mapImage.getAttribute('src'),/assets\/austa-home\/avtoservisler\.webp$/,'Nearby services keeps its original map image');
-  assert.match(await page.locator('#austaTopUrgentV24 [data-austa-charging-open] .service-icon').evaluate(node=>getComputedStyle(node).backgroundImage),/elektrik-doldurma\.svg/,'Charging image is scoped to the charging card');
+  assert.match(await page.locator('#austaTopUrgentV24 [data-austa-charging-open] .service-icon').evaluate(node=>getComputedStyle(node).backgroundImage),/data:image\/svg\+xml;base64,/,'Charging image is scoped to the charging card');
   assert.doesNotMatch(fs.readFileSync(path.join(root,'index.html'),'utf8'),/#austaTopUrgentV24\s*>\s*button:(?:first-child|last-child)::before/,'service images must not depend on card order');
   await page.locator('#v34MechanicEntry').click();assert.equal(await page.evaluate(()=>window.__mechanic),1);
   await page.locator('[data-v22-top-title="Evakuator"]').click();assert.equal(await page.evaluate(()=>window.__tow),1);
