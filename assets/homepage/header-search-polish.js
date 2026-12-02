@@ -53,7 +53,10 @@ function mount(){
  const adObserver=new MutationObserver(ads);for(const host of document.querySelectorAll('.v351-ad-host'))adObserver.observe(host,{subtree:true,childList:true});ads();
  const box=document.getElementById('austaHomeSearch'),form=box?.querySelector('form');
  if(form&&!form.querySelector('.v352-advanced')){
-  const details=el('details','v352-advanced'),summary=el('summary','','Daha çox filtr'),grid=el('div','v352-filter-grid');details.append(summary,grid);form.querySelector('.v34-search-grid').after(details);
+  const details=el('details','v352-advanced'),summary=el('summary','','Daha çox filtr'),grid=el('div','v352-filter-grid');details.append(summary,grid);
+  const quickGrid=form.querySelector('.v34-search-grid'),actions=form.querySelector('.v34-search-actions');
+  // Keep the primary actions directly under the core filters; advanced controls follow them.
+  quickGrid.after(actions,details);
   const technical=key=>window.AUSTA_VEHICLE_TECHNICAL?.fields.find(f=>f[0]===key)?.[3]||[];
   const fields=[['district','Rayon'],['fuel_type','Yanacaq növü',technical('fuel_type')],['transmission','Sürətlər qutusu',technical('transmission')],['engine_volume','Mühərrik həcmi (L)','range'],['mileage','Yürüş (km)','integer'],['color','Rəng']];
   for(const [key,title,kind]of fields){const group=el('div','v352-filter');if(kind==='range'||kind==='integer'){const fieldset=el('fieldset');fieldset.append(el('legend','',title));for(const [side,label]of [['min','Minimum'],['max','Maksimum']]){const wrap=el('label','',label),input=el('input');input.setAttribute('aria-label',title+' '+label);input.type='number';input.name=key+'_'+side;input.min='0';input.step=kind==='integer'?'1':'any';input.placeholder=label;wrap.append(input);fieldset.append(wrap);}group.append(fieldset);}else{const label=el('label','',title),input=el(Array.isArray(kind)?'select':'input');input.name=key;if(Array.isArray(kind)){input.append(new Option('Hamısı',''));for(const value of kind){const [v,t]=Array.isArray(value)?value:[value,value];input.append(new Option(t,v));}}else{input.type='text';input.maxLength=150;input.placeholder=title;}label.append(input);group.append(label);}grid.append(group);}

@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 
@@ -30,11 +31,12 @@ test('V4.8 visual palette keeps white surfaces, red marketplace accents and the 
  assert.match(css,/html,body,#home,#austaSectorShowcases,#austaProfessionalFooter,#austaV169DBrandCatalog\{background:#fff!important/);assert.match(css,/#home #austaHomeSearch\{background-image:none!important/);assert.match(css,/#home \.v34-search-grid\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);assert.match(css,/#austaProfessionalFooter \.v34-footer-bottom::before[\s\S]*?background:#ff0000/);assert.match(css,/@media\(max-width:420px\)/);assert.doesNotMatch(css,/body\s*\{[^}]*background\s*:\s*red/i);
 });
 
-test('V4.8 quick search sends real vehicle filters and leaves server-unsupported dealer order filters unavailable',()=>{
+test('V4.9 keeps vehicle filters and exposes dealer order type only through the approved shared feed migration',()=>{
  const home=read('assets/homepage/homepage.js'),search=read('assets/homepage/header-search-polish.js');
  for(const name of ['vehicle_condition','region','price_min','price_max','body_type','credit_available','barter_available','year_min','year_max'])assert.match(home,new RegExp('name="'+name+'"'));
- assert.match(search,/const fields=\[\['district','Rayon'\]/);assert.doesNotMatch(search,/\['order_type'/);
- assert.match(read('supabase/migrations/20261128140000_v4322_public_feed_cursor.sql'),/WHEN 'dealer' THEN CASE p_key WHEN 'dealer_name'/);assert.doesNotMatch(read('supabase/migrations/20261128140000_v4322_public_feed_cursor.sql'),/WHEN 'order_type' THEN/);
+ assert.match(search,/const fields=\[\['district','Rayon'\]/);assert.match(read('assets/marketplace/category-filters.js'),/dealer:\{title:'Avtosalon elanları'[\s\S]*?choice\('order_type','Satış növü',\[\['sale','Satışdadır'\],\['order','Sifarişlə'\]\],'details->>order_type'\)/);
+ assert.match(read('supabase/migrations/20261128140000_v4322_public_feed_cursor.sql'),/WHEN 'dealer' THEN CASE p_key WHEN 'dealer_name'/);
+ const migration=read('supabase/migrations/20261202120000_v49_dealer_order_type_filter.sql');assert.match(migration,/WHEN 'order_type' THEN 'details\.order_type'/);assert.match(migration,/REVOKE ALL ON FUNCTION public\.austa_feed_filter_path\(text,text\) FROM PUBLIC/);assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.austa_feed_filter_path\(text,text\) TO anon,authenticated/);assert.doesNotMatch(migration,/SECURITY DEFINER/i);
 });
 
 test('V4.8 WEB video actions call shared RLS-protected Supabase engagement RPCs',()=>{
@@ -49,4 +51,13 @@ test('V4.8 charging UI remains backed by shared TEST-ready data and never invent
  assert.match(charging,/charging_public_stations/);assert.match(charging,/create_charging_reservation/);assert.match(charging,/Ödəniş provayderi qoşulmadığı üçün abunə aktivləşdirilməyib/);
  assert.match(css,/#serviceGrid \[data-austa-charging-open\] \.service-icon\{color:var\(--austa-v48-red\)/);
  const chargingCss=read('assets/charging/charging.css');assert.match(chargingCss,/ac-plan\[aria-pressed=\"true\"\]\{border:2px solid #ff0000;background:#fff1f0\}/);assert.match(chargingCss,/ac-price\{color:#ff0000/);assert.match(chargingCss,/button\.ac-primary\{background:#ff0000;color:#fff;border-color:#ff0000/);assert.match(chargingCss,/\.ac-ok\{color:#176244/);assert.doesNotMatch(chargingCss,/aria-pressed=\"true\"\]\{[^}]*#176244|ac-price\{color:#176244|button\.ac-primary\{[^}]*#d92d20/);
+});
+
+test('V4.9 dealer order filter validates choices and applies the shared public DTO field',()=>{
+ const context={window:{AUSTA_VEHICLE_TECHNICAL:{fields:[]}}};vm.runInNewContext(read('assets/marketplace/category-filters.js'),context);
+ const filters=context.window.AUSTA_CATEGORY_FILTERS.normalize('dealer',{order_type:'order'});assert.deepEqual(JSON.parse(JSON.stringify(filters)),{order_type:'order'});
+ assert.throws(()=>context.window.AUSTA_CATEGORY_FILTERS.normalize('dealer',{order_type:'other'}),/düzgün seçim/);
+ const calls=[],query={ilike:(...args)=>(calls.push(args),query),eq:(...args)=>(calls.push(args),query)};context.window.AUSTA_CATEGORY_FILTERS.applyQuery(query,'dealer',filters);
+ assert.deepEqual(JSON.parse(JSON.stringify(calls)),[['details->>order_type','order']]);
+ const polish=read('assets/homepage/header-search-polish.js');assert.match(polish,/quickGrid\.after\(actions,details\)/);
 });

@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 
 const sql=fs.readFileSync(path.resolve(__dirname,'../../supabase/migrations/20261128140000_v4322_public_feed_cursor.sql'),'utf8');
+const v49=fs.readFileSync(path.resolve(__dirname,'../../supabase/migrations/20261202120000_v49_dealer_order_type_filter.sql'),'utf8');
 const mobile=fs.readFileSync(path.resolve(__dirname,'../../mobile/src/lib/marketplace.ts'),'utf8');
 const web=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
 
@@ -19,6 +20,15 @@ test('all 17 category filter maps are allowlisted and invalid filters fail close
   for(const category of categories)assert.match(sql,new RegExp(`WHEN '${category}' THEN CASE p_key`),category);
   assert.match(sql,/IF public\.austa_feed_filter_path\(p_category,filter_key\) IS NULL THEN RAISE EXCEPTION/);
   assert.match(sql,/p_category NOT IN \('cars','dealer','service','rent','parts','accessories','moto','special','bus','trailer','water','caravan','plate','usta','insurance','sober_driver','leasing'\)/);
+});
+
+test('V4.9 adds only the existing dealer order_type DTO path and preserves invoker grants',()=>{
+  assert.match(v49,/WHEN 'dealer' THEN CASE p_key[\s\S]*?WHEN 'order_type' THEN 'details\.order_type'/);
+  assert.match(v49,/IMMUTABLE PARALLEL SAFE SET search_path=''/);
+  assert.match(v49,/REVOKE ALL ON FUNCTION public\.austa_feed_filter_path\(text,text\) FROM PUBLIC/);
+  assert.match(v49,/GRANT EXECUTE ON FUNCTION public\.austa_feed_filter_path\(text,text\) TO anon,authenticated/);
+  assert.doesNotMatch(v49,/SECURITY DEFINER/i);
+  assert.doesNotMatch(v49,/CREATE POLICY|ALTER TABLE|GRANT SELECT ON/i);
 });
 
 test('feed page uses seek pagination, a total order, bounded page sizes and search/filter predicates',()=>{
