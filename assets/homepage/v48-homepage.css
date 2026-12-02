@@ -4,7 +4,7 @@ html,body{margin-top:0!important}
 #austaV351TopAd{margin-block:0!important;padding:0!important;top:0!important}
 #home{--v35-width:1520px!important}
 #home .v34-search,#home #austaTopUrgentV24,#home #austaV107FunctionsToggleWrap,#home #austaV107ListingCategories,#home #austaV151Marketplace{width:min(1520px,calc(100% - clamp(24px,4vw,72px)))!important;max-width:1520px!important}
-#home #austaHomeSearch{background:linear-gradient(120deg,#fff 0%,#f7f8f8 100%)!important;border:1px solid var(--austa-v48-line)!important;box-shadow:0 12px 32px #1018280a!important}
+#home #austaHomeSearch{background-color:#f2f5f3!important;background-image:linear-gradient(120deg,#fff 0%,#f7f8f8 100%)!important;border:1px solid var(--austa-v48-line)!important;box-shadow:0 12px 32px #1018280a!important}
 #home .v34-kicker,#home .v34-search-heading a{color:var(--austa-v48-red)!important}
 #home .v34-search input:focus,#home .v34-search select:focus{outline:3px solid #ff000033!important;border-color:var(--austa-v48-red)!important}
 #home .v34-search button[type=submit],#austaMainHeader #globalSearchBtn{background:var(--austa-v48-red)!important;border-color:var(--austa-v48-red)!important;color:#fff!important}

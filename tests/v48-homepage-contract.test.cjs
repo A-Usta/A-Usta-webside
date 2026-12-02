@@ -26,7 +26,7 @@ test('V4.8 visual palette and premium width are Home-scoped',()=>{
  const css=read('assets/homepage/v48-homepage.css');
  assert.match(css,/--austa-v48-red:#ff0000/);assert.match(css,/--austa-v48-green:#176244/);assert.match(css,/#home\{--v35-width:1520px!important\}/);
  assert.match(css,/#austaV351TopAd\{margin-block:0!important/);assert.match(css,/#home \.v34-search button\[type=submit\].*background:var\(--austa-v48-red\)/);
- assert.match(css,/@media\(max-width:420px\)/);assert.doesNotMatch(css,/body\s*\{[^}]*background\s*:\s*red/i);
+ assert.match(css,/background-color:#f2f5f3!important;background-image:linear-gradient/);assert.match(css,/@media\(max-width:420px\)/);assert.doesNotMatch(css,/body\s*\{[^}]*background\s*:\s*red/i);
 });
 
 test('V4.8 WEB video actions call shared RLS-protected Supabase engagement RPCs',()=>{
