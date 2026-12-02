@@ -43222,7 +43222,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
 
 /* EVAKUATOR ŞƏKLİ */
 
-#austaTopUrgentV24 > button:first-child{
+#austaTopUrgentV24 > button[data-v22-top-title="Evakuator"]{
     background:
         linear-gradient(
             90deg,
@@ -43232,7 +43232,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
         ) !important;
 }
 
-#austaTopUrgentV24 > button:first-child::before{
+#austaTopUrgentV24 > button[data-v22-top-title="Evakuator"]::before{
     content:"" !important;
 
     position:absolute !important;
@@ -43252,7 +43252,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
 
 /* YÜKDAŞIMA ŞƏKLİ */
 
-#austaTopUrgentV24 > button:last-child{
+#austaTopUrgentV24 > button[data-v22-top-title*="Yük"]{
     background:
         linear-gradient(
             90deg,
@@ -43262,7 +43262,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
         ) !important;
 }
 
-#austaTopUrgentV24 > button:last-child::before{
+#austaTopUrgentV24 > button[data-v22-top-title*="Yük"]::before{
     content:"" !important;
 
     position:absolute !important;
@@ -43282,7 +43282,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
 
 /* KART YAZILARI */
 
-#austaTopUrgentV24 > button:first-child::after{
+#austaTopUrgentV24 > button[data-v22-top-title="Evakuator"]::after{
     content:"EVAKUATOR\A 24/7 yolda yardım xidməti   ›";
 
     white-space:pre;
@@ -43296,7 +43296,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
     font-weight:600;
 }
 
-#austaTopUrgentV24 > button:last-child::after{
+#austaTopUrgentV24 > button[data-v22-top-title*="Yük"]::after{
     content:"YÜKDAŞIMA\A Damas / Doblo (150–300 kq)   ›";
 
     white-space:pre;
@@ -43549,8 +43549,8 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
         padding-left:145px !important;
     }
 
-    #austaTopUrgentV24 > button:first-child::before,
-    #austaTopUrgentV24 > button:last-child::before{
+    #austaTopUrgentV24 > button[data-v22-top-title="Evakuator"]::before,
+    #austaTopUrgentV24 > button[data-v22-top-title*="Yük"]::before{
         width:135px !important;
     }
 
