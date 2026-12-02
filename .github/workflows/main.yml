@@ -1,3 +1,4 @@
+# V4.9 branch pushes run the same protected full regression suite.
 name: A-USTA Full Regression CI
 
 on:
