@@ -95,9 +95,9 @@ jobs:
           elif [[ "$EVENT_NAME" == "push" ]]; then
             base="$PUSH_BEFORE"
             head="$EVENT_SHA"
-            # Use PR #319's existing feature base as the comparison baseline.
+            # Use the PR's current main base as the push comparison baseline.
             # Fetching is read-only; no base ref is updated.
-            git fetch --no-tags origin feat/v40-expo-eas-test-builds
+            git fetch --no-tags origin main
             authority="$(git rev-parse FETCH_HEAD)"
           else
             echo "Unsupported event: $EVENT_NAME" >&2
@@ -205,9 +205,9 @@ jobs:
           elif [[ "$EVENT_NAME" == "push" ]]; then
             base="$PUSH_BEFORE"
             head="$EVENT_SHA"
-            # Use PR #319's existing feature base as the comparison baseline.
+            # Use the PR's current main base as the push comparison baseline.
             # Fetching is read-only; no base ref is updated.
-            git fetch --no-tags origin feat/v40-expo-eas-test-builds
+            git fetch --no-tags origin main
             authority="$(git rev-parse FETCH_HEAD)"
           else
             echo "Unsupported event: $EVENT_NAME" >&2
@@ -278,9 +278,9 @@ jobs:
           elif [[ "$EVENT_NAME" == "push" ]]; then
             base="$PUSH_BEFORE"
             head="$EVENT_SHA"
-            # Use PR #319's existing feature base as the comparison baseline.
+            # Use the PR's current main base as the push comparison baseline.
             # Fetching is read-only; no base ref is updated.
-            git fetch --no-tags origin feat/v40-expo-eas-test-builds
+            git fetch --no-tags origin main
             authority="$(git rev-parse FETCH_HEAD)"
           else
             echo "Unsupported event: $EVENT_NAME" >&2
