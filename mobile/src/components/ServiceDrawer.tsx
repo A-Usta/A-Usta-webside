@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Alert, Linking, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, Text, View, Feather } from '../lib/themed-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const GREEN = '#176244';
+const RED = '#D92D20';
 const INK = '#202A35';
 const MUTED = '#7A8491';
 const LINE = '#E8EBEF';
@@ -12,6 +13,7 @@ const CARCARE_URL = 'https://www.carcarekiosk.com/';
 
 const serviceItems = [
   { title: 'Usta çağır', key: 'mechanic_service', icon: 'tool', note: 'Mobil usta və servis sifarişi' },
+  { title: 'Elektrik doldurma', key: 'charging', icon: 'zap', note: 'Təsdiqlənmiş məntəqələr və rezervasiya' },
   { title: 'Evakuator', key: 'tow_service', icon: 'truck', note: 'Yol yardımına sifariş' },
   { title: 'Yükdaşıma', key: 'cargo_service', icon: 'package', note: 'Avtomobil və yük daşınması' },
   { title: 'Yaxın məntəqələr', key: 'locations', icon: 'map-pin', note: 'Xəritədə xidmət nöqtələri' },
@@ -29,6 +31,7 @@ export function ServiceDrawer({ navigation }: Props) {
     navigation.closeDrawer();
     setTimeout(() => {
       if (key === 'locations') router.push('/locations');
+      else if (key === 'charging') router.push('/charging');
       else if (key === 'carcare') void Linking.openURL(CARCARE_URL).catch(() => Alert.alert('Keçid açılmadı', 'CarCareKiosk səhifəsi hazırda açıla bilmir.'));
       else router.push({ pathname: '/service/[key]', params: { key, title } });
     }, 180);
@@ -56,7 +59,7 @@ export function ServiceDrawer({ navigation }: Props) {
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 22 },
   brand: { paddingVertical: 19, paddingHorizontal: 8 },
-  wordmark: { color: GREEN, fontSize: 22, fontWeight: '900', letterSpacing: 1.1, flexShrink: 0 },
+  wordmark: { color: '#FFFFFF', backgroundColor: RED, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 5, overflow: 'hidden', fontSize: 22, fontWeight: '900', letterSpacing: 1.1, flexShrink: 0, alignSelf: 'flex-start' },
   caption: { color: MUTED, fontSize: 12, marginTop: 5 },
   divider: { height: 1, backgroundColor: LINE, marginVertical: 8 },
   accordion: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9, borderRadius: 10 },

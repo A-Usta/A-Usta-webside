@@ -24,7 +24,7 @@ async function actor(client){
 function close(s){
     if(s.closed)return;s.closed=true;
     if(active===s)active=null;
-    s.subscription?.unsubscribe();s.observer?.disconnect();
+    s.subscription?.unsubscribe();s.observer?.disconnect();s.progressObserver?.disconnect();
     for(const [node,event,handler] of s.listeners)node.removeEventListener(event,handler,true);
     for(const url of s.urls)URL.revokeObjectURL(url);
     for(const [node,inert] of s.background)node.inert=inert;
@@ -90,7 +90,7 @@ function render(s){
         if(s.publishing || s.confirmed || s.closed)return;
         if(!current(s)){s.status.textContent='Forma dəyişib. Yenidən ön baxış açın.';s.publish.disabled=true;return;}
         s.publishing=true;s.confirmed=true;s.back.disabled=true;s.publish.disabled=true;
-        s.status.textContent='Elan yayımlanır…';s.resolve(s.approval);
+        s.status.textContent='Elanınız yerləşdirilir…';s.resolve(s.approval);
     });
     controls.appendChild(s.back);controls.appendChild(s.publish);s.dialog.appendChild(controls);
 }
@@ -104,11 +104,11 @@ async function review(options){
     const dialog=node('dialog');dialog.className='austa-listing-preview';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-label','Elana ön baxış');dialog.setAttribute('aria-modal','true');
     const s={type:options.type,input:copy(options.input),values:copy(options.values),fields:copy(options.fields),label:options.label,
         files:Object.freeze({images:Object.freeze([...options.files.images]),videos:Object.freeze([...options.files.videos])}),seller:copy(options.seller),sellerIntent:options.sellerIntent,
-        root:options.root,isCurrent:options.isCurrent,client,key,epoch:start,dialog,urls:[],listeners:[],background:[],closed:false,publishing:false,confirmed:false,used:false,focus:document.activeElement,previousOverflow:document.body.style.overflow,approval:Object.freeze({})};
+        root:options.root,isCurrent:options.isCurrent,client,key,epoch:start,dialog,urls:[],listeners:[],background:[],closed:false,publishing:false,completed:false,confirmed:false,used:false,focus:document.activeElement,previousOverflow:document.body.style.overflow,approval:Object.freeze({})};
     const promise=new Promise(resolve=>s.resolve=resolve);approvals.set(s.approval,s);active=s;if(!current(s)){active=null;throw new Error('Forma və ya media dəyişib. Yenidən ön baxış açın.');}render(s);document.body.appendChild(dialog);
     for(const child of document.body.children)if(child!==dialog){s.background.push([child,Boolean(child.inert)]);child.inert=true;}
     document.body.style.overflow='hidden';if(dialog.showModal)dialog.showModal();else{dialog.setAttribute('open','');dialog.style.cssText='position:fixed;inset:5vh auto auto 50%;transform:translateX(-50%);z-index:2147483647';}
-    const invalidate=()=>{if(!s.publishing){epoch++;close(s);}};
+    const invalidate=()=>{if(!s.publishing&&!s.completed){epoch++;close(s);}};
     for(const [el,event] of [[s.root,'input'],[s.root,'change'],[document.getElementById('austaV153CCategory'),'change']])if(el){el.addEventListener(event,invalidate,true);s.listeners.push([el,event,invalidate]);}
     dialog.addEventListener('cancel',event=>{event.preventDefault();invalidate();});
     dialog.addEventListener('keydown',event=>{
@@ -119,8 +119,9 @@ async function review(options){
             else if(!event.shiftKey&&document.activeElement===buttons.at(-1)){event.preventDefault();buttons[0].focus();}
         }
     });
-    const subscription=client.auth.onAuthStateChange?.((_event,session)=>{const next=(session?.user?.id||'')+':'+(session?.access_token||'');if(next!==s.key&&!s.publishing){epoch++;close(s);}});s.subscription=subscription?.data?.subscription;
-    if(typeof MutationObserver!=='undefined'){s.observer=new MutationObserver(()=>{if(!s.publishing&&!current(s)){epoch++;close(s);}});s.observer.observe(document.body,{childList:true,subtree:true});}
+    const progress=document.getElementById('austaV153DUploadProgress');if(progress&&typeof MutationObserver!=='undefined'){s.progressObserver=new MutationObserver(()=>{const text=progress.textContent?.trim();if(!s.publishing||!text)return;s.status.textContent='Elanınız yerləşdirilir… '+text;const image=text.match(/Şəkil yüklənir (\d+)\/(\d+)/),video=text.match(/Video yüklənir (\d+)\/(\d+)/);if(image)s.lastMedia=s.files.images[Number(image[1])-1]?.name||'';if(video)s.lastMedia=s.files.videos[Number(video[1])-1]?.name||'';});s.progressObserver.observe(progress,{childList:true,characterData:true,subtree:true});}
+    const subscription=client.auth.onAuthStateChange?.((_event,session)=>{const next=(session?.user?.id||'')+':'+(session?.access_token||'');if(next!==s.key&&!s.publishing&&!s.completed){epoch++;close(s);}});s.subscription=subscription?.data?.subscription;
+    if(typeof MutationObserver!=='undefined'){s.observer=new MutationObserver(()=>{if(!s.completed&&!s.publishing&&!current(s)){epoch++;close(s);}});s.observer.observe(document.body,{childList:true,subtree:true});}
     s.back.focus?.();return promise;
 }
 async function consume(token,type){
@@ -130,7 +131,18 @@ async function consume(token,type){
     if(await actor(s.client)!==s.key || !current(s))throw new Error('Hesab və ya forma dəyişib. Yenidən yoxlayın.');
     return {input:s.input,values:s.values,files:s.files,sellerIntent:s.sellerIntent};
 }
-function failure(token,error){const s=approvals.get(token);if(!s||active!==s||s.closed)return;if(!current(s)){close(s);return;}s.publishing=false;s.back.disabled=false;s.publish.disabled=true;s.status.textContent=error?.message||'Elan yayımlanmadı. Redaktəyə qayıdıb yenidən yoxlayın.';}
-function success(token,result){const s=approvals.get(token);if(!s||active!==s||s.closed)return;if(!current(s)){close(s);return;}const listing=result?.listing||result?.data||result;if(!listing?.id)return;s.publishing=false;s.publish.disabled=true;s.back.disabled=false;s.back.textContent='Bağla';s.status.textContent='✓ Elan uğurla yerləşdirildi. Elan № '+listing.id;}
+function safeFailure(error){const value=String(error?.message||'').trim();return /SQLSTATE|PGRST\d|JWT|Bearer\s|service.?role|secret|stack trace|permission denied|\.from\(|\.rpc\(/i.test(value)?'Elan yerləşdirilmədi. Məlumatlarınız saxlanılıb. Sahələri və bağlantını yoxlayıb təhlükəsiz şəkildə yenidən cəhd edin.':value||'Elan yerləşdirilmədi. Məlumatlarınız saxlanılıb. Redaktəyə qayıdıb yenidən cəhd edin.';}
+function failure(token,error){const s=approvals.get(token);if(!s||active!==s||s.closed)return;if(!current(s)){close(s);return;}s.publishing=false;s.back.disabled=false;s.back.textContent='Redaktəyə qayıt';s.publish.disabled=true;s.publish.textContent='Yenidən yoxlama tələb olunur';s.status.setAttribute('role','alert');s.status.textContent=safeFailure(error);if(s.lastMedia)s.status.textContent+=' Uğursuz media: '+s.lastMedia;if(error?.code==='PUBLISH_CLEANUP_PENDING')s.status.textContent+=' Dublikat elan yaradılmayıb. Formaya qayıdıb yenidən cəhd etdikdə əvvəlcə təhlükəsiz təmizləmə yoxlanacaq.';}
+function sourceFor(type){if(['cars','rent'].includes(type))return 'vehicle';if(type==='dealer')return 'auto_dealer';if(type==='service'||type==='usta'||['leasing','insurance','sober_driver'].includes(type))return 'service_provider';return 'marketplace';}
+function statusText(status){return ({active:'Aktiv',draft:'Qaralama',inactive:'Aktiv deyil',sold:'Satılıb',rented:'İcarəyə verilib',archived:'Arxivdə'})[status]||'Status təqdim edilməyib';}
+function openMyListings(){document.getElementById('headerAccountLink')?.click();let count=0;const open=()=>{const account=document.getElementById('austaAccountModal'),button=account?.querySelector('[data-page="listings"], [data-page-open="listings"]');if(button&&button.getClientRects().length){button.click();return;}if(count++<40)setTimeout(open,50);};setTimeout(open,0);}
+function success(token,result){const s=approvals.get(token);if(!s||active!==s||s.closed)return;if(!current(s)){close(s);return;}const listing=result?.listing||result?.data||result;if(!listing?.id)return;s.publishing=false;s.completed=true;s.publish.disabled=true;s.back.disabled=false;
+ if(!document.getElementById('austaListingSuccessStyle')){const style=node('style');style.id='austaListingSuccessStyle';style.textContent='.austa-listing-success{text-align:center;padding:34px 26px;width:min(560px,calc(100vw - 24px));color:#202a35}.austa-listing-success-icon{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;margin:0 auto 18px;background:#e8f5ed;color:#176244;font-size:38px;font-weight:900}.austa-listing-success h2{font-size:25px;line-height:1.35;margin:0 0 14px}.austa-listing-success-status{display:inline-block;padding:8px 14px;border-radius:999px;background:#f2f5f3;color:#176244;font-weight:700}.austa-listing-success .austa-preview-actions{justify-content:center;position:static;margin-top:20px}.austa-listing-success .austa-preview-actions button{background:#176244;color:#fff;border-color:#176244}.austa-listing-success .austa-preview-actions button:last-child{background:#fff;color:#176244}';document.head.appendChild(style);}
+ s.dialog.replaceChildren();s.dialog.className='austa-listing-preview austa-listing-success';const icon=node('span','✓');icon.className='austa-listing-success-icon';icon.setAttribute('aria-hidden','true');s.dialog.appendChild(icon);
+ s.dialog.appendChild(node('h2','Elanınız uğurla yerləşdirildi!'));const number=listing.listing_number??listing.ad_number??listing.number??listing.id;s.dialog.appendChild(node('p','Elan № '+number));
+ const status=node('p','Elan № '+number+' · Status: '+statusText(listing.status));status.className='austa-listing-success-status';status.setAttribute('role','status');s.status=status;s.dialog.appendChild(status);
+ const controls=node('div');controls.className='austa-preview-actions';controls.appendChild(action('Elana bax',()=>{const id=listing.id,source=sourceFor(s.type);close(s);window.AUSTA_LISTING_DETAIL?.open?.(String(id),source);}));
+ controls.appendChild(action('Elanlarım',()=>{close(s);openMyListings();}));s.dialog.appendChild(controls);
+}
 window.AUSTA_LISTING_PREVIEW=Object.freeze({review,consume,cancel,failure,success});
 })();

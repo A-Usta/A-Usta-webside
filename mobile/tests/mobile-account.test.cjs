@@ -5,10 +5,16 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const account = fs.readFileSync(path.join(root, 'src/components/AccountScreens.tsx'), 'utf8');
+const rootLayout = fs.readFileSync(path.join(root, 'src/app/_layout.tsx'), 'utf8');
 const supabase = fs.readFileSync(path.join(root, 'src/lib/supabase.ts'), 'utf8');
 const schema = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261111235300_v33d2_personal_vehicle_history.sql'), 'utf8');
 const idempotency = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261112112645_v33d2_record_idempotency_hardening.sql'), 'utf8');
 const messaging = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261120120000_v38_seller_messaging.sql'), 'utf8');
+const ownedListings = fs.readFileSync(path.join(root, 'src/lib/owned-listings.ts'), 'utf8');
+const pushNotifications = fs.readFileSync(path.join(root, 'src/lib/push-notifications.ts'), 'utf8');
+const outbox = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql'), 'utf8');
+const pushWorker = fs.readFileSync(path.resolve(root, '../backend/a-usta56/src/notifications/push-worker.ts'), 'utf8');
+const marketplace = fs.readFileSync(path.join(root, 'src/components/MarketplaceScreens.tsx'), 'utf8');
 
 test('M5 account uses existing email auth and secure persisted Supabase session', () => {
   assert.match(supabase, /expo-secure-store/);
@@ -25,9 +31,18 @@ test('personal garage stays separate and every vehicle write is owner scoped', (
   assert.match(account, /from\('vehicles'\)/);
   assert.match(account, /eq\('user_id',ownerId\)/);
   assert.match(account, /eq\('user_id',user\.id\)/);
-  assert.match(account, /\['vehicle_listings','vehicle',/);
+  assert.match(account, /fetchOwnedListings\(sb,owner\.id\)/);
   assert.match(schema, /CREATE POLICY v33d2_vehicle_owner_guard ON public\.vehicles AS RESTRICTIVE/);
   assert.match(schema, /user_id=\(SELECT auth\.uid\(\)\)/);
+});
+
+test('owned marketplace listings read the TEST schema with owner isolation and category-level failure handling', () => {
+  assert.match(ownedListings, /security-barrier view/);
+  assert.doesNotMatch(ownedListings.match(/service_provider:\s*'([^']+)'/)?.[1] || '', /price/);
+  assert.match(ownedListings, /\.eq\('owner_id', ownerId\)/);
+  assert.match(ownedListings, /if \(row\.owner_id !== ownerId\) continue/);
+  assert.match(ownedListings, /errors\.push/);
+  assert.match(account, /ownedListingErrors\.length>0/);
 });
 
 test('service history writes through idempotent RPC and edits only user entered records', () => {
@@ -70,7 +85,50 @@ test('messages and business profile use the existing participant and seller RPC 
   assert.match(messaging, /actor IN\(c\.buyer_id,c\.seller_id\)/);
 });
 
-test('push capability is not fabricated when the repository has no notification delivery contract', () => {
-  assert.match(account, /Push bildirişləri hazır deyil/);
-  assert.match(account, /Saxta bildiriş göstərilmir və cihaz tokeni qeydə alınmır/);
+test('push notifications use the private token registry, service-side outbox, and safe logout', () => {
+  assert.match(pushNotifications, /getDevicePushTokenAsync/);
+  assert.match(pushNotifications, /getExpoPushTokenAsync/);
+  assert.match(pushNotifications, /devicePushToken: nativeToken/);
+  assert.match(pushNotifications, /nativeToken\.type !== Platform\.OS/);
+  assert.doesNotMatch(pushNotifications, /nativeToken\.type !== 'fcm'/);
+  assert.match(pushNotifications, /MAX_REGISTRATION_ATTEMPTS = 5/);
+  assert.match(pushNotifications, /registrationFlights/);
+  assert.match(pushNotifications, /successfulRegistrations/);
+  assert.match(pushNotifications, /RETRY_DELAYS_MS/);
+  assert.match(pushNotifications, /scheduleRegistration\(nativeToken\)/);
+  assert.match(pushNotifications, /PUSH_PERMISSION_GRANTED/);
+  assert.match(pushNotifications, /FCM_TOKEN_SUCCESS/);
+  assert.match(pushNotifications, /EXPO_TOKEN_SUCCESS/);
+  assert.match(pushNotifications, /PUSH_DEVICE_REGISTER_SUCCESS/);
+  assert.match(pushNotifications, /PUSH_DEVICE_REGISTER_FAILED/);
+  assert.match(pushNotifications, /Crypto\.randomUUID\(\)/);
+  assert.doesNotMatch(pushNotifications, /globalThis\.crypto\?\.randomUUID/);
+  assert.match(pushNotifications, /TRANSIENT_CODES/);
+  assert.match(pushNotifications, /addPushTokenListener/);
+  assert.match(pushNotifications, /getSession\(\)/);
+  assert.match(pushNotifications, /AppState\.addEventListener/);
+  assert.match(pushNotifications, /EXPO_PUBLIC_APP_ENV/);
+  assert.match(pushNotifications, /austa_register_push_device/);
+  assert.match(pushNotifications, /austa_unregister_push_device/);
+  assert.match(pushNotifications, /new_orders/);
+  assert.match(pushNotifications, /austa_order\.wav/);
+  assert.match(account, /registerPushDevice\(sb\)/);
+  assert.match(account, /unregisterPushDevice\(sb\)/);
+  assert.match(rootLayout, /startPushRegistrationLifecycle\(client\)/);
+  assert.match(rootLayout, /getSupabaseClient\(\)/);
+  assert.match(outbox, /notification_outbox/);
+  assert.match(outbox, /UNIQUE\(event_key,push_device_id\)/);
+  assert.match(outbox, /REVOKE ALL ON austa_private\.user_notifications,austa_private\.push_devices,austa_private\.notification_outbox FROM PUBLIC,anon,authenticated/);
+  assert.match(pushWorker, /austa_claim_notification_push/);
+  assert.match(pushWorker, /austa_finish_notification_receipt/);
+  assert.doesNotMatch(pushWorker, /console\.(?:log|info|warn)\([^\n]*(?:expo_push_token|EXPO_ACCESS_TOKEN)/i);
+});
+
+test('message inbox refreshes over private Realtime and keeps a bounded polling fallback', () => {
+  const screen = marketplace.slice(marketplace.indexOf('export function MarketplaceMessagesScreen'), marketplace.indexOf('export function MarketplaceCreateScreen'));
+  assert.match(screen, /useIsFocused\(\)/);
+  assert.match(screen, /channel\(`user-\$\{auth\.data\.user\.id\}`,[\s\S]*?event:'notifications'[\s\S]*?load\(\)/);
+  assert.match(screen, /setInterval\(\(\)=>\{if\(active\)void load\(\);\},15000\)/);
+  assert.match(screen, /austa_list_listing_conversations/);
+  assert.match(screen, /austa_mark_listing_messages_read/);
 });

@@ -1,0 +1,42 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const source=fs.readFileSync(path.join(root,'assets/runtime/environment.js'),'utf8');
+function jwt(ref,role='anon'){const b64=value=>Buffer.from(JSON.stringify(value)).toString('base64url');return `${b64({alg:'HS256'})}.${b64({ref,role,exp:4102444800})}.signature`;}
+function run(search,key=''){
+  let mounted;
+  const values=new Map(key?[["austa:test:anon-key:v1",key]]:[]);
+  const document={addEventListener(_name,fn){mounted=fn;},createElement(){return {style:{},append(){},set textContent(value){this._text=value;},get textContent(){return this._text;}};},body:{append(){}}};
+  const context={window:{},location:{search,href:`https://a-usta.test/${search}`},document,URL,URLSearchParams,
+    sessionStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
+    prompt(){return null;},alert(){},atob:value=>Buffer.from(value,'base64').toString('binary')};
+  vm.runInNewContext(source,context);return {api:context.window.AUSTA_ENVIRONMENT,mount:mounted,values};
+}
+test('default production route is explicit and selected TEST never falls back',()=>{
+  const production=run('');
+  assert.equal(production.api.mode(),'production');
+  assert.equal(production.api.apiBase(),'https://a-usta-webside.onrender.com');
+  assert.equal(run('?austa_env=test').api.resolve('https://yafpnqcoyvoclmxdlxxc.supabase.co','prod') ,null);
+  assert.equal(run('?austa_env=test','not-a-test-key').api.apiBase(),'https://austa-v40-m7-test-api.onrender.com');
+});
+test('TEST key requires the exact project ref and anon role',()=>{
+  const valid=run('?austa_env=test',jwt('xnhxneziasqthkhhntkv'));
+  const resolved=valid.api.resolve('https://yafpnqcoyvoclmxdlxxc.supabase.co','prod');
+  assert.deepEqual(JSON.parse(JSON.stringify(resolved)),{environment:'test',url:'https://xnhxneziasqthkhhntkv.supabase.co',key:jwt('xnhxneziasqthkhhntkv'),apiBase:'https://austa-v40-m7-test-api.onrender.com'});
+  assert.equal(run('?austa_env=test',jwt('yafpnqcoyvoclmxdlxxc')).api.resolve('https://yafpnqcoyvoclmxdlxxc.supabase.co','prod'),null);
+  assert.equal(run('?austa_env=test',jwt('xnhxneziasqthkhhntkv','service_role')).api.resolve('https://yafpnqcoyvoclmxdlxxc.supabase.co','prod'),null);
+});
+test('video behavior preserves one active, looping viewer and persisted mute across web/mobile',()=>{
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const mobile=fs.readFileSync(path.join(root,'mobile/src/components/VideoFeedScreen.tsx'),'utf8');
+  assert.match(html,/video\.loop=true/);
+  assert.match(html,/austa:video:muted:v1/);
+  assert.match(html,/addEventListener\('visibilitychange',\s*pauseWhenHidden/);
+  assert.match(mobile,/AsyncStorage\.getItem\('austa:video:muted:v1'\)/);
+  assert.match(mobile,/AppState\.addEventListener\('change'/);
+  assert.match(mobile,/active&&appActive&&video\?\.url/);
+  assert.doesNotMatch(mobile,/stopAfterFirstFrame\/>/);
+});

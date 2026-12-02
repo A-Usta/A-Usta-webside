@@ -54,7 +54,7 @@ function fixture(type='cars',patch={}){
 for(const type of Object.keys(compatibility)){
  test(`${type}: preview has zero parent/media/Storage writes; confirmation uses staged publish`,async()=>{
   const f=fixture(type);await f.mountSeller();const saving=f.start();await tick();assert.ok(f.previewState());noWrite(f);assert.equal(f.state.events.length,0);
-  await f.publish();await saving;assert.equal(f.state.insertions,1);const listing=f.state.tables[f.parent][0];assert.equal(listing.status,'active');assert.equal(listing.seller_profile_id,null);assert.ok(f.previewState().status.textContent.includes(listing.id));
+  await f.publish();await saving;assert.equal(f.state.insertions,1);const listing=f.state.tables[f.parent][0];assert.equal(listing.status,'active');assert.equal(listing.seller_profile_id,null);assert.ok(f.previewState().status.textContent.includes(listing.id),JSON.stringify({status:f.previewState().status.textContent,id:listing.id}));
  });
 }
 test('Redaktə et preserves form and media without persistence',async()=>{const f=fixture();await f.mountSeller();const file={name:'one.jpg',type:'image/jpeg',size:12};f.doc.getElementById('austaV153DImages').files=[file];const saving=f.start();await tick();assert.equal(f.previewState().urls.length,1);await f.back();await saving;assert.equal(f.window.__raw.brand,'BMW');assert.equal(f.doc.getElementById('austaV153DImages').files[0],file);noWrite(f);assert.equal(f.state.revoked.length,1);});

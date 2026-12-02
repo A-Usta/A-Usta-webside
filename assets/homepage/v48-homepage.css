@@ -1,0 +1,83 @@
+/* V4.8 Home-only polish. Existing data, account flows and service APIs remain authoritative. */
+:root{--austa-v48-red:#ff0000;--austa-v48-green:#176244;--austa-v48-ink:#171717;--austa-v48-muted:#59615f;--austa-v48-line:#e5e7e7;--austa-v48-surface:#f6f7f7}
+html,body{margin-top:0!important}
+#austaV351TopAd{margin-block:0!important;padding:0!important;top:0!important}
+#home{--v35-width:1520px!important}
+#home .v34-search,#home #austaTopUrgentV24,#home #austaV107FunctionsToggleWrap,#home #austaV107ListingCategories,#home #austaV151Marketplace{width:min(1520px,calc(100% - clamp(24px,4vw,72px)))!important;max-width:1520px!important}
+#home #austaHomeSearch{background-color:#f2f5f3!important;background-image:linear-gradient(120deg,#fff 0%,#f7f8f8 100%)!important;border:1px solid var(--austa-v48-line)!important;box-shadow:0 12px 32px #1018280a!important}
+#home .v34-kicker,#home .v34-search-heading a{color:var(--austa-v48-red)!important}
+#home .v34-search input:focus,#home .v34-search select:focus{outline:3px solid #ff000033!important;border-color:var(--austa-v48-red)!important}
+#home .v34-search button[type=submit],#austaMainHeader #globalSearchBtn{background:var(--austa-v48-red)!important;border-color:var(--austa-v48-red)!important;color:#fff!important}
+#home .v34-search button[type=submit]:hover,#austaMainHeader #globalSearchBtn:hover{background:#d90000!important;border-color:#d90000!important}
+#home #austaTopUrgentV24 button{border-color:#ffd5d5!important;box-shadow:0 7px 20px #7f1d1d0a!important;transition:transform .18s ease,box-shadow .18s ease!important}
+#home #austaTopUrgentV24 button:hover{transform:translateY(-2px)!important;box-shadow:0 12px 26px #7f1d1d15!important}
+#home #austaV107FunctionsToggle{color:var(--austa-v48-red)!important;border-color:#ffd5d5!important;background:#fff!important}
+#home #austaV107ListingCategories,#home #austaV151Marketplace .austa-v151-card,#home #austaV151Marketplace .austa-market-card{border-color:var(--austa-v48-line)!important;box-shadow:0 7px 22px #1018280b!important}
+#home #austaV107ListingCategories h2,#austaSectorShowcases .austa-v22-video-head h3{color:var(--austa-v48-ink)!important}
+#home #austaV107ListingCategories .austa-v107-category{border-color:#eceeee!important;box-shadow:0 4px 12px #10182808!important;transition:transform .18s ease,box-shadow .18s ease!important}
+#home #austaV107ListingCategories .austa-v107-category:hover{transform:translateY(-2px)!important;box-shadow:0 10px 22px #10182814!important}
+#serviceGrid [data-austa-charging-open] .service-icon{color:var(--austa-v48-red)!important}
+#austa-charging-dialog button.ac-primary{background:var(--austa-v48-red)!important;border-color:var(--austa-v48-red)!important}
+#home #austaV151Marketplace .austa-v151-price,#home #austaV151Marketplace .austa-card-price{color:var(--austa-v48-red)!important}
+.v48-copy-heading{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.v48-copy-heading h2{margin:0}
+.v48-social-links{display:inline-flex;align-items:center;gap:7px}
+.v48-social-links a,.v48-social-links .v48-social-icon{box-sizing:border-box;display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid #ffb5b5;border-radius:50%;background:#fff1f1;color:var(--austa-v48-red)}
+.v48-social-links a{text-decoration:none;transition:color .15s ease,border-color .15s ease,transform .15s ease}
+.v48-social-links a:hover{color:#d90000;border-color:var(--austa-v48-red);transform:translateY(-1px)}
+.v48-social-links svg{width:17px;height:17px;fill:currentColor}
+#home #serviceGrid .service-card .service-icon{color:var(--austa-v48-red)!important;background:#fff1f1!important;border-color:#ffb5b5!important;box-shadow:0 0 0 2px #ff000014!important}
+#home #austaV107ListingCategories .austa-v107-category-icon{border-color:#ffd0d0!important;box-shadow:0 4px 12px #ff000014!important}
+#home #austaV107ListingCategories .austa-v107-category:hover .austa-v107-category-icon,#home #austaV107ListingCategories .austa-v107-category:focus-visible .austa-v107-category-icon{border-color:var(--austa-v48-red)!important;box-shadow:0 0 0 2px #ff00002b,0 8px 18px #ff00001c!important}
+#austaMobilePromotion .v341-store-upcoming{cursor:default;opacity:.86}
+#austaMobilePromotion .v34-upcoming{display:none!important}
+#austaProfessionalFooter .v34-footer-wordmark,#austaProfessionalFooter .v34-footer-intro a{color:var(--austa-v48-red)!important}
+#austaProfessionalFooter .v34-footer-group a:hover{color:var(--austa-v48-red)!important}
+#austaProfessionalFooter .austa-contact-links a{color:#333!important}
+#austaProfessionalFooter .austa-contact-email-note{display:none!important}
+#austaProfessionalFooter a[data-administrator],#austaProfessionalFooter .administrator-link{color:var(--austa-v48-red)!important;font-weight:750!important}
+.v48-comments-backdrop{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;padding:18px;background:#0009}
+.v48-comments-backdrop>section{width:min(540px,100%);max-height:min(760px,92vh);overflow:auto;padding:18px;border:1px solid #3b3b3b;border-radius:16px;background:#171717;color:#fff;box-shadow:0 24px 70px #0008}
+.v48-comments-backdrop header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.v48-comments-backdrop h3{margin:0;font-size:19px}.v48-comments-backdrop button{min-height:40px;border:0;border-radius:8px;padding:8px 14px;background:#ff0000;color:#fff;font-weight:700;cursor:pointer}
+.v48-comments-backdrop [data-close]{width:40px;padding:0;font-size:24px}.v48-comments-backdrop .v48-comment-list{max-height:48vh;overflow:auto;min-height:60px}
+.v48-comments-backdrop form{display:grid;gap:8px;margin-top:14px}.v48-comments-backdrop label{font-size:13px;font-weight:700}.v48-comments-backdrop textarea{min-height:82px;resize:vertical;border:1px solid #555;border-radius:8px;padding:10px;background:#fff;color:#171717;font:inherit}
+.v48-comments-backdrop .v48-comment-error{min-height:1.3em;margin:0;color:#ffb8b8;font-size:13px}
+.v48-video-status{display:block;min-height:1.25em;margin:.25rem 0;color:#fff;font-size:12px;line-height:1.35}
+#austaV164CommentsList .v48-comment-row{padding:9px 0;border-bottom:1px solid #ffffff22;color:#fff;overflow-wrap:anywhere}
+#austaV164CommentsList .v48-comment-row time{display:block;color:#c4c4c4;font-size:11px;margin-top:3px}
+#austaV164CommentsList .v48-comment-error{color:#ffd0d0}
+@media(min-width:1600px){#home #austaV151PremiumGrid{gap:18px!important}#home #austaV151Marketplace{padding-top:28px!important}}
+@media(max-width:800px){#home .v34-search,#home #austaTopUrgentV24,#home #austaV107FunctionsToggleWrap,#home #austaV107ListingCategories,#home #austaV151Marketplace{width:calc(100% - 28px)!important}.v48-social-links a,.v48-social-links .v48-social-icon{width:30px;height:30px}}
+@media(max-width:420px){.v48-copy-heading{gap:8px}.v48-social-links{gap:4px}.v48-social-links a,.v48-social-links .v48-social-icon{width:28px;height:28px}.v48-social-links svg{width:15px;height:15px}}
+@media(prefers-reduced-motion:reduce){#home #austaTopUrgentV24 button,#home #austaV107ListingCategories .austa-v107-category,.v48-social-links a{transition:none!important}}
+
+/* V4.8 visual correction: white marketplace surfaces and full-bleed legal bar. */
+:root{--austa-v48-surface:#fff!important;color-scheme:light}
+html,body,#home,#austaSectorShowcases,#austaProfessionalFooter,#austaV169DBrandCatalog{background:#fff!important;color:#171717}
+#austaMainHeader[data-v351],#austaMainHeader[data-v351] .v351-main-row{background:#ff0000!important}
+#home #austaHomeSearch,#home #austaV107ListingCategories,#home #austaV151Marketplace,#home #austaV151Marketplace .austa-v151-section,#austaMobilePromotion{background:#fff!important}
+#home #austaHomeSearch{background-image:none!important;border-color:#e5e7e7!important;box-shadow:0 8px 24px #1018280a!important}
+#home .v34-search-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:9px!important}
+#home .v34-search label{color:#303030!important}
+#home .v34-search input,#home .v34-search select{background:#fff!important;color:#171717!important;border-color:#d5d8d8!important}
+#home .v34-search-actions{flex-wrap:wrap!important}
+#home .v34-search-actions button[type=reset]{color:#333!important;border-color:#d5d8d8!important}
+#home .v34-search button[type=submit]{background:#ff0000!important;border-color:#ff0000!important;color:#fff!important}
+#home .v34-search button[type=submit]:hover{background:#d90000!important;border-color:#d90000!important}
+#home #austaV151Marketplace .austa-card-media{background:#f1f1f1!important}
+#home #austaV151Marketplace .austa-card-attribute{color:#ff0000!important;background:#fff!important}
+#home #austaV151Marketplace .austa-card-promotion.vip{background:#ff0000!important;color:#fff!important}
+#home #austaV151Marketplace .austa-card-promotion:not(.vip){background:#fff!important;color:#171717!important}
+#home #austaV151Marketplace .austa-card-order-badge{background:#ff0000!important;color:#fff!important}
+#home #austaV151Marketplace .austa-card-price{color:#ff0000!important}
+#austaV169DBrandCatalog{color:#171717!important;border-color:#ececec!important}
+#austaV169DBrandCatalog .austa-v169d-brand{color:#242424!important}
+#austaV169DBrandCatalog .austa-v169d-brand:hover{background:#fff1f1!important;color:#d90000!important}
+#austaV169DBrandCatalog :focus-visible{outline-color:#ff0000!important}
+#austaMobilePromotion{border-color:#ececec!important}
+#austaProfessionalFooter{color:#171717!important}
+#austaProfessionalFooter .v34-footer-bottom{position:relative;isolation:isolate;box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 20px;margin:12px 0 0!important;padding:16px 0!important;border:0!important;color:#fff!important}
+#austaProfessionalFooter .v34-footer-bottom::before{position:absolute;z-index:-1;content:"";top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:#ff0000}
+#austaProfessionalFooter .v34-footer-bottom p,#austaProfessionalFooter .v34-footer-bottom span{color:#fff!important}
+@media(max-width:1100px){#home .v34-search-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:650px){#home .v34-search-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#austaProfessionalFooter .v34-footer-bottom{display:flex!important;flex-direction:column;gap:8px}}

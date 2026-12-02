@@ -49,10 +49,11 @@ test('concurrent and repeated submit cannot duplicate create or dispatch',async(
 test('validation performs no requests and reenables submit',async()=>{const f=fixture({value:''});await f.submit();assert.equal(f.calls.length,0);assert.equal(f.button.disabled,false);assert.match(f.result.innerHTML,/Bütün sualları/);});
 test('legacy form and F1 acceptance/evidence region stay byte-identical',()=>{
   const base=cp.execFileSync('git',['show','b36badbc5e4535975915bd0450435aa4fdb4b3d4:index.html'],{cwd:root,encoding:'utf8',maxBuffer:6e6});
+  const normalized=require('./helpers/p2f1-baseline.cjs').normalize(require('./helpers/personal-account-baseline.cjs').normalize(html));
   const prefix=s=>s.slice(0,s.indexOf('<script id="austa-v55-protected-service-forms">'));
-  assert.equal(prefix(require('./helpers/personal-account-baseline.cjs').normalize(html)),prefix(base));
+  assert.equal(prefix(normalized),prefix(base));
   const tail=s=>s.slice(s.indexOf('<!-- =========================================================\n     A-USTA REAL PROVIDER SERVICE ORDER FLOW'));
-  assert.equal(tail(require('./helpers/personal-account-baseline.cjs').normalize(html)),tail(base));
+  assert.equal(tail(normalized),tail(base));
 });
 
 test('historical normalization allows exact hotfix only; removed dispatch is detected',()=>{

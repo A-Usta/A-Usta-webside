@@ -1,7 +1,7 @@
 const {test,before,after}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
-const {randomUUID}=require('node:crypto');
+const {randomUUID,createHash}=require('node:crypto');
 const {PGlite}=require(process.env.P12A_PGLITE_MODULE||'@electric-sql/pglite');
 const root=path.resolve(__dirname,'../..');
 const fixture=fs.readFileSync(path.join(__dirname,'fixtures/pre-p12a-contract.sql'),'utf8');
@@ -162,17 +162,40 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  // P2.C: two exact production paths and one exact dedicated test path.
  require('../helpers/server-key-baseline.cjs').assertConfig();
  const cardBaseline=require('../helpers/homepage-baseline.cjs');assert(cardBaseline.isReviewedFile('assets/marketplace/listing-cards.css'));assert(cardBaseline.isReviewedFile('assets/marketplace/listing-cards.js'));
- const protectedPaths=['backend',':(exclude)backend/a-usta56/src/config/privileged-fetch.ts',':(exclude)backend/a-usta56/tests/privileged-fetch.test.ts',':(exclude)backend/a-usta56/src/config/supabase.ts',':(exclude)backend/a-usta56/src/authority/worker.ts',':(exclude)backend/a-usta56/tests/durable-uploads.test.ts',':(exclude)backend/a-usta56/src/authority/reconcile-uploads.ts',':(exclude)backend/a-usta56/src/authority/upload-reservations.ts',':(exclude)backend/a-usta56/src/authority/durable-quotas.ts',':(exclude)backend/a-usta56/src/config/server.ts',':(exclude)backend/a-usta56/.env.example',':(exclude)backend/a-usta56/src/config/cors.ts',':(exclude)backend/a-usta56/src/config/env.ts',':(exclude)backend/a-usta56/tests/cors.test.ts',':(exclude)backend/a-usta56/src/diagnostics/foundation.ts',':(exclude)backend/a-usta56/src/diagnostics/admission.ts',':(exclude)backend/a-usta56/src/routes/listing-media.ts',':(exclude)backend/a-usta56/package.json',':(exclude)backend/a-usta56/package-lock.json',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.mjs',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.test.mjs',':(exclude)backend/a-usta56/.gitignore',':(exclude)backend/a-usta56/src/routes/service-orders.ts',':(exclude)backend/a-usta56/src/validation/service-orders.ts',':(exclude)backend/a-usta56/tests/service-orders.test.ts',':(exclude)backend/a-usta56/tests/listing-media.test.ts','assets/marketplace/listing-publish.js','assets/marketplace/seller-verification.js','assets/marketplace/seller-identity.js',':(exclude)assets/marketplace/seller-page.js',':(exclude)assets/marketplace/category-filters.js','assets/marketplace/seller-page.js','assets/marketplace/category-filters.js'];
+ const protectedPaths=['backend',':(exclude)backend/a-usta56/tools/v453-final-e2e.ps1',':(exclude)backend/a-usta56/src/config/privileged-fetch.ts',':(exclude)backend/a-usta56/tests/privileged-fetch.test.ts',':(exclude)backend/a-usta56/src/config/supabase.ts',':(exclude)backend/a-usta56/src/authority/worker.ts',':(exclude)backend/a-usta56/tests/durable-uploads.test.ts',':(exclude)backend/a-usta56/src/authority/reconcile-uploads.ts',':(exclude)backend/a-usta56/src/authority/upload-reservations.ts',':(exclude)backend/a-usta56/src/authority/durable-quotas.ts',':(exclude)backend/a-usta56/src/config/server.ts',':(exclude)backend/a-usta56/.env.example',':(exclude)backend/a-usta56/src/config/cors.ts',':(exclude)backend/a-usta56/src/config/env.ts',':(exclude)backend/a-usta56/tests/cors.test.ts',':(exclude)backend/a-usta56/src/diagnostics/foundation.ts',':(exclude)backend/a-usta56/src/diagnostics/admission.ts',':(exclude)backend/a-usta56/src/routes/listing-media.ts',':(exclude)backend/a-usta56/package.json',':(exclude)backend/a-usta56/package-lock.json',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.mjs',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.test.mjs',':(exclude)backend/a-usta56/src/notifications/push-worker.ts',':(exclude)backend/a-usta56/src/notifications/worker.ts',':(exclude)backend/a-usta56/src/notifications/worker-gate.ts',':(exclude)supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql',':(exclude)backend/a-usta56/.gitignore',':(exclude)backend/a-usta56/src/routes/service-orders.ts',':(exclude)backend/a-usta56/src/validation/service-orders.ts',':(exclude)backend/a-usta56/tests/service-orders.test.ts',':(exclude)backend/a-usta56/src/payments/provider.ts',':(exclude)backend/a-usta56/tests/payment-provider.test.ts',':(exclude)backend/a-usta56/tests/listing-media.test.ts',':(exclude)backend/a-usta56/src/routes/google-places.ts',':(exclude)backend/a-usta56/tests/google-places.test.ts',':(exclude)backend/a-usta56/src/payments/charging-subscription-provider.ts',':(exclude)backend/a-usta56/tests/charging-subscription-provider.test.ts','assets/marketplace/seller-verification.js','assets/marketplace/seller-identity.js',':(exclude)assets/marketplace/seller-page.js',':(exclude)assets/marketplace/category-filters.js','assets/marketplace/seller-page.js','assets/marketplace/category-filters.js'];
+ // V4.7.4 notification code is excluded only by exact paths and pinned full-content hashes.
+ const v474NotificationFiles=[
+  ['backend/a-usta56/src/notifications/push-worker.ts','0810b98465c5627b3d64de2b8b55e4ae7e343444ff8bf65c37ef8b8b31036d58'],
+  ['backend/a-usta56/src/notifications/worker-gate.ts','f6ba58b0ecde70a3baf63fd7db3a200e6cc8d0684b276c7e3fa1f90868640dcc'],
+  ['backend/a-usta56/src/notifications/worker.ts','e2faffec71d8e0e4cad1f4576aa319d4f8440eeae140525aa1e9cd364c733228'],
+  ['supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql','0d421481858793d8b868a6d039d089588e7ce4fd7021328be300da58c27d5332']
+ ];
+ for(const [file,sha] of v474NotificationFiles)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha,'exact V4.7.4 notification artifact: '+file);
+ // V4.6.1 exact, reviewed vehicle return projection; full file SHA keeps the scope narrow.
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'assets/marketplace/listing-publish.js'))).digest('hex'),'a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f','V4.6.1 exact safe vehicle returning projection');
  // Exact approved Phase 1 mounting delta; all other Seller bytes remain fingerprinted.
  require('../helpers/personal-account-baseline.cjs').assertSellerMount(fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8'));
  protectedPaths.splice(protectedPaths.indexOf('assets/marketplace/seller-verification.js'),1);
  assert.equal(cp.execFileSync('git',['diff',base,'--',...protectedPaths],{cwd:root,encoding:'utf8'}),'');
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tools/v453-final-e2e.ps1'))).digest('hex'),'5378e74aacff518df1ab3c009682cb7cc50e21c10896e0e372271fabb6bc03d0','exact V453 disposable TEST E2E script');
  for(const file of cp.execFileSync('git',['ls-files','-z','--',...protectedPaths],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean)){
   assert.deepEqual(fs.readFileSync(path.join(root,file)),cp.execFileSync('git',['show',base+':'+file],{cwd:root}),file);
  }
  const approvedTest='backend/a-usta56/tests/listing-media.test.ts';
  // E.2A extends this exact reviewed test; retain byte authority rather than dropping the guard.
  assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,approvedTest))).digest('hex'),'c201de5d6ccbfc41303acb398313b1b44f6c32a711b82f55903f51c0471f4555');
+ // V4.3.14 adds exactly one fail-closed provider adapter and its test. Keep
+ // them exact-path exceptions and fingerprint their reviewed contents.
+ const reviewedPaymentFiles=[
+  ['backend/a-usta56/src/payments/provider.ts','ce539a560a8c385e2a00436f9d5c02c841e5796e9b0bc70e4a80768735873d46'],
+  ['backend/a-usta56/tests/payment-provider.test.ts','156fd276bd21a95719c0ee9451ee70ab4b395042996dc6829868dad3e3564fd8']
+ ];
+ for(const [file,sha] of reviewedPaymentFiles)assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha,file);
+ // V4.4.1 charging subscription adapter is reviewed as one exact, fail-closed file.
+ const chargingAdapter='backend/a-usta56/src/payments/charging-subscription-provider.ts';
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,chargingAdapter))).digest('hex'),'ff37cad5cb2c342d7ef6cb33562df3839b2a72ffc867dd988444ee13695e668b',chargingAdapter);
+ const chargingAdapterTest='backend/a-usta56/tests/charging-subscription-provider.test.ts';
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,chargingAdapterTest))).digest('hex'),'681965c7fef30f10c2d61eaae15006cb83fc92946a40a3d41759c6868f3676d0',chargingAdapterTest);
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert.match(html,/MANAGED_LISTING_FIELDS = Object\.freeze\(\[[\s\S]*?'seller_profile_id'/);
 });
 if(!process.env.P2A_CHILD){
@@ -216,19 +239,21 @@ test('trusted SQL with no JWT retains eligible attachment without broadening pub
 function assertP2D1Configuration(){
  require('../helpers/e2b-baseline.cjs').assertScope();
  const reviewed={
-  "backend/a-usta56/src/diagnostics/admission.ts": "36b8b740be70381182abe322ed197b24a1db7ed19ba48da6b8c0f544082a5666",
+  "backend/a-usta56/src/diagnostics/admission.ts": "02d2cee6a650ffd3962ba39b4a284bd62540b756c7ece2ba8b3390e0f6b4ee8b",
   "backend/a-usta56/src/routes/listing-media.ts": "c5856ed33bac19d6f0a30b4cb4dc30e0a8831712af949350a1fc61021b9bdbe8",
-  "backend/a-usta56/src/config/server.ts": "3fb77bdc61be35b843e929963cdfb857c5bfa4c4bf376069414b5e512361c923",
+  "backend/a-usta56/src/config/server.ts": "77cb7613dea995ecabe63bf40463162e78e5d5eb468b72f1db2031fe47347082",
   "backend/a-usta56/.env.example": "ec156a5a9081202759d5576019c3c998997dc15fef2edfa7be70196d9f932078",
   "backend/a-usta56/src/config/cors.ts": "24b3ffa59a096bfb74c42e26fa2c76e1a8e95dbe747e9383deb0a3eb65082c7e",
-  "backend/a-usta56/src/config/env.ts": "a5b15ce9875c6fb165f5339cd64b049e2e607964357f6caaa46d81d1b3fc225e",
+  "backend/a-usta56/src/config/env.ts": "cce30ee7759f81465f19d3edaf7cc462df2cce84ac89a29dc8366a5001394807",
   "backend/a-usta56/tests/cors.test.ts": "bb91f9f8bc1c02146ab6819d14615019e889d9f9494bebdae8ade6bd3587763c",
   "backend/a-usta56/src/diagnostics/foundation.ts": "fc6a6cdeda3f510326baf785c3c779d3ccc1719f52e1f1bdffde73437700acee",
   "backend/a-usta56/package.json": "cfee11ceea3568a764983e5d4e1b132500c6c4dedce963d2083445b9e4544802",
   "backend/a-usta56/package-lock.json": "fb3575fd4b25888badc2e0fd3192cba2f756a216d21d1c72c950e6506cfa9d19",
   "backend/a-usta56/.gitignore": "a459038af144bb649dd32c98f20e160838ec500ed5580fb1669ed0860196e140",
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
-  ".github/workflows/main.yml": "ad25bc73fa3ae4884c1af045acb01a09774292f55bb71ed2ab0230a10da57113"
+  "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
+  "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
+  ".github/workflows/main.yml": "88905659b2b2df794a14f22c8018ad52879b88c17e18c621a4234c91005824a0"
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);
@@ -242,13 +267,14 @@ for(const candidate of [
  'backend/a-usta56/src/config/server.ts',
  'backend/a-usta56/src/diagnostics/admission.ts',
  'backend/a-usta56/src/routes/listing-media.ts',
+ 'backend/a-usta56/src/notifications/worker-gate.ts',
  'backend/a-usta56/src/diagnostics/unapproved-neighbor.ts',
  'backend/a-usta56/src/config/unapproved-neighbor.ts',
  'backend/a-usta56/src/middleware/auth.ts',
  'backend/a-usta56/package.json',
  'backend/a-usta56/package-lock.json',
 ])test('E2A historical guard exact candidate: '+candidate,()=>{
- const approved=['backend/a-usta56/src/config/server.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/routes/listing-media.ts'];
+ const approved=['backend/a-usta56/src/config/server.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/routes/listing-media.ts','backend/a-usta56/src/notifications/worker-gate.ts'];
  const protectedBytes=['backend/a-usta56/src/middleware/auth.ts','backend/a-usta56/package.json','backend/a-usta56/package-lock.json'].includes(candidate);
  const bootstrap=`const cp=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),old=cp.execFileSync,read=fs.readFileSync;
  cp.execFileSync=function(cmd,args,opts){if(cmd==='git'&&args[0]==='diff'&&args.includes('backend')){if(args.includes('--name-only'))return ${JSON.stringify(candidate+'\n')};if(!args.includes(':(exclude)'+${JSON.stringify(candidate)}))return 'unauthorized tracked diff';}return old.apply(this,arguments);};
@@ -259,7 +285,7 @@ for(const candidate of [
  if(approved.includes(candidate)){assert.equal(run.status,0,run.stdout+run.stderr);assert.match(run.stdout,/# pass 3/);}else{assert.notEqual(run.status,0);assert.match(run.stdout,/AssertionError/);}
  assert.doesNotMatch(run.stdout+run.stderr,/SyntaxError|Cannot find (?:module|package)/);
 });
-for(const candidate of ['backend/a-usta56/src/config/server.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/routes/listing-media.ts'])test('E2A newly reviewed content remains fingerprint protected: '+candidate,()=>{
+for(const candidate of ['backend/a-usta56/src/config/server.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/routes/listing-media.ts','backend/a-usta56/src/notifications/worker-gate.ts'])test('E2A newly reviewed content remains fingerprint protected: '+candidate,()=>{
  const bootstrap=`const fs=require('node:fs'),path=require('node:path'),read=fs.readFileSync;let hits=0;
  fs.readFileSync=function(file){const data=read.apply(this,arguments);if(path.resolve(String(file))!==${JSON.stringify(path.join(root,candidate))})return data;hits++;const changed=String(data)+'\\n/* unreviewed change */\\n';return typeof data==='string'?changed:Buffer.from(changed);};
  process.on('beforeExit',()=>require('node:assert/strict').ok(hits>0,'mutation not exercised'));

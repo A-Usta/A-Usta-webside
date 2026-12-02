@@ -50,7 +50,32 @@ async function actor(c){
 }
 async function read(c){
  await actor(c);
- const {data,error}=await c.client.from(c.source==='service_provider'?'public_service_provider_listings':c.config.table).select('*').eq('id',c.id).maybeSingle();check(c);
+ let data=null,error=null;
+ // Service providers have a dedicated consent-aware projection. It returns an
+ // owner's full row under auth.uid() and a redacted public row to everyone else.
+ if(c.source==='service_provider'){
+  const result=await c.client.from('public_service_provider_listings').select('*').eq('id',c.id).maybeSingle();check(c);
+  data=result.data;error=result.error;
+ }else if(c.user){
+  const vehicleOwnerColumns='id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,deposit,region,district,address,latitude,longitude,description,phone,has_video,created_at,updated_at,published_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details,currency,expires_at';
+  const owned=await c.client.from(c.config.table).select(c.source==='vehicle'?vehicleOwnerColumns:'*').eq('id',c.id).eq('owner_id',c.user.id).maybeSingle();check(c);
+  if(owned.error)throw new Error('Unavailable');
+  data=owned.data;
+  if(data&&c.source==='vehicle'){
+   const privateVin=await c.client.rpc('austa_get_owned_vehicle_listing_vin',{p_listing_id:c.id});check(c);
+   if(privateVin.error)throw new Error('Unavailable');
+   data.vin=typeof privateVin.data==='string'?privateVin.data:null;
+  }
+ }
+ if(!data){
+  const result=await c.client.from('austa_public_listing_feed').select('*').eq('source',c.source).eq('id',c.id).maybeSingle();check(c);
+  error=result.error;
+  if(result.data)data={...result.data.payload,id:result.data.id,owner_id:result.data.owner_id,status:result.data.status,
+   created_at:result.data.created_at,updated_at:result.data.updated_at,published_at:result.data.published_at,expires_at:result.data.expires_at,
+   promotion_type:result.data.promotion_type,promotion_started_at:result.data.promotion_started_at,
+   promotion_until:result.data.promotion_until,last_boosted_at:result.data.last_boosted_at};
+ }
+ check(c);
  if(error||!data||String(data.id)!==c.id)return null;
  const baseType=c.config.field?c.config.types[data[c.config.field]]:'dealer';
  const subtype=baseType==='service'&&['leasing','insurance','sober_driver'].includes(data.details?.service_category)?data.details.service_category:null;

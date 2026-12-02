@@ -842,6 +842,7 @@
 <link rel="stylesheet" href="assets/marketplace/listing-experience.css?v=20261120-1">
 <link rel="stylesheet" href="assets/map/map.css?v=20261120-1">
 <link rel="stylesheet" href="assets/marketplace/service-company-v37.css?v=20261120-1">
+<link rel="stylesheet" href="assets/charging/charging.css">
 </head>
 <body>
 <header class="site-header" id="austaMainHeader">
@@ -9874,6 +9875,7 @@ window.addEventListener("austa:servicerequest:ready",()=>{});
 <script src="assets/marketplace/listing-detail.js"></script>
 <link rel="stylesheet" href="assets/marketplace/listing-cards.css">
 <script src="assets/vehicle/vin.js"></script>
+<script src="assets/runtime/environment.js"></script>
 <script src="assets/marketplace/listing-cards.js"></script>
 <link rel="stylesheet" href="assets/marketplace/seller-page.css">
 <script src="assets/marketplace/seller-page.js"></script>
@@ -11258,6 +11260,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('.premium-chip,.
 
   })();
 </script>
+<script src="assets/charging/charging.js" defer></script>
 </body>
 
 <style id="austa-v38-account-css">
@@ -13341,7 +13344,9 @@ if(document.readyState === 'loading') {
 })();
 </script>
 
-\n\n<script id="austa-v18-market-logistics-patch">
+
+
+<script id="austa-v18-market-logistics-patch">
 (function(){
 "use strict";
 const esc=v=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
@@ -13439,7 +13444,9 @@ function bootV18(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootV18,{once:true});else bootV18();
 window.addEventListener("austa:listing:created",()=>setTimeout(()=>{moveAccountTools();bindListingLocation();},50));
 })();
-</script>\n<script src="assets/marketplace/listing-detail-v36.js"></script>\n<script src="assets/marketplace/seller-messaging.js"></script>
+</script>
+<script src="assets/marketplace/listing-detail-v36.js"></script>
+<script src="assets/marketplace/seller-messaging.js"></script>
 </html>
 <script id="austa-v16-professional-flow-patch" type="application/x-austa-legacy" data-austa-obsolete="parse-failed-superseded">
 (function(){
@@ -19158,6 +19165,7 @@ body.austa-account-open{overflow:hidden!important}
 <script src="assets/account/vehicle-data.js"></script>
 <script src="assets/account/my-vehicles.js"></script>
 <script src="assets/account/personal-account.js"></script>
+<script src="assets/account/web-auth.js?v=20261201-v473"></script>
 <script id="austa-v39-account-js">
 (function(){
 'use strict';
@@ -19276,7 +19284,7 @@ localStorage.removeItem(
           'customer'
         );
 
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           '✓ A-USTA hesabından çıxış edildi.'
         );
 
@@ -19286,7 +19294,7 @@ localStorage.removeItem(
           error
         );
 
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Hesabdan çıxış zamanı xəta baş verdi.\n\n' +
           (
             error?.message ||
@@ -19795,9 +19803,7 @@ async function loadAdminKyc() {
               }
 
               const confirmed =
-                confirm(
-                  'Bu KYC müraciətini təsdiqləmək istəyirsiniz?'
-                );
+                await window.AUSTA_ACCOUNT_FEEDBACK.confirm({title:'KYC müraciətini təsdiqlə',message:'Bu KYC müraciətini təsdiqləmək istəyirsiniz?',confirmLabel:'Təsdiqlə'});
 
               if (!confirmed) {
                 return;
@@ -19827,7 +19833,7 @@ async function loadAdminKyc() {
                   throw result.error;
                 }
 
-                alert(
+                window.AUSTA_ACCOUNT_FEEDBACK.show(
                   '✓ KYC təsdiqləndi və usta aktivləşdirildi.'
                 );
 
@@ -19839,7 +19845,7 @@ async function loadAdminKyc() {
                   error
                 );
 
-                alert(
+                window.AUSTA_ACCOUNT_FEEDBACK.show(
                   'KYC təsdiqlənmədi.\n\n' +
                   (
                     error?.message ||
@@ -19871,9 +19877,7 @@ async function loadAdminKyc() {
               }
 
               const reason =
-                prompt(
-                  'Rədd səbəbini daxil edin:'
-                );
+                await window.AUSTA_ACCOUNT_FEEDBACK.prompt({title:'KYC müraciətini rədd et',message:'Rədd səbəbini qeyd edin.'});
 
               if (
                 reason === null
@@ -19905,7 +19909,7 @@ async function loadAdminKyc() {
                   throw result.error;
                 }
 
-                alert(
+                window.AUSTA_ACCOUNT_FEEDBACK.show(
                   '✓ KYC müraciəti rədd edildi.'
                 );
 
@@ -19917,7 +19921,7 @@ async function loadAdminKyc() {
                   error
                 );
 
-                alert(
+                window.AUSTA_ACCOUNT_FEEDBACK.show(
                   'KYC rədd edilmədi.\n\n' +
                   (
                     error?.message ||
@@ -19987,6 +19991,7 @@ async function loadAdminKyc() {
    else if(page==='ratings') main.innerHTML=ratingsPage(role);
    else if(page==='vehicles') main.innerHTML=personal.vehicles();
    else if(page==='business') main.innerHTML='<section class="austa-v39-page active"><h1>Biznes profili</h1><p class="pa-subtitle">Biznes müraciətlərinizi və təsdiq vəziyyətini idarə edin.</p><div data-pa-business-host></div>'+((role==='store'||role==='partner')?'<details class="pa-vehicle-preview"><summary>Əvvəlki '+(role==='store'?'mağaza':'tərəfdaş')+' məlumatları</summary><p>Bu məlumatlar yalnız bu brauzerdə saxlanır və biznes təsdiqi vermir.</p>'+(role==='store'?storeRegister():partnerRegister())+'</details>':'')+'<div data-pa-auth-entry><button class="austa-v39-btn" data-action="login">Giriş / qeydiyyat</button></div></section>';
+   else if(page==='settings') main.innerHTML=personal.securityPage();
    else if(page==='registration') main.innerHTML='<section class="austa-v39-page active"><h1>Usta qeydiyyatı</h1><p class="pa-subtitle">Usta müraciətinizi göndərin və fəaliyyətə başlayın.</p>'+providerRegister()+'</section>';
    else if(page==='videos') main.innerHTML=videosPage();
    else if(page==='admin-kyc'){
@@ -20005,6 +20010,7 @@ async function loadAdminKyc() {
   }
    bindPage(page,role);
    personal.bindAuth();
+   if(page==='settings')void personal.bindSecurity(main);
    window.AUSTA_SELLER_VERIFICATION?.mountAccount?.();
    main.scrollTop=0;modal.scrollTop=0;shell.scrollTop=0;
  }
@@ -20233,7 +20239,7 @@ function bindPage(page, role) {
   loginButtons.forEach((button) => {
     button.onclick = async () => {
       if (!supabaseClient?.auth) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'A-USTA giriş sistemi hazır deyil. Supabase bağlantısını yoxlayın.'
         );
 
@@ -20572,6 +20578,24 @@ function bindPage(page, role) {
 
           </form>
 
+          <section id="austa-v39-auth-phone-panel" aria-label="Telefonla giriş" style="display:none;margin-top:20px;padding:16px;border:1px solid #343434;border-radius:12px;background:#161616;color:#fff">
+            <h3 style="margin:0 0 6px;font-size:16px">Telefonla WhatsApp kodu</h3>
+            <p style="margin:0 0 12px;color:#9aa7b2;font-size:13px;line-height:1.5">Altırəqəmli kod WhatsApp ilə göndərilir. E-poçt və şifrə ilə giriş yuxarıdakı formda qalır.</p>
+            <label for="austa-v39-auth-phone-otp-phone" style="display:block;margin-bottom:6px;color:#dce3e8;font-size:13px">Mobil nömrə</label>
+            <div style="display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;padding:0 13px;border-radius:10px;border:1px solid #333;background:#181818;color:#fff"><span aria-hidden="true">+994</span><input id="austa-v39-auth-phone-otp-phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="XX XXX XX XX" style="flex:1;min-width:0;padding:13px 0;border:0;outline:0;background:transparent;color:#fff"></div>
+            <div id="austa-v39-auth-phone-code-wrap" style="display:none;margin-top:12px">
+              <label for="austa-v39-auth-phone-otp-code" style="display:block;margin-bottom:6px;color:#dce3e8;font-size:13px">6 rəqəmli təsdiq kodu</label>
+              <input id="austa-v39-auth-phone-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" style="width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:1px solid #333;background:#181818;color:#fff">
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="austa-v39-auth-phone-send" type="button" style="flex:1;padding:12px;border:0;border-radius:10px;background:#176244;color:#fff;font-weight:700;cursor:pointer">WhatsApp ilə kod al</button>
+              <button id="austa-v39-auth-phone-verify" type="button" hidden style="flex:1;padding:12px;border:0;border-radius:10px;background:#176244;color:#fff;font-weight:700;cursor:pointer">Kodu təsdiqlə</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px">
+              <button id="austa-v39-auth-phone-resend" type="button" hidden style="border:0;background:none;color:#9fd1b5;cursor:pointer">Kodu yenidən göndər</button>
+            </div>
+          </section>
+
           <div
             id="austa-v39-auth-message"
             style="
@@ -20668,6 +20692,31 @@ function bindPage(page, role) {
         document.getElementById(
           'austa-v39-auth-message'
         );
+
+      const otpPhoneInput=document.getElementById('austa-v39-auth-phone-otp-phone');
+      const otpCodeWrap=document.getElementById('austa-v39-auth-phone-code-wrap');
+      const otpCodeInput=document.getElementById('austa-v39-auth-phone-otp-code');
+      const otpSendButton=document.getElementById('austa-v39-auth-phone-send');
+      const otpVerifyButton=document.getElementById('austa-v39-auth-phone-verify');
+      const otpResendButton=document.getElementById('austa-v39-auth-phone-resend');
+      let otpLastSentAt=0;
+      let otpAuthEnabled=false;
+      const otpPhonePanel=document.getElementById('austa-v39-auth-phone-panel');
+      const refreshOtpAvailability=async()=>{
+        try{
+          let base=String(supabaseClient?.supabaseUrl||'');
+          if(base.endsWith('/'))base=base.slice(0,-1);
+          if(!base)throw new Error('Supabase URL unavailable');
+          const response=await fetch(base+'/functions/v1/whatsapp-send-sms',{headers:{accept:'application/json'},cache:'no-store'});
+          const status=response.ok?await response.json():null;
+          otpAuthEnabled=status?.enabled===true;
+        }catch{otpAuthEnabled=false;}
+        otpPhonePanel.style.display=otpAuthEnabled?'block':'none';
+        otpPhonePanel.setAttribute('aria-hidden',String(!otpAuthEnabled));
+        if(!otpAuthEnabled)otpPhonePanel.querySelectorAll('input').forEach(input=>{input.value='';});
+      };
+      void refreshOtpAvailability();
+      const otpAvailabilityTimer=setInterval(()=>void refreshOtpAvailability(),30000);
 
       const subtitle =
         document.getElementById(
@@ -20782,6 +20831,83 @@ function bindPage(page, role) {
           'new-password';
       };
 
+      const normalizeAZOtpPhone=value=>{
+        let raw=String(value||'').trim().replace(/[^\d+]/g,'');
+        if(raw.startsWith('00'))raw='+'+raw.slice(2);
+        if(raw.startsWith('0'))raw='+994'+raw.slice(1);
+        else if(raw.startsWith('994'))raw='+'+raw;
+        else if(!raw.startsWith('+'))raw='+994'+raw;
+        return /^\+994\d{9}$/.test(raw)?raw:null;
+      };
+      const setOtpSent=()=>{
+        otpCodeWrap.style.display='block';
+        otpVerifyButton.hidden=false;
+        otpResendButton.hidden=false;
+        otpSendButton.textContent='Kodu yenidən göndər';
+        otpCodeInput.focus();
+      };
+      const requestPhoneOtp=async()=>{
+        if(!otpAuthEnabled){showMessage('Telefonla giriş hazırda aktiv deyil. E-poçt və şifrə ilə daxil olun.','info');return;}
+        clearMessage();
+        const phoneNumber=normalizeAZOtpPhone(otpPhoneInput.value);
+        if(!phoneNumber){showMessage('Azərbaycan mobil nömrəsini düzgün daxil edin.','error');return;}
+        const now=Date.now();
+        if(now-otpLastSentAt<60000){showMessage('Təhlükəsizlik üçün kod istəkləri arasında 60 saniyə gözləyin.','info');return;}
+        otpSendButton.disabled=true;
+        otpResendButton.disabled=true;
+        try{
+          const result=await supabaseClient.auth.signInWithOtp({
+            phone:phoneNumber,
+            options:{
+              channel:'sms',
+              shouldCreateUser:mode==='register',
+              ...(mode==='register'?{data:{austa_role:roleInput.value,phone_verified:false,account_status:'active'}}:{})
+            }
+          });
+          if(result.error)throw result.error;
+          otpPhoneInput.value=phoneNumber.replace(/^\+994/,'');
+          otpLastSentAt=Date.now();
+          setOtpSent();
+          showMessage('Kod sorğusu qəbul edildi. WhatsApp-da gələn 6 rəqəmli kodu daxil edin.','success');
+        }catch(error){
+          showMessage(error?.message||'WhatsApp kodu üçün sorğu alınmadı.','error');
+        }finally{
+          otpSendButton.disabled=false;
+          otpResendButton.disabled=false;
+        }
+      };
+      const verifyPhoneOtp=async()=>{
+        clearMessage();
+        const phoneNumber=normalizeAZOtpPhone(otpPhoneInput.value);
+        const token=String(otpCodeInput.value||'').replace(/\D/g,'');
+        if(!phoneNumber||!/^\d{6}$/.test(token)){showMessage('Düzgün nömrə və 6 rəqəmli kod daxil edin.','error');return;}
+        otpVerifyButton.disabled=true;
+        try{
+          const verified=await supabaseClient.auth.verifyOtp({
+            phone:phoneNumber,
+            token,
+            type:'sms'
+          });
+          if(verified.error)throw verified.error;
+          const user=verified.data?.user;
+          if(!user)throw new Error('Kod qəbul edildi, lakin Supabase Auth istifadəçi sessiyası qaytarmadı.');
+          const roleResult=await supabaseClient.from('profiles').select('role,is_active').eq('id',user.id).maybeSingle();
+          if(roleResult.error)throw roleResult.error;
+          if(roleResult.data?.is_active===false)throw new Error('A-USTA hesabı aktiv deyil.');
+          const savedRole=roleResult.data?.role||user.user_metadata?.austa_role||'customer';
+          localStorage.setItem('austa-account-role-v39',savedRole);
+          localStorage.setItem('austa-auth-user-id',user.id);
+          showMessage('✓ Telefon təsdiqləndi və Supabase sessiyası yaradıldı.','success');
+          setTimeout(()=>{if(!authModal.isConnected)return;showRole(savedRole);closeAuth();},700);
+        }catch(error){
+          showMessage(error?.message||'Təsdiq kodu düzgün deyil və ya vaxtı bitib.','error');
+        }finally{
+          otpVerifyButton.disabled=false;
+        }
+      };
+      otpSendButton.onclick=()=>void requestPhoneOtp();
+      otpResendButton.onclick=()=>void requestPhoneOtp();
+      otpVerifyButton.onclick=()=>void verifyPhoneOtp();
       // Native top layer makes the Account and page inert without z-index races.
       function closeAuth(){
         if(!authModal.isConnected)return;
@@ -21133,7 +21259,7 @@ if (p) {
           ?.session;
 
       if (!session) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Usta qeydiyyatını göndərmək üçün əvvəlcə A-USTA hesabına daxil olun.'
         );
 
@@ -21166,7 +21292,7 @@ if (p) {
         ) ||
         !photo?.files?.length
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Usta qeydiyyatı üçün bütün xanaları və şəxsiyyət vəsiqəsinin şəklini doldurun.'
         );
 
@@ -21180,7 +21306,7 @@ if (p) {
         !file.type ||
         !file.type.startsWith('image/')
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Şəxsiyyət vəsiqəsinin yalnız şəkil faylını yükləyin.'
         );
 
@@ -21191,7 +21317,7 @@ if (p) {
         file.size >
         10 * 1024 * 1024
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Şəxsiyyət vəsiqəsinin şəkli 10 MB-dan böyük ola bilməz.'
         );
 
@@ -21215,7 +21341,7 @@ if (p) {
           phone
         )
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Telefon nömrəsini düzgün formatda daxil edin. Məsələn: +994501234567'
         );
 
@@ -21231,7 +21357,7 @@ if (p) {
           fin
         )
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'FIN kodu 7 simvoldan ibarət olmalıdır.'
         );
 
@@ -21338,7 +21464,7 @@ if (p) {
         existing?.kyc_status ===
         'approved'
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           '✓ Sizin usta KYC müraciətiniz artıq təsdiqlənib.'
         );
 
@@ -21538,7 +21664,7 @@ if (p) {
         autoCheck?.status ===
         'passed'
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           '✓ Usta müraciəti qəbul edildi.\n\n' +
           'Telefon: ' +
           phone +
@@ -21554,14 +21680,14 @@ if (p) {
         autoCheck?.status ===
         'manual_review'
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           '⚠ Usta müraciəti qəbul edildi.\n\n' +
           'FIN əlavə yoxlama tələb edir.\n' +
           'Status: Manual yoxlama'
         );
 
       } else {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           '⚠ Usta müraciəti qəbul edildi, ' +
           'lakin avtomatik yoxlama keçmədi.\n\n' +
           'Səbəb: ' +
@@ -21577,7 +21703,7 @@ if (p) {
         error
       );
 
-      alert(
+      window.AUSTA_ACCOUNT_FEEDBACK.show(
         '⚠ Usta qeydiyyatı zamanı xəta baş verdi.\n\n' +
         (
           error?.message ||
@@ -21607,7 +21733,7 @@ if (p) {
           ?.session;
 
       if (!session) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Mağaza qeydiyyatını göndərmək üçün əvvəlcə A-USTA hesabına daxil olun.'
         );
 
@@ -21633,7 +21759,7 @@ if (p) {
           (v) => !v
         )
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Mağaza qeydiyyatı üçün bütün xanaları doldurun.'
         );
 
@@ -21652,7 +21778,7 @@ if (p) {
         }
       );
 
-      alert(
+      window.AUSTA_ACCOUNT_FEEDBACK.show(
         '✓ Mağaza profili yaradıldı.'
       );
     };
@@ -21678,7 +21804,7 @@ if (p) {
           ?.session;
 
       if (!session) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Tərəfdaş qeydiyyatını göndərmək üçün əvvəlcə A-USTA hesabına daxil olun.'
         );
 
@@ -21704,7 +21830,7 @@ if (p) {
           (v) => !v
         )
       ) {
-        alert(
+        window.AUSTA_ACCOUNT_FEEDBACK.show(
           'Tərəfdaş qeydiyyatı üçün bütün xanaları doldurun.'
         );
 
@@ -21723,7 +21849,7 @@ if (p) {
         }
       );
 
-      alert(
+      window.AUSTA_ACCOUNT_FEEDBACK.show(
         '✓ Tərəfdaş qeydiyyat məlumatları qəbul edildi.'
       );
     };
@@ -21737,7 +21863,7 @@ if (p) {
 
   $$('[data-video-action]').forEach(
     (b) => {
-      b.onclick = () => {
+      b.onclick = async () => {
         const action =
           b.dataset.videoAction;
 
@@ -21746,9 +21872,7 @@ if (p) {
           'comment'
         ) {
           const text =
-            prompt(
-              'Rəyinizi yazın:'
-            );
+            await window.AUSTA_ACCOUNT_FEEDBACK.prompt({title:'Video rəyi',message:'Rəyinizi yazın.'});
 
           if (text) {
             const arr =
@@ -21771,7 +21895,7 @@ if (p) {
               arr
             );
 
-            alert(
+            window.AUSTA_ACCOUNT_FEEDBACK.show(
               '✓ Rəy əlavə edildi.'
             );
           }
@@ -21784,7 +21908,7 @@ if (p) {
               location.href
             );
 
-          alert(
+          window.AUSTA_ACCOUNT_FEEDBACK.show(
             '✓ Video paylaşım bağlantısı hazırlandı.'
           );
         } else {
@@ -23390,7 +23514,7 @@ ${
    ========================================================= */
 
 const AUSTA_LISTING_MEDIA_API =
-  'https://a-usta-webside.onrender.com';
+  window.AUSTA_ENVIRONMENT.apiBase();
 
 const AUSTA_LISTING_MEDIA_URL_CACHE =
   new Map();
@@ -25518,7 +25642,7 @@ if (
 
       const response =
         await fetch(
-          'https://a-usta-webside.onrender.com/service-orders',
+          `${window.AUSTA_ENVIRONMENT.apiBase()}/service-orders`,
           {
             method: 'POST',
 
@@ -25615,7 +25739,7 @@ try {
 
   const dispatchResponse =
     await fetch(
-      `https://a-usta-webside.onrender.com/service-orders/${backendOrder.id}/dispatch`,
+      `${window.AUSTA_ENVIRONMENT.apiBase()}/service-orders/${backendOrder.id}/dispatch`,
       {
         method: 'POST',
 
@@ -25868,7 +25992,7 @@ function route(raw){
 }
 function closeAll(){document.querySelectorAll('.austa-v55-overlay,.austa-v54-service-overlay,.austa-v45-master-overlay,.austa-v51-overlay,.austa-v50-overlay,.austa-v49-overlay,.austa-v48-overlay,.austa-v44-overlay,.austa-v43-service-overlay,#austaV22Overlay').forEach(x=>x.remove())}
 const AUSTA_API_BASE =
-  'https://a-usta-webside.onrender.com';
+  window.AUSTA_ENVIRONMENT.apiBase();
 
 async function createBackendServiceOrder(
   payload
@@ -26269,12 +26393,14 @@ window.AUSTA_V55_PROTECTED={openProtected,lockOldUstaUI,categories:Object.freeze
 const SUPABASE_URL = "https://yafpnqcoyvoclmxdlxxc.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlhZnBucWNveXZvY2xteGRseHhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2MzI3MzYsImV4cCI6MjEwNjIwODczNn0.qjxhkllRcyiiwQPo9ej3kIsd8mYOB7k0Jtt7u_nBmZY";
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
-);
-
+const austaRuntime = window.AUSTA_ENVIRONMENT.resolve(SUPABASE_URL,SUPABASE_ANON_KEY);
+const supabaseClient = austaRuntime ? window.supabase.createClient(austaRuntime.url,austaRuntime.key) : null;
+window.AUSTA_RUNTIME_ENV = austaRuntime?.environment || 'unavailable';
+window.AUSTA_API_BASE = window.AUSTA_ENVIRONMENT.apiBase();
 window.AUSTA_SUPABASE = supabaseClient;
+if(!austaRuntime && window.AUSTA_ENVIRONMENT.mode()==='test'){
+  window.dispatchEvent(new CustomEvent('austa:runtime:blocked',{detail:{environment:'test'}}));
+}
 </script>
 <!-- =========================================================
      A-USTA REAL PROVIDER SERVICE ORDER FLOW
@@ -26569,7 +26695,7 @@ window.AUSTA_SUPABASE = supabaseClient;
 (() => {
 
   const API_BASE =
-    "https://a-usta-webside.onrender.com";
+    window.AUSTA_ENVIRONMENT.apiBase();
 
   const list =
     document.getElementById(
@@ -28278,7 +28404,7 @@ const estimateText =
 (() => {
 
   const API_BASE =
-    "https://a-usta-webside.onrender.com";
+    window.AUSTA_ENVIRONMENT.apiBase();
 
   const list =
     document.getElementById(
@@ -29621,7 +29747,7 @@ const estimateText =
 'use strict';
 
 const BACKEND=
-  'https://a-usta-webside.onrender.com';
+  window.AUSTA_ENVIRONMENT.apiBase();
 
 const mediaCache=new Map();
 
@@ -45901,7 +46027,7 @@ listing?.addEventListener(
                 error
             } = await sb
                 .from("vehicle_listings")
-                .select("*")
+                .select("id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details")
                 .eq(
                     "id",
                     item.listingId
@@ -47472,7 +47598,7 @@ async function openListing(id){
     } =
       await supabase
         .from('vehicle_listings')
-        .select('*')
+        .select('id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details')
         .eq('id',id)
         .single();
 
@@ -49956,7 +50082,7 @@ async function loadNextHomeBatch(){
         let query = supabase.from("vehicle_listings")
             .select(`id,listing_type,status,brand,model,year,mileage,body_type,
                 fuel_type,transmission,engine,engine_volume,horsepower,color,
-                price,daily_price,region,district,vin,has_video,barter_available,credit_available,promotion_type,
+                price,daily_price,region,district,has_video,barter_available,credit_available,promotion_type,
                 promotion_started_at,promotion_until,last_boosted_at,published_at,created_at,seller_profile_id`)
             .eq("status", "active")
             .eq("listing_type", "sale")
@@ -50073,7 +50199,7 @@ async function openRealListing(
                 .from(
                     "vehicle_listings"
                 )
-                .select("*")
+                .select("id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details")
                 .eq(
                     "id",
                     listingId
@@ -52192,7 +52318,7 @@ async function saveVehicle(type, input, user, publishAttempt, sellerIntent) {
     } = await sb()
         .from("vehicle_listings")
         .insert(row)
-        .select()
+        .select('id,status')
         .single();
 
     if (error) throw error;
@@ -52912,7 +53038,7 @@ async function updateListing(
                 "owner_id",
                 user.id
             )
-            .select()
+            .select(table==='vehicle_listings'?'id,status':'*')
             .single();
 
 
@@ -53230,7 +53356,7 @@ async function fetchCategory(
 
         query = sb()
             .from("vehicle_listings")
-            .select("*", {
+            .select("id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details", {
                 count: "exact"
             })
             .eq("status", "active")
@@ -53243,7 +53369,7 @@ async function fetchCategory(
 
         query = sb()
             .from("vehicle_listings")
-            .select("*", {
+            .select("id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details", {
                 count: "exact"
             })
             .eq("status", "active")
@@ -53381,7 +53507,7 @@ async function findListingById(id,source='vehicle') {
             error
         } = await sb()
             .from(config.table)
-            .select("*")
+            .select(config.table==='vehicle_listings'?'id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details':'*')
             .eq("id", id)
             .maybeSingle();
 
@@ -54588,7 +54714,7 @@ function renderFields(){
                 `;
 
             })
-            .join('');
+            .join('') + (type==='cars' ? '<div class="austa-v153c-field full austa-vin-consent"><label><input type="checkbox" data-austa-vin-public> VIN kodunu ictimai elanda paylaş</label><small>Alıcılar VIN-i yalnız aktiv elanda görə bilər. Mövcud VIN-lər razılıq verilmədən ictimai göstərilmir.</small></div>' : '');
 
     if(type==='cars' || type==='rent'){
         window.AUSTA_VEHICLE_SELECTOR.mount(container);
@@ -54637,6 +54763,7 @@ function readFields(){
         });
 
 
+    if(type==='cars')values.vin_public=Boolean(document.querySelector('#austaV153CFields [data-austa-vin-public]')?.checked);
     delete details['VIN-kod']; // VIN authority is the dedicated production column only.
     if(window.AUSTA_LISTING_EQUIPMENT_V36?.categories.includes(type)){
         details.equipment=JSON.stringify(window.AUSTA_LISTING_EQUIPMENT_V36.selected(document.getElementById('austaV153CFields')));
@@ -55820,6 +55947,14 @@ if(
         seller_profile_id:item.seller_profile_id,
         type
     };
+
+    if(item.__austa_table==='vehicle_listings'){
+        const client=window.AUSTA_SUPABASE;
+        if(!client)throw new Error('Elan VIN-i üçün sessiya mövcud deyil.');
+        const {data:privateVin,error}=await client.rpc('austa_get_owned_vehicle_listing_vin',{p_listing_id:item.id});
+        if(error)throw new Error('VIN yalnız elan sahibinin sessiyası ilə oxuna bilər.');
+        item={...item,vin:typeof privateVin==='string'?privateVin:null};
+    }
 
 
     buildModal();
@@ -57347,6 +57482,7 @@ function deleteOwnedListing(source,id){
             const {data,error}=await client.from(config.parentTable).delete()
                 .eq('id',id).eq('owner_id',user.id).select('id');
             if(error || !Array.isArray(data) || data.length!==1 || data[0].id!==id)throw new Error('parent delete');
+            window.dispatchEvent(new CustomEvent('austa:listings:changed',{detail:{id,source}}));
             return true;
         }catch{
             throw new Error(storageTouched
@@ -58057,7 +58193,7 @@ function patchSave(){
             return mediaEdit(type,item.id,async()=>{
                 const result=await updateDealer(item,sellerIntent);
                 return result;
-            }).then(result=>{if(dealerEditItem===item)dealerEditItem=null;return result;});
+            }).then(result=>{if(dealerEditItem===item)dealerEditItem=null;window.dispatchEvent(new CustomEvent('austa:listings:changed',{detail:{id:item.id,category:type}}));return result;});
         }
         const user=await currentUser();
         const result=await publish.run({
@@ -58081,9 +58217,15 @@ function patchSave(){
     const originalUpdate = window.AUSTA_V153.updateListing.bind(window.AUSTA_V153);
     window.AUSTA_V153.updateListing = async function(type, listingId, input, sellerIntent){
         if(VEHICLE_TYPES.has(type) || MARKETPLACE_TYPES.has(type) || PROVIDER_TYPES.has(type)){
-            return mediaEdit(type,listingId,()=>originalUpdate(type,listingId,input,sellerIntent));
+            return mediaEdit(type,listingId,()=>originalUpdate(type,listingId,input,sellerIntent)).then(result=>{
+                window.dispatchEvent(new CustomEvent('austa:listings:changed',{detail:{id:listingId,category:type}}));
+                return result;
+            });
         }
-        return originalUpdate(type,listingId,input,sellerIntent);
+        return originalUpdate(type,listingId,input,sellerIntent).then(result=>{
+            window.dispatchEvent(new CustomEvent('austa:listings:changed',{detail:{id:listingId,category:type}}));
+            return result;
+        });
     };
 
     window.AUSTA_V153
@@ -59008,147 +59150,11 @@ if(
     }
 
 
-    async function queryAll(type, filters = {}){
-
-        const supabase =
-            window.AUSTA_SUPABASE;
-
-        if(!supabase){
-
-            throw new Error(
-                "Supabase client tapılmadı."
-            );
-        }
-
-
-        let query;
-
-
-        if(type === "cars"){
-
-            query =
-                supabase
-                    .from(
-                        "vehicle_listings"
-                    )
-                    .select("*")
-                    .eq(
-                        "status",
-                        "active"
-                    )
-                    .eq(
-                        "listing_type",
-                        "sale"
-                    );
-
-
-        }else if(type === "rent"){
-
-            query =
-                supabase
-                    .from(
-                        "vehicle_listings"
-                    )
-                    .select("*")
-                    .eq(
-                        "status",
-                        "active"
-                    )
-                    .eq(
-                        "listing_type",
-                        "rent"
-                    );
-
-
-        }else if(
-            MARKETPLACE_TYPES.has(type)
-        ){
-
-            query =
-                supabase
-                    .from(
-                        "marketplace_listings"
-                    )
-                    .select("*")
-                    .eq(
-                        "status",
-                        "active"
-                    )
-                    .eq(
-                        "category",
-                        type
-                    );
-
-
-        }else if(["leasing","insurance","sober_driver"].includes(type)){
-            query=supabase.from("public_service_provider_listings").select("*").eq("status","active").eq("provider_type","service").contains("details",{service_category:type});
-        }else if(
-            type === "service" ||
-            type === "usta"
-        ){
-
-            query =
-                supabase
-                    .from(
-                        "public_service_provider_listings"
-                    )
-                    .select("*")
-                    .eq(
-                        "status",
-                        "active"
-                    )
-                    .eq(
-                        "provider_type",
-                        type
-                    );
-
-
-        }else if(type === "dealer"){
-
-            query =
-                supabase
-                    .from(
-                        "auto_dealer_listings"
-                    )
-                    .select("*")
-                    .eq(
-                        "status",
-                        "active"
-                    );
-
-
-        }else{
-
-            throw new Error(
-                "Kateqoriya tapılmadı."
-            );
-        }
-
-
-        /*
-         * Burada .range() YOXDUR.
-         *
-         * Əvvəl uyğun elanların hamısı
-         * alınır.
-         */
-
-        query = window.AUSTA_CATEGORY_FILTERS.applyQuery(query, type, filters);
-
-        const {
-            data,
-            error
-        } =
-            await query;
-
-
-        if(error){
-            throw error;
-        }
-
-
-        return data || [];
+    const feedPageCursorsV4322 = new Map();
+    if(typeof window.addEventListener==='function'){
+        window.addEventListener('austa:listings:changed',()=>feedPageCursorsV4322.clear());
+        window.addEventListener('austa:real-listing-created',()=>feedPageCursorsV4322.clear());
     }
-
 
     async function fetchCategoryV154E(
         typeValue,
@@ -59182,76 +59188,32 @@ if(
                 1,
                 Number(page) || 1
             );
-
-
-        /*
-         * 1. Bütün uyğun elanlar.
-         */
-
-        const allItems =
-            await queryAll(type, filters);
-
-
-        /*
-         * 2. Bütün nəticələr üzrə
-         * promotion + vaxt sıralaması.
-         */
-
-        const sorted =
-            sortAllListings(
-                allItems
-            );
-
-
-        const total =
-            sorted.length;
-
-
-        const totalPages =
-            Math.max(
-                1,
-                Math.ceil(
-                    total /
-                    PAGE_SIZE
-                )
-            );
-
-
-        /*
-         * İstifadəçi mövcud olmayan
-         * səhifə nömrəsi göndərərsə
-         * son səhifədə saxla.
-         */
-
-        const finalPage =
-            Math.min(
-                safePage,
-                totalPages
-            );
-
-
-        const start =
-            (
-                finalPage - 1
-            ) *
-            PAGE_SIZE;
-
-
-        const end =
-            start +
-            PAGE_SIZE;
-
-
-        /*
-         * 3. YALNIZ İNDİ 40-lıq
-         * səhifəyə bölünür.
-         */
-
-        const items =
-            sorted.slice(
-                start,
-                end
-            );
+        const filterObject=filters&&typeof filters==='object'?filters:{};
+        const key=type+'|'+JSON.stringify(Object.keys(filterObject).sort().reduce((all,name)=>{all[name]=filterObject[name];return all;},{}));
+        let state=feedPageCursorsV4322.get(key);
+        if(!state||Date.now()-state.updatedAt>15000){state={cursors:[null],pages:[],hasMore:[],updatedAt:Date.now()};feedPageCursorsV4322.set(key,state);}
+        while(state.pages.length<safePage&&state.hasMore[state.pages.length]!==false){
+            const pageNumber=state.pages.length+1,cursor=state.cursors[pageNumber-1]||null;
+            const pageFilters=window.AUSTA_CATEGORY_FILTERS?.normalize(type,filterObject)||{};
+            const priceField=type==='rent'?'daily_price':'price';
+            const min=pageFilters[priceField+'_min'];const max=pageFilters[priceField+'_max'];
+            delete pageFilters[priceField+'_min'];delete pageFilters[priceField+'_max'];
+            const result=await window.AUSTA_SUPABASE.rpc('austa_public_listing_page',{
+                p_category:type,p_after_bucket:cursor?.sort_bucket??null,p_after_at:cursor?.sort_at??null,p_after_source:cursor?.source??null,p_after_id:cursor?.id??null,
+                p_page_size:PAGE_SIZE,p_search:null,p_filters:pageFilters,p_price_field:priceField,
+                p_price_bounds:min!=null||max!=null?{AZN:{...(min!=null?{min:Number(min)}:{}),...(max!=null?{max:Number(max)}:{})}}:{},p_promotions_only:false
+            });
+            if(result.error)throw result.error;
+            const raw=Array.isArray(result.data)?result.data:[],hasMore=raw.length>PAGE_SIZE,visible=raw.slice(0,PAGE_SIZE);
+            const items=visible.map(row=>({...row.payload,status:row.status,published_at:row.published_at,expires_at:row.expires_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,last_boosted_at:row.last_boosted_at,_category:type,_source:row.source,__feed_sort_bucket:row.sort_bucket,__feed_sort_at:row.sort_at}));
+            const last=visible[visible.length-1];state.pages.push(items);state.hasMore.push(hasMore);state.cursors.push(hasMore&&last?{sort_bucket:last.sort_bucket,sort_at:last.sort_at,source:last.source,id:last.id}:null);
+            state.updatedAt=Date.now();
+        }
+        const finalPage=Math.min(safePage,Math.max(1,state.pages.length));
+        const items=state.pages[finalPage-1]||[];
+        const hasMore=Boolean(state.hasMore[finalPage-1]);
+        const total=(finalPage-1)*PAGE_SIZE+items.length+(hasMore?1:0);
+        const totalPages=finalPage+(hasMore?1:0);
 
 
         return {
@@ -59268,8 +59230,7 @@ if(
             pageSize:
                 PAGE_SIZE,
 
-            total:
-                total,
+            total,
 
             totalPages:
                 totalPages,
@@ -59623,7 +59584,7 @@ if(
         // Match the existing real viewer -> full listing handoff.
         const sb=window.AUSTA_SUPABASE;
         if(sb){
-          const {data:listing,error}=await sb.from('vehicle_listings').select('*').eq('id',id).single();
+          const {data:listing,error}=await sb.from('vehicle_listings').select('id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details').eq('id',id).single();
           if(error || !listing){console.error('[A-USTA V159] Listing not found:',error);return;}
           window.AUSTA_CURRENT_SUPABASE_LISTING=listing;
         }
@@ -59684,7 +59645,7 @@ if(
     close.type='button';close.className='austa-v159-viewer-close';close.textContent='×';
     close.setAttribute('aria-label','Video viewer-i bağla');
     const cards=[],videos=[];
-    let activeIndex=-1,closed=false,scrollFrame=0,viewerMuted=true;
+    let activeIndex=-1,closed=false,scrollFrame=0,viewerMuted=true;try{viewerMuted=localStorage.getItem("austa:video:muted:v1")!=="false";}catch{}
     function playActive(index){
       const video=videos[index];
       if(!video || closed || index!==activeIndex)return;
@@ -59711,7 +59672,7 @@ if(
       card.dataset.listingId=item.listingId;card.dataset.listingType=item.type;card.dataset.viewerIndex=String(index);
       const video=document.createElement('video');
       video.src=source.querySelector('video').src;
-      video.controls=true;video.muted=true;video.playsInline=true;video.preload=index===startIndex?'metadata':'none';
+      video.controls=true;video.muted=viewerMuted;video.loop=true;video.playsInline=true;video.preload=index===startIndex?'metadata':'none';
       const playback=document.createElement('button');playback.type='button';playback.className='austa-v159-play-toggle';
       playback.setAttribute('aria-label','Videonu oynat');
       video.addEventListener('play',()=>{if(closed || index!==activeIndex){video.pause();return;}playback.setAttribute('aria-label','Videonu dayandır');});
@@ -59731,7 +59692,7 @@ if(
       scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;if(!closed && feed.clientHeight)activate(Math.round(feed.scrollTop/feed.clientHeight));});
     },{passive:true});
     const resizeObserver=new ResizeObserver(()=>{if(!closed && activeIndex>=0)feed.scrollTop=activeIndex*feed.clientHeight;});
-    root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();videos.forEach(video=>video.pause());};
+    const pauseWhenHidden=()=>{if(document.hidden)videos.forEach(video=>video.pause());};document.addEventListener('visibilitychange',pauseWhenHidden);root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();document.removeEventListener('visibilitychange',pauseWhenHidden);videos.forEach(video=>video.pause());};
     root.addEventListener('click',event=>{
       event.stopPropagation();
       if(event.target.closest('.austa-v159-viewer-close')){closeRealVideoViewer();return;}
@@ -59750,7 +59711,7 @@ if(
         else if(action==='share')shareCard(card,button);
         return;
       }
-      if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});return;}
+      if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});try{localStorage.setItem('austa:video:muted:v1',String(viewerMuted));}catch{}return;}
       if(event.target.closest('.austa-v159-play-toggle')){if(video.paused)playActive(activeIndex);else video.pause();return;}
       if(event.target.closest('.austa-v159-detail')){const id=card.dataset.listingId;closeRealVideoViewer();openRealListing(id);}
     });

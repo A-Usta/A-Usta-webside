@@ -11,8 +11,7 @@ function mount(root=document){
   const copy=node('div','austa-contact-copy');copy.append(node('strong','',config.company.name),node('p','',config.company.supportMessage));
   const links=node('div','austa-contact-links'),wa=node('a','austa-contact-whatsapp','WhatsApp · '+config.company.whatsapp),email=node('a','austa-contact-email',config.company.email);
   wa.href=config.company.whatsappHref;email.href=config.company.emailHref;
-  const emailNote=node('small','austa-contact-email-note',config.company.emailVerified?'':'Email kanalı aktivləşdirmə gözləyir. Dəstək üçün WhatsApp-a yazın.');
-  links.append(wa,email,emailNote);host.replaceChildren(copy,links);
+  links.append(wa,email);host.replaceChildren(copy,links);
  }
 }
 window.AUSTA_COMPANY_CONTACT=Object.freeze({mount});

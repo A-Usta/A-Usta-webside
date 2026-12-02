@@ -970,35 +970,35 @@ const recipes={
    "left": "cation=isVehicle ? vehicleExtraLocation(item) : ",
    "from": "['parts','access",
    "to": "l",
-   "right": "ories','special','moto','plate','bus','water','c",
+   "right": "ories','special','moto','plate','bus','water','c" ,
    "optional": true
   },
   {
    "left": "? vehicleExtraLocation(item) : ['parts','accesso",
    "from": "ries','special','moto','plate','bus','water','caravan','trailer'].includes(",
    "to": "",
-   "right": "category)?vehicleText(item.address):[item.region",
+   "right": "category)?vehicleText(item.address):[item.region" ,
    "optional": true
   },
   {
    "left": ",'bus','water','caravan','trailer'].includes(cat",
    "from": "eg",
    "to": "i",
-   "right": "ory)?vehicleText(item.address):[item.region,item",
+   "right": "ory)?vehicleText(item.address):[item.region,item" ,
    "optional": true
   },
   {
    "left": "us','water','caravan','trailer'].includes(catego",
    "from": "ry)?vehicleText",
    "to": "nOf",
-   "right": "(item.address):[item.region,item.district,item.a",
+   "right": "(item.address):[item.region,item.district,item.a" ,
    "optional": true
   },
   {
    "left": "','trailer'].includes(category)?vehicleText(item",
    "from": ".address):[item.region,item.district,item.address].map(vehicleText).filter(Boolean).filter((value,index,all)=>all.indexOf(value)===index).join(', '",
    "to": "",
-   "right": ");\n\n  const phone=\n    phoneOf(item);\n\n  const v",
+   "right": ");\n\n  const phone=\n    phoneOf(item);\n\n  const v" ,
    "optional": true
   },
   {
@@ -1089,14 +1089,14 @@ const recipes={
    "left": "             `)\n              : ''\n          }\n\n",
    "from": "          ${detailLocation?`<section class=\"austa-final-info-section\"><h3 class=\"austa-final-section-title\">YERLƏŞMƏ</h3><p>${escapeHtml(detailLocation)}</p></section>`:''}\n          ${detailInformation(item)}\n",
    "to": "",
-   "right": "          ${similarHtml(item)}\n\n        </main>\n",
+   "right": "          ${similarHtml(item)}\n\n        </main>\n" ,
    "optional": true
   },
   {
    "left": "             `)\n              : ''\n          }\n\n",
    "from": "          ${equipmentSection(item)}\n\n",
    "to": "",
-   "right": "          ${similarHtml(item)}\n\n        </main>\n",
+   "right": "          ${similarHtml(item)}\n\n        </main>\n" ,
    "optional": true
   },
   {
@@ -1469,7 +1469,8 @@ const recipes={
    "left": "arams.set('listing',card.dataset.listingId);url.",
    "from": "searchParams.set('source','vehicle');url.",
    "to": "",
-   "right": "hash='';\n    const title=card.querySelector('.au"
+   "right": "hash='';\n    const title=card.querySelector('.au" ,
+   "optional": true
   },
   {
    "left": "or);}\n  }\n  async function openRealListing(id){\n",
@@ -1481,73 +1482,85 @@ const recipes={
    "left": "l(timer);\n        loadRealHomeVideos();\n        ",
    "from": "// P1.6 ",
    "to": "",
-   "right": "canonical source-aware router owns shared listin"
+   "right": "canonical source-aware router owns shared listin" ,
+   "optional": true
   },
   {
    "left": "\n        loadRealHomeVideos();\n        // P1.6 c",
    "from": "an",
    "to": "",
-   "right": "onical source-aware router owns shared listing l"
+   "right": "onical source-aware router owns shared listing l",
+   "optional": true
   },
   {
    "left": "     loadRealHomeVideos();\n        // P1.6 canon",
    "from": "ical ",
    "to": "",
-   "right": "source-aware router owns shared listing links.\n "
+   "right": "source-aware router owns shared listing links.\n ",
+   "optional": true
   },
   {
    "left": "oadRealHomeVideos();\n        // P1.6 canonical s",
    "from": "ource-aware rou",
    "to": "",
-   "right": "ter owns shared listing links.\n        return;\n "
+   "right": "ter owns shared listing links.\n        return;\n ",
+   "optional": true
   },
   {
    "left": "s();\n        // P1.6 canonical source-aware rout",
    "from": "er owns",
    "to": "",
-   "right": " shared listing links.\n        return;\n      }\n\n"
+   "right": " shared listing links.\n        return;\n      }\n\n",
+   "optional": true
   },
   {
    "left": "/ P1.6 canonical source-aware router owns shared",
    "from": "",
    "to": "Id=new",
-   "right": " listing links.\n        return;\n      }\n\n      i"
+   "right": " listing links.\n        return;\n      }\n\n      i",
+   "optional": true
   },
   {
    "left": " P1.6 canonical source-aware router owns shared ",
    "from": "",
    "to": "URL(location.href).searchParams.get('",
-   "right": "listing links.\n        return;\n      }\n\n      if"
+   "right": "listing links.\n        return;\n      }\n\n      if",
+   "optional": true
   },
   {
    "left": "anonical source-aware router owns shared listing",
    "from": "",
    "to": "');\n",
-   "right": " links.\n        return;\n      }\n\n      if(attemp"
+   "right": " links.\n        return;\n      }\n\n      if(attemp",
+   "optional": true
   },
   {
    "left": "nonical source-aware router owns shared listing ",
    "from": "",
    "to": "       if(sharedId)openRea",
-   "right": "links.\n        return;\n      }\n\n      if(attempt"
+   "right": "links.\n        return;\n      }\n\n      if(attempt",
+   "optional": true
   },
   {
    "left": "onical source-aware router owns shared listing l",
    "from": "",
    "to": "List",
-   "right": "inks.\n        return;\n      }\n\n      if(attempts"
+   "right": "inks.\n        return;\n      }\n\n      if(attempts",
+   "optional": true
   },
   {
    "left": "ical source-aware router owns shared listing lin",
    "from": "k",
    "to": "g(",
-   "right": "s.\n        return;\n      }\n\n      if(attempts>=3"
+   "right": "s.\n        return;\n      }\n\n      if(attempts>=3",
+   "optional": true
   },
   {
    "left": "al source-aware router owns shared listing links",
    "from": ".",
    "to": "haredId);",
-   "right": "\n        return;\n      }\n\n      if(attempts>=30)"
+   "right": "\n        return;\n      }\n\n      if(attempts>=30)",
+   "optional": true
   }
  ],
  "lifecycle": [
@@ -2940,7 +2953,7 @@ function partitionLifecycleState(html){
 }
 exports.currentLifecycleContracts=partitionLifecycleState;
 
-exports.withBaselineDetail=(html,base)=>{recent(base);const start="\n  if(['leasing','insurance','sober_driver'].includes(categoryOf(item))){",end="\n  if(['cars','rent'].includes(categoryOf(item))){";if(html.includes(start)){assert.equal(html.split(start).length,2,'one V3.7 service detail branch');assert.equal(html.split(end).length,2,'V3.7 detail insertion point');html=html.slice(0,html.indexOf(start))+html.slice(html.indexOf(end));}if(html.includes('function equipmentValues(item)'))html=require('./homepage-baseline.cjs').reverseV36Equipment(html);return apply(partitionCurrent(html).historical,'detail');};
+exports.withBaselineDetail=(html,base)=>{recent(base);const v461Source="url.searchParams.set('listing',card.dataset.listingId);url.searchParams.set('source','vehicle');url.hash='';";if(html.includes(v461Source)){assert.equal(html.split(v461Source).length,2,'exact V4.6 source-aware video link');html=html.replace(v461Source,"url.searchParams.set('listing',card.dataset.listingId);url.hash='';");}const start="\n  if(['leasing','insurance','sober_driver'].includes(categoryOf(item))){",end="\n  if(['cars','rent'].includes(categoryOf(item))){";if(html.includes(start)){assert.equal(html.split(start).length,2,'one V3.7 service detail branch');assert.equal(html.split(end).length,2,'V3.7 detail insertion point');html=html.slice(0,html.indexOf(start))+html.slice(html.indexOf(end));}if(html.includes('function equipmentValues(item)'))html=require('./homepage-baseline.cjs').reverseV36Equipment(html);return apply(partitionCurrent(html).historical,'detail');};
 exports.withBaselineLifecycle=(html,base)=>recent(base)?html:apply(partitionLifecycleState(html).historical,'lifecycle');
 exports.withBaselineMediaHydration=(html,base)=>{assert.equal(recent(base),false,'P2.A media historical generation');return apply(html,'media');};
 const presentationInputs=new Map();
@@ -2959,6 +2972,7 @@ exports.withBaselineOwnerDelete=(html,base)=>{
  return html;
 };
 exports.withoutSellerPresentation=html=>{
+ html=require('./homepage-baseline.cjs').normalizeV461Runtime(html);
  html=require('./personal-account-baseline.cjs').normalize(html);
  const known=presentationInputs.get(html);
  if(known)return apply(html,known);

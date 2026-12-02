@@ -98,10 +98,10 @@ test('P1.1F presentation preserved outside three P1.1G listing boundaries',()=>{
  v37Exact('        "dealer",\n        "leasing",\n        "insurance",\n        "sober_driver"','exact V3.7 home category additions in current HTML');
  const v154Raw=html.match(/<script id="austa-v154e-global-promotion-pagination">[\s\S]*?<\/script>/)?.[0];
  assert.ok(v154Raw,'V154-E remains mounted in current HTML');
- assert.equal(v154Raw.split('leasing:"Lizinq şirkətləri",insurance:"Avtomobil sığorta şirkətləri",sober_driver:"Ayıq sürücü şirkətləri"').length,2,'exact V3.7 V154-E provider labels in current HTML');
- assert.equal(v154Raw.split('if(["leasing","insurance","sober_driver"].includes(type))').length,2,'exact V3.7 V154-E provider query in current HTML');
+ require('./helpers/v4322-feed-contract.cjs').assertCanonicalFeedIntegration(html);
+ const normalizedHtml=require('./helpers/homepage-baseline.cjs').normalizeV48EscapedMarkupSeparators(require('./helpers/v4322-feed-contract.cjs').normalizeHistoricalV154(html));
  const normalizedBase=baseline.withoutSellerPresentation(base);
- const normalized=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(html,base));
+ const normalized=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base));
  // Compare reviewed P1.1G/form/media changes directly to their immutable merged
  // P1.6 bytes. Never replace a whole script to hide changes from this assertion.
  const approved=cp.execFileSync('git',['show','745d6ee87813a83003731ee2026e9814bd510e57:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
@@ -110,7 +110,7 @@ test('P1.1F presentation preserved outside three P1.1G listing boundaries',()=>{
  assert.equal(current.length,7);assert.equal(historical.length,7);assert.equal(reviewed.length,7);
  const digest=value=>require('node:crypto').createHash('sha256').update(value).digest('hex');
  for(let i=0;i<current.length;i++){
-  const approvedHashes={0:'9e321470eb3223f5588011bb0d4c587074e82b8300ae39a791f8657c3be4c300',1:'197ef5a2bc89a70c98294e20036ba2a0da7a02f3c8e9c5e8c699fd2625efdf0e',3:'0a289317855af5ead88e1387ae1df3870b5e4eb865489bf425cd64476b3598c7',5:'214976822bca2b9edd100c065befa8104851774cd3d542b3de5629fa24413842'};
+  const approvedHashes={0:'9e321470eb3223f5588011bb0d4c587074e82b8300ae39a791f8657c3be4c300',1:'197ef5a2bc89a70c98294e20036ba2a0da7a02f3c8e9c5e8c699fd2625efdf0e',3:'0a289317855af5ead88e1387ae1df3870b5e4eb865489bf425cd64476b3598c7',5:'214976822bca2b9edd100c065befa8104851774cd3d542b3de5629fa24413842',6:'9791d69d7f149efacf1c3d642c5955b098c38c019c2b9afa3c1f4b7938bfb986'};
   const expected=Object.hasOwn(approvedHashes,i)?approvedHashes[i]:digest(i%2?reviewed[i]:historical[i]);
   assert.equal(digest(current[i]),expected,'protected page/script segment '+i);
  }
@@ -333,7 +333,7 @@ test('Chromium: actual full detail DOM for all nine categories keeps malicious J
  try{
   const page=await browser.newPage();await page.setContent('<main></main>');
   const runtime=require('./helpers/listing-detail-fixture.cjs');
-  await page.addScriptTag({content:`window.AUSTA_SUPABASE={auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from(table){const q={select(){return q},eq(){return q},order(){return q},maybeSingle:async()=>({data:window.__item,error:null}),then(resolve){return Promise.resolve({data:[],error:null}).then(resolve)}};return q;}};
+  await page.addScriptTag({content:`window.AUSTA_ENVIRONMENT={apiBase:()=> 'https://a-usta-webside.onrender.com',mode:()=> 'test',resolve:()=>({url:'https://xnhxneziasqthkhhntkv.supabase.co',key:'synthetic-public-test-key',environment:'test'})};window.supabase={createClient:()=>window.AUSTA_SUPABASE};window.AUSTA_SUPABASE={auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from(table){const q={select(){return q},eq(){return q},order(){return q},maybeSingle:async()=>({data:table==='austa_public_listing_feed'?{source:'marketplace',category:window.__item.category,id:window.__item.id,owner_id:null,status:'active',created_at:'2026-11-28T00:00:00Z',published_at:'2026-11-28T00:00:00Z',updated_at:'2026-11-28T00:00:00Z',expires_at:'2026-12-28T00:00:00Z',promotion_type:'standard',payload:window.__item}:null,error:null}),then(resolve){return Promise.resolve({data:[],error:null}).then(resolve)}};return q;}};
     window.AUSTA_V153={mediaConfig:()=>({table:'marketplace_listing_media',bucket:'marketplace-media'})};`});
   for(const code of [technical,fs.readFileSync(path.join(root,'assets/vehicle/vin.js'),'utf8'),fs.readFileSync(path.join(root,'assets/marketplace/listing-lifecycle.js'),'utf8'),runtime.moduleSource,runtime.block])await page.addScriptTag({content:code});
   for(const [category,fields] of Object.entries(definitions)){

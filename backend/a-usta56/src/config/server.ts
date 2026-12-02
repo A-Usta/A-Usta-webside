@@ -8,6 +8,8 @@ import { env } from "./env.js";
 import { serviceOrderRoutes } from "../routes/service-orders.js";
 import { authRoutes } from "../routes/auth.js";
 import { listingMediaRoutes } from "../routes/listing-media.js";
+import { googlePlacesRoutes } from "../routes/google-places.js";
+import { startNotificationPushWorker } from "../notifications/push-worker.js";
 import { diagnosticsOptions, installDiagnostics } from "../diagnostics/foundation.js";
 
 import { installAdmission, admissionPolicy } from "../diagnostics/admission.js";
@@ -30,10 +32,16 @@ await app.register(multipart, {
   limits: admissionPolicy.multipart,
 });
 
+let notificationPushWorker: ReturnType<typeof startNotificationPushWorker> | null = null;
+if (env.notificationPushWorkerRequested && !env.notificationPushWorkerEnabled) {
+  app.log.warn({ event: "notification_push_worker_not_started", reason: "test_environment_guard" });
+}
+
 app.get("/health", async () => {
   return {
     status: "ok",
     service: "A-USTA backend",
+    notificationPushWorker: notificationPushWorker?.health() ?? { enabled: false, running: false },
   };
 });
 
@@ -43,9 +51,29 @@ await app.register(authRoutes);
 
 await app.register(listingMediaRoutes);
 
+await app.register(googlePlacesRoutes);
+
 const port = Number(process.env.PORT || 3000);
+
+app.addHook("onClose", async () => {
+  await notificationPushWorker?.stop();
+});
+
+let shutdownStarted = false;
+const shutdown = () => {
+  if (shutdownStarted) return;
+  shutdownStarted = true;
+  void app.close().catch(() => { process.exitCode = 1; });
+};
+process.once("SIGTERM", shutdown);
+process.once("SIGINT", shutdown);
 
 await app.listen({
   port,
   host: "0.0.0.0",
 });
+
+if (env.notificationPushWorkerEnabled) {
+  notificationPushWorker = startNotificationPushWorker();
+  app.log.info({ event: "notification_push_worker_started", environment: "test" });
+}

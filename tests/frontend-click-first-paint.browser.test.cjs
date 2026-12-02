@@ -68,12 +68,12 @@ test('Versioned first-paint CSS blocks paint during a slow stylesheet load and r
     const state=await page.evaluate(()=>({fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime,css:performance.getEntriesByType('resource').filter(x=>x.name.includes('v=20261120-1')&&x.name.endsWith('.css?v=20261120-1')).map(x=>({name:x.name,responseEnd:x.responseEnd})),background:getComputedStyle(document.querySelector('#home .v34-search')).backgroundColor}));
     assert(delayed,'the Home CSS request was delayed to simulate a slow connection');
     assert(state.css.length>=5,'versioned current CSS is fetched before page body renders');
-    assert.equal(state.background,'rgb(242, 245, 243)');
+    assert.equal(state.background,'rgb(255, 255, 255)');
     const homeCss=state.css.filter(x=>x.name.includes('/assets/homepage/homepage.css?v=20261120-1'));
     assert(homeCss.length>0,'versioned Home presentation CSS was requested');
     if(Number.isFinite(state.fcp))assert(state.fcp>=Math.min(...homeCss.map(x=>x.responseEnd))-1,'first contentful paint waits for the delayed, render-blocking Home stylesheet');
     await page.reload({waitUntil:'domcontentloaded',timeout:90000});
-    assert.equal(await page.locator('#home .v34-search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(242, 245, 243)');
+    assert.equal(await page.locator('#home .v34-search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
     assert.equal(await page.locator('#austaServiceSelection,.austa-v55-overlay,#austaV48Overlay').count(),0,'reload does not reveal an old service dialog');
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 });

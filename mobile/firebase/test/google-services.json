@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "302848839836",
+    "project_id": "a-usta-test-push",
+    "storage_bucket": "a-usta-test-push.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:302848839836:android:6d5ee2738f282b065e5d59",
+        "android_client_info": {
+          "package_name": "az.austa.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAmshGWxlFvxAvFmQr_8OBQjdzwfVeYhPQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -9,21 +9,119 @@ const basic=new Set(['brand','model','year','price','daily_price','deposit','par
 // Presentation hints mirror the existing controller; no new validation gate.
 const required={cars:['phone','brand','model','year','price'],rent:['phone','brand','model','year','daily_price'],parts:['phone','part_name','price'],accessories:['phone','accessory_name','price'],moto:['phone','price'],special:['phone','special_type','price'],bus:['phone','price'],water:['phone','water_type','price'],caravan:['phone','price'],trailer:['phone','trailer_type','price'],plate:['phone','plate_number','price'],service:['phone','service_name','specialty'],usta:['phone','name','specialty'],dealer:['dealer_name','phone','region','address'],leasing:['phone','company_name','city','service_area'],insurance:['phone','company_name','city','service_area'],sober_driver:['phone','company_name','city','service_area']};
 const contact=new Set(['name','phone','email','city','service_area','region_address','message_contact','region','district','address','contact_name','working_hours']);
-let active=null,scheduled=false;
+let active=null,scheduled=false,pendingAccess=null,authClient=null,authSubscription=null,gate=null,gateLaunchRevision=0;
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function button(text,run,cls){const b=node('button',text,cls);b.type='button';b.addEventListener('click',run);return b;}
 function categoryButton(run){const b=node('div',undefined,'v354-category');b.setAttribute('role','button');b.tabIndex=0;b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click();}});return b;}
 function label(text){return text.replace(/^[^\p{L}\p{N}]+/u,'').trim();}
 function topLayer(){return document.querySelector('dialog[open]');}
 function queue(){if(!scheduled){scheduled=true;queueMicrotask(()=>{scheduled=false;sync();});}}
-function cleanup(s){s.observer.disconnect();s.statusObserver?.disconnect();s.selectObserver?.disconnect();document.removeEventListener('keydown',s.keys,true);for(const [n,inert]of s.background)if(n.isConnected)n.inert=inert;document.body.style.overflow=s.overflow;if(!topLayer())s.focus?.focus?.();}
+function closeGate(){if(gate){if(gate.open)gate.close();gate.remove();gate=null;}}
+function safeMessage(value){const text=String(value||'').trim();if(!text)return 'Elan yerləşdirilmədi. Məlumatları yoxlayıb yenidən cəhd edin.';return /SQLSTATE|PGRST\d|JWT|Bearer\s|service.?role|secret|stack trace|permission denied|\.from\(|\.rpc\(/i.test(text)?'Elan yerləşdirilmədi. Məlumatlarınız saxlanılıb. Sahələri və bağlantını yoxlayıb yenidən cəhd edin.':text;}
+function showGate(overlay){
+ if(!overlay?.isConnected)return;
+ pendingAccess=overlay;overlay.hidden=true;
+ if(gate?.isConnected)return;
+ gate=node('dialog');gate.className='austa-listing-auth-gate';gate.setAttribute('aria-labelledby','austa-listing-auth-title');gate.setAttribute('aria-describedby','austa-listing-auth-copy');
+ const card=node('section');card.className='austa-listing-auth-card';
+ const brand=node('img');brand.className='austa-listing-auth-mark';brand.src='mobile/assets/icon.png';brand.alt='A-USTA loqosu';card.append(brand,node('h2','Elan yerləşdirmək üçün hesabınıza daxil olun','austa-listing-auth-title'),node('p','Elan məlumatlarınızı təhlükəsiz saxlamaq və idarə etmək üçün giriş edin və ya hesab yaradın.','austa-listing-auth-copy'));
+ const actions=node('div');actions.className='austa-listing-auth-actions';
+ const login=button('Daxil ol',()=>launchAuth('login'),'austa-listing-auth-primary');
+ const register=button('Qeydiyyatdan keç',()=>launchAuth('register'));
+ const cancel=button('Geri qayıt',()=>{const held=pendingAccess;pendingAccess=null;closeGate();held?.remove();});
+ actions.append(login,register,cancel);card.append(actions);gate.append(card);document.body.append(gate);
+ gate.addEventListener('cancel',event=>{event.preventDefault();const held=pendingAccess;pendingAccess=null;closeGate();held?.remove();});
+ gate.showModal?.();if(!gate.open)gate.setAttribute('open','');login.focus?.();
+}
+function launchAuth(mode){
+ const revision=++gateLaunchRevision,header=document.getElementById('headerAccountLink');
+ closeGate();header?.click();
+ let attempts=0;
+ const open=()=>{
+  if(revision!==gateLaunchRevision||!pendingAccess)return;
+  const account=document.getElementById('austaAccountModal');
+  const login=[...(account?.querySelectorAll('[data-action="login"]')||[])].find(item=>!item.closest('[hidden]')&&item.getClientRects().length);
+  if(login&&window.AUSTA_ACCOUNT_FEEDBACK?.openAuth){window.AUSTA_ACCOUNT_FEEDBACK.openAuth({mode});return;}
+  if(attempts++<40)setTimeout(open,50);
+  else if(pendingAccess){showGate(pendingAccess);const status=pendingAccess.querySelector('#austaV153CStatus');if(status){status.textContent='Giriş pəncərəsi açıla bilmədi. Hesab düyməsindən yenidən cəhd edin.';status.classList.add('error');}}
+ };
+ setTimeout(open,0);
+}
+async function verifiedUser(client){try{if(!client?.auth?.getUser)return null;const result=await client.auth.getUser();return result.error?null:result.data?.user?.id?result.data.user:null;}catch{return null;}}
+async function resumePending(){const overlay=pendingAccess;if(!overlay?.isConnected)return;const client=window.AUSTA_SUPABASE,user=await verifiedUser(client);if(overlay!==pendingAccess||!user)return;pendingAccess=null;closeGate();overlay.hidden=false;overlay.dataset.austaAuthPassed='true';document.querySelector('#austaAccountModal .austa-v39-close')?.click();queue();}
+function bindAuth(){const next=window.AUSTA_SUPABASE;if(next===authClient)return;authSubscription?.unsubscribe?.();authClient=next;authSubscription=next?.auth?.onAuthStateChange?.((event,session)=>{if(event==='SIGNED_IN'&&session?.user)void resumePending();else if(event==='SIGNED_OUT'&&active){const overlay=active.overlay;cleanup(active);active=null;delete overlay.dataset.austaAuthPassed;showGate(overlay);}})?.data?.subscription;}
+function protectErrorStatus(status){const value=status.textContent||'';if(!value.trim())return;const safe=safeMessage(value);if(safe!==value){status.textContent=safe;status.setAttribute('role','alert');status.classList.add('error');}}
+function focusInvalidField(s){const field=[...s.fields.querySelectorAll('input,select,textarea')].find(input=>!input.disabled&&(input.getAttribute('aria-invalid')==='true'||!input.checkValidity()));if(!field)return;field.setAttribute('aria-invalid','true');field.focus({preventScroll:true});field.scrollIntoView?.({block:'center'}); }
+function cleanup(s){s.observer.disconnect();s.statusObserver?.disconnect();s.selectObserver?.disconnect();s.previewObserver?.disconnect();document.removeEventListener('keydown',s.keys,true);document.removeEventListener('change',s.fileChange,true);s.mediaBox?.removeEventListener('dragover',s.dragOver);s.mediaBox?.removeEventListener('dragleave',s.dragLeave);s.mediaBox?.removeEventListener('drop',s.dropFiles);s.confirmBox?.remove();if(window.alert===s.alertProxy)window.alert=s.originalAlert;for(const [n,inert]of s.background)if(n.isConnected)n.inert=inert;document.body.style.overflow=s.overflow;if(!topLayer())s.focus?.focus?.();}
+function applyCategory(s,option){const changing=s.select.value!==option.value;s.confirmBox?.remove();s.confirmBox=null;s.picker=false;s.step='basic';if(changing)s.dirty=false;if(changing){s.select.value=option.value;s.select.dispatchEvent(new Event('change',{bubbles:true}));}decorate(s);paint(s);s.heading.focus();}
+function confirmCategoryReset(s,option){
+ s.confirmBox?.remove();const box=node('section');box.className='v354-category-confirm';box.setAttribute('role','alertdialog');box.setAttribute('aria-label','Kateqoriyanı dəyişmək');
+ box.append(node('strong','Formadakı məlumatlar silinə bilər.'));box.append(node('p','Kateqoriyanı dəyişdikdə hazırkı formanın daxil edilmiş məlumatları sıfırlanacaq. Davam edilsin?'));
+ const actions=node('div');actions.className='v354-category-confirm-actions';const cancel=button('Qaldığım kateqoriyada qal',()=>{box.remove();s.confirmBox=null;s.grid.querySelector('[data-v354-category="'+option.value+'"]')?.focus();});const proceed=button('Kateqoriyanı dəyiş',()=>applyCategory(s,option),'v354-primary');actions.append(cancel,proceed);box.append(actions);s.confirmBox=box;s.body.insertBefore(box,s.nav);cancel.focus();
+}
+function mediaInputs(s){
+ const images=s.overlay.querySelector('#austaV153DImages'),videos=s.overlay.querySelector('#austaV153DVideo');
+ if(!images||s.fileChange)return;
+ s.fileLists=new WeakMap();s.replaceFileList=new WeakSet();s.fileLists.set(images,[]);if(videos)s.fileLists.set(videos,[]);
+ images.dataset.v354SelectionBound='true';const signature=file=>[file.name,file.size,file.lastModified,file.type].join('\u0000');
+ const setFiles=(input,list)=>{try{const transfer=new DataTransfer();list.forEach(file=>transfer.items.add(file));input.files=transfer.files;s.fileLists.set(input,[...list]);s.replaceFileList.add(input);input.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch{return false;}};
+ s.fileChange=event=>{
+  const input=event.target;if(input!==images&&input!==videos||s.select.disabled)return;
+  const incoming=[...(input.files||[])];if(s.replaceFileList.has(input)){s.replaceFileList.delete(input);s.fileLists.set(input,incoming);return;}
+  if(input===videos){s.fileLists.set(input,incoming);return;}
+  const old=s.fileLists.get(input)||[],seen=new Set(old.map(signature)),merged=[...old];for(const file of incoming)if(!seen.has(signature(file))){seen.add(signature(file));merged.push(file);}
+  if(merged.length!==incoming.length||merged.some((file,index)=>file!==incoming[index])){
+   if(!setFiles(input,merged))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Bu brauzer fayl seçimini birləşdirə bilmədi. Şəkilləri yenidən seçin.');
+  }else s.fileLists.set(input,merged);
+ };
+ s.setFiles=setFiles;s.fileLists.set(images,[...(images.files||[])]);if(videos)s.fileLists.set(videos,[...(videos.files||[])]);
+ document.addEventListener('change',s.fileChange,true);
+ s.preview=s.overlay.querySelector('#austaV153DPreview');if(s.preview){s.previewObserver=new MutationObserver(()=>decoratePreview(s));s.previewObserver.observe(s.preview,{childList:true});decoratePreview(s);}
+ s.mediaBox=s.overlay.querySelector('#austaV153CMediaBox');if(!s.mediaBox)return;
+ s.dragOver=event=>{if(s.select.disabled)return;event.preventDefault();s.mediaBox.dataset.dragover='true';};
+ s.dragLeave=event=>{if(!s.mediaBox.contains(event.relatedTarget))delete s.mediaBox.dataset.dragover;};
+ s.dropFiles=event=>{if(s.select.disabled)return;event.preventDefault();delete s.mediaBox.dataset.dragover;const dropped=[...(event.dataTransfer?.files||[])],imageFiles=dropped.filter(file=>file.type.startsWith('image/')),videoFiles=dropped.filter(file=>file.type.startsWith('video/'));
+  if(dropped.length!==imageFiles.length+videoFiles.length){safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Yalnız uyğun şəkil və video fayllarını əlavə edin.');return;}
+  if(videoFiles.length>1||videoFiles.length&&videos?.files?.length){safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Bu kateqoriyada bir video seçin; mövcud videonu əvvəl silin.');return;}
+  if(imageFiles.length&&!setFiles(images,[...(s.fileLists.get(images)||[]),...imageFiles])){safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Şəkilləri əlavə etmək mümkün olmadı. Faylları yenidən seçin.');return;}
+  if(videoFiles.length&&videos&&!setFiles(videos,videoFiles))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Videonu əlavə etmək mümkün olmadı. Faylı yenidən seçin.');
+ };
+ s.mediaBox.addEventListener('dragover',s.dragOver);s.mediaBox.addEventListener('dragleave',s.dragLeave);s.mediaBox.addEventListener('drop',s.dropFiles);
+
+}
+function decoratePreview(s){
+ if(!s.preview||s.select.disabled)return;
+ const images=s.overlay.querySelector('#austaV153DImages'),videos=s.overlay.querySelector('#austaV153DVideo');if(!images)return;
+ const nodes=[...s.preview.querySelectorAll('.austa-v153d-preview-item')],imageFiles=[...(images.files||[])],videoFiles=[...(videos?.files||[])];
+ nodes.forEach((card,index)=>{
+  if(card.dataset.v354Controls)return;card.dataset.v354Controls='true';const isImage=index<imageFiles.length,mediaIndex=isImage?index:index-imageFiles.length,file=isImage?imageFiles[mediaIndex]:videoFiles[mediaIndex];
+  const caption=node('span',file?.name|| (isImage?'Şəkil':'Video'),'v354-media-file-name');card.append(caption);
+  const controls=node('div');controls.className='v354-media-actions';
+  const remove=button('Sil',()=>{const input=isImage?images:videos,list=[...(input.files||[])];list.splice(mediaIndex,1);s.setFiles(input,list);},'v354-media-action');controls.append(remove);
+  if(isImage){const primary=button(mediaIndex===0?'Əsas şəkil':'Əsas et',()=>{const list=[...(images.files||[])];const [fileToMove]=list.splice(mediaIndex,1);list.unshift(fileToMove);s.setFiles(images,list);},'v354-media-action');primary.disabled=mediaIndex===0;controls.append(primary);
+   for(const [delta,labelText] of [[-1,'←'],[1,'→']]){const target=mediaIndex+delta,move=button(labelText,()=>{const list=[...(images.files||[])];[list[mediaIndex],list[target]]=[list[target],list[mediaIndex]];s.setFiles(images,list);},'v354-media-action');move.setAttribute('aria-label',delta<0?'Şəkli əvvəl çək':'Şəkli sonraya çək');move.disabled=target<0||target>=imageFiles.length;controls.append(move);}}
+  card.append(controls);
+ });
+}
 function sync(){
+ bindAuth();
  const overlay=document.getElementById('austaV153COverlay');
  if(active&&active.overlay!==overlay){if(topLayer())return;cleanup(active);active=null;}
  if(!overlay||active)return;
+ if(overlay.dataset.austaAuthPassed!=='true'){
+  if(overlay.dataset.austaAuthCheck==='pending')return;
+  overlay.dataset.austaAuthCheck='pending';
+  void verifiedUser(window.AUSTA_SUPABASE).then(user=>{
+   if(document.getElementById('austaV153COverlay')!==overlay)return;
+   delete overlay.dataset.austaAuthCheck;
+   if(user){overlay.dataset.austaAuthPassed='true';queue();}
+   else showGate(overlay);
+  });return;
+ }
  const select=overlay.querySelector('#austaV153CCategory'),fields=overlay.querySelector('#austaV153CFields');
  if(!select||!fields)return;
- const s={overlay,select,fields,modal:overlay.querySelector('#austaV153CModal'),body:overlay.querySelector('.austa-v153c-body'),picker:true,step:'basic',background:new Map(),focus:document.activeElement,overflow:document.body.style.overflow};active=s;
+ const s={overlay,select,fields,modal:overlay.querySelector('#austaV153CModal'),body:overlay.querySelector('.austa-v153c-body'),picker:true,step:'basic',background:new Map(),focus:document.activeElement,overflow:document.body.style.overflow,originalAlert:window.alert};active=s;
+ s.alertProxy=message=>{const status=overlay.querySelector('#austaV153CStatus');if(!status)return;safelySetStatus(status,message);};window.alert=s.alertProxy;
  overlay.dataset.v354='';s.modal.setAttribute('aria-labelledby','v354Title');const title=s.modal.querySelector('h2');title.id='v354Title';
  s.intro=node('p','Kateqoriyanı seçin, məlumatları əlavə edin və elanı ön baxışda yoxlayın.','v354-intro');s.body.prepend(s.intro);
  s.grid=node('div',undefined,'v354-categories');s.grid.setAttribute('aria-label','Elan kateqoriyasını seçin');s.intro.after(s.grid);
@@ -37,7 +135,7 @@ function sync(){
  s.observer=new MutationObserver(()=>{decorate(s);});s.observer.observe(fields,{childList:true,subtree:true});
  const status=overlay.querySelector('#austaV153CStatus');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  // The original controller owns validation; reveal every field when it reports an error.
- s.statusObserver=new MutationObserver(()=>{if(status.textContent.trim().startsWith('✕')||status.classList.contains('error')||/doldurun|xəta|olmadı|seçin|düzgün/i.test(status.textContent)){s.step='all';s.overlay.dataset.v354Error='true';paint(s);}else delete s.overlay.dataset.v354Error;});s.statusObserver.observe(status,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ s.statusObserver=new MutationObserver(()=>{protectErrorStatus(status);if(status.textContent.trim().startsWith('✕')||status.classList.contains('error')||/doldurun|xəta|olmadı|seçin|düzgün/i.test(status.textContent)){s.step='all';s.overlay.dataset.v354Error='true';paint(s);focusInvalidField(s);}else delete s.overlay.dataset.v354Error;});s.statusObserver.observe(status,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
  s.keys=e=>{
   if(!s.overlay.isConnected||topLayer()||document.querySelector('.austa-v169-overlay'))return;
   if(e.key==='Escape'){e.preventDefault();overlay.querySelector('#austaV153CClose').click();return;}
@@ -54,14 +152,16 @@ function sync(){
  const dealerOptions=[...select.options].filter(option=>option.value==='dealer');
  for(const duplicate of dealerOptions.slice(1))duplicate.remove();
  const options=[...select.options].filter(option=>Object.hasOwn(registry,option.value)).filter((option,index,all)=>option.value!=='dealer'||all.findIndex(candidate=>candidate.value==='dealer')===index);for(const option of options){if(!option.value)continue;const b=categoryButton(()=>{
-  if(option.value!==select.value&&s.dirty&&!window.confirm('Kateqoriyanı dəyişsəniz, bu formanın məlumatları sıfırlanacaq. Davam edilsin?'))return;
-  s.picker=false;s.step='basic';if(select.value!==option.value){s.dirty=false;select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));}decorate(s);paint(s);s.heading.focus();
+  if(option.value!==select.value&&s.dirty){confirmCategoryReset(s,option);return;}
+  applyCategory(s,option);
  });b.dataset.v354Category=option.value;
  if(images[option.value]){const img=node('img');img.src='assets/austa-home/'+images[option.value]+'.webp';img.alt='';img.loading='lazy';b.append(img);}else b.append(node('span','A-USTA','v354-category-mark'));
  b.append(node('strong',label(option.textContent)),node('span','Elan məlumatlarını əlavə edin →','v354-category-caption'));s.grid.append(b);}
  s.heading.tabIndex=-1;decorate(s);s.picker=!select.disabled;paint(s);(s.picker?s.grid.querySelector('[role=button]'):s.heading)?.focus();
 }
+function safelySetStatus(status,message){status.textContent=safeMessage(message);status.classList.add('error');status.setAttribute('role','alert');status.setAttribute('aria-live','assertive');status.scrollIntoView?.({block:'nearest'});}
 function decorate(s){
+ mediaInputs(s);
  let changed=false;for(const child of s.fields.children){
   if(child.dataset.v354Group)continue;
   const inputs=[...child.querySelectorAll('[data-v153c-key]')],key=inputs[0]?.dataset.v153cKey;
