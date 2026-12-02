@@ -9,7 +9,7 @@ function mount(root=document){
  for(const host of root.querySelectorAll('[data-company-contact]')){
   if(host.dataset.contactBound==='1')continue;host.dataset.contactBound='1';
   const copy=node('div','austa-contact-copy');copy.append(node('strong','',config.company.name),node('p','',config.company.supportMessage));
-  const links=node('div','austa-contact-links'),wa=node('a','austa-contact-whatsapp','WhatsApp · '+config.company.whatsapp),email=node('a','austa-contact-email',config.company.email);
+  const links=node('div','austa-contact-links'),wa=node('a','austa-contact-whatsapp','WhatsApp: '+config.company.whatsapp),email=node('a','austa-contact-email','E-poçt: '+config.company.email);
   wa.href=config.company.whatsappHref;email.href=config.company.emailHref;
   links.append(wa,email);host.replaceChildren(copy,links);
  }
