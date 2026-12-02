@@ -18,7 +18,7 @@ test('V4.8 footer exposes only truthful App Store/Google Play placeholders and n
 test('V4.8 social destinations stay centralized and reject non-official profiles',()=>{
  const config=read('assets/homepage/mobile-links.js');const home=read('assets/homepage/homepage.js');
  for(const key of ['instagram','facebook','tiktok','telegram'])assert.match(config,new RegExp(key+":''"));
- assert.match(home,/hosts=\{instagram:\['instagram\.com'\],facebook:\['facebook\.com'\],tiktok:\['tiktok\.com'\],telegram:\['t\.me','telegram\.me'\]\}/);
+ assert.match(home,/hosts=\{instagram:\['instagram\.com'\],facebook:\['facebook\.com'\],tiktok:\['tiktok\.com'\],telegram:\['t\.me','telegram\.me'\]\}/);assert.match(home,/Object\.entries\(window\.AUSTA_SITE_CONFIG\?\.socialLinks/);assert.match(home,/<div class="v48-copy-heading"><h2 id="v34MobileTitle">Hər şey bir tətbiqdə!/);
  assert.match(home,/url\.protocol!=='https:'/);assert.match(home,/url\.pathname==='\/'/);
 });
 
