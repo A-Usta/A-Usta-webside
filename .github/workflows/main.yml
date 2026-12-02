@@ -8,7 +8,7 @@ on:
     # PR #319 targets a feature branch whose base does not carry this workflow.
     # Running on pushes to the PR head branch gives the same checks without
     # modifying the base branch or another pull request.
-    branches: [main, feat/v41-mobile-marketplace-tools]
+    branches: [main, feat/v41-mobile-marketplace-tools, feat/v49-final-web-sync]
 
 permissions:
   contents: read
