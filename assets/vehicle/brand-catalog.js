@@ -7,7 +7,7 @@ function node(tag,text){const el=document.createElement(tag);if(text!==undefined
 function render(){
   if(!root)return;
   const grid=root.querySelector('.austa-v169d-grid');grid.replaceChildren();
-  for(const brand of catalog.brands){
+  for(const brand of [...catalog.brands].sort((a,b)=>a.localeCompare(b,'az'))){
     const button=node('button');button.type='button';button.className='austa-v169d-brand';
     button.append(node('span',brand),node('b',counts ? '('+String(counts.get(brand) ?? 0)+')' : '(—)'));
     button.addEventListener('click',()=>window.AUSTA_V151_MARKETPLACE?.openCategory('cars',{brand}));grid.append(button);
@@ -60,15 +60,14 @@ function mount(){
     const grid=node('div');grid.className='austa-v169d-grid';
     const retry=node('button','Yenidən cəhd et');retry.type='button';retry.className='austa-v169d-retry';retry.hidden=true;retry.addEventListener('click',()=>load(true));
     root.append(heading,status,retry,grid);
-    // Existing support/main-sections area is the single footer.footer.
-    const support=document.querySelector('footer.footer');
-    if(support){
-      support.after(root);
-    }else{
-      feed.after(root);
-    }
     root.hidden=false;
   }
+  // Home composition and the catalog script can mount on the same DOM-ready
+  // event. Prefer the already-built legal footer slot when it exists.
+  const footerBottom=document.querySelector('.v34-footer-bottom'),support=document.querySelector('footer.footer');
+  if(footerBottom&&root.nextElementSibling!==footerBottom)footerBottom.before(root);
+  else if(!footerBottom&&support&&root.parentElement!==support.parentElement)support.after(root);
+  else if(!support&&!root.isConnected)feed.after(root);
   render();load();
 }
 window.AUSTA_V169D=Object.freeze({mount,invalidate,refresh:()=>load(true),setHomeVisible(){if(!root)mount();if(root){root.hidden=false;load();}}});

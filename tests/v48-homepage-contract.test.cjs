@@ -22,12 +22,19 @@ test('V4.8 social destinations stay centralized and reject non-official profiles
  assert.match(home,/url\.protocol==='https:'/);assert.match(home,/url\.pathname!=='\/'/);
 });
 
-test('V4.8 visual palette and premium width are Home-scoped',()=>{
+test('V4.8 visual palette keeps white surfaces, red marketplace accents and the full-bleed legal bar',()=>{
  const css=read('assets/homepage/v48-homepage.css');
  assert.match(css,/--austa-v48-red:#ff0000/);assert.match(css,/--austa-v48-green:#176244/);assert.match(css,/#home\{--v35-width:1520px!important\}/);
  assert.match(css,/#austaV351TopAd\{margin-block:0!important/);assert.match(css,/#home \.v34-search button\[type=submit\].*background:var\(--austa-v48-red\)/);
  assert.match(css,/#home #serviceGrid \.service-card \.service-icon\{color:var\(--austa-v48-red\)!important;background:#fff1f1!important/);assert.match(css,/#home #austaV107ListingCategories \.austa-v107-category:hover \.austa-v107-category-icon/);assert.match(read('assets/homepage/service-experience.css'),/stroke='%23ff0000'/);assert.match(read('assets/account/personal-account.css'),/button\[data-page="admin-kyc"\].active\{background:#fff1f1!important;color:#FF0000!important\}/);
- assert.match(css,/background-color:#f2f5f3!important;background-image:linear-gradient/);assert.match(css,/@media\(max-width:420px\)/);assert.doesNotMatch(css,/body\s*\{[^}]*background\s*:\s*red/i);
+ assert.match(css,/html,body,#home,#austaSectorShowcases,#austaProfessionalFooter,#austaV169DBrandCatalog\{background:#fff!important/);assert.match(css,/#home #austaHomeSearch\{background-image:none!important/);assert.match(css,/#home \.v34-search-grid\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);assert.match(css,/#austaProfessionalFooter \.v34-footer-bottom::before[\s\S]*?background:#ff0000/);assert.match(css,/@media\(max-width:420px\)/);assert.doesNotMatch(css,/body\s*\{[^}]*background\s*:\s*red/i);
+});
+
+test('V4.8 quick search sends real vehicle filters and leaves server-unsupported dealer order filters unavailable',()=>{
+ const home=read('assets/homepage/homepage.js'),search=read('assets/homepage/header-search-polish.js');
+ for(const name of ['vehicle_condition','region','price_min','price_max','body_type','credit_available','barter_available','year_min','year_max'])assert.match(home,new RegExp('name="'+name+'"'));
+ assert.match(search,/const fields=\[\['district','Rayon'\]/);assert.doesNotMatch(search,/\['order_type'/);
+ assert.match(read('supabase/migrations/20261128140000_v4322_public_feed_cursor.sql'),/WHEN 'dealer' THEN CASE p_key WHEN 'dealer_name'/);assert.doesNotMatch(read('supabase/migrations/20261128140000_v4322_public_feed_cursor.sql'),/WHEN 'order_type' THEN/);
 });
 
 test('V4.8 WEB video actions call shared RLS-protected Supabase engagement RPCs',()=>{
