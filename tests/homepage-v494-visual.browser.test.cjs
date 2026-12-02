@@ -24,6 +24,10 @@ test('V4.9.4 compact search, legal contact and five functional service cards at 
   await page.goto('http://v494.test/');
   await page.waitForFunction(()=>document.querySelectorAll('#austaTopUrgentV24>*').length===5&&document.querySelector('#austaHomeSearch')&&document.querySelector('.v34-store')&&[...document.styleSheets].some(sheet=>sheet.href?.endsWith('/assets/homepage/v48-homepage.css')));
   const filter=page.locator('#austaHomeSearch'),form=filter.locator('form');
+  assert.equal(await filter.locator('.v34-search-heading').count(),0);
+  assert.equal(await filter.locator('.v34-search-actions p').count(),0);
+  assert.doesNotMatch(await filter.innerText(),/AVTOMOBİL BAZARI|Növbəti avtomobilinizi tapın|A-USTA xidmətləri|Marka, model və büdcənizə görə axtarın/);
+  assert.equal(await filter.getAttribute('aria-label'),'Avtomobil elanlarının axtarışı');
   assert.equal(await form.locator('.v494-price-pair label').count(),2);
   const pricePositions=await form.locator('.v494-price-pair label').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
   assert(Math.abs(pricePositions[0]-pricePositions[1])<1,'minimum and maximum price are aligned');
@@ -64,10 +68,24 @@ test('V4.9.4 compact search, legal contact and five functional service cards at 
   assert.equal(await contact.locator('.austa-contact-email').innerText(),'E-poçt: austa@a-usta.az');
   assert.equal(await contact.locator('.austa-contact-copy p').innerText(),'Yalnız WhatsApp vasitəsilə — bizə yazın, sizə köməklik göstərək!');
   assert.equal(await page.locator('.v343-contact-strip').count(),0);
+  const storesBox=await promotion.locator('.v34-stores').boundingBox(),contactBox=await contact.boundingBox();
+  assert(contactBox.y>=storesBox.y+storesBox.height-1,'USTALINE contact block follows App Store and Google Play');
+
+  const legalBar=page.locator('.v34-footer-bottom');
+  assert.equal(await legalBar.locator('p').count(),3);
+  assert.equal(await legalBar.locator('.v34-footer-copyright').innerText(),'© 2026 USTALINE MMC');
+  assert.equal(await legalBar.locator('.v34-footer-disclaimer').innerText(),'Saytın administrasiyası reklam bannerlərinin və yerləşdirilmiş elanların məzmununa görə məsuliyyət daşımır.');
+  assert.equal(await legalBar.locator('.v34-footer-locale').innerText(),'Azərbaycan dili · Avtomobil xidmətləri və elanlar');
+  assert.equal(await page.locator('.v343-disclaimer').count(),0);
+  assert.equal(await legalBar.evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(255, 0, 0)');
+  assert.equal(await legalBar.locator('p').evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).color==='rgb(255, 255, 255)')),true);
+  assert(await page.evaluate(()=>document.querySelector('#austaV169DBrandCatalog').nextElementSibling.classList.contains('v34-footer-bottom')),'brand directory stays above the single legal strip');
+  const desktopCenters=await legalBar.locator('p').evaluateAll(nodes=>nodes.map(node=>{const box=node.getBoundingClientRect();return box.top+box.height/2}));
+  assert(Math.max(...desktopCenters)-Math.min(...desktopCenters)<1,'copyright, disclaimer and language share one desktop row');
 
   await page.locator('#austa-charging-dialog [data-ac-close]').click();
   if(process.env.AUSTA_V494_SCREENSHOTS)fs.mkdirSync(process.env.AUSTA_V494_SCREENSHOTS,{recursive:true});
-  for(const width of widths){await page.setViewportSize({width,height:1080});await page.waitForTimeout(40);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`horizontal scroll at ${width}px`);const expected=width>900?5:width>650?3:2;const columns=await page.locator('#austaTopUrgentV24').evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(/\s+/).length);assert.equal(columns,expected,`service card grid at ${width}px`);if(process.env.AUSTA_V494_SCREENSHOTS)await page.screenshot({path:path.join(process.env.AUSTA_V494_SCREENSHOTS,`homepage-v494-${width}.png`),fullPage:true});}
+  for(const width of widths){await page.setViewportSize({width,height:1080});await page.waitForTimeout(40);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`horizontal scroll at ${width}px`);const expected=width>900?5:width>650?3:2;const columns=await page.locator('#austaTopUrgentV24').evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(/\s+/).length);assert.equal(columns,expected,`service card grid at ${width}px`);assert(await actions.locator('button').evaluateAll(nodes=>nodes.every(node=>node.scrollWidth<=node.clientWidth+1)),`search button text clipped at ${width}px`);const bar=page.locator('.v34-footer-bottom'),paragraphs=bar.locator('p');assert(await paragraphs.evaluateAll(nodes=>nodes.every(node=>node.scrollWidth<=node.clientWidth+1)),`legal text clipped at ${width}px`);if(width>650){const centers=await paragraphs.evaluateAll(nodes=>nodes.map(node=>{const box=node.getBoundingClientRect();return box.top+box.height/2}));assert(Math.max(...centers)-Math.min(...centers)<1,`legal fields leave desktop row at ${width}px`);}if(process.env.AUSTA_V494_SCREENSHOTS){await page.locator('#austaHomeSearch').screenshot({path:path.join(process.env.AUSTA_V494_SCREENSHOTS,`homepage-v495-filter-${width}.png`)});await bar.screenshot({path:path.join(process.env.AUSTA_V494_SCREENSHOTS,`homepage-v495-footer-${width}.png`)});await page.screenshot({path:path.join(process.env.AUSTA_V494_SCREENSHOTS,`homepage-v494-${width}.png`),fullPage:true});}}
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
