@@ -222,7 +222,7 @@ test('P1.3A preserves source configuration, Vehicle video helper and P0.3 coordi
  const source=fs.readFileSync(path.join(root,file),'utf8'),baseSource=cp.execFileSync('git',['show','origin/main:'+file],{cwd:root,encoding:'utf8'}),projection=".eq('status',a.stagingStatus).select('id,status').single()";
  assert.equal(require('node:crypto').createHash('sha256').update(source).digest('hex'),'a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f','exact V4.6.1 minimal publish response projection');
  assert.equal(source.split(projection).length,2,'single exact V4.6.1 response projection');
- assert.equal(source.replace(projection,".eq('status',a.stagingStatus).select().single()"),baseSource);
+ const normalizeProjection=s=>s.replace(projection,".eq('status',a.stagingStatus).select().single()");assert.equal(source.split(projection).length,2,'branch has exactly one activation projection');assert.equal(normalizeProjection(source),normalizeProjection(baseSource));
 });
 
 // P2.D.1 exact reviewed configuration, including newly introduced files.
