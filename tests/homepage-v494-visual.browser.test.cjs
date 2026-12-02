@@ -7,9 +7,7 @@ const {chromium}=require('playwright');
 
 const root=path.resolve(__dirname,'..');
 const widths=[1920,1536,1366,1024,768,412,390,360,320];
-const browserAvailable=(()=>{try{return fs.existsSync(chromium.executablePath());}catch{return false;}})();
-
-test('V4.9.4 compact search, legal contact and five functional service cards at desktop/mobile widths',{skip:!browserAvailable},async()=>{
+test('V4.9.4 compact search, legal contact and five functional service cards at desktop/mobile widths',async()=>{
  const browser=await chromium.launch();
  try{
   const page=await browser.newPage({viewport:{width:1920,height:1080}});
