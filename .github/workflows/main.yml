@@ -1,6 +1,8 @@
+# V4.9 branch pushes run the same protected full regression suite.
 name: A-USTA Full Regression CI
 
 on:
+  workflow_dispatch:
   pull_request:
     # PR #319 and other staged PRs can target a feature branch. The previous
     # main-only filter silently skipped all checks for those PRs.
@@ -8,7 +10,7 @@ on:
     # PR #319 targets a feature branch whose base does not carry this workflow.
     # Running on pushes to the PR head branch gives the same checks without
     # modifying the base branch or another pull request.
-    branches: [main, feat/v41-mobile-marketplace-tools]
+    branches: [main, feat/v41-mobile-marketplace-tools, feat/v49-final-web-sync]
 
 permissions:
   contents: read
@@ -218,12 +220,12 @@ jobs:
           done
           [[ "$(git rev-parse HEAD)" == "$head" ]]
           git cat-file -e "$authority^{commit}"
-          git update-ref refs/remotes/origin/main "$authority"
           if [[ "$base" == "0000000000000000000000000000000000000000" ]]; then
             base="$(git hash-object -t tree /dev/null)"
           else
             git cat-file -e "$base^{commit}"
           fi
+          git update-ref refs/remotes/origin/main "$authority"
           git diff --check "$base" "$head"
 
       - name: Install DB test dependencies

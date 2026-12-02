@@ -222,7 +222,7 @@ test('P1.3A preserves source configuration, Vehicle video helper and P0.3 coordi
  const source=fs.readFileSync(path.join(root,file),'utf8'),baseSource=cp.execFileSync('git',['show','origin/main:'+file],{cwd:root,encoding:'utf8'}),projection=".eq('status',a.stagingStatus).select('id,status').single()";
  assert.equal(require('node:crypto').createHash('sha256').update(source).digest('hex'),'a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f','exact V4.6.1 minimal publish response projection');
  assert.equal(source.split(projection).length,2,'single exact V4.6.1 response projection');
- assert.equal(source.replace(projection,".eq('status',a.stagingStatus).select().single()"),baseSource);
+ const normalizeProjection=s=>s.replace(projection,".eq('status',a.stagingStatus).select().single()");assert.equal(source.split(projection).length,2,'branch has exactly one activation projection');assert.equal(normalizeProjection(source),normalizeProjection(baseSource));
 });
 
 // P2.D.1 exact reviewed configuration, including newly introduced files.
@@ -244,7 +244,7 @@ function assertP2D1Configuration(){
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "88905659b2b2df794a14f22c8018ad52879b88c17e18c621a4234c91005824a0",
+  ".github/workflows/main.yml": "fde5210461bff0bfc95de7544e1ef4de5af4183d59554068d813b4be87c87f7f",
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);

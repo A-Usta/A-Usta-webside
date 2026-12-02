@@ -5,7 +5,7 @@ const email='austa@a-usta.az',whatsapp='+994 99 234 27 62';
 const website='https://a-usta.github.io/A-Usta-webside/',futureDomain='a-usta.az';
 window.AUSTA_SITE_CONFIG=Object.freeze({
  company:Object.freeze({name:'A-USTA MMC',email,emailHref:'mailto:'+email,whatsapp,whatsappHref:'https://wa.me/'+whatsapp.replace(/\D/g,''),supportMessage:'Yalnız WhatsApp vasitəsilə — bizə yazın, sizə köməklik göstərək!',emailVerified:false}),
- socialLinks:Object.freeze({instagram:'',facebook:'',tiktok:'',telegram:''}),
+ socialLinks:Object.freeze({instagram:'https://www.instagram.com/austahelper.111/',facebook:'',tiktok:'https://www.tiktok.com/@austahelper',telegram:''}),
  website,currentWebsite:website,futureDomain,futureWebsite:'https://'+futureDomain+'/',domainOwned:false,customDomainActive:false,
  footerDisclaimer:'Saytın administrasiyası reklam bannerlərinin və yerləşdirilmiş elanların məzmununa görə məsuliyyət daşımır.'
 });
