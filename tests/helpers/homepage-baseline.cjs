@@ -15,6 +15,11 @@ function normalizeServiceCardIdentitySelectors(html){
   assert(count===0||count===4,'exact four service-card image selector boundaries: '+current);
   if(count)html=html.replaceAll(current,baseline);
  }
+ const imageStyle='<style id="austa-v497-service-card-images">#home #austaTopUrgentV24>[data-austa-charging-open]>.service-icon{background:#fff1f1 url(\'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0ibm9uZSI+CiAgPHJlY3QgeD0iMTkiIHk9IjkiIHdpZHRoPSI0MyIgaGVpZ2h0PSI3MiIgcng9IjgiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHJlY3QgeD0iMjciIHk9IjE4IiB3aWR0aD0iMjciIGhlaWdodD0iMTAiIHJ4PSIzIiBmaWxsPSIjZmYwMDAwIi8+CiAgPHBhdGggZD0ibTQzIDM0LTEwIDE1aDlsLTQgMTQgMTQtMTloLTlsNS0xMFoiIGZpbGw9IiNmZjAwMDAiLz4KICA8cGF0aCBkPSJNNjIgMjhoOGE3IDcgMCAwIDEgNyA3djE3YTkgOSAwIDAgMS05IDloLTUiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNjMgNThoLTV2MTFoOFY1OCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMjAyMDIwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMTMgODJoNTgiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTQgNzZoMTBsNi03aDI1bDggN2g5djdIMTR2LTdaIiBmaWxsPSIjZmYwMDAwIiBzdHJva2U9IiMyMDIwMjAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjI3IiBjeT0iODMiIHI9IjQiIGZpbGw9IiMyMDIwMjAiLz48Y2lyY2xlIGN4PSI1NyIgY3k9IjgzIiByPSI0IiBmaWxsPSIjMjAyMDIwIi8+Cjwvc3ZnPgo=\') center/contain no-repeat!important;font-size:0!important}</style>';
+ if(html.includes('id="austa-v497-service-card-images"')){
+  assert.equal(html.split(imageStyle).length,2,'exact WEB charging card image style');
+  html=html.replace('\n'+imageStyle,'');
+ }
  return html;
 }
 exports.normalizeV461Runtime=html=>{
@@ -338,7 +343,7 @@ const files={
   "assets/homepage/premium-homepage.js": "8dffa44c2e41a1b4e87d13bdcf930a51143cee4c68188278e577323653bbd7ad",
 
   "assets/homepage/company-contact.js": "5a052ff00b5af1a54c133e0a84382a3506b7690856f431eabea378fc916a1939",
-  "assets/homepage/homepage.css": "113f4e26689179fa21eb831d6da2d5cd79356f4b839a226c99254c605ceee3c0",
+  "assets/homepage/homepage.css": "b4083ada4aa123c5c1cd661777aaa1129fa6b54bbb9ec8dfd6ea03f95c7b0d91",
   "assets/homepage/homepage.js": "f9d5fbdcbb08e0b9f8e7196ef000571eaa19abfd79626bae69d7b061d8fe0f4d",
  "assets/vehicle/brand-catalog.js": "d0c8c415c966a90ada5ef68c4cc4a6ca6130350a5794d55caa1e8641b28a65ee",
   "assets/homepage/mobile-links.js": "7cc65b44b999d06f70825a914e81e24d0d14d326eedc57b558a5e09abe485af6",
