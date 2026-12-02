@@ -16,3 +16,8 @@ body.v353-dialog-open{overflow:hidden!important}
 
 .v353-heading{position:sticky;top:-26px;z-index:2;background:#fff;padding:4px 0 12px}.v353-service-box .v353-heading{margin-bottom:8px}@media(max-width:650px){.v353-heading{top:-18px}}
 [data-v353-dialog] .v32-provider{background:#f2f6f3!important;color:#344b3d!important;border:1px solid #d7e3da!important;box-shadow:none!important}
+
+/* V4.8: service-category icon accent follows the WEB red palette. */
+.v353-choice:hover{background:#fff7f7!important;border-color:#ffb5b5!important}
+.v353-choice:focus-visible{outline-color:#ff0000!important}
+.v353-service-icon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff0000' stroke-width='1.8'%3E%3Cpath d='m14 4-3 3 3 3 3-3a6 6 0 0 1-7 7l-6 6-2-2 6-6a6 6 0 0 1 6-8Z'/%3E%3C/svg%3E")!important}

@@ -178,3 +178,10 @@
 
 #austaAccountModal .pa-unread-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;margin-left:auto;padding:0 5px;border-radius:999px;background:#FF0000!important;color:#fff!important;font-size:11px;font-weight:800;line-height:1;flex:none}
 #austaAccountModal .pa-unread-count[hidden]{display:none!important}
+
+/* V4.8: keep the existing role-gated administrator area on the red WEB palette. */
+#austaAccountModal .austa-v39-nav button[data-page="admin-kyc"]{color:#FF0000!important}
+#austaAccountModal .austa-v39-nav button[data-page="admin-kyc"] svg{color:#FF0000!important;stroke:#FF0000!important}
+#austaAccountModal .austa-v39-nav button[data-page="admin-kyc"].active{background:#fff1f1!important;color:#FF0000!important}
+#austaAccountModal #austa-admin-kyc .austa-page-head h2{color:#FF0000!important}
+#austaAccountModal #austa-admin-kyc #austa-admin-kyc-refresh{background:#FF0000!important;border-color:#FF0000!important;color:#fff!important}

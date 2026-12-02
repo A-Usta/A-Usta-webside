@@ -18,14 +18,15 @@ test('V4.8 footer exposes only truthful App Store/Google Play placeholders and n
 test('V4.8 social destinations stay centralized and reject non-official profiles',()=>{
  const config=read('assets/homepage/mobile-links.js');const home=read('assets/homepage/homepage.js');
  for(const key of ['instagram','facebook','tiktok','telegram'])assert.match(config,new RegExp(key+":''"));
- assert.match(home,/hosts=\{instagram:\['instagram\.com'\],facebook:\['facebook\.com'\],tiktok:\['tiktok\.com'\],telegram:\['t\.me','telegram\.me'\]\}/);assert.match(home,/Object\.entries\(window\.AUSTA_SITE_CONFIG\?\.socialLinks/);assert.match(home,/<div class="v48-copy-heading"><h2 id="v34MobileTitle">Hər şey bir tətbiqdə!/);
- assert.match(home,/url\.protocol!=='https:'/);assert.match(home,/url\.pathname==='\/'/);
+ assert.match(home,/hosts=\{instagram:\['instagram\.com'\],facebook:\['facebook\.com'\],tiktok:\['tiktok\.com'\],telegram:\['t\.me','telegram\.me'\]\}/);assert.match(home,/for\(const name of \['instagram','facebook','tiktok','telegram'\]\)/);assert.match(home,/valid\?'a':'span'/);assert.match(home,/v48-social-icon/);assert.match(home,/<div class="v48-copy-heading"><h2 id="v34MobileTitle">Hər şey bir tətbiqdə!/);
+ assert.match(home,/url\.protocol==='https:'/);assert.match(home,/url\.pathname!=='\/'/);
 });
 
 test('V4.8 visual palette and premium width are Home-scoped',()=>{
  const css=read('assets/homepage/v48-homepage.css');
  assert.match(css,/--austa-v48-red:#ff0000/);assert.match(css,/--austa-v48-green:#176244/);assert.match(css,/#home\{--v35-width:1520px!important\}/);
  assert.match(css,/#austaV351TopAd\{margin-block:0!important/);assert.match(css,/#home \.v34-search button\[type=submit\].*background:var\(--austa-v48-red\)/);
+ assert.match(css,/#home #serviceGrid \.service-card \.service-icon\{color:var\(--austa-v48-red\)!important;background:#fff1f1!important/);assert.match(css,/#home #austaV107ListingCategories \.austa-v107-category:hover \.austa-v107-category-icon/);assert.match(read('assets/homepage/service-experience.css'),/stroke='%23ff0000'/);assert.match(read('assets/account/personal-account.css'),/button\[data-page="admin-kyc"\].active\{background:#fff1f1!important;color:#FF0000!important\}/);
  assert.match(css,/background-color:#f2f5f3!important;background-image:linear-gradient/);assert.match(css,/@media\(max-width:420px\)/);assert.doesNotMatch(css,/body\s*\{[^}]*background\s*:\s*red/i);
 });
 
