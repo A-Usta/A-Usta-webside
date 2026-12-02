@@ -2,6 +2,7 @@
 name: A-USTA Full Regression CI
 
 on:
+  workflow_dispatch:
   pull_request:
     # PR #319 and other staged PRs can target a feature branch. The previous
     # main-only filter silently skipped all checks for those PRs.
@@ -219,12 +220,12 @@ jobs:
           done
           [[ "$(git rev-parse HEAD)" == "$head" ]]
           git cat-file -e "$authority^{commit}"
-          git update-ref refs/remotes/origin/main "$authority"
           if [[ "$base" == "0000000000000000000000000000000000000000" ]]; then
             base="$(git hash-object -t tree /dev/null)"
           else
             git cat-file -e "$base^{commit}"
           fi
+          git update-ref refs/remotes/origin/main "$authority"
           git diff --check "$base" "$head"
 
       - name: Install DB test dependencies
