@@ -32,7 +32,7 @@ test('V4.9.4 compact search, legal contact and five functional service cards at 
   await form.locator('[name=price_min]').fill('5000');
   await form.locator('[name=price_max]').fill('50000');
   const actions=filter.locator('.v34-search-actions');
-  assert.equal(await actions.locator('button').allTextContents().then(xs=>xs.map(x=>x.trim())),['Daha çox filtr','Sıfırla','Elanları axtar →']);
+  assert.deepEqual(await actions.locator('button').allTextContents().then(xs=>xs.map(x=>x.trim())),['Daha çox filtr','Sıfırla','Elanları axtar →']);
   for(const button of await actions.locator('button').all())assert(await button.evaluate(node=>node.closest('form')===document.querySelector('#austaHomeSearch form')));
   await actions.getByRole('button',{name:'Daha çox filtr'}).click();
   assert.equal(await form.locator('#v494AdvancedFilters').evaluate(node=>node.hidden),false);
