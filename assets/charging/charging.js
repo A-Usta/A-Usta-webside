@@ -5,11 +5,11 @@
   const money = minor => `${(Number(minor)/100).toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})} AZN / ay`;
   const priceMinor = value => {const normalized=String(value).trim().replace(',','.');if(!/^\d+(?:\.\d{1,2})?$/.test(normalized))throw new Error('Qiyməti manat və qəpik formatında daxil edin.');const [whole,fraction='']=normalized.split('.');const result=Number(whole)*100+Number((fraction+'00').slice(0,2));if(!Number.isSafeInteger(result))throw new Error('Qiymət diapazondan kənardadır.');return result;};
   const featureLabels = ['Şirkətin şəxsi idarəetmə kabineti','Məntəqələrin A-USTA xəritəsində və kataloqunda görünməsi','Şəkillər və qiymət məlumatları','Doldurma cihazlarının idarə edilməsi','Operator cədvəli üzrə vaxt rezervasiyası','Müştəri və rezervasiya statistikası','Məntəqə məlumatlarının redaktəsi'];
-  let dialog, body, client, plans = [], stations = [], ownStations = [], operatorReservations = [], companyStats = null, companyNotices = [], subscriptions = [], adminSettings = null, planDrafts = {}, user = null, company = null, mode = 'directory', selectedPlan = 'START', chosenStation = null, admin = false;
+  let dialog, body, returnFocus = null, previousOverflow = '', client, plans = [], stations = [], ownStations = [], operatorReservations = [], companyStats = null, companyNotices = [], subscriptions = [], adminSettings = null, planDrafts = {}, user = null, company = null, mode = 'directory', selectedPlan = 'START', chosenStation = null, admin = false;
 
   function ensureDialog(){
     if(dialog)return;
-    dialog=document.createElement('div');dialog.id='austa-charging-dialog';dialog.setAttribute('aria-hidden','true');
+    dialog=document.createElement('div');dialog.id='austa-charging-dialog';dialog.hidden=true;dialog.setAttribute('aria-hidden','true');
     dialog.innerHTML='<section class="ac-shell" role="dialog" aria-modal="true" aria-labelledby="ac-title"><div class="ac-top"><div><h2 id="ac-title">Elektrik doldurma</h2><div class="ac-muted">Təsdiqlənmiş məntəqələr · şirkət paketləri · pulsuz rezervasiya</div></div><button type="button" data-ac-close aria-label="Bağla">✕</button></div><div class="ac-tabs" id="ac-tabs"></div><div id="ac-message" aria-live="polite"></div><div id="ac-body"></div></section>';
     document.body.appendChild(dialog);body=dialog.querySelector('#ac-body');
     dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('[data-ac-close]'))close();const tab=e.target.closest('[data-ac-tab]');if(tab){mode=tab.dataset.acTab;render();}});
@@ -19,9 +19,9 @@
     dialog.addEventListener('click',e=>{const plan=e.target.closest('[data-ac-select-plan]');if(plan){selectedPlan=plan.dataset.code;dialog.querySelectorAll('[data-ac-select-plan]').forEach(x=>x.setAttribute('aria-pressed',String(x===plan)));}const reserve=e.target.closest('[data-ac-action="reserve"]');if(reserve){chosenStation=stations.find(s=>s.id===reserve.dataset.id)||null;render();}});
     installServiceCard();
   }
-  function installServiceCard(){const grid=document.getElementById('serviceGrid');if(!grid||grid.querySelector('[data-austa-charging-open]'))return;const card=document.createElement('article');card.className='service-card';card.dataset.service='elektrik doldurma məntəqələri rezervasiya';card.dataset.austaChargingOpen='true';card.setAttribute('role','button');card.setAttribute('tabindex','0');card.innerHTML='<span class="service-icon" aria-hidden="true">⚡</span><h3>Elektrik doldurma</h3><p>Məntəqələr və rezervasiya</p><span class="service-arrow" aria-hidden="true">→</span>';card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}});grid.insertBefore(card,grid.children[1]||null);}
-  function open(){ensureDialog();dialog.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';void boot();}
-  function close(){if(!dialog)return;dialog.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+  function installServiceCard(){const grid=document.getElementById('serviceGrid');if(!grid||grid.querySelector('[data-austa-charging-open]'))return;const card=document.createElement('article');card.className='austa-charging-service-card';card.dataset.austaChargingOpen='true';card.setAttribute('role','button');card.setAttribute('tabindex','0');card.innerHTML='<span class="service-icon" aria-hidden="true">⚡</span><h3>Elektrik doldurma</h3><p>Məntəqələr və rezervasiya</p><span class="service-arrow" aria-hidden="true">→</span>';card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open(card);}});grid.insertBefore(card,grid.children[1]||null);}
+  function open(trigger){ensureDialog();returnFocus=trigger||document.activeElement;previousOverflow=document.body.style.overflow;dialog.hidden=false;dialog.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';dialog.querySelector('[data-ac-close]')?.focus();void boot();}
+  function close(){if(!dialog)return;dialog.setAttribute('aria-hidden','true');dialog.hidden=true;document.body.style.overflow=previousOverflow;returnFocus?.focus?.();returnFocus=null;}
   const errorBox = text => `<div class="ac-error" role="alert">${esc(text)}</div>`;
   const msg = (text,good=true) => {const el=dialog.querySelector('#ac-message');el.innerHTML=text?`<div class="${good?'ac-ok':'ac-error'}" role="status">${esc(text)}</div>`:'';};
   async function boot(){
@@ -77,7 +77,7 @@
       if(result?.error)throw result.error;msg(kind==='cancel-sub'?'Abunə dayandırıldı; məlumatlar saxlanılır.':kind==='approve-company'?'Şirkət təsdiqləndi; sınaq indi başladı.':kind==='approve-station'?'Məntəqə təsdiqləndi.':kind==='approve-media'?'Şəkil təsdiqləndi.':'Sorğu qeydə alındı. Ödəniş provayderi qoşulmadığı üçün abunə aktivləşdirilməyib.');await boot();
     }catch(error){msg(error?.message||'Əməliyyat tamamlanmadı.',false);}
   }
-  document.addEventListener('click',e=>{const card=e.target.closest('[data-austa-charging-open]');if(card){e.preventDefault();open();}});
+  document.addEventListener('click',e=>{const card=e.target.closest('[data-austa-charging-open]');if(card){e.preventDefault();open(card);}});
   window.AUSTA_CHARGING={open,close};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureDialog,{once:true});else ensureDialog();
 })();

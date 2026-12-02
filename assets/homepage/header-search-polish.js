@@ -53,14 +53,15 @@ function mount(){
  const adObserver=new MutationObserver(ads);for(const host of document.querySelectorAll('.v351-ad-host'))adObserver.observe(host,{subtree:true,childList:true});ads();
  const box=document.getElementById('austaHomeSearch'),form=box?.querySelector('form');
  if(form&&!form.querySelector('.v352-advanced')){
-  const details=el('details','v352-advanced'),summary=el('summary','','Daha çox filtr'),grid=el('div','v352-filter-grid');details.append(summary,grid);
+  const details=el('details','v352-advanced'),summary=el('summary','','Əlavə texniki filtrlər'),grid=el('div','v352-filter-grid');details.append(summary,grid);details.hidden=true;
   const quickGrid=form.querySelector('.v34-search-grid'),actions=form.querySelector('.v34-search-actions');
-  // Keep the primary actions directly under the core filters; advanced controls follow them.
+  // Keep one More filters control in the action row; the older technical fields share its open/closed state.
   quickGrid.after(actions,details);
+  const more=actions.querySelector('.v494-more-filters');more?.addEventListener('click',()=>{details.hidden=!details.hidden;details.open=!details.hidden;});
   const technical=key=>window.AUSTA_VEHICLE_TECHNICAL?.fields.find(f=>f[0]===key)?.[3]||[];
   const fields=[['district','Rayon'],['fuel_type','Yanacaq növü',technical('fuel_type')],['transmission','Sürətlər qutusu',technical('transmission')],['engine_volume','Mühərrik həcmi (L)','range'],['mileage','Yürüş (km)','integer'],['color','Rəng']];
   for(const [key,title,kind]of fields){const group=el('div','v352-filter');if(kind==='range'||kind==='integer'){const fieldset=el('fieldset');fieldset.append(el('legend','',title));for(const [side,label]of [['min','Minimum'],['max','Maksimum']]){const wrap=el('label','',label),input=el('input');input.setAttribute('aria-label',title+' '+label);input.type='number';input.name=key+'_'+side;input.min='0';input.step=kind==='integer'?'1':'any';input.placeholder=label;wrap.append(input);fieldset.append(wrap);}group.append(fieldset);}else{const label=el('label','',title),input=el(Array.isArray(kind)?'select':'input');input.name=key;if(Array.isArray(kind)){input.append(new Option('Hamısı',''));for(const value of kind){const [v,t]=Array.isArray(value)?value:[value,value];input.append(new Option(t,v));}}else{input.type='text';input.maxLength=150;input.placeholder=title;}label.append(input);group.append(label);}grid.append(group);}
-  form.addEventListener('reset',()=>{details.open=false;});const hint=form.querySelector('.v34-search-actions p');if(hint)hint.textContent='Marka, büdcə və texniki göstəricilərlə axtarın';
+  form.addEventListener('reset',()=>{details.open=false;details.hidden=true;});form.querySelector('.v34-search-actions p')?.remove();
  }
  function listingEntry(){const overlay=document.getElementById('austaV153COverlay'),select=overlay?.querySelector('#austaV153CCategory');if(!select||select.disabled)return;const dealers=[...select.querySelectorAll('option[value="dealer"]')];for(const duplicate of dealers.slice(1))duplicate.remove();if(overlay.dataset.v352)return;overlay.dataset.v352='1';const note=el('p','v352-listing-help','Elanınıza uyğun kateqoriyanı seçin. Seçiminizə aid mövcud forma aşağıda açılacaq.');note.id='v352ListingHelp';select.before(note);select.setAttribute('aria-describedby',note.id);}
  const observer=new MutationObserver(()=>{bindAvatar();listingEntry();});observer.observe(document.body,{childList:true,subtree:true});listingEntry();

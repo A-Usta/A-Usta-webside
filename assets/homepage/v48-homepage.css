@@ -122,4 +122,8 @@ html,body,#home,#austaSectorShowcases,#austaProfessionalFooter,#austaV169DBrandC
 #austaProfessionalFooter .v34-footer-copyright{text-align:left;font-weight:650}
 #austaProfessionalFooter .v34-footer-disclaimer{text-align:center}
 #austaProfessionalFooter .v34-footer-locale{text-align:right}
+#austa-runtime-env[data-runtime-environment="production"]{display:none!important}
+#austa-charging-dialog[hidden],#austaHomeSearch .v352-advanced[hidden]{display:none!important}
+#austaHomeSearch .v352-advanced>summary{display:none!important}
+@media(max-width:650px){#austaHomeSearch .v34-search-actions{margin-top:6px!important;padding-top:6px!important}}
 @media(max-width:650px){#home .v34-search-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch!important}#home .v34-search-actions button{width:100%;white-space:normal;line-height:1.2!important}#home .v34-search-actions button[type=submit]{grid-column:1/-1}#austaProfessionalFooter .v34-footer-bottom{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:14px 0!important}#austaProfessionalFooter .v34-footer-bottom .v34-footer-disclaimer{grid-column:1/-1;text-align:center}}

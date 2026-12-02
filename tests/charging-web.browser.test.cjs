@@ -23,13 +23,28 @@ test('web charging CTA renders company-wide monthly packages and an empty real d
         auth:{getUser:async()=>({data:{user:null},error:null})},storage:{from(){return{getPublicUrl(path){return{data:{publicUrl:'https://storage.test/'+path}}}}}},rpc:async()=>({data:null,error:null})
       };
     });
+    await page.addScriptTag({content:`document.addEventListener('click',event=>{const legacy=event.target.closest('.austa-v36-service-btn,[data-service],.service-card');if(legacy){window.__legacyServiceClick=true;event.stopImmediatePropagation();}},true);`});
     await page.addScriptTag({path:path.join(root,'assets/charging/charging.js')});
     await page.addStyleTag({path:path.join(root,'assets/charging/charging.css')});
     assert.equal(await page.locator('#serviceGrid [data-austa-charging-open]').count(),1);
-    await page.locator('#serviceGrid [data-austa-charging-open]').click();
+    const trigger=page.locator('#serviceGrid [data-austa-charging-open]');
+    assert.equal(await trigger.evaluate(node=>node.matches('.austa-v36-service-btn,[data-service],.service-card')),false);
+    await trigger.click();
+    assert.equal(await page.evaluate(()=>window.__legacyServiceClick||false),false);
     await page.locator('#austa-charging-dialog[aria-hidden="false"]').waitFor();
     const text=await page.locator('#austa-charging-dialog').innerText();
     for(const expected of ['START','19,90 AZN / ay','1–3 məntəqə','BİZNES','49,90 AZN / ay','4–10 məntəqə','ŞƏBƏKƏ','99,90 AZN / ay','0% rezervasiya komissiyası','Hələ ictimai məntəqə yoxdur'])assert(text.includes(expected),`missing ${expected}`);
     assert.equal(await page.locator('#austa-charging-dialog .ac-station').count(),0);
+    assert.equal(await page.locator('#austa-charging-dialog [data-ac-tab="directory"]').count(),1);
+    assert.equal(await page.locator('#austa-charging-dialog [data-ac-tab="operator"]').count(),1);
+    assert.equal(await page.locator('#austa-charging-dialog').evaluate(node=>node.hidden),false);
+    await page.locator('#austa-charging-dialog [data-ac-close]').click();
+    assert.equal(await page.locator('#austa-charging-dialog').evaluate(node=>node.hidden),true);
+    assert.equal(await page.locator('#austa-charging-dialog').getAttribute('aria-hidden'),'true');
+    assert.equal(await page.evaluate(()=>document.body.style.overflow),'');
+    await trigger.press('Enter');
+    await page.locator('#austa-charging-dialog[aria-hidden="false"]').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#austa-charging-dialog').evaluate(node=>node.hidden),true);
   }finally{await browser.close();}
 });
