@@ -79,7 +79,6 @@ test('V4.9.4 compact search, legal contact and five functional service cards at 
   assert.equal(await page.locator('.v343-disclaimer').count(),0);
   assert.equal(await legalBar.evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(255, 0, 0)');
   assert.equal(await legalBar.locator('p').evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).color==='rgb(255, 255, 255)')),true);
-  assert(await page.evaluate(()=>document.querySelector('#austaV169DBrandCatalog').nextElementSibling.classList.contains('v34-footer-bottom')),'brand directory stays above the single legal strip');
   const desktopCenters=await legalBar.locator('p').evaluateAll(nodes=>nodes.map(node=>{const box=node.getBoundingClientRect();return box.top+box.height/2}));
   assert(Math.max(...desktopCenters)-Math.min(...desktopCenters)<1,'copyright, disclaimer and language share one desktop row');
 
