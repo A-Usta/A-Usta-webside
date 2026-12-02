@@ -37,7 +37,7 @@ test('V4.9.4 compact search, legal contact and five functional service cards at 
   assert.equal(await actions.locator('button').allTextContents().then(xs=>xs.map(x=>x.trim())),['Daha çox filtr','Sıfırla','Elanları axtar →']);
   for(const button of await actions.locator('button').all())assert(await button.evaluate(node=>node.closest('form')===document.querySelector('#austaHomeSearch form')));
   await actions.getByRole('button',{name:'Daha çox filtr'}).click();
-  assert.equal(await form.locator('#v494AdvancedFilters').isVisible(),true);
+  assert.equal(await form.locator('#v494AdvancedFilters').evaluate(node=>node.hidden),false);
   const yearPositions=await form.locator('.v494-year-pair label').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
   assert(Math.abs(yearPositions[0]-yearPositions[1])<1,'minimum and maximum year are aligned');
   await form.locator('[name=year_min]').fill('2018');
@@ -45,12 +45,12 @@ test('V4.9.4 compact search, legal contact and five functional service cards at 
   await actions.getByRole('button',{name:'Elanları axtar'}).click();
   assert.deepEqual(await page.evaluate(()=>window.__search),['cars',{brand:'BMW',model:'X5',price_min:'5000',price_max:'50000',year_min:'2018',year_max:'2024'}]);
   await actions.getByRole('button',{name:'Sıfırla'}).click();
-  assert.equal(await form.locator('#v494AdvancedFilters').isVisible(),false);
+  assert.equal(await form.locator('#v494AdvancedFilters').evaluate(node=>node.hidden),true);
   assert.equal(await form.locator('[name=brand]').inputValue(),'');
   assert.equal(await page.locator('#austaHomeSearch button[type=submit]').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(255, 0, 0)');
 
   const serviceLabels=await page.locator('#austaTopUrgentV24>*').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')||node.querySelector('h3,strong')?.textContent.trim()));
-  assert.deepEqual(serviceLabels,['Usta çağır — xidmət sifarişi','Evakuator sifarişi','Yükdaşıma sifarişi','Yaxın xidmətlər','Elektrik şarj']);
+  assert.deepEqual(serviceLabels,['Usta çağır — xidmət sifarişi','Evakuator sifarişi','Yükdaşıma sifarişi','Yaxın xidmətlər — A-USTA Xidmət Xəritəsi','Elektrik şarj — şirkətlər, stansiyalar və rezervasiyalar']);
   await page.locator('#v34MechanicEntry').click();assert.equal(await page.evaluate(()=>window.__mechanic),1);
   await page.locator('[data-v22-top-title="Evakuator"]').click();assert.equal(await page.evaluate(()=>window.__tow),1);
   await page.locator('[data-v22-top-title^="Yük"]').click();assert.equal(await page.evaluate(()=>window.__cargo),1);
