@@ -8,6 +8,20 @@ const v351suffix="<!-- V3.5.1 header and Home advertising only. -->\n<link rel=\
 const v352suffix="<!-- V3.5.2 header/search presentation; existing contracts retained. -->\n<link rel=\"stylesheet\" href=\"assets/homepage/header-search-polish.css\">\n<script src=\"assets/homepage/header-search-polish.js\"></script>\n";
 const v353suffix="<!-- V3.5.3 service presentation and Home cleanup only. -->\n<link rel=\"stylesheet\" href=\"assets/homepage/service-experience.css\">\n<script src=\"assets/homepage/service-experience.js\"></script>\n";
 const serviceExports=[["window.AUSTA_V54={openService,addCategoryImages};", "window.AUSTA_V54={openService,addCategoryImages,categories:Object.freeze(Object.keys(Q))};"], ["window.AUSTA_V55_PROTECTED={openProtected,lockOldUstaUI};", "window.AUSTA_V55_PROTECTED={openProtected,lockOldUstaUI,categories:Object.freeze(Object.keys(FORMS))};"]];
+function normalizeServiceCardIdentitySelectors(html){
+ const selectors=[['button[data-v22-top-title="Evakuator"]','button:first-child'],['button[data-v22-top-title*="Yük"]','button:last-child']];
+ for(const [current,baseline] of selectors){
+  const count=html.split(current).length-1;
+  assert(count===0||count===4,'exact four service-card image selector boundaries: '+current);
+  if(count)html=html.replaceAll(current,baseline);
+ }
+ const imageStyle="<style id=\"austa-v497-service-card-images\">#home #austaTopUrgentV24 [data-v22-top-title=\"Evakuator\"]::before{background-image:url(\"/assets/austa-home/evakuator.webp\")!important}#home #austaTopUrgentV24 [data-v22-top-title*=\"Yük\"]::before{background-image:url(\"/assets/austa-home/yukdasima.webp\")!important}#home #austaTopUrgentV24>.austa-home-service-card[data-austa-charging-open]>.service-icon{background:#fff1f1 url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0ibm9uZSI+CiAgPHJlY3QgeD0iMTkiIHk9IjkiIHdpZHRoPSI0MyIgaGVpZ2h0PSI3MiIgcng9IjgiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHJlY3QgeD0iMjciIHk9IjE4IiB3aWR0aD0iMjciIGhlaWdodD0iMTAiIHJ4PSIzIiBmaWxsPSIjZmYwMDAwIi8+CiAgPHBhdGggZD0ibTQzIDM0LTEwIDE1aDlsLTQgMTQgMTQtMTloLTlsNS0xMFoiIGZpbGw9IiNmZjAwMDAiLz4KICA8cGF0aCBkPSJNNjIgMjhoOGE3IDcgMCAwIDEgNyA3djE3YTkgOSAwIDAgMS05IDloLTUiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNjMgNThoLTV2MTFoOFY1OCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMjAyMDIwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMTMgODJoNTgiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTQgNzZoMTBsNi03aDI1bDggN2g5djdIMTR2LTdaIiBmaWxsPSIjZmYwMDAwIiBzdHJva2U9IiMyMDIwMjAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjI3IiBjeT0iODMiIHI9IjQiIGZpbGw9IiMyMDIwMjAiLz48Y2lyY2xlIGN4PSI1NyIgY3k9IjgzIiByPSI0IiBmaWxsPSIjMjAyMDIwIi8+Cjwvc3ZnPgo=') center/contain no-repeat!important;font-size:0!important}</style>";
+ if(html.includes('id="austa-v497-service-card-images"')){
+  assert.equal(html.split(imageStyle).length,2,'exact WEB charging card image style');
+  html=html.replace('\n'+imageStyle,'');
+ }
+ return html;
+}
 exports.normalizeV461Runtime=html=>{
  const runtimeTag='<script src="assets/runtime/environment.js"></script>\n';
  if(html.includes(runtimeTag)){assert.equal(html.split(runtimeTag).length,2,'one exact V4.6 runtime module import');html=html.replace(runtimeTag,'');}
@@ -62,7 +76,7 @@ exports.normalizeV461Runtime=html=>{
   ["if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});try{localStorage.setItem('austa:video:muted:v1',String(viewerMuted));}catch{}return;}","if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});return;}",1,'persistent video mute write'],
  ];
  for(const [from,to,count,label] of videoEdits){if(html.includes(from)){assert.equal(html.split(from).length,count+1,'exact V4.6 '+label);html=html.replace(from,to);}}
- return html;
+ return normalizeServiceCardIdentitySelectors(html);
 };
 exports.withoutServiceCatalog=html=>{html=exports.normalizeV461Runtime(html);for(const [old,next]of serviceExports){if(html.includes(next)){assert.equal(html.split(next).length,2,"exact V3.5.3 catalog export");html=html.replace(next,()=>old);}else assert.equal(html.split(old).length,2,"exact V3.5.3 baseline catalog export");}return html;};
 const v354suffix="<!-- V3.5.4 listing presentation; existing publication controller retained. -->\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-experience.css\">\n<script src=\"assets/marketplace/listing-experience.js\"></script>\n";

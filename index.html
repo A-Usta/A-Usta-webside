@@ -843,6 +843,7 @@
 <link rel="stylesheet" href="assets/map/map.css?v=20261120-1">
 <link rel="stylesheet" href="assets/marketplace/service-company-v37.css?v=20261120-1">
 <link rel="stylesheet" href="assets/charging/charging.css">
+<style id="austa-v497-service-card-images">#home #austaTopUrgentV24 [data-v22-top-title="Evakuator"]::before{background-image:url("/assets/austa-home/evakuator.webp")!important}#home #austaTopUrgentV24 [data-v22-top-title*="Yük"]::before{background-image:url("/assets/austa-home/yukdasima.webp")!important}#home #austaTopUrgentV24>.austa-home-service-card[data-austa-charging-open]>.service-icon{background:#fff1f1 url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0ibm9uZSI+CiAgPHJlY3QgeD0iMTkiIHk9IjkiIHdpZHRoPSI0MyIgaGVpZ2h0PSI3MiIgcng9IjgiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHJlY3QgeD0iMjciIHk9IjE4IiB3aWR0aD0iMjciIGhlaWdodD0iMTAiIHJ4PSIzIiBmaWxsPSIjZmYwMDAwIi8+CiAgPHBhdGggZD0ibTQzIDM0LTEwIDE1aDlsLTQgMTQgMTQtMTloLTlsNS0xMFoiIGZpbGw9IiNmZjAwMDAiLz4KICA8cGF0aCBkPSJNNjIgMjhoOGE3IDcgMCAwIDEgNyA3djE3YTkgOSAwIDAgMS05IDloLTUiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNjMgNThoLTV2MTFoOFY1OCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMjAyMDIwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMTMgODJoNTgiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTQgNzZoMTBsNi03aDI1bDggN2g5djdIMTR2LTdaIiBmaWxsPSIjZmYwMDAwIiBzdHJva2U9IiMyMDIwMjAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjI3IiBjeT0iODMiIHI9IjQiIGZpbGw9IiMyMDIwMjAiLz48Y2lyY2xlIGN4PSI1NyIgY3k9IjgzIiByPSI0IiBmaWxsPSIjMjAyMDIwIi8+Cjwvc3ZnPgo=') center/contain no-repeat!important;font-size:0!important}</style>
 </head>
 <body>
 <header class="site-header" id="austaMainHeader">
@@ -43222,7 +43223,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
 
 /* EVAKUATOR ŞƏKLİ */
 
-#austaTopUrgentV24 > button:first-child{
+#austaTopUrgentV24 > button[data-v22-top-title="Evakuator"]{
     background:
         linear-gradient(
             90deg,
@@ -43232,7 +43233,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
         ) !important;
 }
 
-#austaTopUrgentV24 > button:first-child::before{
+#austaTopUrgentV24 > button[data-v22-top-title="Evakuator"]::before{
     content:"" !important;
 
     position:absolute !important;
@@ -43252,7 +43253,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
 
 /* YÜKDAŞIMA ŞƏKLİ */
 
-#austaTopUrgentV24 > button:last-child{
+#austaTopUrgentV24 > button[data-v22-top-title*="Yük"]{
     background:
         linear-gradient(
             90deg,
@@ -43262,7 +43263,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
         ) !important;
 }
 
-#austaTopUrgentV24 > button:last-child::before{
+#austaTopUrgentV24 > button[data-v22-top-title*="Yük"]::before{
     content:"" !important;
 
     position:absolute !important;
@@ -43282,7 +43283,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
 
 /* KART YAZILARI */
 
-#austaTopUrgentV24 > button:first-child::after{
+#austaTopUrgentV24 > button[data-v22-top-title="Evakuator"]::after{
     content:"EVAKUATOR\A 24/7 yolda yardım xidməti   ›";
 
     white-space:pre;
@@ -43296,7 +43297,7 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
     font-weight:600;
 }
 
-#austaTopUrgentV24 > button:last-child::after{
+#austaTopUrgentV24 > button[data-v22-top-title*="Yük"]::after{
     content:"YÜKDAŞIMA\A Damas / Doblo (150–300 kq)   ›";
 
     white-space:pre;
@@ -43549,8 +43550,8 @@ $("austaHeaderAddListing")?.addEventListener("click",function(event){
         padding-left:145px !important;
     }
 
-    #austaTopUrgentV24 > button:first-child::before,
-    #austaTopUrgentV24 > button:last-child::before{
+    #austaTopUrgentV24 > button[data-v22-top-title="Evakuator"]::before,
+    #austaTopUrgentV24 > button[data-v22-top-title*="Yük"]::before{
         width:135px !important;
     }
 
