@@ -7,20 +7,29 @@ const root=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'assets/runtime/environment.js'),'utf8');
 function jwt(ref,role='anon'){const b64=value=>Buffer.from(JSON.stringify(value)).toString('base64url');return `${b64({alg:'HS256'})}.${b64({ref,role,exp:4102444800})}.signature`;}
 function run(search,key=''){
-  let mounted;
+  let mounted,banner;
   const values=new Map(key?[["austa:test:anon-key:v1",key]]:[]);
-  const document={addEventListener(_name,fn){mounted=fn;},createElement(){return {style:{},append(){},set textContent(value){this._text=value;},get textContent(){return this._text;}};},body:{append(){}}};
+  const document={addEventListener(_name,fn){mounted=fn;},createElement(){return {dataset:{},style:{},append(){},set textContent(value){this._text=value;},get textContent(){return this._text;}};},body:{append(node){banner=node;}}};
   const context={window:{},location:{search,href:`https://a-usta.test/${search}`},document,URL,URLSearchParams,
     sessionStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
     prompt(){return null;},alert(){},atob:value=>Buffer.from(value,'base64').toString('binary')};
-  vm.runInNewContext(source,context);return {api:context.window.AUSTA_ENVIRONMENT,mount:mounted,values};
+  vm.runInNewContext(source,context);return {api:context.window.AUSTA_ENVIRONMENT,mount:mounted,values,getBanner:()=>banner};
 }
 test('default production route is explicit and selected TEST never falls back',()=>{
   const production=run('');
   assert.equal(production.api.mode(),'production');
   assert.equal(production.api.apiBase(),'https://a-usta-webside.onrender.com');
+  production.mount();assert.equal(production.getBanner().dataset.runtimeEnvironment,'production');assert.equal(production.getBanner().textContent,'Production');assert.match(production.getBanner().style.cssText,/display:none!important/);
   assert.equal(run('?austa_env=test').api.resolve('https://yafpnqcoyvoclmxdlxxc.supabase.co','prod') ,null);
   assert.equal(run('?austa_env=test','not-a-test-key').api.apiBase(),'https://austa-v40-m7-test-api.onrender.com');
+});
+test('TEST runtime badge remains visible and isolated while only Production badge is visually marked for hiding',()=>{
+  const testMode=run('?austa_env=test',jwt('xnhxneziasqthkhhntkv'));testMode.mount();
+  assert.equal(testMode.getBanner().dataset.runtimeEnvironment,'test');
+  assert.equal(testMode.getBanner().textContent,'TEST mühiti');assert.doesNotMatch(testMode.getBanner().style.cssText,/display:none!important/);
+  assert.equal(testMode.api.resolve('https://yafpnqcoyvoclmxdlxxc.supabase.co','prod').environment,'test');
+  const css=fs.readFileSync(path.join(root,'assets/homepage/v48-homepage.css'),'utf8');
+  assert.match(css,/#austa-runtime-env\[data-runtime-environment="production"\]\{display:none!important\}/);
 });
 test('TEST key requires the exact project ref and anon role',()=>{
   const valid=run('?austa_env=test',jwt('xnhxneziasqthkhhntkv'));

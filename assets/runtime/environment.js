@@ -27,7 +27,8 @@
   function banner(){
     const test=mode()==='test';
     const node=document.createElement('div');node.id='austa-runtime-env';
-    node.style.cssText='position:fixed;z-index:2147483000;left:8px;bottom:8px;background:'+(test?'#b42318':'#176244')+';color:white;padding:8px 12px;border-radius:9px;font:700 12px system-ui;box-shadow:0 2px 9px #0005';
+    node.dataset.runtimeEnvironment=test?'test':'production';
+    node.style.cssText='position:fixed;z-index:2147483000;left:8px;bottom:8px;background:'+(test?'#b42318':'#176244')+';color:white;padding:8px 12px;border-radius:9px;font:700 12px system-ui;box-shadow:0 2px 9px #0005'+(test?'':'display:none!important;');
     node.textContent=test?'TEST mühiti':'Production';
     if(test){const leave=document.createElement('button');leave.textContent='TEST-dən çıx';leave.style.cssText='margin-left:10px';leave.onclick=()=>{sessionStorage.removeItem('austa:test:anon-key:v1');const u=new URL(location.href);u.searchParams.delete('austa_env');location.assign(u.href);};node.append(leave);}
     else{node.style.cursor='pointer';node.title='TEST mühitini aç';node.onclick=enterTest;}
