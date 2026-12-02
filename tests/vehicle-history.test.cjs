@@ -30,7 +30,7 @@ for(const [r,km,expected] of [[{},100,null],[{next_service_date:'2026-11-11'},10
 
 test('approved Account shell and exact V4.3.15 page remain unchanged outside phone OTP',()=>{
  const hash=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
- assert.equal(hash(source('assets/account/personal-account.css')),'dcbf497fdee0f75561cd340f370e380820d29d003d63812f64487364b4f0c6dd','exact V4.7.4 Account notification badge CSS');
+ assert.equal(hash(source('assets/account/personal-account.css')),'17ad51e32b7eafbf6946233089d9f757fdbcda694fa7e3d78c3ac3661c84a42d','exact V4.8 administrator red accent plus V4.7.4 Account notification badge CSS');
  const js=require('./helpers/account-polish-baseline.cjs').normalizeAsset('personal-account.js',source('assets/account/personal-account.js')).replace('Phase 1 approved presentation; Phase 2 garage mount adapter.','Phase 1: presentation only; no vehicle persistence.').replace('function vehicles(){return window.AUSTA_MY_VEHICLES.shell();}',()=>require('./helpers/approved-vehicle-placeholder.cjs')).replace("window.AUSTA_MY_VEHICLES?.mount(document.querySelector('#austaV39Main [data-my-vehicles]'));",'');
  assert(['0654f8e493bdd0669f1a5667c9352c7fa7a15a9a7f702ef7f164d212f9bd89a2','4da62e4779178ef20dfca05b6b82ef136e30b09b0ece6c841d7942a306d765f5'].includes(hash(source('assets/account/personal-account.js'))),'exact reviewed V4.7.3/V4.7.4 Account auth-state and logo implementation');
  const v4315=cp.execFileSync('git',['show','aed5d72^:index.html'],{cwd:root,encoding:'utf8',maxBuffer:10_000_000});
