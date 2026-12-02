@@ -1,3 +1,4 @@
+// V4.9 scope remains independently guarded.
 // M7.11 service-order authorization changes are exercised by dedicated backend security tests; keep the rest of this scope guard intact.
 for(const p of ['.github/workflows/v356-cloudflare-test.yml','supabase/migrations/20261117090000_v355_map_publication_cas.sql','.github/workflows/v355-security.yml'])if(!require('./helpers/homepage-baseline.cjs').isReviewedFile(p))throw Error('Unreviewed V355 CAS/CI change');
 if(!require('./helpers/homepage-baseline.cjs').isReviewedFile('supabase/migrations/20261114132329_v355_provider_location_privacy.sql'))throw Error('Unreviewed provider privacy proposal');
