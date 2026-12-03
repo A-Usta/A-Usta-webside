@@ -84,7 +84,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
       assert.equal(response.status(),200);
       await page.locator('#austaTopUrgentV24').waitFor();
       await page.waitForFunction(()=>document.querySelectorAll('#austaTopUrgentV24 > *').length===5);
-      await page.waitForFunction(()=>[...document.querySelectorAll('link[rel="stylesheet"]')].filter(link=>new URL(link.href).origin===location.origin).every(link=>{try{return !!link.sheet&&link.sheet.cssRules.length>0;}catch{return false;}}));
+      await page.waitForFunction(()=>['/assets/homepage/homepage.css','/assets/homepage/premium-homepage.css'].every(path=>[...document.styleSheets].some(sheet=>sheet.href?.includes(path)&&sheet.cssRules.length>0)));
       await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
       return page;
     }
