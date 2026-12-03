@@ -54,9 +54,9 @@ const {execFileSync}=require('node:child_process');
 test('real homepage loads all five service-card images with GitHub Pages base path and opens the charging panel',async()=>{
   const screenshotDir=process.env.AUSTA_V498_SCREENSHOTS||path.join(require('node:os').tmpdir(),'austa-v498-service-cards');
   fs.mkdirSync(screenshotDir,{recursive:true});
-  execFileSync('git',['rev-parse','HEAD^'],{cwd:root,encoding:'utf8'});
+  const baselineSha=execFileSync('git',['merge-base','HEAD','origin/main'],{cwd:root,encoding:'utf8'}).trim();
   const changedFiles=['index.html','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/charging/charging.js'];
-  const parentFiles=new Map(changedFiles.map(file=>[file,execFileSync('git',['show','HEAD^:'+file],{cwd:root,encoding:'utf8',maxBuffer:10_000_000})]));
+  const parentFiles=new Map(changedFiles.map(file=>[file,execFileSync('git',['show',baselineSha+':'+file],{cwd:root,encoding:'utf8',maxBuffer:10_000_000})]));
   const browser=await chromium.launch({args:['--no-sandbox']});
   try{
     const context=await browser.newContext({viewport:{width:1920,height:1080},serviceWorkers:'block'});
