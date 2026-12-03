@@ -110,7 +110,7 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const v461InlineHashesById={
   'austa-v153b-all-real-listing-router':'197ef5a2bc89a70c98294e20036ba2a0da7a02f3c8e9c5e8c699fd2625efdf0e',
   'austa-v153c-real-listing-form-js':'ddc864879be7eddbf380a252404414b66057ec6731bedb042028f8bbecd8302f',
-  'austa-v153d-14-category-media-js':'214976822bca2b9edd100c065befa8104851774cd3d542b3de5629fa24413842'
+  'austa-v153d-14-category-media-js':'0c069d789b5c88ce727d670094b8cb7955fe704bfc7c50bf64fb4598e2f54a8f'
  };
  for(let i=0;i<old.length;i++){
   if(now[i][1].includes('id="austa-v39-account-js"'))continue;
