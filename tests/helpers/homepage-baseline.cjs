@@ -22,7 +22,21 @@ function normalizeServiceCardIdentitySelectors(html){
  }
  return html;
 }
+function normalizeV412ListingPublish(html){
+ const exact=(from,to,label)=>{
+  const count=html.split(from).length-1;
+  assert(count===0||count===1,'exact V4.12 '+label);
+  if(count)html=html.replace(from,to);
+ };
+ exact('    const editGeneration=++formGeneration;','    ++formGeneration;','edit generation boundary');
+ exact("        if(editGeneration!==formGeneration || currentEdit?.id!==item.id)return;\n        item={...item,vin:typeof privateVin==='string'?privateVin:null};","        item={...item,vin:typeof privateVin==='string'?privateVin:null};",'post-RPC stale edit guard');
+ exact('    if(editGeneration!==formGeneration || currentEdit?.id!==item.id)return;\n\n\n    buildModal();','    buildModal();','pre-render stale edit guard');
+ exact('            Şəkilləri bir-bir seçin; hər seçim əvvəlkilərə əlavə olunur. Maksimum 10 şəkil.','            Bir neçə real şəkil əlavə edə bilərsiniz.','media selection help');
+ exact('                    id="austaV153DImages"\n                    type="file"\n                    accept="image/*"\n                >','                    id="austaV153DImages"\n                    type="file"\n                    accept="image/*"\n                    multiple\n                >','single-selection input');
+ return html;
+}
 exports.normalizeV461Runtime=html=>{
+ html=normalizeV412ListingPublish(html);
  const runtimeTag='<script src="assets/runtime/environment.js"></script>\n';
  if(html.includes(runtimeTag)){assert.equal(html.split(runtimeTag).length,2,'one exact V4.6 runtime module import');html=html.replace(runtimeTag,'');}
  const from="const austaRuntime = window.AUSTA_ENVIRONMENT.resolve(SUPABASE_URL,SUPABASE_ANON_KEY);\nconst supabaseClient = austaRuntime ? window.supabase.createClient(austaRuntime.url,austaRuntime.key) : null;\nwindow.AUSTA_RUNTIME_ENV = austaRuntime?.environment || 'unavailable';\nwindow.AUSTA_API_BASE = window.AUSTA_ENVIRONMENT.apiBase();\nwindow.AUSTA_SUPABASE = supabaseClient;\nif(!austaRuntime && window.AUSTA_ENVIRONMENT.mode()==='test'){\n  window.dispatchEvent(new CustomEvent('austa:runtime:blocked',{detail:{environment:'test'}}));\n}";
