@@ -108,7 +108,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     });
     assert.equal(details.cards.length,5,'ana səhifədə beş xidmət kartı olmalıdır');
     const find=part=>details.cards.find(card=>card.text.toLocaleLowerCase('az-AZ').includes(part.toLocaleLowerCase('az-AZ')));
-    const mechanic=find('Usta çağır'),tow=find('Evakuator'),cargo=find('Yükdaşıma'),map=find('Yaxın xidmətlər'),charging=find('Elektrik');
+    const mechanic=find('Usta çağır'),tow=find('Evakuator'),cargo=find('Yük daşıma'),map=find('Yaxın xidmətlər'),charging=find('Elektrik');
     for(const item of [mechanic,tow,cargo,map,charging])assert(item,'xidmət kartı tapılmadı');
     assert.match(mechanic.background,/usta-profilleri\.webp/);
     assert.doesNotMatch(mechanic.background,/charg|elektr|yukdasima|evakuator/i);
