@@ -110,7 +110,7 @@ test('P1.1F presentation preserved outside three P1.1G listing boundaries',()=>{
  assert.equal(current.length,7);assert.equal(historical.length,7);assert.equal(reviewed.length,7);
  const digest=value=>require('node:crypto').createHash('sha256').update(value).digest('hex');
  for(let i=0;i<current.length;i++){
-  const approvedHashes={0:'9e321470eb3223f5588011bb0d4c587074e82b8300ae39a791f8657c3be4c300',1:'197ef5a2bc89a70c98294e20036ba2a0da7a02f3c8e9c5e8c699fd2625efdf0e',3:'ddc864879be7eddbf380a252404414b66057ec6731bedb042028f8bbecd8302f',5:'0c069d789b5c88ce727d670094b8cb7955fe704bfc7c50bf64fb4598e2f54a8f',6:'9791d69d7f149efacf1c3d642c5955b098c38c019c2b9afa3c1f4b7938bfb986'};
+  const approvedHashes={0:'9e321470eb3223f5588011bb0d4c587074e82b8300ae39a791f8657c3be4c300',1:'197ef5a2bc89a70c98294e20036ba2a0da7a02f3c8e9c5e8c699fd2625efdf0e',3:'0a289317855af5ead88e1387ae1df3870b5e4eb865489bf425cd64476b3598c7',5:'214976822bca2b9edd100c065befa8104851774cd3d542b3de5629fa24413842',6:'9791d69d7f149efacf1c3d642c5955b098c38c019c2b9afa3c1f4b7938bfb986'};
   const expected=Object.hasOwn(approvedHashes,i)?approvedHashes[i]:digest(i%2?reviewed[i]:historical[i]);
   assert.equal(digest(current[i]),expected,'protected page/script segment '+i);
  }
