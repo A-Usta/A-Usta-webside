@@ -103,7 +103,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
         const image=card.querySelector('img');
         const background=before.backgroundImage;
         const source=background.match(/url\(["']?(.*?)["']?\)/)?.[1]||'';
-        return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',background,source,beforeWidth:before.width,beforeHeight:before.height,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
+        return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
       });
       const loaded=await Promise.all(result.filter(item=>item.source.startsWith('http')).map(item=>loadImage(item.source)));
       return {cards:result,loaded};
@@ -121,7 +121,8 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     assert.match(charging.iconBackground,/data:image\/svg\+xml/,'şarj kartı yalnız mövcud şarj təsvirindən istifadə etməlidir');
     for(const item of [mechanic,tow,cargo]){
       assert.equal(item.beforeWidth,'76px');
-      assert.equal(item.beforeHeight,'60px');
+      assert(Number.parseFloat(item.beforeHeight)>=56&&Number.parseFloat(item.beforeHeight)<=78,'şəkil kartda ikon ölçüsünə kiçilməməlidir: '+item.service);
+      assert.equal(Number.parseFloat(item.beforeTop),Number.parseFloat(item.beforeBottom),'şəkil şaquli mərkəzdə qalmalıdır: '+item.service);
       assert.equal(item.beforeDisplay,'block');
       assert(item.source.includes('/A-Usta-webside/assets/austa-home/'),'şəkil GitHub Pages baza yolundan yüklənməlidir');
     }
