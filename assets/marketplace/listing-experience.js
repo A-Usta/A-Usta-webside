@@ -216,4 +216,3 @@ function paint(s){
 }
 new MutationObserver(queue).observe(document.body,{childList:true});queue();
 })();
-
