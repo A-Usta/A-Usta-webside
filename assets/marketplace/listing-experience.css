@@ -99,7 +99,7 @@
   padding:20px!important;background:rgba(0,0,0,.48)!important;color:#111!important
 }
 #austaV153COverlay[data-v354] #austaV153CModal{
-  width:min(1180px,calc(100vw - 40px))!important;height:min(94dvh,1100px)!important;
+  width:min(1320px,calc(100vw - 40px))!important;height:min(94dvh,1100px)!important;
   max-height:94dvh!important;border:1px solid #cfcfcf!important;border-radius:4px!important;
   background:#fff!important;color:#111!important;box-shadow:0 12px 48px #0003!important
 }
@@ -122,6 +122,12 @@
   display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;
   width:min(900px,100%)!important;margin:0 auto!important
 }
+#austaV153COverlay[data-v354] #austaV153CFields>.v354-group-title{
+  grid-column:1/-1!important;margin:18px 0 8px!important;padding:0 0 8px!important;
+  border:0!important;border-bottom:1px solid #d6d6d6!important;background:#fff!important;
+  color:#111!important;font-size:16px!important;font-weight:600!important;line-height:1.4!important
+}
+#austaV153COverlay[data-v354] #austaV153CFields>.v354-group-title:first-child{margin-top:0!important}
 #austaV153COverlay[data-v354] #austaV153CFields>.austa-v153c-field,
 #austaV153COverlay[data-v354] #austaV153CFields>#austaV153CMediaBox,
 #austaV153COverlay[data-v354] #austaV153CFields>[data-seller-intent]{
@@ -159,6 +165,24 @@
 .austa-listing-auth-mark{background:#fff!important;color:#111!important}
 .austa-listing-auth-actions .austa-listing-auth-primary{background:#111!important;border-color:#111!important}
 .austa-listing-auth-actions button:focus-visible{outline-color:#111!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-overlay{background:#0008!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-dialog{border-color:#bdbdbd!important;border-radius:4px!important;color:#111!important;box-shadow:0 12px 48px #0004!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-head h2,
+body:has(#austaV153COverlay[data-v354]) .austa-v169-name{color:#111!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-close{background:#fff!important;color:#111!important;border:1px solid #aaa!important;border-radius:3px!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-search,
+body:has(#austaV153COverlay[data-v354]) #austaV153CFields .austa-v169-trigger{border-color:#bdbdbd!important;border-radius:2px!important;color:#111!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-results h3,
+body:has(#austaV153COverlay[data-v354]) .austa-v169-status{color:#555!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-option{border-color:#d1d1d1!important;border-radius:3px!important;color:#111!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-option:hover,
+body:has(#austaV153COverlay[data-v354]) .austa-v169-option[aria-pressed=true]{border-color:#111!important;background:#f2f2f2!important;color:#111!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-visual{background:#f3f3f3!important;color:#333!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-check{color:#111!important}
+body:has(#austaV153COverlay[data-v354]) .austa-v169-option:focus-visible,
+body:has(#austaV153COverlay[data-v354]) .austa-v169-search:focus-visible,
+body:has(#austaV153COverlay[data-v354]) .austa-v169-close:focus-visible,
+body:has(#austaV153COverlay[data-v354]) #austaV153CFields .austa-v169-trigger:focus-visible{outline-color:#111!important}
 
 @media(max-width:700px){
   #austaV153COverlay[data-v354]{padding:0!important}
