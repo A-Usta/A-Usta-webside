@@ -49,7 +49,7 @@ test('charging TEST-only admin, expiry and trial guards are additive and scoped'
 });
 
 test('charging WEB station edits use owner-checked audited RPCs without broad table grants',()=>{
-  const migration=read('supabase/migrations/20261203111624_v410_charging_station_management.sql');
+  const migration=read('supabase/migrations/20261203113154_v410_charging_station_management.sql');
   assert.match(migration,/create or replace function public\.update_charging_station\(\s*p_station_id uuid,\s*p_station jsonb\s*\)/i);
   assert.match(migration,/create or replace function public\.save_charging_connector\(/i);
   assert.match(migration,/v_uid uuid := auth\.uid\(\)/i);
