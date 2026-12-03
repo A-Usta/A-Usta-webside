@@ -50,7 +50,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
    assert.equal(await page.locator('.v354-category img').count(),0,'category cards are text-only');assert.equal(await page.locator('#austaV153CReset').innerText(),'Sıfırla');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    if(width<=700){const box=await page.locator('#austaV153CModal').boundingBox();assert.equal(Math.round(box.width),width);assert.equal(Math.round(box.height),900);}
-   if(dir&&[1920,390].includes(width))await page.addStyleTag({content:'#entry,#background{visibility:hidden!important}'});
+   if(dir)await page.addStyleTag({content:'#entry,#background{visibility:hidden!important}'});
    for(const [index,type]of keys.entries()){
     await page.locator('[data-v354-category="'+type+'"]').click();if(await page.locator('.v354-category-confirm').count())await page.locator('.v354-category-confirm').getByRole('button',{name:'Kateqoriyanı dəyiş'}).click();
     assert.equal(await page.locator('#austaV153CCategory').inputValue(),type);
@@ -71,7 +71,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
     if(schema.declared.some(field=>field.key==='year')){assert(await page.locator('[data-v153c-key=year]').getAttribute('list'));assert(await page.locator('[data-v153c-key=year]').evaluate(node=>document.getElementById(node.getAttribute('list')).options.length>=70));}
     if(schema.brandModel.brand&&schema.brandModel.model){assert(schema.brandModel.mounted,type+' gets searchable brand/model selectors');if(width===1920){await page.locator('[data-v153c-key=brand]').click();await page.locator('.austa-v169-option').filter({hasText:'BMW'}).first().click();await page.locator('.austa-v169-option').first().click();assert.equal(await page.locator('[data-v153c-key=brand]').inputValue(),'BMW');assert((await page.locator('[data-v153c-key=model]').inputValue()).length>0);}}
     if(width===1920)audit.push({category:type,label:schema.label,declaredFieldCount:schema.declared.length,renderedFieldCount:schema.rendered.length,fields:schema.declared,requiredFields:requiredFields[type]||[],selectOptions:schema.selects,checklistOptions:schema.checklists,brandModelCatalog:schema.brandModel,yearOptions:schema.declared.some(field=>field.key==='year')?await page.locator('[data-v153c-key=year]').evaluate(node=>document.getElementById(node.getAttribute('list')).options.length):0,lostQuestions:0,lostFields:0,lostOptions:0,lostFunctions:0,lostMediaCapabilities:0});
-    if(dir&&[1920,390].includes(width))await page.screenshot({path:path.join(dir,`listing-${type}-${width}.png`),fullPage:false});
+    if(dir)await page.screenshot({path:path.join(dir,`listing-${type}-${width}.png`),fullPage:false});
     if(index<keys.length-1)await page.locator('.v354-back').click();
    }
    await page.close();
