@@ -55941,7 +55941,7 @@ if(
 
 }
 
-    ++formGeneration;
+    const editGeneration=++formGeneration;
     currentEdit={
         id:item.id,
         table:item.__austa_table,
@@ -55954,8 +55954,12 @@ if(
         if(!client)throw new Error('Elan VIN-i üçün sessiya mövcud deyil.');
         const {data:privateVin,error}=await client.rpc('austa_get_owned_vehicle_listing_vin',{p_listing_id:item.id});
         if(error)throw new Error('VIN yalnız elan sahibinin sessiyası ilə oxuna bilər.');
+        if(editGeneration!==formGeneration || currentEdit?.id!==item.id)return;
         item={...item,vin:typeof privateVin==='string'?privateVin:null};
     }
+
+
+    if(editGeneration!==formGeneration || currentEdit?.id!==item.id)return;
 
 
     buildModal();
@@ -57275,7 +57279,7 @@ function buildMediaBox(){
 
         <div class="austa-v153d-media-help">
 
-            Bir neçə real şəkil əlavə edə bilərsiniz.
+            Şəkilləri bir-bir seçin; hər seçim əvvəlkilərə əlavə olunur. Maksimum 10 şəkil.
 
             ${
                 allowVideo
@@ -57300,7 +57304,6 @@ function buildMediaBox(){
                     id="austaV153DImages"
                     type="file"
                     accept="image/*"
-                    multiple
                 >
 
             </div>

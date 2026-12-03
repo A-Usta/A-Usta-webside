@@ -66,6 +66,8 @@
 #austaV153COverlay[data-v354] #austaV153CMediaBox[data-dragover=true]{border-color:#176244!important;background:#eef7f1!important;outline:3px solid #17624433}
 #austaV153COverlay[data-v354] .austa-v153d-preview-item{position:relative;overflow:hidden}
 #austaV153COverlay[data-v354] .v354-media-file-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 4px;color:#26352d;font-size:11px}
+#austaV153COverlay[data-v354] .v354-image-count{margin:5px 0 0;color:#59675f;font-size:12px}
+#austaV153COverlay[data-v354] .v354-image-hint{display:block;margin-top:4px;color:#69756e;font-size:11px;line-height:1.4}
 #austaV153COverlay[data-v354] .v354-media-actions{display:flex;flex-wrap:wrap;gap:4px;padding:4px}
 #austaV153COverlay[data-v354] .v354-media-action{min-height:32px!important;padding:4px 7px!important;font-size:11px!important}
 @media(max-width:520px){.austa-listing-auth-card{padding:22px}.austa-listing-auth-card h2{font-size:19px}.austa-listing-auth-actions{grid-template-columns:1fr}.austa-listing-auth-actions button:last-child{grid-column:auto}}

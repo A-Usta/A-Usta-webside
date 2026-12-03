@@ -2,6 +2,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),root=path.resolve(__dirname,'..');
 const experience=fs.readFileSync(path.join(root,'assets/marketplace/listing-experience.js'),'utf8');
+const pageHtml=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const mediaStyle=pageHtml.match(/<style id="austa-v153d-14-category-media-css">([\s\S]*?)<\/style>/)[1];
+const previewStart=pageHtml.indexOf('function renderPreview(){'),previewEnd=pageHtml.indexOf('\n\n/* =========================================================\n   SAFE FILE NAME',previewStart),realPreview=pageHtml.slice(previewStart,previewEnd);
 const categories=['cars','rent','dealer','service','parts','accessories','moto','special','bus','water','caravan','trailer','plate','usta','leasing','insurance','sober_driver'];
 async function fixture(page){
  await page.setContent(`<!doctype html><html lang="az"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body>
@@ -18,6 +21,7 @@ async function fixture(page){
   document.querySelector('.austa-v39-close').addEventListener('click',()=>{document.getElementById('austaAccountModal').dataset.closed='true';});
  },categories);
  await page.addScriptTag({content:experience});
+ await page.addStyleTag({content:mediaStyle});
  await page.addScriptTag({content:fs.readFileSync(path.join(root,'assets/account/web-auth.js'),'utf8')});
  await page.waitForSelector('.austa-listing-auth-gate');
 }
@@ -56,20 +60,26 @@ test('creation media accumulates repeat selections, avoids duplicates, and suppo
   await page.evaluate(()=>{window.__user={id:'owner'};window.__authListener?.('SIGNED_IN',{user:window.__user,access_token:'synthetic-token'});});
   await page.waitForFunction(()=>document.querySelector('#austaV153COverlay')?.dataset.austaAuthPassed==='true');
   await page.locator('[data-v354-category="cars"]').click();await page.waitForFunction(()=>document.querySelector('#austaV153COverlay')?.dataset.v354View==='form');await page.locator('#austaV153CFields').waitFor({state:'visible'});
-  await page.evaluate(()=>{const box=document.createElement('section');box.id='austaV153CMediaBox';box.innerHTML='<label>Şəkillər<input id="austaV153DImages" type="file" accept="image/*" multiple></label><label>Video<input id="austaV153DVideo" type="file" accept="video/*"></label><div id="austaV153DPreview"></div>';document.querySelector('#austaV153CFields').append(box);const render=()=>{const preview=document.getElementById('austaV153DPreview');preview.replaceChildren();for(const file of [...document.getElementById('austaV153DImages').files]){const card=document.createElement('div');card.className='austa-v153d-preview-item';const image=document.createElement('span');image.textContent=file.name;card.append(image);preview.append(card);}};document.getElementById('austaV153DImages').addEventListener('change',render);});
+  await page.evaluate(()=>{const box=document.createElement('section');box.id='austaV153CMediaBox';box.innerHTML='<div class="austa-v153d-media-title">📷 Elanın şəkil və videosu</div><div class="austa-v153d-media-help">Bir neçə real şəkil əlavə edə bilərsiniz. Video da əlavə edə bilərsiniz. İlk şəkil əsas şəkil olacaq.</div><div class="austa-v153d-media-row"><div class="austa-v153d-media-field"><label>Şəkillər</label><input id="austaV153DImages" type="file" accept="image/*" multiple></div><div class="austa-v153d-media-field"><label>Video</label><input id="austaV153DVideo" type="file" accept="video/*"></div></div><div id="austaV153DPreview"></div><div id="austaV153DUploadProgress"></div>';document.querySelector('#austaV153CFields').append(box);});
+  await page.addScriptTag({content:`function selectedFiles(){return {images:[...(document.getElementById('austaV153DImages')?.files||[])],videos:[...(document.getElementById('austaV153DVideo')?.files||[])]};}\n${realPreview}`});
+  await page.locator('#austaV153DImages').evaluate(el=>el.addEventListener('change',renderPreview));
   await page.waitForFunction(()=>document.querySelector('#austaV153DImages')?.dataset.v354SelectionBound==='true');
   await page.getByRole('button',{name:/Şəkil və video/}).click();await page.waitForFunction(()=>document.querySelector('#austaV153CMediaBox')?.getClientRects().length>0);
-  const make=(name)=>({name,mimeType:'image/png',buffer:Buffer.from('synthetic image '+name),lastModified:1700000000000});
-  await page.locator('#austaV153DImages').setInputFiles(Array.from({length:5},(_,i)=>make(`image-${i+1}.png`)));
-  await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===5);
-  await page.locator('#austaV153DImages').setInputFiles(Array.from({length:5},(_,i)=>make(`image-${i+6}.png`)));
-  await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===10);await page.waitForFunction(()=>document.querySelectorAll('.austa-v153d-preview-item').length===10);await page.waitForFunction(()=>{const card=document.querySelectorAll('.austa-v153d-preview-item')[9];return [...(card?.querySelectorAll('button')||[])].some(button=>button.textContent==='Əsas et'&&button.getClientRects().length>0&&!button.disabled);});
+  const make=(name)=>({name,mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jra8AAAAASUVORK5CYII=','base64'),lastModified:1700000000000});
+  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.multiple),false,'one-at-a-time native selection avoids Ctrl/Shift');
+  for(let i=1;i<=5;i++){await page.locator('#austaV153DImages').setInputFiles(make(`image-${i}.png`));await page.waitForFunction(n=>document.getElementById('austaV153DImages').files.length===n,i);}
+  assert.equal(await page.locator('#austaV153DImagesCount').innerText(),'5 / 10 şəkil seçilib');
+  for(let i=6;i<=10;i++){await page.locator('#austaV153DImages').setInputFiles(make(`image-${i}.png`));await page.waitForFunction(n=>document.getElementById('austaV153DImages').files.length===n,i);}
+  await page.waitForFunction(()=>document.querySelectorAll('.austa-v153d-preview-item').length===10);await page.waitForFunction(()=>{const card=document.querySelectorAll('.austa-v153d-preview-item')[9];return [...(card?.querySelectorAll('button')||[])].some(button=>button.textContent==='Əsas et'&&button.getClientRects().length>0&&!button.disabled);});
+  assert.equal(await page.locator('#austaV153DImagesCount').innerText(),'10 / 10 şəkil seçilib');
+  if(process.env.AUSTA_V412_SCREENSHOTS){fs.mkdirSync(process.env.AUSTA_V412_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.AUSTA_V412_SCREENSHOTS,'v412-listing-images-mobile.png'),fullPage:true});await page.setViewportSize({width:1536,height:1000});await page.screenshot({path:path.join(process.env.AUSTA_V412_SCREENSHOTS,'v412-listing-images-desktop.png'),fullPage:true});await page.setViewportSize({width:390,height:844});}
+  await page.locator('#austaV153DImages').setInputFiles(make('image-11.png'));await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===10);assert.match(await page.locator('#austaV153CStatus').innerText(),/Maksimum 10 şəkil/);
   await page.evaluate(()=>{const input=document.getElementById('austaV153DImages'),same=input.files[9],transfer=new DataTransfer();transfer.items.add(same);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));});
   assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),10);
   await page.locator('.austa-v153d-preview-item').nth(9).getByRole('button',{name:'Əsas et'}).click();
   assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files[0].name),'image-10.png');
   await page.locator('.austa-v153d-preview-item').first().getByRole('button',{name:'Sil'}).click();
-  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),9);
+  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),9);assert.equal(await page.locator('#austaV153DImagesCount').innerText(),'9 / 10 şəkil seçilib');
   await page.evaluate(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['dropped'], 'dropped.png',{type:'image/png'}));const box=document.getElementById('austaV153CMediaBox');box.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));});
   assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),10);
  }finally{await browser.close();}
