@@ -385,7 +385,8 @@ const files={
  "supabase/migrations/20261129121500_v441_charging_company_profile_logo.sql": "2c37ff7e3810fdd4ac2e359aa0ed95416e8e74f10b7b8e8b44bb4d3861ccace8",
  "supabase/migrations/20261130135800_v461_vehicle_vin_public_consent.sql": "914010b67f6b78fee89d1cfc02c5952b7586688078e6a40048c060a13ec224d1",
  "supabase/migrations/20261130140414_v461_owner_private_vin_rpc.sql": "6ce3959b32b35e51394363fa65ecf4fd8169091ffafaef7b1383ec02c095760a",
- "supabase/migrations/20261202120000_v49_dealer_order_type_filter.sql": "d65f4102f89ee34841a1f72545fe7d3a0c8091357c07a228e8bd50359aa4b2e5"
+ "supabase/migrations/20261202120000_v49_dealer_order_type_filter.sql": "d65f4102f89ee34841a1f72545fe7d3a0c8091357c07a228e8bd50359aa4b2e5",
+ "supabase/migrations/20261203113154_v410_charging_station_management.sql": "ed3f96eed278bc60efba9c741083874e86823d148b9e65cbd69bd643e8698160"
 };
 exports.reviewed=files;
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
