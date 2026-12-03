@@ -331,9 +331,9 @@ const files={
  "assets/map/map.css": "cc9d5ca39488fbf619881b36b27cad4ea5292df4a5d9d758a209edcfc8c3ab35",
  "assets/map/data.js": "273ef6a47cf544d99ec8567b06d61f40e2854a864424071b679ffb1f4b1d3d0e",
  "assets/map/config.js": "09f8c9393a4222bffb59df07bfe54aa0135b8358353d6c6e97c77ad5238d8d91",
-  // V4.7.3 auth/brand changes are pinned byte-for-byte; these are not wildcard scope exemptions.
-  "assets/marketplace/listing-experience.css": "d31c909e23a20bcdf5c8a5c9b55745d21d35fedf3da21602b5faa37d781f9bd7",
-  "assets/marketplace/listing-experience.js": "f8fc2a18a26a25b97893ece942b81b4d327a97e3db32c1c6b9678c4ae3afe993",
+  // V4.13 listing presentation changes are pinned byte-for-byte; these are not wildcard scope exemptions.
+  "assets/marketplace/listing-experience.css": "8ad6105a944451e69fee5128da1b750bb7f317d033bd3f78f334ff6cff545fa4",
+  "assets/marketplace/listing-experience.js": "c6b5f47ea0657301b25911927cfa7ea91c714fc7457d7541f9513e38071e397b",
   "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
   "assets/marketplace/media-manager.js": "ce19d854d351e20421a18703f02124f17a83e6d93e0da56c6eb8dc2764bb61cd",
   "assets/homepage/service-experience.css": "0e077a378af522f964c76845a64eb9caba999b323e41096177c81e1235a0d2b2",

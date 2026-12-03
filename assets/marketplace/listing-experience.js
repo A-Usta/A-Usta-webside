@@ -4,6 +4,7 @@
 if(window.AUSTA_LISTING_EXPERIENCE)return;
 window.AUSTA_LISTING_EXPERIENCE=Object.freeze({version:'3.5.4'});
 const images={cars:'avtomobiller',rent:'rent-a-car',parts:'ehtiyat-hisseleri',accessories:'aksesuarlar',moto:'moto-moped',special:'xususi-texnika',bus:'avtobuslar',water:'su-neqliyyati',caravan:'karavanlar',trailer:'qosqu-treyler',plate:'qeydiyyat-nomreleri',service:'avtoservisler',usta:'usta-profilleri',dealer:'avtosalonlar',leasing:'lizinq-sirketleri',insurance:'sigorta-sirketleri',sober_driver:'ayiq-surucu'};
+const categoryLabels={cars:'Avtomobillər',dealer:'Avtosalon',service:'Avtoservislər',rent:'Rent a Car',parts:'Ehtiyat hissələri',accessories:'Aksesuarlar',moto:'Moto',special:'Xüsusi texnika',bus:'Avtobuslar',water:'Su nəqliyyatı',caravan:'Karavan',trailer:'Qoşqular',plate:'Avtomobil nömrələri',usta:'Ustalar',leasing:'Lizinq',insurance:'Sığorta',sober_driver:'Ayıq sürücü'};
 const titles={basic:'Əsas məlumatlar',technical:'Kateqoriyaya uyğun xüsusiyyətlər',price:'Qiymət və satış şərtləri',media:'Şəkillər və video',contact:'Əlaqə məlumatları',description:'Elanın təsviri',publication:'Elanın yerləşdirilməsi'};
 const basic=new Set(['brand','model','year','part_name','accessory_name','service_name','company_name','tax_id','legal_name','website','dealer_name','plate_number','special_type','water_type','trailer_type','moto_type','caravan_type']);
 const pricing=new Set(['price','daily_price','deposit','currency','barter_available','credit_available','has_credit','sale_rent','rental_type']);
@@ -162,12 +163,12 @@ function sync(){
  // The picker is built from options, not the homepage cards. Keep one canonical dealer tile.
  const dealerOptions=[...select.options].filter(option=>option.value==='dealer');
  for(const duplicate of dealerOptions.slice(1))duplicate.remove();
- const options=[...select.options].filter(option=>Object.hasOwn(registry,option.value)).filter((option,index,all)=>option.value!=='dealer'||all.findIndex(candidate=>candidate.value==='dealer')===index);for(const option of options){if(!option.value)continue;const b=categoryButton(()=>{
+ const options=[...select.options].filter(option=>Object.hasOwn(registry,option.value)).filter((option,index,all)=>option.value!=='dealer'||all.findIndex(candidate=>candidate.value==='dealer')===index).sort((a,b)=>Object.keys(categoryLabels).indexOf(a.value)-Object.keys(categoryLabels).indexOf(b.value));for(const option of options){if(!option.value)continue;const b=categoryButton(()=>{
   if(option.value!==select.value&&s.dirty){confirmCategoryReset(s,option);return;}
   applyCategory(s,option);
  });b.dataset.v354Category=option.value;
  if(images[option.value]){const img=node('img');img.src='assets/austa-home/'+images[option.value]+'.webp';img.alt='';img.loading='lazy';b.append(img);}else b.append(node('span','A-USTA','v354-category-mark'));
- b.append(node('strong',label(option.textContent)),node('span','Elan məlumatlarını əlavə edin →','v354-category-caption'));s.grid.append(b);}
+ b.append(node('strong',categoryLabels[option.value]||label(option.textContent)),node('span','Elan məlumatlarını əlavə edin →','v354-category-caption'));s.grid.append(b);}
  s.heading.tabIndex=-1;decorate(s);s.picker=!select.disabled;paint(s);(s.picker?s.grid.querySelector('[role=button]'):s.heading)?.focus();
 }
 function safelySetStatus(status,message){status.textContent=safeMessage(message);status.classList.add('error');status.setAttribute('role','alert');status.setAttribute('aria-live','assertive');status.scrollIntoView?.({block:'nearest'});}

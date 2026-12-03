@@ -42,6 +42,9 @@ jobs:
           npm ci --prefix tests --ignore-scripts
           npm run browser:install --prefix tests
 
+      - name: Fetch pinned V3.5.4 listing baseline
+        run: git fetch --no-tags --depth=1 origin cbb4a8798fcb53a300a5b875579abafc2914c867
+
       - name: Run Chromium and V4.13 Account/listing screenshots
         env:
           V413_SCREENSHOTS: ${{ runner.temp }}/austa-v413-screenshots
