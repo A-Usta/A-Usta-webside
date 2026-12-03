@@ -22,7 +22,21 @@ function normalizeServiceCardIdentitySelectors(html){
  }
  return html;
 }
+function normalizeV412ListingPublish(html){
+ const exact=(from,to,label)=>{
+  const count=html.split(from).length-1;
+  assert(count===0||count===1,'exact V4.12 '+label);
+  if(count)html=html.replace(from,to);
+ };
+ exact('    const editGeneration=++formGeneration;','    ++formGeneration;','edit generation boundary');
+ exact("        if(editGeneration!==formGeneration || currentEdit?.id!==item.id)return;\n        item={...item,vin:typeof privateVin==='string'?privateVin:null};","        item={...item,vin:typeof privateVin==='string'?privateVin:null};",'post-RPC stale edit guard');
+ exact('    if(editGeneration!==formGeneration || currentEdit?.id!==item.id)return;\n\n\n    buildModal();','    buildModal();','pre-render stale edit guard');
+ exact('            Şəkilləri bir-bir seçin; hər seçim əvvəlkilərə əlavə olunur. Maksimum 10 şəkil.','            Bir neçə real şəkil əlavə edə bilərsiniz.','media selection help');
+ exact('                    id="austaV153DImages"\n                    type="file"\n                    accept="image/*"\n                >','                    id="austaV153DImages"\n                    type="file"\n                    accept="image/*"\n                    multiple\n                >','single-selection input');
+ return html;
+}
 exports.normalizeV461Runtime=html=>{
+ html=normalizeV412ListingPublish(html);
  const runtimeTag='<script src="assets/runtime/environment.js"></script>\n';
  if(html.includes(runtimeTag)){assert.equal(html.split(runtimeTag).length,2,'one exact V4.6 runtime module import');html=html.replace(runtimeTag,'');}
  const from="const austaRuntime = window.AUSTA_ENVIRONMENT.resolve(SUPABASE_URL,SUPABASE_ANON_KEY);\nconst supabaseClient = austaRuntime ? window.supabase.createClient(austaRuntime.url,austaRuntime.key) : null;\nwindow.AUSTA_RUNTIME_ENV = austaRuntime?.environment || 'unavailable';\nwindow.AUSTA_API_BASE = window.AUSTA_ENVIRONMENT.apiBase();\nwindow.AUSTA_SUPABASE = supabaseClient;\nif(!austaRuntime && window.AUSTA_ENVIRONMENT.mode()==='test'){\n  window.dispatchEvent(new CustomEvent('austa:runtime:blocked',{detail:{environment:'test'}}));\n}";
@@ -318,8 +332,8 @@ const files={
  "assets/map/data.js": "273ef6a47cf544d99ec8567b06d61f40e2854a864424071b679ffb1f4b1d3d0e",
  "assets/map/config.js": "09f8c9393a4222bffb59df07bfe54aa0135b8358353d6c6e97c77ad5238d8d91",
   // V4.7.3 auth/brand changes are pinned byte-for-byte; these are not wildcard scope exemptions.
-  "assets/marketplace/listing-experience.css": "1849a62573fd7e74fab5156aa2bd5331047144cda94c3ab0006347b9bf7ea77b",
-  "assets/marketplace/listing-experience.js": "9c881690fb5b4c2c730f11f7a92dbcb36dfdcdb8f65d95f9802c33632e5f6da3",
+  "assets/marketplace/listing-experience.css": "bd276b58cbcee52cea0ad1e6bcf3cf3f39081412744ed0af2951420f47d0368e",
+  "assets/marketplace/listing-experience.js": "23553b2b3e0ee5ee95c83b115e446c4137978e001ba87cbca4db6fb4e9a790f3",
   "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
   "assets/marketplace/media-manager.js": "ce19d854d351e20421a18703f02124f17a83e6d93e0da56c6eb8dc2764bb61cd",
   "assets/homepage/service-experience.css": "0e077a378af522f964c76845a64eb9caba999b323e41096177c81e1235a0d2b2",
