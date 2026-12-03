@@ -178,7 +178,8 @@ function decorate(s){
   const inputs=[...child.querySelectorAll('[data-v153c-key]')],key=inputs[0]?.dataset.v153cKey;
   const group=child.id==='austaV153CMediaBox'?'media':key?(contact.has(key)?'contact':description.has(key)?'description':pricing.has(key)?'price':basic.has(key)?'basic':'technical'):'contact';
   child.dataset.v354Group=group;changed=true;
-  for(const input of inputs){if(!input.id)input.id='v354-field-'+input.dataset.v153cKey;const l=input.closest('.austa-v153c-field')?.querySelector('label');if(l)l.htmlFor=input.id;
+   for(const input of inputs){if(!input.id)input.id='v354-field-'+input.dataset.v153cKey;const l=input.closest('.austa-v153c-field')?.querySelector('label');if(l)l.htmlFor=input.id;
+    if(input.dataset.v153cKey==='year'&&input.type==='number'&&!input.hasAttribute('list')){const years=node('datalist');years.id='austaV414VehicleYears';const currentYear=new Date().getFullYear();for(let year=currentYear;year>=1950;year--){const option=node('option');option.value=String(year);years.append(option);}input.after(years);input.setAttribute('list',years.id);input.placeholder='İli seçin';}
    const mandatory=(required[s.select.value]||[]).includes(input.dataset.v153cKey);if(mandatory){input.setAttribute('aria-required','true');l?.append(node('span',' *','v354-required'));}
    const hint=node('span',undefined,'v354-field-error');hint.id=input.id+'-hint';hint.hidden=true;input.after(hint);
    const described=input.getAttribute('aria-describedby');input.setAttribute('aria-describedby',[described,hint.id].filter(Boolean).join(' '));
