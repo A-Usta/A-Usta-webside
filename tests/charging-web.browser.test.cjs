@@ -56,7 +56,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
   fs.mkdirSync(screenshotDir,{recursive:true});
   execFileSync('git',['rev-parse','HEAD^'],{cwd:root,encoding:'utf8'});
   const changedFiles=['index.html','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/charging/charging.js'];
-  const parentFiles=new Map(changedFiles.map(file=>[file,execFileSync('git',['show','HEAD^:'+file],{cwd:root,encoding:'utf8'})]));
+  const parentFiles=new Map(changedFiles.map(file=>[file,execFileSync('git',['show','HEAD^:'+file],{cwd:root,encoding:'utf8',maxBuffer:10_000_000})]));
   const browser=await chromium.launch({args:['--no-sandbox']});
   try{
     const context=await browser.newContext({viewport:{width:1920,height:1080},serviceWorkers:'block'});
