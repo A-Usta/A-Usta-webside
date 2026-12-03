@@ -92,6 +92,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     const before=await openRealPage('before');
     await before.locator(cardSelector).screenshot({path:path.join(screenshotDir,'service-cards-before.png')});
     await before.close();
+    failedLocalAssets.length=0; // Ignore known root-relative 404s in the historical baseline; validate only the fixed page.
     const page=await openRealPage('after');
     const details=await page.locator(cardSelector).evaluate(async grid=>{
       const cards=[...grid.children];
