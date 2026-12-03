@@ -6,9 +6,22 @@ async function mount(width,initialUser=null){const browser=await chromium.launch
  await page.route('http://account.test/**',r=>r.fulfill({contentType:'text/html',body:'<button id="headerAccountLink">Hesab</button><div id="account"></div><div style="height:2000px">BACKGROUND</div><section id="austaRealCustomerOrders"><div class="austa-customer-head"><h3>Sifarişlərim</h3></div><div class="austa-customer-empty">Hələ sifariş yoxdur</div></section><section id="austaRealProviderOrders"></section>'}));await page.goto('http://account.test/');
  for(const id of ['austa-v38-account-css','austa-v39-account-css','austa-v40-final-css','austa-real-customer-orders-style','austa-real-provider-service-style'])await page.addStyleTag({content:block('style',id)});
  await page.addStyleTag({content:fs.readFileSync(root+'/assets/account/personal-account.css','utf8')});
- await page.evaluate((initialUser)=>{window.uiUser=initialUser;window.uiPending=!initialUser;window.uiCalls=[];window.AUSTA_SUPABASE={auth:{getUser:()=>window.uiPending?new Promise(r=>window.uiResolve=r):Promise.resolve({data:{user:window.uiUser}}),onAuthStateChange:fn=>(window.uiListener=fn,{data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:window.uiUser?{user:window.uiUser}:null}}),signInWithPassword:async value=>(uiCalls.push({method:'signInWithPassword',value}),{error:{message:'Invalid login credentials'}}),signUp:async value=>(uiCalls.push({method:'signUp',value}),{data:{user:null,session:null}}),signOut:async()=>{uiUser=null;uiListener('SIGNED_OUT',null);return {error:null};}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{full_name:'UI fixture',role:'customer',is_active:true}})})})})};if(initialUser){window.AUSTA_MY_REAL_LISTINGS=[{status:"active"},{status:"draft"}];window.AUSTA_MY_LIFECYCLE={state:()=>({kind:"ready",failed:[]})};}},initialUser);
+ await page.evaluate(initialUser=>{
+  window.uiUser=initialUser;window.uiPending=!initialUser;window.uiCalls=[];
+  window.AUSTA_SUPABASE={
+   auth:{
+    getUser:()=>window.uiPending?new Promise(resolve=>window.uiResolve=resolve):Promise.resolve({data:{user:window.uiUser}}),
+    onAuthStateChange:fn=>(window.uiListener=fn,{data:{subscription:{unsubscribe(){}}}}),
+    getSession:async()=>({data:{session:window.uiUser?{user:window.uiUser}:null}}),
+    signInWithPassword:async value=>(uiCalls.push({method:'signInWithPassword',value}),{error:{message:'Invalid login credentials'}}),
+    signUp:async value=>(uiCalls.push({method:'signUp',value}),{data:{user:null,session:null}}),
+    signOut:async()=>{uiUser=null;uiListener('SIGNED_OUT',null);return {error:null};}
+   },
+   from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{full_name:'UI fixture',role:'customer',is_active:true}})})})})
+  };
+ },initialUser);
  for(const name of ['maintenance-reminders','vehicle-data','my-vehicles','personal-account'])await page.addScriptTag({content:fs.readFileSync(root+'/assets/account/'+name+'.js','utf8')});
- await page.addScriptTag({content:block('script','austa-v39-account-js')});await page.waitForFunction(()=>document.querySelector('#headerAccountLink').dataset.v39Bound==='1');await page.locator('#headerAccountLink').click();return {browser,page};}
+ await page.addScriptTag({content:block('script','austa-v39-account-js')});await page.waitForFunction(()=>document.querySelector('#headerAccountLink').dataset.v39Bound==='1');if(initialUser)await page.evaluate(()=>{window.AUSTA_MY_REAL_LISTINGS=[{status:'active'},{status:'draft'}];window.AUSTA_MY_LIFECYCLE={state:()=>({kind:'ready',failed:[]})};});await page.locator('#headerAccountLink').click();return {browser,page};}
 async function contrast(page,selector){return page.locator(selector).first().evaluate(el=>{const rgb=s=>(s.match(/[0-9.]+/g)||[]).map(Number),lum=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((v,x,i)=>v+x*[.2126,.7152,.0722][i],0);const fg=rgb(getComputedStyle(el).color);let n=el,bg;while(n){bg=rgb(getComputedStyle(n).backgroundColor);if(bg.length===3||bg[3]===1)break;n=n.parentElement;}bg=bg||[255,255,255];const a=lum(fg),b=lum(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);});}
 async function signedOut(page){await page.evaluate(()=>{uiPending=false;uiResolve({data:{user:null}});});await page.locator('.pa-auth-entry').waitFor({state:'visible'});}
 for(const width of [1536,390])test('Account polish: loading, entry order, native auth, scroll and contrast '+width,async()=>{const {browser,page:p}=await mount(width);p.on('dialog',d=>d.accept());try{

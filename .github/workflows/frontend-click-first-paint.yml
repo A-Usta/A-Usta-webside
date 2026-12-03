@@ -30,6 +30,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node.js
@@ -41,9 +42,6 @@ jobs:
         run: |
           npm ci --prefix tests --ignore-scripts
           npm run browser:install --prefix tests
-
-      - name: Fetch pinned V3.5.4 listing baseline
-        run: git fetch --no-tags --depth=1 origin cbb4a8798fcb53a300a5b875579abafc2914c867
 
       - name: Run Chromium and V4.13 Account/listing screenshots
         env:
