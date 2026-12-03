@@ -27,7 +27,7 @@ test('Chromium screenshot: compact barter, credit, premium, VIP and preserved de
    ];
    document.getElementById('cards').insertAdjacentHTML('beforeend',AUSTA_LISTING_CARDS.render('cars',{...cars[0],_austaV151Image:imageUrl},{home:true,promotion:'premium'}));
    document.getElementById('cards').insertAdjacentHTML('beforeend',AUSTA_LISTING_CARDS.render('cars',{...cars[1],_austaV151Image:imageUrl},{home:true,promotion:'vip'}));
-   document.getElementById('cards').insertAdjacentHTML('beforeend',AUSTA_LISTING_CARDS.render('dealer',{id:'dealer-order',dealer_name:'A-USTA Avtosalon',title:'Elan',price:47500,region:'Bakı',created_at:now,seller_profile_id:'seller-1',_austaV151Image:imageUrl,details:{order_type:'order'}},{home:true,promotion:'premium'}));
+   document.getElementById('cards').insertAdjacentHTML('beforeend',AUSTA_LISTING_CARDS.render('dealer',{id:'dealer-order',dealer_name:'A-USTA Avtosalon',title:'Elan',price:47500,region:'Bakı',created_at:now,seller_profile_id:'seller-1',promotion_started_at:now,promotion_until:end,_austaV151Image:imageUrl,details:{order_type:'order'}},{home:true,promotion:'premium'}));
   },image);
   assert.equal(await page.locator('.austa-market-card').count(),3);
   assert.equal(await page.locator('.austa-card-attribute.barter').count(),2);
