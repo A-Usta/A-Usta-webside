@@ -401,7 +401,7 @@ const files={
  "supabase/migrations/20261130140414_v461_owner_private_vin_rpc.sql": "6ce3959b32b35e51394363fa65ecf4fd8169091ffafaef7b1383ec02c095760a",
  "supabase/migrations/20261202120000_v49_dealer_order_type_filter.sql": "d65f4102f89ee34841a1f72545fe7d3a0c8091357c07a228e8bd50359aa4b2e5",
  "supabase/migrations/20261203113154_v410_charging_station_management.sql": "ed3f96eed278bc60efba9c741083874e86823d148b9e65cbd69bd643e8698160",
- "assets/vehicle/assets.js": "62edccf491ada81df72837458a26430fc8e830551480a5890c008d03215490a1",
+ "assets/vehicle/assets.js": "fc4dde4d02f30c3c425be016f623573d8e4d131b90538d1c116c5203165ed435",
  "assets/vehicle/brands/acura-logo.svg": "e4226fa8377fcf4aa9c3aca75e2f475a7db4959a1c6ccd3ec329105cfdf53d8c",
  "assets/vehicle/brands/aito-logo.svg": "a705a1191846c2cec755590f9aa507a0967cc7b08c3ebbb8ae6cf0f025f364dd",
  "assets/vehicle/brands/alfa-romeo-logo.svg": "6b5c8119431c56d6bce2bf19ac264ee6856ff8efb326514b849f6c47e0e3395a",
@@ -468,6 +468,13 @@ const files={
  "assets/vehicle/brands/volvo-logo.svg": "c7f91fe2525d2e52aa56c3d7581f219e26bc215c972e07a036e85e18545066f2",
  "assets/vehicle/brands/xpeng-logo.svg": "789ef11cad5b6461e7270b27bc2628e6019b5a7992cea8787a5948944748f059",
  "assets/vehicle/brands/zeekr-logo.svg": "7252e40bf2728fb850f1a3ebb7d505395cbf754d71d78b2c19f3a8838daff1cd",
+ "assets/vehicle/brands/exeed-logo.svg": "c45a54f48979cb91b5d2984798326ebb1e49065bfd78ad52873cc4ace392eae2",
+ "assets/vehicle/brands/gac-logo.svg": "75cbd9ac8ae78e17557a22bc5e905e9efb30eb79c0d83c5db63ee4943ef4f663",
+ "assets/vehicle/brands/gwm-logo.svg": "87b8eff56f2b42496700f00403adf41e7d8139db2f6e2d3e2d74176bf7942a24",
+ "assets/vehicle/brands/li-auto-logo.svg": "b5ef959bc88251c819d3a1592a5a8c9c8fc9f869b7328d21daf53c3b345b766b",
+ "assets/vehicle/brands/lynk-and-co-logo.svg": "be988471033e6b627c58efcc4c60801473121f96ab79500dc0e434f05dffdee8",
+ "assets/vehicle/brands/ravon-logo.svg": "1453dfce71554558e2e03aea2d117d2093f5559978be496f99d108fc0844d46c",
+ "assets/vehicle/brands/SOURCES.md": "bb1e2cbeb287a4fc21c2448c4a755239b6d666ca380a087fc607d29c3ae95d71",
 };
 exports.reviewed=files;
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";

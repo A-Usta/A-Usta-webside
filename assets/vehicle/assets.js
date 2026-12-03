@@ -1,7 +1,7 @@
-/* A-USTA V169A — local vehicle brand assets.
- * 66 original marks sourced from vehiclespecs/brand-logos v1.0.0 (tag commit 15b9ad07d6730b19e4089b81b9f6e47a23c1ecec).
- * Upstream says marks remain property of their brand owners and the collection is for identification/reference.
- * Six current catalog names have no upstream asset and remain text-only: Lynk & Co, GWM, Exeed, Li Auto, GAC, Ravon.
+/* A-USTA V169A — 72 local vehicle brand marks.
+ * The original 66 marks are from vehiclespecs/brand-logos v1.0.0.
+ * Added marks and source URLs are documented in assets/vehicle/brands/SOURCES.md.
+ * All marks remain property of their brand owners and are shown for identification.
  * No external image URLs; no model badges were present in the source set.
  */
 window.AUSTA_VEHICLE_ASSETS = {brands:{
@@ -70,5 +70,11 @@ window.AUSTA_VEHICLE_ASSETS = {brands:{
   "Lada": "assets/vehicle/brands/lada-logo.svg",
   "GAZ": "assets/vehicle/brands/gaz-logo.svg",
   "UAZ": "assets/vehicle/brands/uaz-logo.svg",
-  "Daewoo": "assets/vehicle/brands/daewoo-logo.svg"
+  "Daewoo": "assets/vehicle/brands/daewoo-logo.svg",
+  "Lynk & Co": "assets/vehicle/brands/lynk-and-co-logo.svg",
+  "GWM": "assets/vehicle/brands/gwm-logo.svg",
+  "Exeed": "assets/vehicle/brands/exeed-logo.svg",
+  "Li Auto": "assets/vehicle/brands/li-auto-logo.svg",
+  "GAC": "assets/vehicle/brands/gac-logo.svg",
+  "Ravon": "assets/vehicle/brands/ravon-logo.svg"
 }, models:{}};
