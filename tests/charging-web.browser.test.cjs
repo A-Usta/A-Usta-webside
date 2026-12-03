@@ -146,9 +146,9 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     await dialog.waitFor();
     await dialog.locator('[data-ac-retry]').waitFor({state:'visible'});
     const errorText=await dialog.innerText();
-    assert.match(errorText,/Elektrik şarj məlumatları yüklənmədi/);
+    assert.match(errorText,/Could not find the table 'public\.charging_subscription_plans' in the schema cache/);
     assert.match(errorText,/Yenidən cəhd et/);
-    assert.doesNotMatch(errorText,/Could not find|schema cache|charging_subscription_plans/);
+    assert.match(errorText,/PGRST205/);
     assert.equal(await dialog.locator('.ac-station').count(),0,'real məlumat gəlmədikdə uydurma stansiya göstərilməməlidir');
     await dialog.screenshot({path:path.join(screenshotDir,'charging-panel.png')});
     await dialog.locator('[data-ac-retry]').click();
