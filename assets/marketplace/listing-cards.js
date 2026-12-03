@@ -72,14 +72,19 @@ function content(type,item){
 }
 function attributes(type,item){
   if(type!=='cars'||item.listing_type!=='sale')return '';
-  const icon=(symbol,label)=>`<span class="austa-card-attribute" title="${label}" aria-label="${label}" role="img">${symbol}</span>`;
-  return `<div class="austa-card-attributes">${item.barter_available===true?icon('⇄','Barter mümkündür'):''}${item.credit_available===true?icon('%','Kredit mümkündür'):''}</div>`;
+  const icon=(kind,label,svg)=>`<span class="austa-card-attribute ${kind}" title="${label}" aria-label="${label}" role="img">${svg}</span>`;
+  const barter='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h11l-2.4-2.4M15 6l-2.4 2.4M16 14H5l2.4 2.4M5 14l2.4-2.4"/></svg>';
+  const credit='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14 14 6"/><circle cx="6.5" cy="6.5" r="1.5"/><circle cx="13.5" cy="13.5" r="1.5"/></svg>';
+  return `<div class="austa-card-attributes">${item.barter_available===true?icon('barter','Barter mümkündür',barter):''}${item.credit_available===true?icon('credit','Kredit mümkündür',credit):''}</div>`;
 }
 function promotion(item,candidate){
   // Defensive display guard, matching the existing strict Home date contract.
   const start=Date.parse(item.promotion_started_at),end=Date.parse(item.promotion_until),now=Date.now();
   if(!['premium','vip'].includes(candidate)||!Number.isFinite(start)||!Number.isFinite(end)||start>now||end<=now)return '';
-  return `<span class="austa-card-promotion ${candidate}">${candidate==='premium'?'Premium':'VIP'}</span>`;
+  const premium='<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M2 5.5 6.2 8.4 10 2.3l3.8 6.1L18 5.5l-1.4 9.1H3.4L2 5.5Z"/><path d="M4 16.2h12"/></svg>';
+  const vip='<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 6 9 16.5 1.5 6 9 1.5Z"/><path d="M1.8 6h14.4M6.2 6l2.8 10.2L11.8 6"/></svg>';
+  const label=candidate==='premium'?'Premium':'VIP',icon=candidate==='premium'?premium:vip;
+  return `<span class="austa-card-promotion-group" role="img" aria-label="${label}" title="${label}"><span class="austa-card-promotion ${candidate}">${icon}</span></span>`;
 }
 function sellerHtml(id,sale=false,rental=false){
   const api=window.AUSTA_SELLER_IDENTITY,profile=api?.getForListing({seller_profile_id:id}),label=api?.label(profile)||'';
