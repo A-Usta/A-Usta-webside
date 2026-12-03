@@ -51,7 +51,7 @@ test('web charging CTA renders company-wide monthly packages and an empty real d
 
 const {execFileSync}=require('node:child_process');
 
-test('real homepage loads all five service-card images with GitHub Pages base path and opens the charging panel',{skip:!browserAvailable},async()=>{
+test('real homepage loads all five service-card images with GitHub Pages base path and opens the charging panel',async()=>{
   const screenshotDir=process.env.AUSTA_V498_SCREENSHOTS||path.join(require('node:os').tmpdir(),'austa-v498-service-cards');
   fs.mkdirSync(screenshotDir,{recursive:true});
   execFileSync('git',['rev-parse','HEAD^'],{cwd:root,encoding:'utf8'});
