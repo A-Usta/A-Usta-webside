@@ -1,9 +1,7 @@
-/* V3.5.4: presentation only. Existing selects, field nodes, media and Save own all data. */
 (function(){
 'use strict';
 if(window.AUSTA_LISTING_EXPERIENCE)return;
 window.AUSTA_LISTING_EXPERIENCE=Object.freeze({version:'3.5.4'});
-const images={cars:'avtomobiller',rent:'rent-a-car',parts:'ehtiyat-hisseleri',accessories:'aksesuarlar',moto:'moto-moped',special:'xususi-texnika',bus:'avtobuslar',water:'su-neqliyyati',caravan:'karavanlar',trailer:'qosqu-treyler',plate:'qeydiyyat-nomreleri',service:'avtoservisler',usta:'usta-profilleri',dealer:'avtosalonlar',leasing:'lizinq-sirketleri',insurance:'sigorta-sirketleri',sober_driver:'ayiq-surucu'};
 const categoryLabels={cars:'Avtomobillər',dealer:'Avtosalon',service:'Avtoservislər',rent:'Rent a Car',parts:'Ehtiyat hissələri',accessories:'Aksesuarlar',moto:'Moto',special:'Xüsusi texnika',bus:'Avtobuslar',water:'Su nəqliyyatı',caravan:'Karavan',trailer:'Qoşqular',plate:'Avtomobil nömrələri',usta:'Ustalar',leasing:'Lizinq',insurance:'Sığorta',sober_driver:'Ayıq sürücü'};
 const titles={basic:'Əsas məlumatlar',technical:'Kateqoriyaya uyğun xüsusiyyətlər',price:'Qiymət və satış şərtləri',media:'Şəkillər və video',contact:'Əlaqə məlumatları',description:'Elanın təsviri',publication:'Elanın yerləşdirilməsi'};
 const basic=new Set(['brand','model','year','part_name','accessory_name','service_name','company_name','tax_id','legal_name','website','dealer_name','plate_number','special_type','water_type','trailer_type','moto_type','caravan_type']);
@@ -167,8 +165,7 @@ function sync(){
   if(option.value!==select.value&&s.dirty){confirmCategoryReset(s,option);return;}
   applyCategory(s,option);
  });b.dataset.v354Category=option.value;
- if(images[option.value]){const img=node('img');img.src='assets/austa-home/'+images[option.value]+'.webp';img.alt='';img.loading='lazy';b.append(img);}else b.append(node('span','A-USTA','v354-category-mark'));
- b.append(node('strong',categoryLabels[option.value]||label(option.textContent)),node('span','Elan məlumatlarını əlavə edin →','v354-category-caption'));s.grid.append(b);}
+  b.append(node('strong',categoryLabels[option.value]||label(option.textContent)));s.grid.append(b);}
  s.heading.tabIndex=-1;decorate(s);s.picker=!select.disabled;paint(s);(s.picker?s.grid.querySelector('[role=button]'):s.heading)?.focus();
 }
 function safelySetStatus(status,message){status.textContent=safeMessage(message);status.classList.add('error');status.setAttribute('role','alert');status.setAttribute('aria-live','assertive');status.scrollIntoView?.({block:'nearest'});}
@@ -200,12 +197,12 @@ function paint(s){
  s.select.hidden=true;s.body.querySelector('.austa-v153c-category-label')?.setAttribute('hidden','');s.intro.hidden=!s.picker;
  s.body.querySelector('#v352ListingHelp')?.setAttribute('hidden','');
  const actions=s.body.querySelector('.austa-v153c-actions'),note=s.body.querySelector('.austa-v153c-note');actions.hidden=s.picker;note.hidden=s.picker;
- s.heading.textContent=s.step==='all'?'Bütün məlumatlar':titles[s.step];
+  s.heading.textContent='Bütün məlumatlar';
  const h=s.modal.querySelector('h2');h.textContent='Yeni elan';
- s.nav.replaceChildren();for(const [i,k]of list.entries()){const b=button((i+1)+'. '+titles[k],()=>{s.step=k;paint(s);s.heading.focus();});b.setAttribute('aria-current',s.step===k?'step':'false');s.nav.append(b);}
- const all=button('Hamısı',()=>{s.step='all';paint(s);s.heading.focus();});all.setAttribute('aria-current',s.step==='all'?'step':'false');s.nav.append(all);
- for(const child of s.fields.children)child.hidden=s.step!=='all'&&child.dataset.v354Group!==s.step;
- s.prev.hidden=s.step==='all'||list.indexOf(s.step)===0;s.next.hidden=s.step==='all'||list.indexOf(s.step)===list.length-1;
+  s.nav.replaceChildren();s.nav.hidden=true;s.heading.hidden=true;s.controls.hidden=true;
+  for(const child of s.fields.children)child.hidden=false;
+  s.step='all';
 }
 new MutationObserver(queue).observe(document.body,{childList:true});queue();
 })();
+
