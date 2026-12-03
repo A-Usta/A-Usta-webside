@@ -351,11 +351,11 @@ const files={
   "assets/homepage/website-qr.png": "35cd532af33dfccaad80fa7fcf5374e7df6db50c0a0604b16c698b5bc270124f",
   "assets/marketplace/listing-detail-v36.css": "c3c12083f5eae77144089a097ff859db76b76a196046f8442fc3db9c2534def8",
  "assets/marketplace/listing-detail-v36.js": "d4e891de7bd9cf426dc5ba326585f0cb81ed8921f089f582b82ffa17e2931947",
- "assets/marketplace/listing-cards.css": "f107efec170a03dd1b68b44d7ece33bba4aad3e713e49200970e9e2f44728086",
+ "assets/marketplace/listing-cards.css": "4f55d14a6bbc21cb2a3eec56f90acb2e0a7e9ce4cf202bb71b67ad426a28a988",
  // V3.7 category integration is exact-file reviewed and separately exercised by tests/v37-service-company-listings.test.cjs.
  "assets/marketplace/card-data.js": "2bff7c81f2983542efd93f1554e2e40fea05d772a3369ff32680ee89f4f0f720",
  "assets/marketplace/category-filters.js": "4b1a5604acbdbd9b398836901a580c6220daea276bdc06202964209e2aa0ab7f",
- "assets/marketplace/listing-cards.js": "6ade325fa6d874dc60e7e0789396c24ec850466cbf43232cf1938ef40de2dcec",
+ "assets/marketplace/listing-cards.js": "340073630c7a125f3cc1b7f032f66ba37840d3bba081dacd4c396294820d46be",
  "assets/marketplace/listing-detail.js": "5a53b3563bd7cc866c683fbc3b685911a6ae5bf02556b39269a51b9992b4f888",
  "assets/marketplace/listing-lifecycle.js": "d4355c9fd9adea5d92cedd03b282ff50e36658335b594acb9226e2f2d19d3726",
  "assets/marketplace/seller-intent.js": "043f8ef855069f7e70fbe57da992f24728c3b6c842ca9c1cd24d92856147a7c9",

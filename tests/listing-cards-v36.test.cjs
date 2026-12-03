@@ -68,3 +68,15 @@ test('dealer order badge is limited to order listings and stays at the media cor
  assert.doesNotMatch(regular,/SİFARİŞLƏ|order-by-request/);
  assert.match(css,/\.austa-card-order-badge\{[^}]*right:8px;bottom:8px/);
 });
+test('listing card badges use compact reference icons while preserving order and seller labels',()=>{
+ const cards=api(),base={id:'badge-card',listing_type:'sale',brand:'Changan',model:'Qiyuan',barter_available:true,credit_available:true,promotion_started_at:'2026-01-01T00:00:00Z',promotion_until:'2027-01-01T00:00:00Z'};
+ const trade=cards.render('cars',base,{home:true,promotion:'premium'}),vip=cards.render('cars',base,{home:true,promotion:'vip'});
+ assert.match(trade,/austa-card-attribute barter[^>]*aria-label="Barter mümkündür"/);
+ assert.match(trade,/austa-card-attribute credit[^>]*aria-label="Kredit mümkündür"/);
+ assert.match(trade,/austa-card-promotion-group[^>]*aria-label="Premium"/);
+ assert.match(trade,/<svg viewBox="0 0 20 18"/);assert.match(vip,/austa-card-promotion-group[^>]*aria-label="VIP"/);assert.match(vip,/<svg viewBox="0 0 18 18"/);
+ assert.doesNotMatch(trade,/⇄|>Premium<|>VIP</);
+ assert.match(css,/\.austa-card-attribute\{[^}]*width:19px;height:19px;border-radius:50%;background:#16845c/);
+ assert.match(css,/\.austa-card-attribute\.credit\{background:#c99b35\}/);
+ assert.match(css,/\.austa-card-promotion\.vip\{color:#ed9143\}/);
+});
