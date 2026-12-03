@@ -104,6 +104,7 @@ html,body,#home,#austaSectorShowcases,#austaProfessionalFooter,#austaV169DBrandC
 #home #austaTopUrgentV24>.am-home-card img{flex:0 0 48px!important;width:48px!important;height:48px!important;object-fit:contain!important}
 #home #austaTopUrgentV24>.am-home-card strong,#home #austaTopUrgentV24>.austa-home-service-card h3{display:block!important;margin:0!important;color:#202020!important;font-size:14px!important;font-weight:750!important;line-height:1.35!important}
 #home #austaTopUrgentV24>.am-home-card small,#home #austaTopUrgentV24>.austa-home-service-card p{display:block!important;margin:4px 0 0!important;color:#656565!important;font-size:11px!important;line-height:1.35!important}
+#home #austaTopUrgentV24 > article[data-austa-charging-open="true"]{position:relative}
 #home #austaTopUrgentV24>.austa-home-service-card .service-icon{display:grid!important;place-items:center!important;flex:0 0 48px!important;width:48px!important;height:48px!important;margin:0!important;border:1px solid #ffcece!important;border-radius:10px!important;background:#fff1f1!important;color:#ff0000!important;font-size:25px!important}
 #home #austaTopUrgentV24>.austa-home-service-card .service-arrow{display:none!important}
 #austaMobilePromotion .v494-company-contact{margin-top:12px!important;padding-top:10px!important;border-top:1px solid #ececec!important}
