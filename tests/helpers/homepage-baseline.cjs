@@ -373,7 +373,7 @@ const files={
  "assets/austa-home/ayiq-surucu.webp": "c92664ba7a51469d8c7571d3b0396aa46e956f458ef748ad020f24e79eebac66",
  // V4.4.1 charging module: exact reviewed paths and byte fingerprints; not a wildcard scope exemption.
  "assets/charging/charging.css": "00ddf4ca041482ef2877ff8e54ac406008c57002c7241ead6f3b7ba007ad56ec",
- "assets/charging/charging.js": "eab0437e8e4c59a76c4a0971a150590a70a0ccd2894d2f6d1cef71124dac0cf7",
+ "assets/charging/charging.js": "7f807243c02dccbc0d44b26265b0e36c92d22d7034ad52a0096d97410675c83b",
  "backend/a-usta56/src/payments/charging-subscription-provider.ts": "ff37cad5cb2c342d7ef6cb33562df3839b2a72ffc867dd988444ee13695e668b",
  "backend/a-usta56/tests/charging-subscription-provider.test.ts": "681965c7fef30f10c2d61eaae15006cb83fc92946a40a3d41759c6868f3676d0",
  "supabase/migrations/20261129103000_v441_ev_charging_subscriptions.sql": "c27dc8a9c543caa1ff951bda9fba07269c81c855335e7d2d620a4b3153affa33",
