@@ -104,7 +104,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
         const image=card.querySelector('img');
         const background=before.backgroundImage;
         const source=background.match(/url\(["']?(.*?)["']?\)/)?.[1]||'';
-        return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
+        return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',tagName:card.tagName,chargingOpen:card.getAttribute('data-austa-charging-open'),background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
       });
       const loaded=await Promise.all(result.filter(item=>item.source.startsWith('http')).map(item=>loadImage(item.source)));
       return {cards:result,loaded};
@@ -113,6 +113,11 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     const find=part=>details.cards.find(card=>card.text.toLocaleLowerCase('az-AZ').includes(part.toLocaleLowerCase('az-AZ')));
     const mechanic=find('Usta çağır'),tow=find('Evakuator'),cargo=find('Yük daşıma'),map=find('Yaxın xidmətlər'),charging=find('Elektrik');
     for(const item of [mechanic,tow,cargo,map,charging])assert(item,'xidmət kartı tapılmadı');
+    assert.equal(mechanic.tagName,'BUTTON');
+    assert.equal(mechanic.chargingOpen,null);
+    assert.doesNotMatch(mechanic.iconBackground,/data:image\/svg\+xml/,'şarj ikonu usta kartına tətbiq edilməməlidir');
+    assert.equal(charging.tagName,'ARTICLE');
+    assert.equal(charging.chargingOpen,'true');
     assert.match(mechanic.background,/usta-profilleri\.webp/);
     assert.doesNotMatch(mechanic.background,/charg|elektr|yukdasima|evakuator/i);
     assert.match(tow.background,/evakuator\.webp/);
