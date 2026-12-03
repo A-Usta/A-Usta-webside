@@ -84,7 +84,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
       assert.equal(response.status(),200);
       await page.locator('#austaTopUrgentV24').waitFor();
       await page.waitForFunction(()=>document.querySelectorAll('#austaTopUrgentV24 > *').length===5);
-      await page.waitForFunction(()=>['/assets/homepage/homepage.css','/assets/homepage/premium-homepage.css'].every(path=>[...document.styleSheets].some(sheet=>sheet.href?.includes(path)&&sheet.cssRules.length>0)));
+      await page.waitForFunction(()=>['/assets/homepage/homepage.css','/assets/homepage/premium-homepage.css','/assets/homepage/service-experience.css','/assets/homepage/v48-homepage.css','/assets/charging/charging.css'].every(path=>[...document.styleSheets].some(sheet=>sheet.href?.includes(path)&&sheet.cssRules.length>0)));
       await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
       return page;
     }
@@ -104,7 +104,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
         const image=card.querySelector('img');
         const background=before.backgroundImage;
         const source=background.match(/url\(["']?(.*?)["']?\)/)?.[1]||'';
-        return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',tagName:card.tagName,chargingOpen:card.getAttribute('data-austa-charging-open'),background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
+        const cardRect=card.getBoundingClientRect(),iconRect=icon?.getBoundingClientRect();return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',tagName:card.tagName,chargingOpen:card.getAttribute('data-austa-charging-open'),cardPosition:getComputedStyle(card).position,iconOffsetParentIsCard:!!icon&&icon.offsetParent===card,cardRect:{left:cardRect.left,top:cardRect.top,right:cardRect.right,bottom:cardRect.bottom},iconRect:iconRect?{left:iconRect.left,top:iconRect.top,right:iconRect.right,bottom:iconRect.bottom}:null,background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
       });
       const loaded=await Promise.all(result.filter(item=>item.source.startsWith('http')).map(item=>loadImage(item.source)));
       return {cards:result,loaded};
@@ -118,6 +118,9 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     assert.doesNotMatch(mechanic.iconBackground,/data:image\/svg\+xml/,'şarj ikonu usta kartına tətbiq edilməməlidir');
     assert.equal(charging.tagName,'ARTICLE');
     assert.equal(charging.chargingOpen,'true');
+    assert.equal(charging.cardPosition,'relative','charging card establishes the icon containing block');
+    assert.equal(charging.iconOffsetParentIsCard,true,'charging icon offsetParent is its own card');
+    assert(charging.iconRect.left>=charging.cardRect.left&&charging.iconRect.top>=charging.cardRect.top&&charging.iconRect.right<=charging.cardRect.right&&charging.iconRect.bottom<=charging.cardRect.bottom,'charging icon stays within its card bounds');
     assert.match(mechanic.background,/usta-profilleri\.webp/);
     assert.doesNotMatch(mechanic.background,/charg|elektr|yukdasima|evakuator/i);
     assert.match(tow.background,/evakuator\.webp/);
@@ -136,6 +139,8 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     for(const image of details.loaded)assert.equal(image.loaded,true,'xidmət kartının background şəkli yüklənməlidir: '+image.src);
     assert.deepEqual(failedLocalAssets,[]);
     await page.locator(cardSelector).screenshot({path:path.join(screenshotDir,'service-cards-after.png')});
+    await page.locator('#v34MechanicEntry').screenshot({path:path.join(screenshotDir,'usta-call-card.png')});
+    await page.locator('#austaTopUrgentV24 > article[data-austa-charging-open="true"]').screenshot({path:path.join(screenshotDir,'electric-charging-card.png')});
     await page.locator(cardSelector+' [data-austa-charging-open]').click();
     const dialog=page.locator('#austa-charging-dialog[aria-hidden="false"]');
     await dialog.waitFor();
