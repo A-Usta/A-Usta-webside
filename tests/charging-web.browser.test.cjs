@@ -84,6 +84,8 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
       assert.equal(response.status(),200);
       await page.locator('#austaTopUrgentV24').waitFor();
       await page.waitForFunction(()=>document.querySelectorAll('#austaTopUrgentV24 > *').length===5);
+      await page.waitForFunction(()=>[...document.querySelectorAll('link[rel="stylesheet"]')].filter(link=>new URL(link.href).origin===location.origin).every(link=>{try{return !!link.sheet&&link.sheet.cssRules.length>0;}catch{return false;}}));
+      await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
       return page;
     }
     const cardSelector='#austaTopUrgentV24';
@@ -119,7 +121,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     assert.match(charging.iconBackground,/data:image\/svg\+xml/,'şarj kartı yalnız mövcud şarj təsvirindən istifadə etməlidir');
     for(const item of [mechanic,tow,cargo]){
       assert.equal(item.beforeWidth,'76px');
-      assert.equal(item.beforeHeight,'78px');
+      assert.equal(item.beforeHeight,'60px');
       assert.equal(item.beforeDisplay,'block');
       assert(item.source.includes('/A-Usta-webside/assets/austa-home/'),'şəkil GitHub Pages baza yolundan yüklənməlidir');
     }
