@@ -15,8 +15,8 @@ test('role normalization handles server roles and rejects unknown/prototype keys
  const {api}=fixture();for(const [input,expected] of Object.entries({customer:'customer',provider:'provider',mechanic:'mechanic',shop:'mechanic',tow:'mechanic',cargo:'mechanic',store:'store',partner:'partner',admin:'admin',unknown:'customer',__proto__:'customer',constructor:'customer',toString:'customer'}))assert.equal(api.normalizeRole(input),expected);
  assert.equal(api.normalizeRole('__proto__'),'customer');assert.equal(api.normalizeRole(null),'customer');
 });
-test('Account dashboard follows the 12-section mobile parity order',()=>{
- const {api}=fixture();const expected=['listings','favorites','orders','vehicles','reminders','messages','wallet','notifications','business','profile','security','app-settings'];
+test('Account dashboard retains all 14 existing sections in an ordered compact navigation',()=>{
+ const {api}=fixture();const expected=['listings','favorites','orders','ratings','vehicles','reminders','messages','wallet','notifications','registration','business','profile','security','app-settings'];
  assert.deepEqual([...api.dashboard().matchAll(/data-page-open="([^"]+)"/g)].map(m=>m[1]),expected);
  assert.deepEqual([...api.items].map(([id])=>id),expected);assert.doesNotMatch(api.dashboard(),/example@mail|DEMO|BMW/);
 });

@@ -4,8 +4,11 @@
 if(window.AUSTA_LISTING_EXPERIENCE)return;
 window.AUSTA_LISTING_EXPERIENCE=Object.freeze({version:'3.5.4'});
 const images={cars:'avtomobiller',rent:'rent-a-car',parts:'ehtiyat-hisseleri',accessories:'aksesuarlar',moto:'moto-moped',special:'xususi-texnika',bus:'avtobuslar',water:'su-neqliyyati',caravan:'karavanlar',trailer:'qosqu-treyler',plate:'qeydiyyat-nomreleri',service:'avtoservisler',usta:'usta-profilleri',dealer:'avtosalonlar',leasing:'lizinq-sirketleri',insurance:'sigorta-sirketleri',sober_driver:'ayiq-surucu'};
-const titles={basic:'Əsas məlumatlar',technical:'Kateqoriyaya aid məlumatlar',media:'Şəkil və video',contact:'Əlaqə və yerləşmə'};
-const basic=new Set(['brand','model','year','price','daily_price','deposit','part_name','accessory_name','service_name','company_name','tax_id','legal_name','website','dealer_name','plate_number','special_type','water_type','trailer_type','moto_type','caravan_type','sale_rent','rental_type','description','about']);
+const categoryLabels={cars:'Avtomobillər',dealer:'Avtosalon',service:'Avtoservislər',rent:'Rent a Car',parts:'Ehtiyat hissələri',accessories:'Aksesuarlar',moto:'Moto',special:'Xüsusi texnika',bus:'Avtobuslar',water:'Su nəqliyyatı',caravan:'Karavan',trailer:'Qoşqular',plate:'Avtomobil nömrələri',usta:'Ustalar',leasing:'Lizinq',insurance:'Sığorta',sober_driver:'Ayıq sürücü'};
+const titles={basic:'Əsas məlumatlar',technical:'Kateqoriyaya uyğun xüsusiyyətlər',price:'Qiymət və satış şərtləri',media:'Şəkillər və video',contact:'Əlaqə məlumatları',description:'Elanın təsviri',publication:'Elanın yerləşdirilməsi'};
+const basic=new Set(['brand','model','year','part_name','accessory_name','service_name','company_name','tax_id','legal_name','website','dealer_name','plate_number','special_type','water_type','trailer_type','moto_type','caravan_type']);
+const pricing=new Set(['price','daily_price','deposit','currency','barter_available','credit_available','has_credit','sale_rent','rental_type']);
+const description=new Set(['description','about']);
 // Presentation hints mirror the existing controller; no new validation gate.
 const required={cars:['phone','brand','model','year','price'],rent:['phone','brand','model','year','daily_price'],parts:['phone','part_name','price'],accessories:['phone','accessory_name','price'],moto:['phone','price'],special:['phone','special_type','price'],bus:['phone','price'],water:['phone','water_type','price'],caravan:['phone','price'],trailer:['phone','trailer_type','price'],plate:['phone','plate_number','price'],service:['phone','service_name','specialty'],usta:['phone','name','specialty'],dealer:['dealer_name','phone','region','address'],leasing:['phone','company_name','city','service_area'],insurance:['phone','company_name','city','service_area'],sober_driver:['phone','company_name','city','service_area']};
 const contact=new Set(['name','phone','email','city','service_area','region_address','message_contact','region','district','address','contact_name','working_hours']);
@@ -54,6 +57,7 @@ function protectErrorStatus(status){const value=status.textContent||'';if(!value
 function focusInvalidField(s){const field=[...s.fields.querySelectorAll('input,select,textarea')].find(input=>!input.disabled&&(input.getAttribute('aria-invalid')==='true'||!input.checkValidity()));if(!field)return;field.setAttribute('aria-invalid','true');field.focus({preventScroll:true});field.scrollIntoView?.({block:'center'}); }
 function cleanup(s){s.observer.disconnect();s.statusObserver?.disconnect();s.selectObserver?.disconnect();s.previewObserver?.disconnect();document.removeEventListener('keydown',s.keys,true);document.removeEventListener('change',s.fileChange,true);s.mediaBox?.removeEventListener('dragover',s.dragOver);s.mediaBox?.removeEventListener('dragleave',s.dragLeave);s.mediaBox?.removeEventListener('drop',s.dropFiles);s.confirmBox?.remove();if(window.alert===s.alertProxy)window.alert=s.originalAlert;for(const [n,inert]of s.background)if(n.isConnected)n.inert=inert;document.body.style.overflow=s.overflow;if(!topLayer())s.focus?.focus?.();}
 function applyCategory(s,option){const changing=s.select.value!==option.value;s.confirmBox?.remove();s.confirmBox=null;s.picker=false;s.step='basic';if(changing)s.dirty=false;if(changing){s.select.value=option.value;s.select.dispatchEvent(new Event('change',{bubbles:true}));}decorate(s);paint(s);s.heading.focus();}
+function resetNewListing(s){if(s.select.disabled)return;if(!window.confirm('Yeni elan formasındakı daxil edilmiş məlumatlar silinəcək. Davam edilsin?'))return;for(const field of s.fields.querySelectorAll('input,select,textarea')){if(field.type==='file'){s.setFiles?.(field,[]);continue;}if(field.type==='checkbox'||field.type==='radio')field.checked=field.defaultChecked;else if(field.tagName==='SELECT'){field.selectedIndex=[...field.options].findIndex(option=>option.defaultSelected);if(field.selectedIndex<0)field.selectedIndex=0;}else field.value=field.defaultValue;field.removeAttribute('aria-invalid');const hint=field.parentElement?.querySelector('.v354-field-error');if(hint){hint.hidden=true;hint.textContent='';}field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));}s.dirty=false;s.step='basic';s.picker=true;s.confirmBox?.remove();s.confirmBox=null;const status=s.overlay.querySelector('#austaV153CStatus');status.replaceChildren();status.classList.remove('error');status.setAttribute('role','status');status.setAttribute('aria-live','polite');delete s.overlay.dataset.v354Error;paint(s);s.grid.querySelector('[role=button]')?.focus();}
 function confirmCategoryReset(s,option){
  s.confirmBox?.remove();const box=node('section');box.className='v354-category-confirm';box.setAttribute('role','alertdialog');box.setAttribute('aria-label','Kateqoriyanı dəyişmək');
  box.append(node('strong','Formadakı məlumatlar silinə bilər.'));box.append(node('p','Kateqoriyanı dəyişdikdə hazırkı formanın daxil edilmiş məlumatları sıfırlanacaq. Davam edilsin?'));
@@ -129,7 +133,8 @@ function sync(){
  if(!select||!fields)return;
  const s={overlay,select,fields,modal:overlay.querySelector('#austaV153CModal'),body:overlay.querySelector('.austa-v153c-body'),picker:true,step:'basic',background:new Map(),focus:document.activeElement,overflow:document.body.style.overflow,originalAlert:window.alert};active=s;
  s.alertProxy=message=>{const status=overlay.querySelector('#austaV153CStatus');if(!status)return;safelySetStatus(status,message);};window.alert=s.alertProxy;
- overlay.dataset.v354='';s.modal.setAttribute('aria-labelledby','v354Title');const title=s.modal.querySelector('h2');title.id='v354Title';
+ overlay.dataset.v354='';s.modal.setAttribute('aria-labelledby','v354Title');const title=s.modal.querySelector('h2');title.id='v354Title';title.textContent='Yeni elan';
+ const header=s.modal.querySelector('.austa-v153c-head'),close=overlay.querySelector('#austaV153CClose'),headerActions=node('div',undefined,'v354-head-actions'),reset=button('Sıfırla',()=>resetNewListing(s));reset.id='austaV153CReset';headerActions.append(reset,close);header.append(headerActions);
  s.intro=node('p','Kateqoriyanı seçin, məlumatları əlavə edin və elanı ön baxışda yoxlayın.','v354-intro');s.body.prepend(s.intro);
  s.grid=node('div',undefined,'v354-categories');s.grid.setAttribute('aria-label','Elan kateqoriyasını seçin');s.intro.after(s.grid);
  s.nav=node('nav',undefined,'v354-steps');s.nav.setAttribute('aria-label','Elan məlumatları');fields.before(s.nav);
@@ -158,12 +163,12 @@ function sync(){
  // The picker is built from options, not the homepage cards. Keep one canonical dealer tile.
  const dealerOptions=[...select.options].filter(option=>option.value==='dealer');
  for(const duplicate of dealerOptions.slice(1))duplicate.remove();
- const options=[...select.options].filter(option=>Object.hasOwn(registry,option.value)).filter((option,index,all)=>option.value!=='dealer'||all.findIndex(candidate=>candidate.value==='dealer')===index);for(const option of options){if(!option.value)continue;const b=categoryButton(()=>{
+ const options=[...select.options].filter(option=>Object.hasOwn(registry,option.value)).filter((option,index,all)=>option.value!=='dealer'||all.findIndex(candidate=>candidate.value==='dealer')===index).sort((a,b)=>Object.keys(categoryLabels).indexOf(a.value)-Object.keys(categoryLabels).indexOf(b.value));for(const option of options){if(!option.value)continue;const b=categoryButton(()=>{
   if(option.value!==select.value&&s.dirty){confirmCategoryReset(s,option);return;}
   applyCategory(s,option);
  });b.dataset.v354Category=option.value;
  if(images[option.value]){const img=node('img');img.src='assets/austa-home/'+images[option.value]+'.webp';img.alt='';img.loading='lazy';b.append(img);}else b.append(node('span','A-USTA','v354-category-mark'));
- b.append(node('strong',label(option.textContent)),node('span','Elan məlumatlarını əlavə edin →','v354-category-caption'));s.grid.append(b);}
+ b.append(node('strong',categoryLabels[option.value]||label(option.textContent)),node('span','Elan məlumatlarını əlavə edin →','v354-category-caption'));s.grid.append(b);}
  s.heading.tabIndex=-1;decorate(s);s.picker=!select.disabled;paint(s);(s.picker?s.grid.querySelector('[role=button]'):s.heading)?.focus();
 }
 function safelySetStatus(status,message){status.textContent=safeMessage(message);status.classList.add('error');status.setAttribute('role','alert');status.setAttribute('aria-live','assertive');status.scrollIntoView?.({block:'nearest'});}
@@ -172,7 +177,7 @@ function decorate(s){
  let changed=false;for(const child of s.fields.children){
   if(child.dataset.v354Group)continue;
   const inputs=[...child.querySelectorAll('[data-v153c-key]')],key=inputs[0]?.dataset.v153cKey;
-  const group=child.id==='austaV153CMediaBox'?'media':key?(contact.has(key)?'contact':basic.has(key)?'basic':'technical'):'contact';
+  const group=child.id==='austaV153CMediaBox'?'media':key?(contact.has(key)?'contact':description.has(key)?'description':pricing.has(key)?'price':basic.has(key)?'basic':'technical'):'contact';
   child.dataset.v354Group=group;changed=true;
   for(const input of inputs){if(!input.id)input.id='v354-field-'+input.dataset.v153cKey;const l=input.closest('.austa-v153c-field')?.querySelector('label');if(l)l.htmlFor=input.id;
    const mandatory=(required[s.select.value]||[]).includes(input.dataset.v153cKey);if(mandatory){input.setAttribute('aria-required','true');l?.append(node('span',' *','v354-required'));}
@@ -183,19 +188,20 @@ function decorate(s){
  }
  if(changed)paint(s);
 }
-function groups(s){return Object.keys(titles).filter(k=>[...s.fields.children].some(n=>n.dataset.v354Group===k));}
+function groups(s){return Object.keys(titles).filter(k=>k==='publication'||[...s.fields.children].some(n=>n.dataset.v354Group===k));}
 function move(s,delta){const list=groups(s);const i=list.indexOf(s.step);s.step=list[Math.max(0,Math.min(list.length-1,i+delta))];paint(s);s.heading.focus();s.body.scrollTop=0;}
 function paint(s){
  if(!s.overlay.isConnected)return;
  const list=groups(s);if(!list.includes(s.step)&&s.step!=='all')s.step=list[0];
  s.overlay.dataset.v354View=s.picker?'categories':'form';
  s.grid.hidden=!s.picker;s.back.hidden=s.picker||s.select.disabled;s.nav.hidden=s.picker;s.heading.hidden=s.picker;s.fields.hidden=s.picker;s.controls.hidden=s.picker;
+ const reset=s.overlay.querySelector('#austaV153CReset');if(reset)reset.hidden=s.select.disabled;
  // Cards/back control replace the visual select; the same canonical select still owns routing.
  s.select.hidden=true;s.body.querySelector('.austa-v153c-category-label')?.setAttribute('hidden','');s.intro.hidden=!s.picker;
  s.body.querySelector('#v352ListingHelp')?.setAttribute('hidden','');
  const actions=s.body.querySelector('.austa-v153c-actions'),note=s.body.querySelector('.austa-v153c-note');actions.hidden=s.picker;note.hidden=s.picker;
  s.heading.textContent=s.step==='all'?'Bütün məlumatlar':titles[s.step];
- const h=s.modal.querySelector('h2');h.textContent=s.picker?'Elan yerləşdir':label(s.select.selectedOptions[0]?.textContent||'Elan məlumatları');
+ const h=s.modal.querySelector('h2');h.textContent='Yeni elan';
  s.nav.replaceChildren();for(const [i,k]of list.entries()){const b=button((i+1)+'. '+titles[k],()=>{s.step=k;paint(s);s.heading.focus();});b.setAttribute('aria-current',s.step===k?'step':'false');s.nav.append(b);}
  const all=button('Hamısı',()=>{s.step='all';paint(s);s.heading.focus();});all.setAttribute('aria-current',s.step==='all'?'step':'false');s.nav.append(all);
  for(const child of s.fields.children)child.hidden=s.step!=='all'&&child.dataset.v354Group!==s.step;

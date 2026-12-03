@@ -7,9 +7,13 @@ on:
       - 'index.html'
       - 'assets/homepage/**'
       - 'assets/account/**'
+      - 'assets/marketplace/listing-experience.js'
       - 'assets/marketplace/listing-experience.css'
+      - 'assets/marketplace/service-company-v37.js'
       - 'assets/map/map.css'
       - 'tests/frontend-click-first-paint.browser.test.cjs'
+      - 'tests/account-polish.browser.test.cjs'
+      - 'tests/listing-experience.browser.test.cjs'
       - '.github/workflows/frontend-click-first-paint.yml'
   workflow_dispatch:
 
@@ -26,6 +30,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node.js
@@ -38,5 +43,21 @@ jobs:
           npm ci --prefix tests --ignore-scripts
           npm run browser:install --prefix tests
 
-      - name: Run blank-click, current Usta flow and slow-network checks
+      - name: Run Chromium and V4.13 Account/listing screenshots
+        env:
+          V413_SCREENSHOTS: ${{ runner.temp }}/austa-v413-screenshots
         run: node --test --test-reporter=tap tests/frontend-click-first-paint.browser.test.cjs
+
+      - name: Run Account and listing responsive checks
+        env:
+          V413_SCREENSHOTS: ${{ runner.temp }}/austa-v413-screenshots
+        run: node --test --test-reporter=tap tests/account-polish.browser.test.cjs tests/listing-experience.browser.test.cjs
+
+      - name: Upload V4.13 Chromium screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v413-account-listing-chromium-screenshots
+          path: ${{ runner.temp }}/austa-v413-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 7

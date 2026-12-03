@@ -30,9 +30,9 @@ for(const [r,km,expected] of [[{},100,null],[{next_service_date:'2026-11-11'},10
 
 test('approved Account shell and exact V4.3.15 page remain unchanged outside phone OTP',()=>{
  const hash=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
- assert.equal(hash(source('assets/account/personal-account.css')),'17ad51e32b7eafbf6946233089d9f757fdbcda694fa7e3d78c3ac3661c84a42d','exact V4.8 administrator red accent plus V4.7.4 Account notification badge CSS');
+ assert.equal(hash(source('assets/account/personal-account.css')),'f680e9869839c2384bee9d8e2738ca358dc45fb29bba622df29370ca3fff902d','exact V4.13 Account presentation CSS, including the reviewed V4.8/V4.7.4 rules');
  const js=require('./helpers/account-polish-baseline.cjs').normalizeAsset('personal-account.js',source('assets/account/personal-account.js')).replace('Phase 1 approved presentation; Phase 2 garage mount adapter.','Phase 1: presentation only; no vehicle persistence.').replace('function vehicles(){return window.AUSTA_MY_VEHICLES.shell();}',()=>require('./helpers/approved-vehicle-placeholder.cjs')).replace("window.AUSTA_MY_VEHICLES?.mount(document.querySelector('#austaV39Main [data-my-vehicles]'));",'');
- assert(['0654f8e493bdd0669f1a5667c9352c7fa7a15a9a7f702ef7f164d212f9bd89a2','4da62e4779178ef20dfca05b6b82ef136e30b09b0ece6c841d7942a306d765f5'].includes(hash(source('assets/account/personal-account.js'))),'exact reviewed V4.7.3/V4.7.4 Account auth-state and logo implementation');
+ assert(['0654f8e493bdd0669f1a5667c9352c7fa7a15a9a7f702ef7f164d212f9bd89a2','4da62e4779178ef20dfca05b6b82ef136e30b09b0ece6c841d7942a306d765f5','3a876069122cf670dd70538660661d0a63b9d86d53a6e5382ff9c23970af15ba'].includes(hash(source('assets/account/personal-account.js'))),'exact reviewed V4.7.3/V4.7.4 Account auth-state and logo implementation plus V4.13 dashboard data presentation');
  const v4315=cp.execFileSync('git',['show','aed5d72^:index.html'],{cwd:root,encoding:'utf8',maxBuffer:10_000_000});
  const priorPage=require('./helpers/account-polish-baseline.cjs').normalizeToV4315(require('./helpers/homepage-baseline.cjs').normalizeV461Runtime(require('./helpers/homepage-baseline.cjs').normalizeV48EscapedMarkupSeparators(source('index.html'))));
  const vinFormatting='\n\n\n\n    delete details[\'VIN-kod\']; // VIN authority is the dedicated production column only.';

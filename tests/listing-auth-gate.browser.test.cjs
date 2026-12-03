@@ -64,7 +64,7 @@ test('creation media accumulates repeat selections, avoids duplicates, and suppo
   await page.addScriptTag({content:`function selectedFiles(){return {images:[...(document.getElementById('austaV153DImages')?.files||[])],videos:[...(document.getElementById('austaV153DVideo')?.files||[])]};}\n${realPreview}`});
   await page.locator('#austaV153DImages').evaluate(el=>el.addEventListener('change',renderPreview));
   await page.waitForFunction(()=>document.querySelector('#austaV153DImages')?.dataset.v354SelectionBound==='true');
-  await page.getByRole('button',{name:/Şəkil və video/}).click();await page.waitForFunction(()=>document.querySelector('#austaV153CMediaBox')?.getClientRects().length>0);
+  await page.getByRole('button',{name:/Şəkillər və video/}).click();await page.waitForFunction(()=>document.querySelector('#austaV153CMediaBox')?.getClientRects().length>0);
   const make=(name)=>({name,mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jra8AAAAASUVORK5CYII=','base64'),lastModified:1700000000000});
   assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.multiple),false,'one-at-a-time native selection avoids Ctrl/Shift');
   for(let i=1;i<=5;i++){await page.locator('#austaV153DImages').setInputFiles(make(`image-${i}.png`));await page.waitForFunction(n=>document.getElementById('austaV153DImages').files.length===n,i);}
