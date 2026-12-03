@@ -134,6 +134,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     await page.locator(cardSelector+' [data-austa-charging-open]').click();
     const dialog=page.locator('#austa-charging-dialog[aria-hidden="false"]');
     await dialog.waitFor();
+    await dialog.locator('[data-ac-retry]').waitFor({state:'visible'});
     const errorText=await dialog.innerText();
     assert.match(errorText,/Elektrik şarj məlumatları yüklənmədi/);
     assert.match(errorText,/Yenidən cəhd et/);
