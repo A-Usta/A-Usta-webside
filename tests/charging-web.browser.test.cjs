@@ -48,3 +48,107 @@ test('web charging CTA renders company-wide monthly packages and an empty real d
     assert.equal(await page.locator('#austa-charging-dialog').evaluate(node=>node.hidden),true);
   }finally{await browser.close();}
 });
+
+const {execFileSync}=require('node:child_process');
+
+test('real homepage loads all five service-card images with GitHub Pages base path and opens the charging panel',async()=>{
+  const screenshotDir=process.env.AUSTA_V498_SCREENSHOTS||path.join(require('node:os').tmpdir(),'austa-v498-service-cards');
+  fs.mkdirSync(screenshotDir,{recursive:true});
+  const baselineSha=execFileSync('git',['merge-base','HEAD','origin/main'],{cwd:root,encoding:'utf8'}).trim();
+  const changedFiles=['index.html','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/charging/charging.js'];
+  const parentFiles=new Map(changedFiles.map(file=>[file,execFileSync('git',['show',baselineSha+':'+file],{cwd:root,encoding:'utf8',maxBuffer:10_000_000})]));
+  const browser=await chromium.launch({args:['--no-sandbox']});
+  try{
+    const context=await browser.newContext({viewport:{width:1920,height:1080},serviceWorkers:'block'});
+    let version='before';
+    const failedLocalAssets=[];
+    await context.route('https://**',route=>route.abort());
+    await context.route('http://austa.test/**',async route=>{
+      const pathname=decodeURIComponent(new URL(route.request().url()).pathname);
+      if(!pathname.startsWith('/A-Usta-webside/')){await route.fulfill({status:404,body:'Not Found'});return;}
+      let relative=pathname.slice('/A-Usta-webside/'.length);
+      if(!relative||relative.endsWith('/'))relative+='index.html';
+      const filename=path.resolve(root,relative);
+      if(!filename.startsWith(root+path.sep)){await route.fulfill({status:403,body:'Forbidden'});return;}
+      let content;
+      try{content=version==='before'&&parentFiles.has(relative)?parentFiles.get(relative):fs.readFileSync(filename);}catch{await route.fulfill({status:404,body:'Not Found'});return;}
+      const ext=path.extname(filename).toLowerCase();
+      const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml'};
+      await route.fulfill({status:200,contentType:types[ext]||'application/octet-stream',body:content});
+    });
+    async function openRealPage(which){
+      version=which;
+      const page=await context.newPage();
+      page.on('response',response=>{const u=new URL(response.url());if(u.hostname==='austa.test'&&/\.(?:css|js|webp|png|jpe?g|svg)$/i.test(u.pathname)&&response.status()>=400)failedLocalAssets.push(u.pathname+': '+response.status());});
+      const response=await page.goto('http://austa.test/A-Usta-webside/',{waitUntil:'domcontentloaded'});
+      assert.equal(response.status(),200);
+      await page.locator('#austaTopUrgentV24').waitFor();
+      await page.waitForFunction(()=>document.querySelectorAll('#austaTopUrgentV24 > *').length===5);
+      await page.waitForFunction(()=>['/assets/homepage/homepage.css','/assets/homepage/premium-homepage.css'].every(path=>[...document.styleSheets].some(sheet=>sheet.href?.includes(path)&&sheet.cssRules.length>0)));
+      await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+      return page;
+    }
+    const cardSelector='#austaTopUrgentV24';
+    const before=await openRealPage('before');
+    await before.locator(cardSelector).screenshot({path:path.join(screenshotDir,'service-cards-before.png')});
+    await before.close();
+    failedLocalAssets.length=0; // Ignore known root-relative 404s in the historical baseline; validate only the fixed page.
+    const page=await openRealPage('after');
+    const details=await page.locator(cardSelector).evaluate(async grid=>{
+      const cards=[...grid.children];
+      const loadImage=src=>new Promise(resolve=>{const image=new Image();image.onload=()=>resolve({src,loaded:true,width:image.naturalWidth,height:image.naturalHeight});image.onerror=()=>resolve({src,loaded:false,width:0,height:0});image.src=src;});
+      const result=cards.map(card=>{
+        const before=getComputedStyle(card,'::before');
+        const icon=card.querySelector('.service-icon');
+        const iconBackground=icon?getComputedStyle(icon).backgroundImage:'';
+        const image=card.querySelector('img');
+        const background=before.backgroundImage;
+        const source=background.match(/url\(["']?(.*?)["']?\)/)?.[1]||'';
+        return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',tagName:card.tagName,chargingOpen:card.getAttribute('data-austa-charging-open'),background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
+      });
+      const loaded=await Promise.all(result.filter(item=>item.source.startsWith('http')).map(item=>loadImage(item.source)));
+      return {cards:result,loaded};
+    });
+    assert.equal(details.cards.length,5,'ana səhifədə beş xidmət kartı olmalıdır');
+    const find=part=>details.cards.find(card=>card.text.toLocaleLowerCase('az-AZ').includes(part.toLocaleLowerCase('az-AZ')));
+    const mechanic=find('Usta çağır'),tow=find('Evakuator'),cargo=find('Yük daşıma'),map=find('Yaxın xidmətlər'),charging=find('Elektrik');
+    for(const item of [mechanic,tow,cargo,map,charging])assert(item,'xidmət kartı tapılmadı');
+    assert.equal(mechanic.tagName,'BUTTON');
+    assert.equal(mechanic.chargingOpen,null);
+    assert.doesNotMatch(mechanic.iconBackground,/data:image\/svg\+xml/,'şarj ikonu usta kartına tətbiq edilməməlidir');
+    assert.equal(charging.tagName,'ARTICLE');
+    assert.equal(charging.chargingOpen,'true');
+    assert.match(mechanic.background,/usta-profilleri\.webp/);
+    assert.doesNotMatch(mechanic.background,/charg|elektr|yukdasima|evakuator/i);
+    assert.match(tow.background,/evakuator\.webp/);
+    assert.match(cargo.background,/yukdasima\.webp/);
+    assert.match(map.imageSrc,/avtoservisler\.webp/);
+    assert.equal(map.imageLoaded,true,'xəritə kartının orijinal şəkli yüklənməlidir');
+    assert.match(charging.iconBackground,/data:image\/svg\+xml/,'şarj kartı yalnız mövcud şarj təsvirindən istifadə etməlidir');
+    for(const item of [mechanic,tow,cargo]){
+      assert.equal(item.beforeWidth,'76px');
+      assert(Number.parseFloat(item.beforeHeight)>=56&&Number.parseFloat(item.beforeHeight)<=78,'şəkil kartda ikon ölçüsünə kiçilməməlidir: '+item.service);
+      assert.equal(Number.parseFloat(item.beforeTop),Number.parseFloat(item.beforeBottom),'şəkil şaquli mərkəzdə qalmalıdır: '+item.service);
+      assert.equal(item.beforeDisplay,'block');
+      assert(item.source.includes('/A-Usta-webside/assets/austa-home/'),'şəkil GitHub Pages baza yolundan yüklənməlidir');
+    }
+    assert.equal(details.loaded.length,3);
+    for(const image of details.loaded)assert.equal(image.loaded,true,'xidmət kartının background şəkli yüklənməlidir: '+image.src);
+    assert.deepEqual(failedLocalAssets,[]);
+    await page.locator(cardSelector).screenshot({path:path.join(screenshotDir,'service-cards-after.png')});
+    await page.locator(cardSelector+' [data-austa-charging-open]').click();
+    const dialog=page.locator('#austa-charging-dialog[aria-hidden="false"]');
+    await dialog.waitFor();
+    await dialog.locator('[data-ac-retry]').waitFor({state:'visible'});
+    const errorText=await dialog.innerText();
+    assert.match(errorText,/Elektrik şarj məlumatları yüklənmədi/);
+    assert.match(errorText,/Yenidən cəhd et/);
+    assert.doesNotMatch(errorText,/Could not find|schema cache|charging_subscription_plans/);
+    assert.equal(await dialog.locator('.ac-station').count(),0,'real məlumat gəlmədikdə uydurma stansiya göstərilməməlidir');
+    await dialog.screenshot({path:path.join(screenshotDir,'charging-panel.png')});
+    await dialog.locator('[data-ac-retry]').click();
+    await page.locator('#austa-charging-dialog[aria-hidden="false"] [data-ac-retry]').waitFor();
+    await page.close();
+    await context.close();
+  }finally{await browser.close();}
+});

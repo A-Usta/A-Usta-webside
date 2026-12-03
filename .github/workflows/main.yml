@@ -325,6 +325,7 @@ jobs:
         env:
           V36_SCREENSHOTS: ${{ runner.temp }}/austa-v36-screenshots
           AUSTA_V494_SCREENSHOTS: ${{ runner.temp }}/austa-v494-screenshots
+          AUSTA_V498_SCREENSHOTS: ${{ runner.temp }}/austa-v498-service-cards
         run: |
           set -euo pipefail
           npm test --prefix tests | tee "$RUNNER_TEMP/frontend-regression.tap"
@@ -344,6 +345,15 @@ jobs:
         with:
           name: v494-homepage-visual-screenshots
           path: ${{ runner.temp }}/austa-v494-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.9.8 real homepage service-card screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v498-real-homepage-service-card-screenshots
+          path: ${{ runner.temp }}/austa-v498-service-cards/*.png
           if-no-files-found: ignore
           retention-days: 7
 
