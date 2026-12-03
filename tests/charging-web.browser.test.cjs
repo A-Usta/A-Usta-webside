@@ -119,7 +119,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     assert.match(charging.iconBackground,/data:image\/svg\+xml/,'şarj kartı yalnız mövcud şarj təsvirindən istifadə etməlidir');
     for(const item of [mechanic,tow,cargo]){
       assert.equal(item.beforeWidth,'76px');
-      assert.equal(item.beforeHeight,'60px');
+      assert.equal(item.beforeHeight,'78px');
       assert.equal(item.beforeDisplay,'block');
       assert(item.source.includes('/A-Usta-webside/assets/austa-home/'),'şəkil GitHub Pages baza yolundan yüklənməlidir');
     }
