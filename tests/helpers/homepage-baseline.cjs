@@ -409,6 +409,8 @@ const files={
  "assets/account/my-vehicles.js": "33f0c0ab98602465924b27f779501b16bee90c8cbe84c26943a95bf967858409",
  "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
  "assets/account/account-page-v415.css": "06eb80ea005503a16505c46c8e3cc507632ce06b7a223758f51783287dedb24b",
+ "assets/marketplace/listing-fullscreen.css": "1b2cffe80b4994b88ffd890e01334555a75f06c4ab3f5072c531dfc0967be3cc",
+ "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",
  "assets/austa-home/sigorta-sirketleri.webp": "3d1f3e45ba2dbd2db960bd22e6751563ee4dae572f3748208084990820b21c44",
  "assets/austa-home/ayiq-surucu.webp": "c92664ba7a51469d8c7571d3b0396aa46e956f458ef748ad020f24e79eebac66",
