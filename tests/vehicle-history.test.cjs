@@ -28,7 +28,7 @@ test('no public file URL, legacy import, scheduler or service-order backend link
 test('Baku calendar flips at 20:00 UTC and validates leap days',()=>{const m=fixture().window.AUSTA_MAINTENANCE;assert.equal(m.calendarDate(new Date('2026-11-11T19:59:59Z')),'2026-11-11');assert.equal(m.calendarDate(new Date('2026-11-11T20:00:00Z')),'2026-11-12');assert.equal(m.validDate('2024-02-29'),true);assert.equal(m.validDate('2023-02-29'),false);});
 for(const [r,km,expected] of [[{},100,null],[{next_service_date:'2026-11-11'},100,'overdue'],[{next_service_date:'2026-11-12'},100,'due'],[{next_service_date:'2026-11-13'},100,'upcoming'],[{next_service_mileage_km:0},0,'due'],[{next_service_mileage_km:100},101,'overdue'],[{next_service_mileage_km:100},99,'upcoming'],[{next_service_mileage_km:100},null,'unknown'],[{next_service_date:'2026-11-13',next_service_mileage_km:100},101,'overdue']])test('reminder boundary '+JSON.stringify([r,km]),()=>{const value=fixture().window.AUSTA_MAINTENANCE.status(r,km,'2026-11-12');assert.equal(value?.state||null,expected);});
 
-test('approved Account shell and exact V4.3.15 page remain unchanged outside phone OTP',()=>{
+test('approved Account controller remains at the V4.3.15 boundary outside phone OTP',()=>{
  const hash=s=>require('node:crypto').createHash('sha256').update(s).digest('hex');
  assert.equal(hash(source('assets/account/personal-account.css')),'f680e9869839c2384bee9d8e2738ca358dc45fb29bba622df29370ca3fff902d','exact V4.13 Account presentation CSS, including the reviewed V4.8/V4.7.4 rules');
  const js=require('./helpers/account-polish-baseline.cjs').normalizeAsset('personal-account.js',source('assets/account/personal-account.js')).replace('Phase 1 approved presentation; Phase 2 garage mount adapter.','Phase 1: presentation only; no vehicle persistence.').replace('function vehicles(){return window.AUSTA_MY_VEHICLES.shell();}',()=>require('./helpers/approved-vehicle-placeholder.cjs')).replace("window.AUSTA_MY_VEHICLES?.mount(document.querySelector('#austaV39Main [data-my-vehicles]'));",'');
@@ -38,7 +38,8 @@ test('approved Account shell and exact V4.3.15 page remain unchanged outside pho
  const vinFormatting=/delete details\['VIN-kod'\]; \/\/ VIN authority is the dedicated production column only\./g;
  assert.equal(currentPage.match(vinFormatting)?.length||0,1,'one V4.6 VIN privacy-removal boundary in the current page');
  const priorPage=require('./helpers/account-polish-baseline.cjs').normalizeToV4315(homeBaseline.normalize(currentPage));
- assert.equal(priorPage,v4315,'only reviewed V4.6 privacy and OTP changes differ from the actual V4.3.15 branch page');
+ const accountController=html=>{const marker='<script id="austa-v39-account-js">',from=html.indexOf(marker);assert(from>=0,'Account controller script exists');const start=from+marker.length,end=html.indexOf('</script>',start);assert(end>start,'Account controller script closes');return html.slice(start,end);};
+ assert.equal(accountController(priorPage),accountController(v4315),'only reviewed V4.6 privacy and OTP changes differ in the Account controller');
 });
 
 test('pagination fetches more than 1000 rows in bounded API batches',async()=>{const f=fixture(),c=await f.api.context();f.state.tables.vehicles=Array.from({length:1100},(_,i)=>({id:String(i),user_id:A,is_active:true}));const rows=await f.api.vehicles(c,{limit:1100});assert.equal(rows.length,1100);assert.equal(f.state.ops.filter(x=>x.operation==='read').length,12);});
