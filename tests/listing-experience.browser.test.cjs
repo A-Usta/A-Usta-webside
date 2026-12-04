@@ -108,6 +108,7 @@ test('V4.16 real index global listing CSS: nine viewports, internal scroll, clos
  const widths=[1920,1536,1366,1024,768,412,390,360,320],shotDir=process.env.AUSTA_V415_SCREENSHOTS||process.env.V414_SCREENSHOTS;
  try{
   const page=await browser.newPage({viewport:{width:1920,height:900}});
+  await page.addInitScript(()=>{window.AUSTA_VEHICLE_TECHNICAL??={fields:[]};window.AUSTA_V153??={rentalTypes:[]};});
   await page.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof window.AUSTA_V153C?.open==='function',{timeout:15000});
