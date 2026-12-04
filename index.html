@@ -52319,7 +52319,7 @@ async function saveVehicle(type, input, user, publishAttempt, sellerIntent) {
     } = await sb()
         .from("vehicle_listings")
         .insert(row)
-        .select('id,status')
+        .select('id,owner_id,status')
         .single();
 
     if (error) throw error;
@@ -52421,7 +52421,7 @@ price:
     } = await sb()
         .from("marketplace_listings")
         .insert(row)
-        .select()
+        .select('id,owner_id,status')
         .single();
 
     if (error) throw error;
@@ -52529,7 +52529,7 @@ async function saveProvider(type, input, user, publishAttempt, sellerIntent) {
     } = await sb()
         .from("service_provider_listings")
         .insert(row)
-        .select()
+        .select('id,owner_id,status')
         .single();
 
     if (error) throw error;
@@ -53039,7 +53039,7 @@ async function updateListing(
                 "owner_id",
                 user.id
             )
-            .select(table==='vehicle_listings'?'id,status':'*')
+            .select('id,owner_id,status')
             .single();
 
 
@@ -56829,7 +56829,7 @@ async function updateDealer(item,sellerIntent){
                 'owner_id',
                 user.id
             )
-            .select()
+            .select('id,owner_id,status')
             .single();
 
 
@@ -57101,7 +57101,7 @@ async function saveDealer(publishAttempt,sellerIntent,createValues){
                 'auto_dealer_listings'
             )
             .insert(payload)
-            .select()
+            .select('id,owner_id,status')
             .single();
 
 

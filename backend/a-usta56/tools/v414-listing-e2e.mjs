@@ -744,12 +744,16 @@ export async function main(args = process.argv.slice(2)) {
       let categoryPass = true;
       for (let variant = 0; variant < samples; variant++) {
       failedResponses.length = 0;
-      const marker = `AUSTA V4.14 TEST | ${type} | nümunə ${String(variant + 1).padStart(2, '0')}`;
+      // Version the idempotency marker once: V4.14 left a real staging draft
+      // when its create response omitted owner_id. Preserve that row and let
+      // this corrected publish contract create one V4.14.10 sample per key.
+      const marker = `AUSTA V4.14.10 TEST | ${type} | nümunə ${String(variant + 1).padStart(2, '0')}`;
       diagnostic = { stage, category: type, sample: variant + 1, phase: 'dedupe-read', selector: null, httpStatus: null, httpCode: null };
       try {
         mark('dedupe-existing-test-listing', `AUSTA_SUPABASE.from(${source}).select`);
         let record = await findShowcaseListing(pageA, source, ownerId, marker, type);
         const existed = Boolean(record);
+        if (record && record.status !== 'active') throw new Error('EXISTING_TEST_LISTING_NOT_ACTIVE');
         if (!record) {
           await fillForm(pageA, type, marker, variant);
           await publishThroughUI(pageA);

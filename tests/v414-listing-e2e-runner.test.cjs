@@ -95,6 +95,8 @@ test('real listing writes go through the listing form; no direct table insert is
   assert.match(js, /window\.AUSTA_V153C\.edit\(item\)/);
   assert.match(js, /EXPECTED_SAMPLE_COUNT/);
   assert.match(js, /findShowcaseListing/);
+  assert.match(js, /AUSTA V4\.14\.10 TEST/,'the corrected publish run has its own idempotency key and preserves the V4.14 stranded draft');
+  assert.match(js, /if \(record && record\.status !== 'active'\) throw new Error\('EXISTING_TEST_LISTING_NOT_ACTIVE'\)/,'dedupe cannot report a draft as a published readback');
   assert.doesNotMatch(js, /\.select\(['"]\*['"]\)/, 'runner listing and media reads use explicit projections');
   assert.match(js, /verifyPublicDetail/);
   assert.match(js, /verifySearchFilter/);
