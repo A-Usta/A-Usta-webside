@@ -97,6 +97,12 @@ function mark(phase, selector = null) {
     httpPhase: null, httpMethod: null, endpoint: null, relation: null, operation: null,
     column: null, requestedColumns: [] };
 }
+
+export function editFieldSelector(key) {
+  const field = String(key || '');
+  if (!/^[a-z][a-z0-9_]{0,62}$/.test(field)) throw new Error('EDIT_FIELD_KEY_INVALID');
+  return `#austaV153COverlay[data-v354-view="form"] [data-v153c-key="${field}"]:visible`;
+}
 function safeHttpCode(value) {
   const code = String(value || '').toUpperCase().match(/(?:PGRST\d{3}|SQLSTATE|[A-Z][A-Z0-9_]{2,40}|\d{5})/);
   return code?.[0] || null;
@@ -202,7 +208,7 @@ async function saveFailureReport(error) {
   }
   const reason = safeCategoryError(error);
   const networkFailure = [...failedResponses].reverse().find(item => item.stage === (diagnostic.stage || 'A')
-    && item.category === diagnostic.category && item.sample === diagnostic.sample);
+    && item.category === diagnostic.category && item.sample === diagnostic.sample && item.httpPhase === diagnostic.phase);
   const report = {
     stage: diagnostic.stage || 'A', category: diagnostic.category, sample: diagnostic.sample,
     phase: diagnostic.phase, reason,
@@ -349,9 +355,18 @@ async function configurePage(context, config, home) {
   page.on('response', captureResponse);
   page.on('requestfailed', request => {
     const hostname = new URL(request.url()).hostname;
-    if (hostname === `${TEST_REF}.supabase.co` || hostname === new URL(TEST_RENDER).hostname) {
-      diagnostic.httpCode = safeHttpCode(request.failure()?.errorText) || 'REQUEST_FAILED';
-    }
+    if (hostname !== `${TEST_REF}.supabase.co` && hostname !== new URL(TEST_RENDER).hostname) return;
+    const trace = safeRequestTrace(request.method(), request.url(), request.postData());
+    if (!trace) return;
+    const context = requestPhases.get(request) || { ...diagnostic, ...trace };
+    const failure = {
+      stage: context.stage || 'A', category: context.category, sample: context.sample,
+      httpPhase: context.phase, selector: context.selector, ...trace,
+      httpStatus: null, httpCode: safeHttpCode(request.failure()?.errorText) || 'REQUEST_FAILED',
+      column: null, timestamp: Date.now(),
+    };
+    failedResponses.push(failure);
+    if (phaseKey(context) === phaseKey(diagnostic)) Object.assign(diagnostic, failure);
   });
   const prodCalls = [];
   const listingInserts = [];
@@ -608,9 +623,14 @@ async function verifyEditAndPersist(page, record, type, marker, source, addMedia
   await page.locator('#austaV153CFields').waitFor({ state: 'visible', timeout: 20000 });
   const editKey = source === 'service_provider_listings' && ['leasing', 'insurance', 'sober_driver'].includes(type)
     ? 'description' : source === 'auto_dealer_listings' || ['service', 'usta'].includes(type) ? 'about' : 'description';
-  const input = page.locator(`#austaV153CFields [data-v153c-key="${editKey}"]`).first();
-  mark('edit-listing-field', `#austaV153CFields [data-v153c-key="${editKey}"]`);
-  if (await input.count()) await input.fill(edited);
+  const selector = editFieldSelector(editKey);
+  mark('edit-listing-field', selector);
+  const input = page.locator(selector).first();
+  await input.waitFor({ state: 'visible', timeout: 12000 })
+    .catch(() => { throw new Error(`EDIT_FIELD_NOT_VISIBLE_${editKey.toUpperCase()}`); });
+  if (!(await input.isEditable())) throw new Error(`EDIT_FIELD_NOT_EDITABLE_${editKey.toUpperCase()}`);
+  await input.fill(edited);
+  if (await input.inputValue() !== edited) throw new Error(`EDIT_FIELD_VALUE_NOT_APPLIED_${editKey.toUpperCase()}`);
   // Media edit actions use the product media manager, with real TEST Storage and RLS.
   await page.locator('#austaV153CMediaBox').waitFor({ state: 'visible', timeout: 30000 });
   mark('edit-media', '#austaV153CMediaBox');
