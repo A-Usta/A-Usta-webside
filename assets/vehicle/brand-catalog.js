@@ -52,7 +52,7 @@ function load(force=false){
 }
 function invalidate(){generation++;counts=null;cachedAt=0;render();if(root && !root.hidden && !pending)load();}
 function mount(){
-  const feed=document.getElementById('austaV151Marketplace');if(!feed || !catalog)return;
+  const feed=document.getElementById('austaV151Marketplace'),footerBottom=document.querySelector('.v34-footer-bottom'),support=document.querySelector('footer.footer');if((!feed&&!footerBottom&&!support)||!catalog)return;
   if(!root){
     root=node('section');root.id='austaV169DBrandCatalog';root.setAttribute('aria-labelledby','austaV169DBrandHeading');
     const heading=node('h2','Avtomobil markaları');heading.id='austaV169DBrandHeading';
@@ -64,7 +64,6 @@ function mount(){
   }
   // Home composition and the catalog script can mount on the same DOM-ready
   // event. Prefer the already-built legal footer slot when it exists.
-  const footerBottom=document.querySelector('.v34-footer-bottom'),support=document.querySelector('footer.footer');
   if(footerBottom&&root.nextElementSibling!==footerBottom)footerBottom.before(root);
   else if(!footerBottom&&support&&root.parentElement!==support.parentElement)support.after(root);
   else if(!support&&!root.isConnected)feed.after(root);
