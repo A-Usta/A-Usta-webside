@@ -28,6 +28,7 @@ test('Account dashboard keeps four primary tabs and all existing modules in the 
 });
 test('V4.15 full-page Account route preserves history, and cards stay separate from wallet',()=>{
  assert.match(source,/const ACCOUNT_HASH='#account'/);assert.match(source,/if\(document\.querySelector\('dialog\[open\]'\)\)return/);assert.match(source,/addEventListener\('popstate'/);assert.match(source,/if\(location\.hash===ACCOUNT_HASH\)setTimeout\(\(\)=>open\(false\),180\)/);
+ assert.match(source,/closest\?\.\('#austaV39Nav \[data-page="home"\]'\).*setTimeout\(enhanceDashboard,0\)/);
  assert.match(source,/data-page="cards"[^>]*>[\s\S]*?<span>Kartlarım<\/span>/);assert.match(source,/wallet:walletPage,cards:cardsPage/);
  assert.match(source,/austa_get_my_wallet_statement/);assert.match(source,/amount_delta_minor/);assert.match(source,/saved_payment_tokens'\)\.select\('id,provider,brand,last4,exp_month,exp_year,created_at'\)\.eq\('owner_id',auth\.data\.user\.id\)/);
  assert.doesNotMatch(source,/saved_payment_tokens[^\n]{0,180}(?:card_number|cvv|provider_token)/i);

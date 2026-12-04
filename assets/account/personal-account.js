@@ -149,6 +149,7 @@ function bind(){
  document.addEventListener('click',event=>{
   const header=event.target.closest?.('#headerAccountLink');
   if(header){event.preventDefault();event.stopImmediatePropagation();open(true);return;}
+  if(event.target.closest?.('#austaV39Nav [data-page="home"]')&&document.body.classList.contains('austa-account-page'))setTimeout(enhanceDashboard,0);
   const category=event.target.closest?.('[data-pa-category]');if(category&&document.body.classList.contains('austa-account-page')){event.preventDefault();const key=category.dataset.paCategory;close();setTimeout(()=>window.AUSTA_V151_MARKETPLACE?.openCategory?.(key),50);return;}
   if(event.target.closest?.('.pa-v415-favorites')&&document.body.classList.contains('austa-account-page')){document.querySelector('#austaV39Nav [data-page="favorites"]')?.click();return;}
   const closeButton=event.target.closest?.('#austaAccountModal .austa-v39-close');
