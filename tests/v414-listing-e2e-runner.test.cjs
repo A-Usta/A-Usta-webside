@@ -93,6 +93,12 @@ test('real listing writes go through the listing form; no direct table insert is
   assert.match(js, /CATEGORY_FORM_NOT_REVEALED/);
   assert.match(js, /getByRole\('button', \{ name: 'Elanı yayımla'/);
   assert.match(js, /window\.AUSTA_V153C\.edit\(item\)/);
+  assert.equal(runner.editFieldSelector('description'), '#austaV153COverlay[data-v354-view="form"] [data-v153c-key="description"]:visible');
+  assert.equal(runner.editFieldSelector('about'), '#austaV153COverlay[data-v354-view="form"] [data-v153c-key="about"]:visible');
+  assert.throws(() => runner.editFieldSelector('description\\"][data-secret'), /EDIT_FIELD_KEY_INVALID/);
+  assert.match(js, /EDIT_FIELD_NOT_VISIBLE_/);
+  assert.match(js, /EDIT_FIELD_NOT_EDITABLE_/);
+  assert.match(js, /EDIT_FIELD_VALUE_NOT_APPLIED_/);
   assert.match(js, /EXPECTED_SAMPLE_COUNT/);
   assert.match(js, /findShowcaseListing/);
   assert.match(js, /AUSTA V4\.14\.10 TEST/,'the corrected publish run has its own idempotency key and preserves the V4.14 stranded draft');
@@ -104,6 +110,8 @@ test('real listing writes go through the listing form; no direct table insert is
   assert.match(js, /mark\('publish-confirmed'/);
   assert.match(js, /mark\('wait-publish-completion'/);
   assert.match(js, /requestPhases\.set\(request/);
+  assert.match(js, /requestPhases\.get\(request\)/);
+  assert.match(js, /item\.httpPhase === diagnostic\.phase/);
   assert.match(js, /adminRestrict/);
   assert.match(js, /STAGE_HALTED_ON_FIRST_FAILURE/);
   assert.match(js, /saveFailureReport/);
