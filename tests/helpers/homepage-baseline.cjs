@@ -355,8 +355,8 @@ const files={
   // V4.14 listing presentation changes are pinned byte-for-byte; these are not wildcard scope exemptions.
   // V4.14.4 local TEST runner files are pinned; exact paths are allowed only at these reviewed hashes.
   "backend/a-usta56/tools/v414-listing-e2e.ps1": "60158e073021941755af941b1e7e2a107efa9fa58715cd9afeef7b35071fce5a",
-  "backend/a-usta56/tools/v414-listing-e2e.mjs": "031050a002799101d3c6f2896e32dc01f9620c1606e94c296b502831a04427c3",
-  "tests/v414-listing-e2e-runner.test.cjs": "34c8fc1b826c472d7dbc6026118ac6f7a33aa46952d6aa7b71c2d7a3513beb07",
+  "backend/a-usta56/tools/v414-listing-e2e.mjs": "4d30abd211ded300032c75e76cd7d2b8bf0489d2eb83223bae41f81784c18a41",
+  "tests/v414-listing-e2e-runner.test.cjs": "c8f1375e9304eb0e5bc01a9a9dc12761d5aea3dd10104063786aa00ee3793a6e",
   "assets/marketplace/listing-experience.css": "017b7e9476ca065ff0df18c209bea4994fef72e7924d40cc0efca10e3f8de17d",
   "assets/marketplace/listing-experience.js": "fb188bda1522e97ab86b76b615436cb37f01cf50a8eebf87a25aa23ecc6043a6",
   "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
@@ -505,12 +505,12 @@ const files={
  "assets/vehicle/brands/li-auto-logo.svg": "b5ef959bc88251c819d3a1592a5a8c9c8fc9f869b7328d21daf53c3b345b766b",
  "assets/vehicle/brands/lynk-and-co-logo.svg": "be988471033e6b627c58efcc4c60801473121f96ab79500dc0e434f05dffdee8",
  "assets/vehicle/brands/ravon-logo.svg": "1453dfce71554558e2e03aea2d117d2093f5559978be496f99d108fc0844d46c",
- "assets/vehicle/brands/SOURCES.md": "61201a5d70344a3f36befb8d6d7da3b48a1f23505f1ea86b9123800f873cadb8",
+ "assets/vehicle/brands/SOURCES.md": "82239086b71a53ceb60752b9dac95ee02a8e30c7a5baed50fb08fe4abd999a23",
 };
 const v416LogoFiles={
  "assets/vehicle/brands/CAR-LOGOS-DATASET-LICENSE.txt": "52e33d401a66cd69a83a8498244bcad85db3d3e01626eb0d8851e75232617595",
  "assets/vehicle/brands/MOTORCYCLE-LOGOS-LICENSE.txt": "0d268c4501ae03d1a24ab5fc780f406489cc9362fd4de9e535c2e2b433abe911",
- "assets/vehicle/brands/SOURCES.md": "61201a5d70344a3f36befb8d6d7da3b48a1f23505f1ea86b9123800f873cadb8",
+ "assets/vehicle/brands/SOURCES.md": "82239086b71a53ceb60752b9dac95ee02a8e30c7a5baed50fb08fe4abd999a23",
  "assets/vehicle/brands/THESVG-LICENSE.txt": "6939154278390624ff407100daf95fc9e437c20a5ee975e59dc2fb97bda72225",
  "assets/vehicle/brands/VEHICLESPECS-BRAND-LOGOS-LICENSE.txt": "1c413310fe3cb67efcf2c712dbe686a21dc4f3a0c76a8e330cb96e72eb4be85d",
  "assets/vehicle/brands/abarth-logo.svg": "02c73b67f0b3123061dd3546b9eae87f0b4ebe5537960059cb666e49941c2e9b",
