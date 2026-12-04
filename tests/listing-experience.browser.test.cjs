@@ -107,11 +107,12 @@ test('V4.16 real index global listing CSS: nine viewports, internal scroll, clos
  const {server,url}=await serveRepository(),browser=await chromium.launch({args:['--no-sandbox']});
  const widths=[1920,1536,1366,1024,768,412,390,360,320],shotDir=process.env.AUSTA_V415_SCREENSHOTS||process.env.V414_SCREENSHOTS;
  try{
-  const page=await browser.newPage({viewport:{width:1920,height:900}});
-  await page.addInitScript(()=>{window.AUSTA_VEHICLE_TECHNICAL??={fields:[]};window.AUSTA_V153??={rentalTypes:[]};});
+  const page=await browser.newPage({viewport:{width:1920,height:900}}),pageErrors=[];
+  page.on('pageerror',error=>pageErrors.push(error.message));
+  await page.addInitScript(()=>{if(!Array.isArray(window.AUSTA_VEHICLE_TECHNICAL?.fields))window.AUSTA_VEHICLE_TECHNICAL={...(window.AUSTA_VEHICLE_TECHNICAL||{}),fields:[]};window.AUSTA_V153??={};window.AUSTA_V153.rentalTypes??=[];});
   await page.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
   await page.goto(url,{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>typeof window.AUSTA_V153C?.open==='function',{timeout:15000});
+  await page.waitForFunction(()=>typeof window.AUSTA_V153C?.open==='function',{timeout:15000}).catch(async error=>{const state=await page.evaluate(()=>({ready:document.readyState,technicalFields:Array.isArray(window.AUSTA_VEHICLE_TECHNICAL?.fields),v153:typeof window.AUSTA_V153,v153c:typeof window.AUSTA_V153C,scripts:[...document.scripts].length}));throw new Error(`real index listing controller did not initialize: ${JSON.stringify({state,pageErrors,error:error.message})}`);});
   const css=await page.request.get(new URL('assets/marketplace/listing-fullscreen.css?v=20261205-1',url).href);
   assert.equal(css.status(),200,'global listing stylesheet is served from real app root');
   const mapped=Object.values(catalogContext.window.AUSTA_VEHICLE_ASSETS.brands);
