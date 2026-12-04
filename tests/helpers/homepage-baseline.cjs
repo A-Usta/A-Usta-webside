@@ -382,7 +382,7 @@ const files={
 
   "assets/homepage/company-contact.js": "5a052ff00b5af1a54c133e0a84382a3506b7690856f431eabea378fc916a1939",
   "assets/homepage/homepage.css": "9ff68bee734b2fb769d176f944e252119d2c2893684c5629cb7f7e4358eba4fd",
-  "assets/homepage/homepage.js": "de76dd859133b2fdc7a80acd0f8ba5284498737db93454bf75ad542a8c55200b",
+  "assets/homepage/homepage.js": "b5cf0aac9e9740f91d0baa5acb39cf2c089e4f7e691e6ed76f2ac981cc601ba8",
  "assets/vehicle/brand-catalog.js": "d0c8c415c966a90ada5ef68c4cc4a6ca6130350a5794d55caa1e8641b28a65ee",
   "assets/homepage/mobile-links.js": "7cc65b44b999d06f70825a914e81e24d0d14d326eedc57b558a5e09abe485af6",
   "assets/homepage/mobile-preview.webp": "65ddacf11241fcfe0ed32cf21e1872e3b15cbd32a4ca3fe8b1246220d476c231",
@@ -399,7 +399,7 @@ const files={
  "assets/marketplace/seller-intent.js": "043f8ef855069f7e70fbe57da992f24728c3b6c842ca9c1cd24d92856147a7c9",
  "assets/marketplace/seller-page.js": "54a2c4eac176ff96dc8a89eda2ffccb289f0eedcb6110d0c02d53fb326b4b20a",
  "assets/vehicle/vin.js": "84bc7d7e214fd8ae776c1680ca5bcac0209839375d2b622b6a577c7312c3f242",
- "assets/vehicle/brand-catalog.css": "dad2094f06a50c68352945920ed7569bd0567eb173f2bb705ef10cbd11f7aa52",
+ "assets/vehicle/brand-catalog.css": "d6aabad7e6cd865afd348bd9d34396ab00bff2cbf70b1f74f7bcfaf31eb7e4a1",
  "assets/marketplace/service-company-v37.css": "9564c7ae0d889cf7d2d99e3324d888f64400ebd94c4e9516932c6df58aeeecf0",
  "assets/marketplace/service-company-v37.js": "f2f6efffa58d3fc59f9e78c40bf0762ee621dfbbf898eccd242bcbd57297a4a6",
  // V3.8 reviewed assets: hashes are pinned and revalidated on every legacy protected-asset gate.

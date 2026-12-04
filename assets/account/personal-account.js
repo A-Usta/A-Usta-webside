@@ -138,7 +138,7 @@ function bind(){
  },true);
  document.addEventListener('keydown',event=>{
   if(!document.body.classList.contains('austa-account-page'))return;
-  if(event.target.closest?.('dialog[open]'))return;
+  if(document.querySelector('dialog[open]'))return;
   if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();}
   else if(event.key==='Tab'&&event.target.closest?.('#austaAccountModal'))event.stopPropagation();
  },true);

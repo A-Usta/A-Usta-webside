@@ -70,7 +70,7 @@ test('V4.9.4 compact search, legal contact and five functional service cards at 
 
   const promotion=page.locator('#austaMobilePromotion');
   assert.equal(await promotion.locator('.v34-store').count(),2);
-  assert.deepEqual(await promotion.locator('.v34-store').allTextContents().then(xs=>xs.map(x=>x.trim())),['App Store','Google Play']);
+  assert.deepEqual(await promotion.locator('.v341-store-name').allTextContents(),['App Store','Google Play']);assert.deepEqual(await promotion.locator('.v341-store-state').allTextContents(),['Tətbiq hələ mağazada yayımlanmayıb','Tətbiq hələ mağazada yayımlanmayıb']);
   const contact=promotion.locator('[data-company-contact="promotion"]');
   assert.equal(await contact.locator('strong').innerText(),'USTALINE MMC');
   assert.equal(await contact.locator('.austa-contact-whatsapp').innerText(),'WhatsApp: +994 99 234 27 62');

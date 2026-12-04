@@ -18,5 +18,5 @@
 
 /* V4.15 P0: pointer hover and active have no visual effect; focus-visible remains keyboard accessible. */
 #austaV169DBrandCatalog .austa-v169d-brand{cursor:pointer;transition:none!important;box-shadow:none!important;text-decoration:none!important;transform:none!important}
-#austaV169DBrandCatalog .austa-v169d-brand:hover,#austaV169DBrandCatalog .austa-v169d-brand:active{background:transparent!important;color:#242424!important;border:0!important;box-shadow:none!important;text-decoration:none!important;transform:none!important;filter:none!important}
+#austaV169DBrandCatalog .austa-v169d-brand:hover,#austaV169DBrandCatalog .austa-v169d-brand:active{background:transparent!important;color:#242424!important;border:0!important;border-color:transparent!important;box-shadow:none!important;text-decoration:none!important;transform:none!important;filter:none!important}
 #austaV169DBrandCatalog .austa-v169d-brand:focus-visible{outline:2px solid #303238!important;outline-offset:2px!important;background:transparent!important;color:#242424!important}
