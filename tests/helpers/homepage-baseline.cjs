@@ -41,6 +41,7 @@ function normalizeV414OwnerAwareListingProjections(html){
  }
  return html;
 }
+exports.normalizeV414OwnerAwareListingProjections=normalizeV414OwnerAwareListingProjections;
 function normalizeV412ListingPublish(html){
  const exact=(from,to,label)=>{
   const count=html.split(from).length-1;
