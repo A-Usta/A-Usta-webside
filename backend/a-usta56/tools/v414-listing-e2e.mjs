@@ -1,8 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
-import { readFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -16,6 +16,11 @@ export const CATEGORY_PLAN = Object.freeze([
 ]);
 export const SAMPLES_PER_CATEGORY = 5;
 export const EXPECTED_SAMPLE_COUNT = CATEGORY_PLAN.length * SAMPLES_PER_CATEGORY;
+export const STAGES = Object.freeze({
+  A: Object.freeze([{ category: 'cars', samples: 1 }]),
+  B: Object.freeze(CATEGORY_PLAN.map(category => ({ category, samples: 1 }))),
+  C: Object.freeze(CATEGORY_PLAN.map(category => ({ category, samples: SAMPLES_PER_CATEGORY }))),
+});
 export const SOURCES = Object.freeze({
   cars: 'vehicle_listings', rent: 'vehicle_listings',
   dealer: 'auto_dealer_listings',
@@ -60,6 +65,61 @@ let contextA;
 let contextB;
 let localServer;
 let fixtureDir;
+let diagnosticPage;
+let diagnostic = { phase: 'runner-startup', selector: null, category: null, sample: null, httpStatus: null, httpCode: null };
+let reportDirectory;
+
+export function parseStage(args = []) {
+  const index = args.indexOf('--stage');
+  const stage = index < 0 ? 'A' : String(args[index + 1] || '').toUpperCase();
+  if (!Object.hasOwn(STAGES, stage)) throw new Error('STAGE_INVALID');
+  return stage;
+}
+function mark(phase, selector = null) {
+  diagnostic = { ...diagnostic, phase, selector };
+}
+function safeHttpCode(value) {
+  const code = String(value || '').toUpperCase().match(/(?:PGRST\d{3}|SQLSTATE|[A-Z][A-Z0-9_]{2,40}|\d{5})/);
+  return code?.[0] || null;
+}
+function captureResponse(response) {
+  const hostname = new URL(response.url()).hostname;
+  if (hostname !== `${TEST_REF}.supabase.co` && hostname !== new URL(TEST_RENDER).hostname) return;
+  if (response.ok()) return;
+  const status = response.status();
+  diagnostic.httpStatus = status;
+  diagnostic.httpCode = `HTTP_${status}`;
+  void response.json().then(body => {
+    const code = safeHttpCode(body?.code || body?.error_code || body?.error?.code);
+    if (code) diagnostic.httpCode = code;
+  }).catch(() => {});
+}
+async function saveFailureReport(error) {
+  const base = process.env.AUSTA_V414_REPORT_DIR || path.join(homedir(), 'Desktop', 'A-USTA-V414-E2E-Reports');
+  const id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomBytes(3).toString('hex');
+  reportDirectory = path.join(base, `run-${id}`);
+  await mkdir(reportDirectory, { recursive: true });
+  let screenshot = null;
+  if (diagnosticPage && !diagnosticPage.isClosed()) {
+    screenshot = path.join(reportDirectory, 'failure.png');
+    try {
+      await diagnosticPage.evaluate(() => {
+        document.querySelectorAll('input[type="password"],input[type="email"],input[autocomplete*="token" i]').forEach(node => { node.value = ''; });
+      });
+      await diagnosticPage.screenshot({ path: screenshot, fullPage: true, animations: 'disabled' });
+    } catch { screenshot = null; }
+  }
+  const reason = safeCategoryError(error);
+  const report = {
+    stage: diagnostic.stage || 'A', category: diagnostic.category, sample: diagnostic.sample,
+    phase: diagnostic.phase, reason, httpStatus: diagnostic.httpStatus, httpCode: diagnostic.httpCode,
+    selector: diagnostic.selector, screenshot: screenshot ? path.resolve(screenshot) : null,
+    // Raw Playwright errors and browser/network bodies are deliberately excluded.
+  };
+  await writeFile(path.join(reportDirectory, 'failure.json'), JSON.stringify(report, null, 2), { flag: 'wx' });
+  console.error(`DIAGNOSTIC: stage=${report.stage}; category=${report.category || 'runner'}; sample=${report.sample || 0}; phase=${report.phase}; reason=${reason}; http=${report.httpStatus || 'n/a'}; code=${report.httpCode || 'n/a'}; selector=${report.selector || 'n/a'}`);
+  console.error(`REPORT_DIR: ${path.resolve(reportDirectory)}`);
+}
 
 export function parseJwtClaims(token) {
   const parts = String(token || '').split('.');
@@ -80,11 +140,12 @@ export function validateTestCredentials(env) {
   return Object.freeze({ url, render, anonKey: env.AUSTA_V414_TEST_ANON_KEY, serviceKey: env.AUSTA_V414_TEST_SERVICE_KEY });
 }
 export function safeCategoryError(error) {
-  const code = String(error?.code || error?.message || 'E2E_STEP_FAILED').toUpperCase();
+  const code = String(error?.code || error?.message || 'E2E_STEP_FAILED').split(/[\r\n]/, 1)[0].slice(0, 120).toUpperCase();
   if (/JWT|TOKEN|SECRET|PASSWORD|AUTHORIZATION|APIKEY|BEARER/.test(code)) return 'AUTH_OR_SECRET_REDACTED';
   if (/SELLER|VERIF|PROFILE|PERMISSION|42501|401|403/.test(code)) return 'SELLER_OR_RLS_POLICY';
   if (/MEDIA|STORAGE|BUCKET|VIDEO|IMAGE/.test(code)) return 'MEDIA_PIPELINE';
   if (/TIMEOUT|NAVIGATION|BROWSER/.test(code)) return 'BROWSER_OR_TIMEOUT';
+  if (/LOCATOR|STRICT MODE|ELEMENT IS NOT|PLAYWRIGHT/.test(code)) return 'BROWSER_SELECTOR_FAILURE';
   if (/^[A-Z0-9_ -]{1,72}$/.test(code)) return code.replace(/\s+/g, '_');
   return 'E2E_STEP_FAILED';
 }
@@ -179,6 +240,14 @@ async function configurePage(context, config, home) {
   await context.route('https://yafpnqcoyvoclmxdlxxc.supabase.co/**', route => route.abort());
   await context.route('https://a-usta-webside.onrender.com/**', route => route.abort());
   const page = await context.newPage();
+  if (!diagnosticPage) diagnosticPage = page;
+  page.on('response', captureResponse);
+  page.on('requestfailed', request => {
+    const hostname = new URL(request.url()).hostname;
+    if (hostname === `${TEST_REF}.supabase.co` || hostname === new URL(TEST_RENDER).hostname) {
+      diagnostic.httpCode = safeHttpCode(request.failure()?.errorText) || 'REQUEST_FAILED';
+    }
+  });
   const prodCalls = [];
   const listingInserts = [];
   page.on('request', request => {
@@ -279,13 +348,16 @@ async function verifySearchFilter(page, record, type, source, marker) {
   if (!result.found) throw new Error('SEARCH_FILTER_READ_FAILED');
 }
 async function fillForm(page, type, marker, variant = 0) {
+  mark('open-listing-dialog', 'window.AUSTA_V153C.open(type)');
   await page.evaluate(type => window.AUSTA_V153C.open(type), type);
+  mark('select-category', `#austaV153COverlay [data-v354-category="${type}"]`);
   const categoryCard = page.locator(`#austaV153COverlay [data-v354-category="${type}"]`);
   await categoryCard.waitFor({ state: 'visible', timeout: 20000 }).catch(() => { throw new Error('CATEGORY_CARD_NOT_READY'); });
   // V3.5.4 opens the real form at its category picker even when the legacy
   // controller has already preselected this category. Click that category's
   // actual card to reveal the shared fields before filling them.
   await categoryCard.click();
+  mark('reveal-category-form', '#austaV153COverlay[data-v354-view="form"] #austaV153CFields');
   await page.waitForFunction(({ type }) => {
     const overlay = document.getElementById('austaV153COverlay');
     const select = document.getElementById('austaV153CCategory');
@@ -296,6 +368,7 @@ async function fillForm(page, type, marker, variant = 0) {
   await page.waitForFunction(type => document.querySelector('#austaV153CCategory')?.value === type
     && document.querySelectorAll('#austaV153CFields [data-v153c-key]').length > 0, type, { timeout: 15000 });
   if (type === 'cars' || type === 'rent') {
+    mark('resolve-vehicle-catalog', 'window.AUSTA_VEHICLE_CATALOG.brands/models');
     const pair = await page.evaluate(() => {
       const catalog = window.AUSTA_VEHICLE_CATALOG;
       if (!catalog?.brands || !catalog?.models) return null;
@@ -308,6 +381,7 @@ async function fillForm(page, type, marker, variant = 0) {
     });
     if (!pair) throw new Error('VEHICLE_CATALOG_PAIR_MISSING');
     const brand = page.locator('#austaV153CFields [data-v153c-key="brand"]');
+    mark('open-brand-picker', '#austaV153CFields [data-v153c-key="brand"]');
     await brand.click();
     const brandSearch = page.locator('.austa-v169-dialog .austa-v169-search');
     await brandSearch.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { throw new Error('BRAND_PICKER_NOT_OPEN'); });
@@ -326,6 +400,7 @@ async function fillForm(page, type, marker, variant = 0) {
     const modelOption = page.locator('.austa-v169-dialog .austa-v169-option').filter({ hasText: pair.model }).first();
     await modelOption.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { throw new Error('MODEL_OPTION_NOT_FOUND'); });
     await modelOption.click();
+    mark('vehicle-brand-model-selected', '#austaV153CFields [data-v153c-key="model"]');
   }
   if (type === 'cars') {
     await page.locator('#austaV153CFields [data-sale-attribute="barter_available"]').check();
@@ -336,6 +411,7 @@ async function fillForm(page, type, marker, variant = 0) {
   const missingControls = [];
   for (const field of fields) {
     const selector = `#austaV153CFields [data-v153c-key="${field.key}"]`;
+    mark(`fill-question:${field.key}`, selector);
     const control = page.locator(selector).first();
     if (!(await control.count())) { missingControls.push(field.key); continue; }
     const tag = await control.evaluate(node => node.tagName.toLowerCase());
@@ -396,20 +472,26 @@ async function fillForm(page, type, marker, variant = 0) {
       return !node || !String(node.value || '').trim();
     }).map(([key]) => key), type);
   if (emptyFields.length) throw new Error(`FORM_QUESTION_NOT_FILLED_${emptyFields.slice(0, 6).join('_')}`);
+  mark('equipment-selection', '#austaV153CFields [data-v36-equipment-choice]');
   const equipment = page.locator('#austaV153CFields [data-v36-equipment-choice]').first();
   if (await equipment.count()) await equipment.check();
   const imageInput = page.locator('#austaV153DImages');
+  mark('image-upload', '#austaV153DImages');
   if (await imageInput.count()) await imageInput.setInputFiles(path.join(fixtureDir, 'pixel.png'));
   const videoInput = page.locator('#austaV153DVideo');
+  mark('video-upload', '#austaV153DVideo');
   if (type !== 'plate' && await videoInput.count()) await videoInput.setInputFiles(path.join(ROOT, 'assets/homepage/austa-usa-order-wide.mp4'));
 }
 async function publishThroughUI(page) {
+  mark('save-draft-preview', '#austaV153CSave');
   await page.locator('#austaV153CSave').click();
+  mark('publish-preview', 'dialog[aria-label="Elana ön baxış"] button:has-text("Elanı yayımla")');
   await page.getByRole('dialog', { name: 'Elana ön baxış' }).waitFor({ state: 'visible', timeout: 20000 });
   await page.getByRole('button', { name: 'Elanı yayımla', exact: true }).click();
   await page.waitForFunction(() => !document.getElementById('austaV153COverlay'), { timeout: 60000 });
 }
 async function verifyEditAndPersist(page, record, type, marker, source, addMedia = true) {
+  mark('open-edit-form', 'window.AUSTA_V153C.edit(item)');
   const editItem = { ...record, __austa_table: source };
   const edited = `${marker}-EDITED`;
   await page.evaluate(item => window.AUSTA_V153C.edit(item), editItem);
@@ -417,9 +499,11 @@ async function verifyEditAndPersist(page, record, type, marker, source, addMedia
   const editKey = source === 'service_provider_listings' && ['leasing', 'insurance', 'sober_driver'].includes(type)
     ? 'description' : source === 'auto_dealer_listings' || ['service', 'usta'].includes(type) ? 'about' : 'description';
   const input = page.locator(`#austaV153CFields [data-v153c-key="${editKey}"]`).first();
+  mark('edit-listing-field', `#austaV153CFields [data-v153c-key="${editKey}"]`);
   if (await input.count()) await input.fill(edited);
   // Media edit actions use the product media manager, with real TEST Storage and RLS.
   await page.locator('#austaV153CMediaBox').waitFor({ state: 'visible', timeout: 30000 });
+  mark('edit-media', '#austaV153CMediaBox');
   const imageInput = page.locator('#austaV153DImages');
   if (addMedia && await imageInput.count()) {
     await imageInput.setInputFiles([path.join(fixtureDir, 'pixel.png'), path.join(fixtureDir, 'pixel-2.png')]);
@@ -500,51 +584,72 @@ async function prepareFixtures() {
   await writeFile(path.join(fixtureDir, 'pixel.png'), png, { flag: 'wx' });
   await writeFile(path.join(fixtureDir, 'pixel-2.png'), png, { flag: 'wx' });
 }
-async function main() {
+export async function main(args = process.argv.slice(2)) {
   let config;
   let pageA;
   let pageB;
   let persistedCount = 0;
   let cleanupFailures = [];
+  let runnerBlocked = 0;
   const fatal = [];
+  const stage = parseStage(args);
+  const plan = STAGES[stage];
+  const expectedCount = plan.reduce((sum, item) => sum + item.samples, 0);
+  diagnostic = { ...diagnostic, stage, phase: 'validate-test-credentials' };
   try {
     config = validateTestCredentials(process.env);
     assertSafeTargets(config);
+    mark('test-render-health', '/health');
     await renderHealth(config);
+    mark('prepare-test-media-fixtures');
     await prepareFixtures();
     const require = createRequire(path.join(ROOT, 'tests', 'package.json'));
     const { chromium } = require('playwright');
     browser = await chromium.launch({ headless: true });
     contextA = await browser.newContext();
     contextB = await browser.newContext();
+    mark('create-or-reactivate-test-accounts', '/auth/v1/admin/users');
     const [userA, userB] = await Promise.all([adminCreate(config, 'owner'), adminCreate(config, 'other')]);
+    mark('start-local-web-app');
     const home = await startStaticServer();
+    mark('load-test-web-runtime');
     const configuredA = await configurePage(contextA, config, home);
     pageA = configuredA.page;
+    diagnosticPage = pageA;
+    mark('load-second-test-web-runtime');
     const configuredB = await configurePage(contextB, config, home);
     pageB = configuredB.page;
     if (configuredA.prodCalls.length || configuredB.prodCalls.length) throw new Error('PRODUCTION_REQUEST_BLOCKED');
+    mark('authenticate-owner-test-session', 'window.AUSTA_SUPABASE.auth.signInWithPassword');
     const ownerId = await login(pageA, userA);
     pageA.__austaTestOwner = ownerId;
+    mark('authenticate-second-test-session', 'window.AUSTA_SUPABASE.auth.signInWithPassword');
     const otherId = await login(pageB, userB);
     if (ownerId !== userA.id || otherId !== userB.id) throw new Error('AUTH_SUBJECT_MISMATCH');
     const runtime = await pageA.evaluate(() => ({ env: window.AUSTA_RUNTIME_ENV, categories: Object.keys(window.AUSTA_V153C.categories), api: window.AUSTA_ENVIRONMENT.apiBase() }));
     if (runtime.env !== 'test' || runtime.api !== TEST_RENDER || runtime.categories.length !== CATEGORY_PLAN.length || CATEGORY_PLAN.some(type => !runtime.categories.includes(type))) throw new Error('CATEGORY_OR_TEST_RUNTIME_MISMATCH');
-    for (const type of CATEGORY_PLAN) {
+    for (const item of plan) {
+      const { category: type, samples } = item;
       const source = SOURCES[type];
       let categoryPass = true;
-      for (let variant = 0; variant < SAMPLES_PER_CATEGORY; variant++) {
+      for (let variant = 0; variant < samples; variant++) {
       const marker = `AUSTA V4.14 TEST | ${type} | nümunə ${String(variant + 1).padStart(2, '0')}`;
+      diagnostic = { stage, category: type, sample: variant + 1, phase: 'dedupe-read', selector: null, httpStatus: null, httpCode: null };
       try {
+        mark('dedupe-existing-test-listing', `AUSTA_SUPABASE.from(${source}).select`);
         let record = await findShowcaseListing(pageA, source, ownerId, marker, type);
         const existed = Boolean(record);
         if (!record) {
           await fillForm(pageA, type, marker, variant);
           await publishThroughUI(pageA);
+          mark('read-published-listing', `AUSTA_SUPABASE.from(${source}).select`);
           record = await queryOwned(pageA, source, ownerId, marker, type);
         }
+        mark('verify-published-listing-state', `AUSTA_SUPABASE.from(${source}).eq(id)`);
         if (!record?.id || record.owner_id !== ownerId || record.status !== 'active') throw new Error('PUBLISH_READBACK_FAILED');
+        mark('read-public-feed-and-detail', 'austa_public_listing_feed / AUSTA_LISTING_DETAIL.open');
         await verifyPublicDetail(pageB, record, type, source);
+        mark('verify-category-search-filter', 'AUSTA_CATEGORY_FILTERS.applyQuery');
         await verifySearchFilter(pageA, record, type, source, marker);
         if (type === 'cars') {
           const carProof = await pageA.evaluate(async id => {
@@ -558,27 +663,36 @@ async function main() {
           const expectedStaging = source === 'vehicle_listings' ? 'draft' : 'inactive';
           if (!insert || insert.status !== expectedStaging) throw new Error('STAGING_STATUS_NOT_CONFIRMED');
         }
+        mark('edit-save-and-media-readback');
         const result = await verifyEditAndPersist(pageA, record, type, marker, source, !existed);
+        mark('verify-other-user-rls-denial');
         await assertOtherUserBlocked(pageA, pageB, result.record, type, source, `${marker}-EDITED`);
         persistedCount++;
-        console.log(`SAMPLE ${type} ${variant + 1}/5: PASS${existed ? ' (EXISTING)' : ' (CREATED)'}`);
+        console.log(`SAMPLE ${type} ${variant + 1}/${samples}: PASS${existed ? ' (EXISTING)' : ' (CREATED)'}`);
       } catch (error) {
         const safe = safeCategoryError(error);
         categoryPass = false;
         results.push({ type, variant: variant + 1, status: /SELLER_OR_RLS_POLICY/.test(safe) ? 'BLOCKED' : 'FAIL', reason: safe });
-        console.log(`SAMPLE ${type} ${variant + 1}/5: ${/SELLER_OR_RLS_POLICY/.test(safe) ? 'BLOCKED' : 'FAIL'} (${safe})`);
-        // A form/API error may leave the UI open; reset it before the next category.
-        await pageA.evaluate(() => { window.AUSTA_LISTING_PREVIEW?.cancel(); window.AUSTA_V153C?.close(); }).catch(() => {});
+        console.log(`SAMPLE ${type} ${variant + 1}/${samples}: ${/SELLER_OR_RLS_POLICY/.test(safe) ? 'BLOCKED' : 'FAIL'} (${safe})`);
+        await saveFailureReport(error).catch(() => console.error('REPORT_SAVE: FAILED'));
+        // Fail fast: do not create repeated failures or additional test listings after the first failure.
+        fatal.push(`STAGE_${stage}_HALTED_${type}_${safe}`);
+        throw Object.assign(new Error('STAGE_HALTED_ON_FIRST_FAILURE'), { code: 'STAGE_HALTED_ON_FIRST_FAILURE' });
       }
       }
-      results.push({ type, status: categoryPass ? 'PASS' : 'FAIL', final: '5/5 samples; persistent listing/read/detail/edit/media/rls' });
+      results.push({ type, status: categoryPass ? 'PASS' : 'FAIL', final: `${samples}/${samples} samples; persistent listing/read/detail/edit/media/rls` });
       console.log(`CATEGORY ${type}: ${categoryPass ? 'PASS' : 'FAIL'}`);
       await pageA.evaluate(() => window.AUSTA_CATEGORY_FILTERS?.normalize('cars', { price_min: '1', price_max: '9999999' })).catch(() => {});
     }
-    if (persistedCount < EXPECTED_SAMPLE_COUNT) fatal.push(`PERSISTED_SAMPLE_COUNT_${persistedCount}_OF_${EXPECTED_SAMPLE_COUNT}`);
+    if (persistedCount < expectedCount) fatal.push(`PERSISTED_SAMPLE_COUNT_${persistedCount}_OF_${expectedCount}`);
   } catch (error) {
-    fatal.push(safeCategoryError(error));
-    console.log(`RUNNER: BLOCKED (${fatal[0]})`);
+    if (error?.code !== 'STAGE_HALTED_ON_FIRST_FAILURE') {
+      const reason = safeCategoryError(error);
+      fatal.push(reason);
+      runnerBlocked = 1;
+      if (!results.length) await saveFailureReport(error).catch(() => console.error('REPORT_SAVE: FAILED'));
+      console.log(`RUNNER: BLOCKED (${reason}); phase=${diagnostic.phase}`);
+    }
   } finally {
     cleanupFailures = await cleanup(config).catch(() => ['test-account-restriction']);
     if (pageB) await pageB.close().catch(() => {});
@@ -588,11 +702,11 @@ async function main() {
     if (localServer) await new Promise(resolve => localServer.close(resolve)).catch(() => {});
     if (fixtureDir) await rm(fixtureDir, { recursive: true, force: true }).catch(() => cleanupFailures.push('temporary-fixtures'));
     for (const user of createdUsers) { user.password = null; user.email = null; }
-    console.log(`SUMMARY: ${CATEGORY_PLAN.filter(type => results.some(row => row.type === type && row.status === 'PASS')).length}/17 CATEGORIES PASS; ${persistedCount}/${EXPECTED_SAMPLE_COUNT} SAMPLES VERIFIED; ${results.filter(x => x.status === 'FAIL').length} FAIL; ${results.filter(x => x.status === 'BLOCKED').length + fatal.length} BLOCKED; ACCOUNT ACCESS ${cleanupFailures.length ? 'RESTRICTION FAIL' : 'RESTRICTED'}`);
+    console.log(`SUMMARY: ${results.filter(row => row.status === 'PASS').length}/${plan.length} CATEGORIES PASS; ${persistedCount}/${expectedCount} SAMPLES VERIFIED; ${results.filter(x => x.status === 'FAIL').length} FAIL; ${results.filter(x => x.status === 'BLOCKED').length + runnerBlocked} BLOCKED; ACCOUNT ACCESS ${cleanupFailures.length ? 'RESTRICTION FAIL' : 'RESTRICTED'}`);
     if (cleanupFailures.length) console.log(`ACCOUNT_RESTRICTION: FAIL (${cleanupFailures.join(',')})`);
     else console.log('ACCOUNT_RESTRICTION: PASS');
   }
-  if (fatal.length || cleanupFailures.length || CATEGORY_PLAN.some(type => !results.some(row => row.type === type && row.status === 'PASS')) || results.some(x => x.status === 'FAIL' || x.status === 'BLOCKED')) process.exitCode = 1;
+  if (fatal.length || cleanupFailures.length || plan.some(item => !results.some(row => row.type === item.category && row.status === 'PASS')) || results.some(x => x.status === 'FAIL' || x.status === 'BLOCKED')) process.exitCode = 1;
 }
 
 const entry = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';

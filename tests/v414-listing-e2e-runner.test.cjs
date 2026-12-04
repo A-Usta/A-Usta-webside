@@ -29,6 +29,17 @@ test('plan covers exactly the 17 supported listing category keys and fixed table
   assert.ok(runner.CATEGORY_PLAN.every(category => ['vehicle_listings', 'marketplace_listings', 'service_provider_listings', 'auto_dealer_listings'].includes(runner.SOURCES[category])));
 });
 
+test('staged runner defaults to one cars listing and caps work at the selected stage', () => {
+  assert.equal(runner.parseStage([]), 'A');
+  assert.deepEqual(runner.STAGES.A, [{ category: 'cars', samples: 1 }]);
+  assert.equal(runner.STAGES.B.length, 17);
+  assert.ok(runner.STAGES.B.every(item => item.samples === 1));
+  assert.equal(runner.STAGES.C.length, 17);
+  assert.equal(runner.STAGES.C.reduce((sum, item) => sum + item.samples, 0), 85);
+  assert.equal(runner.parseStage(['--stage', 'B']), 'B');
+  assert.throws(() => runner.parseStage(['--stage', 'D']), /STAGE_INVALID/);
+});
+
 test('accepts only unexpired TEST anon and service-role JWTs with exact fixed endpoints', () => {
   const config = runner.validateTestCredentials(env());
   assert.equal(config.url, runner.TEST_URL);
@@ -67,7 +78,10 @@ test('PowerShell launcher accepts hidden secrets and enforces target claims', ()
   assert.match(ps, /\$serviceClaims\.role -ne 'service_role'/);
   assert.match(ps, /\$env:AUSTA_V414_TEST_SERVICE_KEY = \$null/);
   assert.match(ps, /PowerShell 5\.1 and 7/);
-  assert.match(ps, /85 test elanı\/media saxlanacaq/);
+  assert.match(ps, /Mərhələ \$Stage/);
+  assert.match(ps, /\[string\]\$Stage = 'A'/);
+  assert.match(ps, /--stage \$Stage/);
+  assert.match(ps, /DIAGNOSTIC və REPORT_DIR/);
   assert.match(ps, /System\.Text\.UTF8Encoding/);
 });
 
@@ -82,6 +96,12 @@ test('real listing writes go through the listing form; no direct table insert is
   assert.match(js, /verifyPublicDetail/);
   assert.match(js, /verifySearchFilter/);
   assert.match(js, /adminRestrict/);
+  assert.match(js, /STAGE_HALTED_ON_FIRST_FAILURE/);
+  assert.match(js, /saveFailureReport/);
+  assert.match(js, /REPORT_DIR:/);
+  assert.match(js, /httpStatus/);
+  assert.match(js, /selector:/);
+  assert.match(js, /failure\.png/);
   assert.doesNotMatch(js, /deleteOwnedListing|method:\s*'DELETE'|adminDelete/);
   assert.doesNotMatch(js, /\.from\(['"](?:vehicle_listings|marketplace_listings|service_provider_listings|auto_dealer_listings)['"]\)\s*\.insert\s*\(/);
   assert.match(js, /\/auth\/v1\/admin\/users/);

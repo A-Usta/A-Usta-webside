@@ -1,7 +1,10 @@
 ﻿# V4.14 real TEST listing E2E launcher. PowerShell 5.1 and 7.
 # Secrets are entered as SecureString and passed only to this local child process.
 [CmdletBinding()]
-param()
+param(
+  [ValidateSet('A', 'B', 'C')]
+  [string]$Stage = 'A'
+)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -33,7 +36,9 @@ if (-not (Test-Path (Join-Path $repo 'tests\node_modules\playwright\package.json
 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js tapılmadı.' }
 
-$confirm = Read-Host 'A-USTA-TEST-də 85 test elanı/media saxlanacaq; təkrar icra dublikat yaratmayacaq. Davam üçün YES TEST yazın'
+$stageCounts = @{ A = 1; B = 17; C = 85 }
+$stageCount = $stageCounts[$Stage]
+$confirm = Read-Host "A-USTA-TEST-də Mərhələ $Stage üçün maksimum $stageCount TEST elan/media saxlanacaq; təkrar icra dublikat yaratmayacaq. Davam üçün YES TEST yazın"
 if ($confirm -cne 'YES TEST') { throw 'TEST icrası təsdiqlənmədi.' }
 $anonSecure = Read-Host 'Supabase TEST anon JWT (gizli daxil edin; service/secret açarını daxil etməyin)' -AsSecureString
 $serviceSecure = Read-Host 'Supabase TEST service-role JWT (gizli daxil edin; yalnız lokal test hesabı yaratma/təmizləmə üçün)' -AsSecureString
@@ -51,16 +56,21 @@ try {
   $env:AUSTA_V414_TEST_RENDER_URL = $expectedRender
   $env:AUSTA_V414_TEST_ANON_KEY = $anon
   $env:AUSTA_V414_TEST_SERVICE_KEY = $service
+  if (-not $env:AUSTA_V414_REPORT_DIR) {
+    $env:AUSTA_V414_REPORT_DIR = Join-Path ([Environment]::GetFolderPath('Desktop')) 'A-USTA-V414-E2E-Reports'
+  }
+  Write-Host "Mərhələ: $Stage; diaqnostika: $env:AUSTA_V414_REPORT_DIR"
   $nodeScript = Join-Path $PSScriptRoot 'v414-listing-e2e.mjs'
   $oldOutputEncoding = [Console]::OutputEncoding
   [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
-  & node $nodeScript
-  if ($LASTEXITCODE -ne 0) { throw "V4.14 TEST E2E uğursuz oldu (exit $LASTEXITCODE). Yuxarıdakı kateqoriya və hesab girişinin məhdudlaşdırılması nəticələrinə baxın." }
+  & node $nodeScript --stage $Stage
+  if ($LASTEXITCODE -ne 0) { throw "V4.14 TEST E2E mərhələ $Stage uğursuz oldu (exit $LASTEXITCODE). DIAGNOSTIC və REPORT_DIR sətirlərinə baxın." }
 }
 finally {
   if ($oldOutputEncoding) { [Console]::OutputEncoding = $oldOutputEncoding }
   $env:AUSTA_V414_TEST_ANON_KEY = $null
   $env:AUSTA_V414_TEST_SERVICE_KEY = $null
+  $env:AUSTA_V414_REPORT_DIR = $null
   $anon = $null; $service = $null
   if ($anonSecure) { $anonSecure.Dispose() }
   if ($serviceSecure) { $serviceSecure.Dispose() }
