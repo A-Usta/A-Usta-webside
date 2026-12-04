@@ -14,6 +14,8 @@ export const CATEGORY_PLAN = Object.freeze([
   'water', 'caravan', 'trailer', 'plate', 'service', 'usta', 'leasing',
   'insurance', 'sober_driver',
 ]);
+export const SAMPLES_PER_CATEGORY = 5;
+export const EXPECTED_SAMPLE_COUNT = CATEGORY_PLAN.length * SAMPLES_PER_CATEGORY;
 export const SOURCES = Object.freeze({
   cars: 'vehicle_listings', rent: 'vehicle_listings',
   dealer: 'auto_dealer_listings',
@@ -33,11 +35,26 @@ const MEDIA = Object.freeze({
   auto_dealer_listings: { table: 'auto_dealer_media', bucket: 'auto-dealer-media' },
 });
 const PRODUCTION_REFS = new Set(['yafpnqcoyvoclmxdlxxc']);
+const SAMPLE_TEXT = Object.freeze({
+  parts: ['Yağ filtri', 'Ön əyləc bəndləri', 'Hava filtri', 'Far lampası', 'Ön amortizator'],
+  accessories: ['Videoregistrator', 'Telefon tutacağı', 'Salon ayaqaltısı', 'Baqaj təşkilatçısı', 'Park sensoru'],
+  special: ['Mini ekskavator', 'Avtokran', 'Yükləyici', 'Buldozer', 'Generator'],
+  trailer: ['Yüngül qoşqu', 'Avtomobil daşıyan treyler', 'Soyuduculu qoşqu', 'Platformalı treyler', 'Yük qoşqusu'],
+  service: ['Mühərrik diaqnostikası', 'Avtomatik sürətlər qutusu', 'Kuzov və rəngləmə', 'Elektrik və elektronika', 'Təkər və balans'],
+  usta: ['Avtoelektrik', 'Mühərrik ustası', 'Kuzov ustası', 'Sürətlər qutusu ustası', 'Diaqnostika ustası'],
+  dealer: ['Yeni sedan', 'Ailə üçün SUV', 'Şəhər hetçbeki', 'Biznes sedanı', 'Kompakt krossover'],
+  leasing: ['Yeni avtomobil lizinqi', 'İşlənmiş avtomobil lizinqi', 'Fərdi sahibkar üçün lizinq', 'Korporativ avtopark lizinqi', 'Çevik ilkin ödənişli lizinq'],
+  insurance: ['İcbari sığorta', 'KASKO sığortası', 'KASKO və icbari paket', 'Onlayn sığorta müraciəti', 'Korporativ avtopark sığortası'],
+  sober_driver: ['Şəhərdaxili ayıq sürücü', 'Gecə ayıq sürücü xidməti', 'Şəhərlərarası sürücü', 'Əvvəlcədən sifarişli sürücü', 'Həftəsonu sürücü xidməti'],
+});
+const SAMPLE_REGIONS = Object.freeze(['Bakı', 'Sumqayıt', 'Gəncə', 'Şəki', 'Lənkəran']);
+const SAMPLE_VEHICLES = Object.freeze({
+  moto: ['Honda', 'CB 500'], special: ['Caterpillar', '320'], bus: ['Isuzu', 'Novo'],
+  water: ['Yamaha', 'VX'], caravan: ['Fiat', 'Ducato'], trailer: ['Humbaur', 'HN'],
+});
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const RUN_ID = randomUUID();
 const results = [];
 const createdUsers = [];
-const createdListings = new Map();
 let browser;
 let contextA;
 let contextB;
@@ -79,26 +96,47 @@ function authAdminHeaders(key) {
   return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
 }
 async function adminCreate(config, actor) {
-  const email = `v414.${RUN_ID}.${actor}@example.invalid`;
+  const email = `austa-v414-showcase-${actor}@austa-test.invalid`;
   const password = randomBytes(36).toString('base64url');
+  const list = await fetch(`${config.url}/auth/v1/admin/users?page=1&per_page=1000`, {
+    headers: authAdminHeaders(config.serviceKey), redirect: 'error',
+  });
+  if (!list.ok) throw new Error(`AUTH_LIST_${list.status}`);
+  const usersPayload = await list.json();
+  const existing = (Array.isArray(usersPayload?.users) ? usersPayload.users : []).find(user => user.email === email);
+  if (existing) {
+    if (existing.user_metadata?.austa_v414_showcase !== 'v1' || existing.user_metadata?.austa_v414_actor !== actor) throw new Error('PERSISTENT_OWNER_IDENTITY_MISMATCH');
+    const update = await fetch(`${config.url}/auth/v1/admin/users/${encodeURIComponent(existing.id)}`, {
+      method: 'PUT', headers: authAdminHeaders(config.serviceKey),
+      body: JSON.stringify({ password, ban_duration: 'none', user_metadata: { ...existing.user_metadata, austa_v414_access: 'enabled-for-test' } }),
+      redirect: 'error',
+    });
+    if (!update.ok) throw new Error(`AUTH_REACTIVATE_${update.status}`);
+    const user = { id: existing.id, email, password, actor, persistent: true };
+    createdUsers.push(user);
+    return user;
+  }
   const response = await fetch(`${config.url}/auth/v1/admin/users`, {
     method: 'POST', headers: authAdminHeaders(config.serviceKey),
     body: JSON.stringify({ email, password, email_confirm: true,
-      user_metadata: { austa_v414_run_id: RUN_ID, austa_v414_actor: actor } }),
+      user_metadata: { austa_v414_showcase: 'v1', austa_v414_actor: actor } }),
     redirect: 'error',
   });
   if (!response.ok) throw new Error(`AUTH_CREATE_${response.status}`);
   const payload = await response.json();
   if (!payload?.id || payload.email !== email) throw new Error('AUTH_CREATE_CONTRACT');
-  const user = { id: payload.id, email, password, actor };
+  const user = { id: payload.id, email, password, actor, persistent: true };
   createdUsers.push(user);
   return user;
 }
-async function adminDelete(config, user) {
+async function adminRestrict(config, user) {
+  if (!user) return;
   const response = await fetch(`${config.url}/auth/v1/admin/users/${encodeURIComponent(user.id)}`, {
-    method: 'DELETE', headers: authAdminHeaders(config.serviceKey), redirect: 'error',
+    method: 'PUT', headers: authAdminHeaders(config.serviceKey),
+    body: JSON.stringify({ ban_duration: '876000h', user_metadata: { austa_v414_showcase: 'v1', austa_v414_actor: user.actor, austa_v414_access: 'restricted' } }),
+    redirect: 'error',
   });
-  if (![200, 204, 404].includes(response.status)) throw new Error(`AUTH_DELETE_${response.status}`);
+  if (!response.ok) throw new Error(`AUTH_RESTRICT_${response.status}`);
   user.password = null;
   user.email = null;
 }
@@ -162,7 +200,7 @@ async function configurePage(context, config, home) {
     } catch {}
   });
   await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction(() => window.AUSTA_RUNTIME_ENV === 'test' && window.AUSTA_V153C?.categories && window.AUSTA_SERVICE_COMPANY_V37, { timeout: 60000 });
+  await page.waitForFunction(() => window.AUSTA_RUNTIME_ENV === 'test' && window.AUSTA_V153C?.categories && window.AUSTA_SERVICE_COMPANY_V37 && window.AUSTA_LISTING_EXPERIENCE?.version === '3.5.4', { timeout: 60000 });
   if (prodCalls.length) throw new Error('PRODUCTION_REQUEST_BLOCKED');
   return { page, prodCalls, listingInserts };
 }
@@ -183,15 +221,77 @@ async function queryOwned(page, source, owner, marker, type) {
     const { data, error } = await client.from(source).select(columns).eq('owner_id', owner).limit(1000);
     if (error || !Array.isArray(data)) throw new Error('OWNER_READ_FAILED');
     if (source === 'vehicle_listings') return data.find(row => type === 'cars'
-      ? row.description === marker : row.description === marker && row.listing_type === 'rent') || null;
-    if (source === 'marketplace_listings') return data.find(row => row.description === marker && row.category === type) || null;
-    if (source === 'service_provider_listings') return data.find(row => (row.about === marker || row.description === marker)
+      ? row.description?.includes(marker) && row.listing_type !== 'rent' : row.description?.includes(marker) && row.listing_type === 'rent') || null;
+    if (source === 'marketplace_listings') return data.find(row => row.description?.includes(marker) && row.category === type) || null;
+    if (source === 'service_provider_listings') return data.find(row => (row.about?.includes(marker) || row.description?.includes(marker))
       && (row.details?.service_category === type || row.provider_type === type || type === 'service' && row.provider_type === 'service')) || null;
-    return data.find(row => row.about === marker || row.dealer_name === marker) || null;
+    return data.find(row => row.about?.includes(marker) || row.dealer_name?.includes(marker)) || null;
   }, { source, owner, marker, type });
 }
-async function fillForm(page, type, marker) {
+async function findShowcaseListing(page, source, owner, marker, type) {
+  return page.evaluate(async ({ source, owner, marker, type }) => {
+    const { data, error } = await window.AUSTA_SUPABASE.from(source).select('*').eq('owner_id', owner).limit(1000);
+    if (error || !Array.isArray(data)) throw new Error('SHOWCASE_DEDUPE_READ_FAILED');
+    return data.find(row => {
+      const values = [row.description, row.about, row.dealer_name, row.title, row.name, row.details?.description].filter(value => typeof value === 'string');
+      const belongs = values.some(value => value.includes(marker));
+      if (!belongs) return false;
+      if (source === 'vehicle_listings') return type === 'cars' ? row.listing_type !== 'rent' : row.listing_type === 'rent';
+      if (source === 'marketplace_listings') return row.category === type;
+      if (source === 'service_provider_listings') return row.provider_type === type || row.details?.service_category === type;
+      return true;
+    }) || null;
+  }, { source, owner, marker, type });
+}
+async function verifyPublicDetail(page, record, type, source) {
+  const publicSource = ({ vehicle_listings: 'vehicle', marketplace_listings: 'marketplace', service_provider_listings: 'service_provider', auto_dealer_listings: 'auto_dealer' })[source];
+  const opened = await page.evaluate(async ({ id, publicSource, type }) => {
+    const { data: feed, error: feedError } = await window.AUSTA_SUPABASE.from('austa_public_listing_feed').select('id,status')
+      .eq('source', publicSource).eq('id', id).eq('status', 'active').maybeSingle();
+    if (feedError || feed?.id !== id) return { ok: false, page: false, unavailable: true, code: 'PUBLIC_FEED_READ_FAILED' };
+    const ok = await window.AUSTA_LISTING_DETAIL?.open?.(String(id), publicSource, type);
+    const page = document.getElementById('austaFinalListingPage');
+    return { ok, page: Boolean(page), unavailable: Boolean(page?.querySelector('.austa-p16-unavailable')) };
+  }, { id: record.id, publicSource, type });
+  if (!opened.ok || !opened.page || opened.unavailable) throw new Error('PUBLIC_DETAIL_READ_FAILED');
+  await page.locator('#austaFinalListingPage').waitFor({ state: 'visible', timeout: 15000 });
+  await page.evaluate(() => window.AUSTA_LISTING_DETAIL.close());
+}
+async function verifySearchFilter(page, record, type, source, marker) {
+  const keyFor = {
+    cars: 'brand', rent: 'brand', dealer: 'dealer_name', parts: 'title', accessories: 'title',
+    moto: 'region', special: 'region', bus: 'region', water: 'region', caravan: 'region', trailer: 'region',
+    plate: 'plate_number', service: 'specialty', usta: 'specialty', leasing: 'company_name',
+    insurance: 'company_name', sober_driver: 'company_name',
+  };
+  const key = keyFor[type];
+  const value = key === 'company_name' ? record.details?.company_name
+    : key === 'plate_number' ? record.details?.plate_number
+      : record[key] || record.details?.[key] || (key === 'region' ? 'Bakı' : null);
+  if (!value) throw new Error('SEARCH_FILTER_FIXTURE_VALUE_MISSING');
+  const result = await page.evaluate(async ({ source, type, key, value, id }) => {
+    const client = window.AUSTA_SUPABASE;
+    const filters = window.AUSTA_CATEGORY_FILTERS.normalize(type, { [key]: String(value) });
+    const query = window.AUSTA_CATEGORY_FILTERS.applyQuery(client.from(source).select('id'), type, filters).eq('id', id);
+    const { data, error } = await query.limit(1);
+    return { found: !error && Array.isArray(data) && data.some(row => row.id === id), error: Boolean(error) };
+  }, { source, type, key, value, id: record.id });
+  if (!result.found) throw new Error('SEARCH_FILTER_READ_FAILED');
+}
+async function fillForm(page, type, marker, variant = 0) {
   await page.evaluate(type => window.AUSTA_V153C.open(type), type);
+  const categoryCard = page.locator(`#austaV153COverlay [data-v354-category="${type}"]`);
+  await categoryCard.waitFor({ state: 'visible', timeout: 20000 }).catch(() => { throw new Error('CATEGORY_CARD_NOT_READY'); });
+  // V3.5.4 opens the real form at its category picker even when the legacy
+  // controller has already preselected this category. Click that category's
+  // actual card to reveal the shared fields before filling them.
+  await categoryCard.click();
+  await page.waitForFunction(({ type }) => {
+    const overlay = document.getElementById('austaV153COverlay');
+    const select = document.getElementById('austaV153CCategory');
+    const fields = document.getElementById('austaV153CFields');
+    return overlay?.dataset.v354View === 'form' && select?.value === type && fields && !fields.hidden;
+  }, { type }, { timeout: 15000 }).catch(() => { throw new Error('CATEGORY_FORM_NOT_REVEALED'); });
   await page.locator('#austaV153CFields').waitFor({ state: 'visible', timeout: 15000 });
   await page.waitForFunction(type => document.querySelector('#austaV153CCategory')?.value === type
     && document.querySelectorAll('#austaV153CFields [data-v153c-key]').length > 0, type, { timeout: 15000 });
@@ -209,11 +309,23 @@ async function fillForm(page, type, marker) {
     if (!pair) throw new Error('VEHICLE_CATALOG_PAIR_MISSING');
     const brand = page.locator('#austaV153CFields [data-v153c-key="brand"]');
     await brand.click();
-    await page.locator('.austa-v169-dialog .austa-v169-search').fill(pair.brand);
-    await page.locator('.austa-v169-dialog .austa-v169-option').filter({ hasText: pair.brand }).first().click();
-    await page.locator('.austa-v169-dialog .austa-v169-search').waitFor({ state: 'visible', timeout: 10000 });
-    await page.locator('.austa-v169-dialog .austa-v169-search').fill(pair.model);
-    await page.locator('.austa-v169-dialog .austa-v169-option').filter({ hasText: pair.model }).first().click();
+    const brandSearch = page.locator('.austa-v169-dialog .austa-v169-search');
+    await brandSearch.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { throw new Error('BRAND_PICKER_NOT_OPEN'); });
+    await brandSearch.fill(pair.brand);
+    const brandOption = page.locator('.austa-v169-dialog .austa-v169-option').filter({ hasText: pair.brand }).first();
+    await brandOption.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { throw new Error('BRAND_OPTION_NOT_FOUND'); });
+    await brandOption.click();
+    if (await brandSearch.count()) await brandSearch.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+    const modelSearch = page.locator('.austa-v169-dialog .austa-v169-search');
+    if (!(await modelSearch.isVisible().catch(() => false))) {
+      const model = page.locator('#austaV153CFields [data-v153c-key="model"]');
+      await model.click();
+    }
+    await modelSearch.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { throw new Error('MODEL_PICKER_NOT_OPEN'); });
+    await modelSearch.fill(pair.model);
+    const modelOption = page.locator('.austa-v169-dialog .austa-v169-option').filter({ hasText: pair.model }).first();
+    await modelOption.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { throw new Error('MODEL_OPTION_NOT_FOUND'); });
+    await modelOption.click();
   }
   if (type === 'cars') {
     await page.locator('#austaV153CFields [data-sale-attribute="barter_available"]').check();
@@ -229,7 +341,7 @@ async function fillForm(page, type, marker) {
     const tag = await control.evaluate(node => node.tagName.toLowerCase());
     if (tag === 'select') {
       const options = await control.locator('option').evaluateAll(nodes => nodes.map(node => node.value).filter(Boolean));
-      if (options.length) await control.selectOption(options[0]);
+      if (options.length) await control.selectOption(options[Math.min(variant, options.length - 1)]);
       continue;
     }
     if (field.kind === 'checklist') {
@@ -245,14 +357,31 @@ async function fillForm(page, type, marker) {
     }
     if (await control.getAttribute('readonly') !== null) continue;
     let value = marker;
-    if (inputType === 'number') value = field.key === 'year' ? '2020' : field.key.includes('term') || field.key.includes('month') ? '12' : '1';
+    if (inputType === 'number') {
+      const values = { year: 2018 + variant, price: 8500 + variant * 1750, daily_price: 25 + variant * 10, deposit: 100 + variant * 50, mileage: 45000 + variant * 12000, stock: 3 + variant, capacity: 12 + variant * 5, beds: 2 + variant, work_hours: 400 + variant * 100, load_capacity: 1000 + variant * 1000 };
+      value = String(values[field.key] ?? (field.key.includes('term') || field.key.includes('month') ? 12 + variant : 1 + variant));
+    }
     if (inputType === 'email') value = 'v414@example.invalid';
     if (inputType === 'url') value = 'https://example.invalid';
     if (inputType === 'tel' || field.key === 'phone' || field.key === 'message_contact') value = '+994501234567';
     if (field.key === 'vin') value = '1HGCM82633A004352';
-    if (['name', 'company_name', 'dealer_name', 'service_name', 'service_name'].includes(field.key)) value = marker;
-    if (['city', 'region', 'region_address', 'service_area', 'address', 'district'].includes(field.key)) value = 'Bakı';
-    await control.fill(value).catch(() => {});
+    if (field.key === 'name') value = `TEST satıcı ${String(variant + 1).padStart(2, '0')}`;
+    if (['company_name', 'dealer_name', 'service_name'].includes(field.key)) value = `${type === 'dealer' ? 'A-USTA TEST avtosalonu' : 'A-USTA TEST şirkəti'} ${String(variant + 1).padStart(2, '0')}`;
+    if (['part_name', 'accessory_name', 'special_type', 'trailer_type', 'specialty'].includes(field.key)) value = SAMPLE_TEXT[type]?.[variant] || `${type} xidməti ${variant + 1}`;
+    if (field.key === 'plate_number') value = `10-AA-${String(101 + variant)}`;
+    if (field.key === 'plate_series') value = `10-AA-${String(101 + variant)}`;
+    if (field.key === 'brand' && !['cars', 'rent'].includes(type)) value = SAMPLE_VEHICLES[type]?.[0] || 'Toyota';
+    if (field.key === 'model' && !['cars', 'rent'].includes(type)) value = SAMPLE_VEHICLES[type]?.[1] || 'Corolla';
+    if (field.key === 'engine') value = `${1.6 + variant * 0.2} L`;
+    if (field.key === 'work_hours') value = String(400 + variant * 100);
+    if (field.key === 'services') value = 'Diaqnostika, texniki xidmət və təmir';
+    if (field.key === 'experience') value = `${5 + variant} il təcrübə`;
+    if (field.key === 'working_hours') value = 'B.e.–Ş. 09:00–18:00';
+    if (field.key === 'price_policy') value = 'Qiymət görüləcək işə əsasən razılaşdırılır.';
+    if (['description', 'about'].includes(field.key)) value = `${marker} — A-USTA TEST nümunəsidir; real kommersiya təklifi deyil.`;
+    if (['city', 'region', 'district'].includes(field.key)) value = SAMPLE_REGIONS[variant];
+    if (['region_address', 'service_area', 'address'].includes(field.key)) value = `${SAMPLE_REGIONS[variant]}, mərkəz`;
+    await control.fill(value).catch(() => { throw new Error(`FORM_CONTROL_FILL_FAILED_${field.key}`); });
   }
   if (missingControls.length) throw new Error('FORM_FIELD_MISSING');
   // Existing vehicle technical selectors and car-only barter/credit fields.
@@ -266,7 +395,7 @@ async function fillForm(page, type, marker) {
       const node = document.querySelector(`#austaV153CFields [data-v153c-key="${CSS.escape(key)}"]`);
       return !node || !String(node.value || '').trim();
     }).map(([key]) => key), type);
-  if (emptyFields.length) throw new Error('FORM_QUESTION_NOT_FILLED');
+  if (emptyFields.length) throw new Error(`FORM_QUESTION_NOT_FILLED_${emptyFields.slice(0, 6).join('_')}`);
   const equipment = page.locator('#austaV153CFields [data-v36-equipment-choice]').first();
   if (await equipment.count()) await equipment.check();
   const imageInput = page.locator('#austaV153DImages');
@@ -280,7 +409,7 @@ async function publishThroughUI(page) {
   await page.getByRole('button', { name: 'Elanı yayımla', exact: true }).click();
   await page.waitForFunction(() => !document.getElementById('austaV153COverlay'), { timeout: 60000 });
 }
-async function verifyEditAndPersist(page, record, type, marker, source) {
+async function verifyEditAndPersist(page, record, type, marker, source, addMedia = true) {
   const editItem = { ...record, __austa_table: source };
   const edited = `${marker}-EDITED`;
   await page.evaluate(item => window.AUSTA_V153C.edit(item), editItem);
@@ -292,7 +421,7 @@ async function verifyEditAndPersist(page, record, type, marker, source) {
   // Media edit actions use the product media manager, with real TEST Storage and RLS.
   await page.locator('#austaV153CMediaBox').waitFor({ state: 'visible', timeout: 30000 });
   const imageInput = page.locator('#austaV153DImages');
-  if (await imageInput.count()) {
+  if (addMedia && await imageInput.count()) {
     await imageInput.setInputFiles([path.join(fixtureDir, 'pixel.png'), path.join(fixtureDir, 'pixel-2.png')]);
     const upload = page.getByRole('button', { name: 'Yeni medianı yüklə', exact: true });
     if (await upload.isEnabled()) {
@@ -356,43 +485,10 @@ async function assertOtherUserBlocked(pageA, pageB, record, type, source, expect
   if (!unchanged) throw new Error('CROSS_USER_MUTATION_CHANGED_ROW');
   return result;
 }
-async function deleteListingThroughProduct(page, listing) {
-  const result = await page.evaluate(async ({ source, id }) => {
-    const ok = await window.AUSTA_LISTING_MEDIA.deleteOwnedListing(source, id);
-    return ok === true;
-  }, listing);
-  if (!result) throw new Error('LISTING_CLEANUP_FAILED');
-}
-async function collectOwnedListings(page, ownerId) {
-  const found = await page.evaluate(async owner => {
-    const sources = ['vehicle_listings', 'marketplace_listings', 'service_provider_listings', 'auto_dealer_listings'];
-    const rows = [];
-    for (const source of sources) {
-      const { data, error } = await window.AUSTA_SUPABASE.from(source).select('id,owner_id').eq('owner_id', owner).limit(1000);
-      if (error || !Array.isArray(data)) throw new Error('OWNER_CLEANUP_ENUMERATION_FAILED');
-      rows.push(...data.map(row => ({ source, id: row.id, owner_id: row.owner_id })));
-    }
-    return rows;
-  }, ownerId);
-  for (const row of found) {
-    if (row.owner_id !== ownerId || !row.id || !MEDIA[row.source]) throw new Error('CLEANUP_SCOPE_MISMATCH');
-    createdListings.set(row.id, { source: row.source, id: row.id });
-  }
-}
-async function cleanup(config, pageA, ownerId) {
+async function cleanup(config) {
   const failures = [];
-  if (pageA) {
-    if (ownerId) {
-      try { await collectOwnedListings(pageA, ownerId); }
-      catch { failures.push('owner-scoped-listing-enumeration'); }
-    }
-    for (const listing of [...createdListings.values()].reverse()) {
-      try { await deleteListingThroughProduct(pageA, listing); }
-      catch { failures.push('listing/media'); }
-    }
-  } else if (createdListings.size) failures.push('listing/media/no-authenticated-session');
   for (const user of [...createdUsers].reverse()) {
-    try { await adminDelete(config, user); }
+    try { await adminRestrict(config, user); }
     catch { failures.push('test-auth-user'); }
   }
   return failures;
@@ -408,7 +504,7 @@ async function main() {
   let config;
   let pageA;
   let pageB;
-  let testOwnerId;
+  let persistedCount = 0;
   let cleanupFailures = [];
   const fatal = [];
   try {
@@ -430,25 +526,26 @@ async function main() {
     if (configuredA.prodCalls.length || configuredB.prodCalls.length) throw new Error('PRODUCTION_REQUEST_BLOCKED');
     const ownerId = await login(pageA, userA);
     pageA.__austaTestOwner = ownerId;
-    testOwnerId = ownerId;
     const otherId = await login(pageB, userB);
     if (ownerId !== userA.id || otherId !== userB.id) throw new Error('AUTH_SUBJECT_MISMATCH');
-    await pageA.evaluate(async owner => {
-      for (const source of ['vehicle_listings', 'marketplace_listings', 'service_provider_listings', 'auto_dealer_listings']) {
-        const { data, error } = await window.AUSTA_SUPABASE.from(source).select('id').eq('owner_id', owner).limit(1);
-        if (error || !Array.isArray(data) || data.length) throw new Error('TEST_OWNER_BASELINE_NOT_EMPTY');
-      }
-    }, ownerId);
     const runtime = await pageA.evaluate(() => ({ env: window.AUSTA_RUNTIME_ENV, categories: Object.keys(window.AUSTA_V153C.categories), api: window.AUSTA_ENVIRONMENT.apiBase() }));
     if (runtime.env !== 'test' || runtime.api !== TEST_RENDER || runtime.categories.length !== CATEGORY_PLAN.length || CATEGORY_PLAN.some(type => !runtime.categories.includes(type))) throw new Error('CATEGORY_OR_TEST_RUNTIME_MISMATCH');
     for (const type of CATEGORY_PLAN) {
       const source = SOURCES[type];
-      const marker = `AUSTA-V414-${RUN_ID}-${type}`;
+      let categoryPass = true;
+      for (let variant = 0; variant < SAMPLES_PER_CATEGORY; variant++) {
+      const marker = `AUSTA V4.14 TEST | ${type} | nümunə ${String(variant + 1).padStart(2, '0')}`;
       try {
-        await fillForm(pageA, type, marker);
-        await publishThroughUI(pageA);
-        const record = await queryOwned(pageA, source, ownerId, marker, type);
+        let record = await findShowcaseListing(pageA, source, ownerId, marker, type);
+        const existed = Boolean(record);
+        if (!record) {
+          await fillForm(pageA, type, marker, variant);
+          await publishThroughUI(pageA);
+          record = await queryOwned(pageA, source, ownerId, marker, type);
+        }
         if (!record?.id || record.owner_id !== ownerId || record.status !== 'active') throw new Error('PUBLISH_READBACK_FAILED');
+        await verifyPublicDetail(pageB, record, type, source);
+        await verifySearchFilter(pageA, record, type, source, marker);
         if (type === 'cars') {
           const carProof = await pageA.evaluate(async id => {
             const { data, error } = await window.AUSTA_SUPABASE.rpc('austa_get_owned_vehicle_listing_vin', { p_listing_id: id });
@@ -456,31 +553,34 @@ async function main() {
           }, record.id);
           if (carProof.error || carProof.vin !== '1HGCM82633A004352' || record.barter_available !== true || record.credit_available !== true || record.vin_public !== true) throw new Error('VIN_BARTER_CREDIT_READBACK_FAILED');
         }
-        createdListings.set(record.id, { source, id: record.id });
-        const insert = configuredA.listingInserts.find(row => row.id === record.id && row.owner === ownerId && row.source === source);
-        const expectedStaging = source === 'vehicle_listings' ? 'draft' : 'inactive';
-        if (!insert || insert.status !== expectedStaging) throw new Error('STAGING_STATUS_NOT_CONFIRMED');
-        const result = await verifyEditAndPersist(pageA, record, type, marker, source);
+        if (!existed) {
+          const insert = configuredA.listingInserts.find(row => row.id === record.id && row.owner === ownerId && row.source === source);
+          const expectedStaging = source === 'vehicle_listings' ? 'draft' : 'inactive';
+          if (!insert || insert.status !== expectedStaging) throw new Error('STAGING_STATUS_NOT_CONFIRMED');
+        }
+        const result = await verifyEditAndPersist(pageA, record, type, marker, source, !existed);
         await assertOtherUserBlocked(pageA, pageB, result.record, type, source, `${marker}-EDITED`);
-        results.push({ type, status: 'PASS', final: 'staging/published/read/edit/media/rls' });
-        console.log(`CATEGORY ${type}: PASS`);
+        persistedCount++;
+        console.log(`SAMPLE ${type} ${variant + 1}/5: PASS${existed ? ' (EXISTING)' : ' (CREATED)'}`);
       } catch (error) {
-        try {
-          const partial = await queryOwned(pageA, source, userA.id, marker, type);
-          if (partial?.id && partial.owner_id === userA.id) createdListings.set(partial.id, { source, id: partial.id });
-        } catch {}
         const safe = safeCategoryError(error);
-        results.push({ type, status: /SELLER_OR_RLS_POLICY/.test(safe) ? 'BLOCKED' : 'FAIL', reason: safe });
-        console.log(`CATEGORY ${type}: ${/SELLER_OR_RLS_POLICY/.test(safe) ? 'BLOCKED' : 'FAIL'} (${safe})`);
+        categoryPass = false;
+        results.push({ type, variant: variant + 1, status: /SELLER_OR_RLS_POLICY/.test(safe) ? 'BLOCKED' : 'FAIL', reason: safe });
+        console.log(`SAMPLE ${type} ${variant + 1}/5: ${/SELLER_OR_RLS_POLICY/.test(safe) ? 'BLOCKED' : 'FAIL'} (${safe})`);
         // A form/API error may leave the UI open; reset it before the next category.
         await pageA.evaluate(() => { window.AUSTA_LISTING_PREVIEW?.cancel(); window.AUSTA_V153C?.close(); }).catch(() => {});
       }
+      }
+      results.push({ type, status: categoryPass ? 'PASS' : 'FAIL', final: '5/5 samples; persistent listing/read/detail/edit/media/rls' });
+      console.log(`CATEGORY ${type}: ${categoryPass ? 'PASS' : 'FAIL'}`);
+      await pageA.evaluate(() => window.AUSTA_CATEGORY_FILTERS?.normalize('cars', { price_min: '1', price_max: '9999999' })).catch(() => {});
     }
+    if (persistedCount < EXPECTED_SAMPLE_COUNT) fatal.push(`PERSISTED_SAMPLE_COUNT_${persistedCount}_OF_${EXPECTED_SAMPLE_COUNT}`);
   } catch (error) {
     fatal.push(safeCategoryError(error));
     console.log(`RUNNER: BLOCKED (${fatal[0]})`);
   } finally {
-    cleanupFailures = await cleanup(config, pageA, testOwnerId).catch(() => ['cleanup/top-level']);
+    cleanupFailures = await cleanup(config).catch(() => ['test-account-restriction']);
     if (pageB) await pageB.close().catch(() => {});
     if (contextA) await contextA.close().catch(() => {});
     if (contextB) await contextB.close().catch(() => {});
@@ -488,11 +588,11 @@ async function main() {
     if (localServer) await new Promise(resolve => localServer.close(resolve)).catch(() => {});
     if (fixtureDir) await rm(fixtureDir, { recursive: true, force: true }).catch(() => cleanupFailures.push('temporary-fixtures'));
     for (const user of createdUsers) { user.password = null; user.email = null; }
-    console.log(`SUMMARY: ${results.filter(x => x.status === 'PASS').length}/17 PASS; ${results.filter(x => x.status === 'FAIL').length} FAIL; ${results.filter(x => x.status === 'BLOCKED').length + fatal.length} BLOCKED; CLEANUP ${cleanupFailures.length ? 'FAIL' : 'PASS'}`);
-    if (cleanupFailures.length) console.log(`CLEANUP: FAIL (${cleanupFailures.join(',')})`);
-    else console.log('CLEANUP: PASS');
+    console.log(`SUMMARY: ${CATEGORY_PLAN.filter(type => results.some(row => row.type === type && row.status === 'PASS')).length}/17 CATEGORIES PASS; ${persistedCount}/${EXPECTED_SAMPLE_COUNT} SAMPLES VERIFIED; ${results.filter(x => x.status === 'FAIL').length} FAIL; ${results.filter(x => x.status === 'BLOCKED').length + fatal.length} BLOCKED; ACCOUNT ACCESS ${cleanupFailures.length ? 'RESTRICTION FAIL' : 'RESTRICTED'}`);
+    if (cleanupFailures.length) console.log(`ACCOUNT_RESTRICTION: FAIL (${cleanupFailures.join(',')})`);
+    else console.log('ACCOUNT_RESTRICTION: PASS');
   }
-  if (fatal.length || cleanupFailures.length || results.length !== CATEGORY_PLAN.length || results.some(x => x.status !== 'PASS')) process.exitCode = 1;
+  if (fatal.length || cleanupFailures.length || CATEGORY_PLAN.some(type => !results.some(row => row.type === type && row.status === 'PASS')) || results.some(x => x.status === 'FAIL' || x.status === 'BLOCKED')) process.exitCode = 1;
 }
 
 const entry = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';

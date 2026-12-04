@@ -22,6 +22,8 @@ function env({ ref = runner.TEST_REF, role = 'anon', serviceRole = 'service_role
 
 test('plan covers exactly the 17 supported listing category keys and fixed table mappings', () => {
   assert.equal(runner.CATEGORY_PLAN.length, 17);
+  assert.equal(runner.SAMPLES_PER_CATEGORY, 5);
+  assert.equal(runner.EXPECTED_SAMPLE_COUNT, 85);
   assert.equal(new Set(runner.CATEGORY_PLAN).size, 17);
   assert.deepEqual(Object.keys(runner.SOURCES).sort(), [...runner.CATEGORY_PLAN].sort());
   assert.ok(runner.CATEGORY_PLAN.every(category => ['vehicle_listings', 'marketplace_listings', 'service_provider_listings', 'auto_dealer_listings'].includes(runner.SOURCES[category])));
@@ -65,13 +67,22 @@ test('PowerShell launcher accepts hidden secrets and enforces target claims', ()
   assert.match(ps, /\$serviceClaims\.role -ne 'service_role'/);
   assert.match(ps, /\$env:AUSTA_V414_TEST_SERVICE_KEY = \$null/);
   assert.match(ps, /PowerShell 5\.1 and 7/);
+  assert.match(ps, /85 test elanı\/media saxlanacaq/);
+  assert.match(ps, /System\.Text\.UTF8Encoding/);
 });
 
 test('real listing writes go through the listing form; no direct table insert is used', () => {
   assert.match(js, /window\.AUSTA_V153C\.open\(type\)/);
+  assert.match(js, /data-v354-category="\$\{type\}"/);
+  assert.match(js, /CATEGORY_FORM_NOT_REVEALED/);
   assert.match(js, /getByRole\('button', \{ name: 'Elanı yayımla'/);
   assert.match(js, /window\.AUSTA_V153C\.edit\(item\)/);
-  assert.match(js, /window\.AUSTA_LISTING_MEDIA\.deleteOwnedListing\(source, id\)/);
+  assert.match(js, /EXPECTED_SAMPLE_COUNT/);
+  assert.match(js, /findShowcaseListing/);
+  assert.match(js, /verifyPublicDetail/);
+  assert.match(js, /verifySearchFilter/);
+  assert.match(js, /adminRestrict/);
+  assert.doesNotMatch(js, /deleteOwnedListing|method:\s*'DELETE'|adminDelete/);
   assert.doesNotMatch(js, /\.from\(['"](?:vehicle_listings|marketplace_listings|service_provider_listings|auto_dealer_listings)['"]\)\s*\.insert\s*\(/);
   assert.match(js, /\/auth\/v1\/admin\/users/);
   assert.match(js, /redirect: 'error'/);

@@ -1,4 +1,4 @@
-# V4.14 real TEST listing E2E launcher. PowerShell 5.1 and 7.
+﻿# V4.14 real TEST listing E2E launcher. PowerShell 5.1 and 7.
 # Secrets are entered as SecureString and passed only to this local child process.
 [CmdletBinding()]
 param()
@@ -33,11 +33,12 @@ if (-not (Test-Path (Join-Path $repo 'tests\node_modules\playwright\package.json
 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js tapılmadı.' }
 
-$confirm = Read-Host 'Yalnız A-USTA-TEST-də müvəqqəti elanlar yaratmağa davam etmək üçün YES TEST yazın'
+$confirm = Read-Host 'A-USTA-TEST-də 85 test elanı/media saxlanacaq; təkrar icra dublikat yaratmayacaq. Davam üçün YES TEST yazın'
 if ($confirm -cne 'YES TEST') { throw 'TEST icrası təsdiqlənmədi.' }
 $anonSecure = Read-Host 'Supabase TEST anon JWT (gizli daxil edin; service/secret açarını daxil etməyin)' -AsSecureString
 $serviceSecure = Read-Host 'Supabase TEST service-role JWT (gizli daxil edin; yalnız lokal test hesabı yaratma/təmizləmə üçün)' -AsSecureString
 $anon = $null; $service = $null
+$oldOutputEncoding = $null
 try {
   $anon = Convert-SecureToPlain $anonSecure
   $service = Convert-SecureToPlain $serviceSecure
@@ -51,10 +52,13 @@ try {
   $env:AUSTA_V414_TEST_ANON_KEY = $anon
   $env:AUSTA_V414_TEST_SERVICE_KEY = $service
   $nodeScript = Join-Path $PSScriptRoot 'v414-listing-e2e.mjs'
+  $oldOutputEncoding = [Console]::OutputEncoding
+  [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
   & node $nodeScript
-  if ($LASTEXITCODE -ne 0) { throw "V4.14 real E2E runner yekunlaşmadı (exit $LASTEXITCODE). Bax: kateqoriya nəticələri və cleanup xülasəsi." }
+  if ($LASTEXITCODE -ne 0) { throw "V4.14 TEST E2E uğursuz oldu (exit $LASTEXITCODE). Yuxarıdakı kateqoriya və hesab girişinin məhdudlaşdırılması nəticələrinə baxın." }
 }
 finally {
+  if ($oldOutputEncoding) { [Console]::OutputEncoding = $oldOutputEncoding }
   $env:AUSTA_V414_TEST_ANON_KEY = $null
   $env:AUSTA_V414_TEST_SERVICE_KEY = $null
   $anon = $null; $service = $null
