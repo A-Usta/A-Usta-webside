@@ -1,0 +1,87 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const runner = require('../backend/a-usta56/tools/v414-listing-e2e.mjs');
+
+const root = path.resolve(__dirname, '..');
+const ps = fs.readFileSync(path.join(root, 'backend/a-usta56/tools/v414-listing-e2e.ps1'), 'utf8');
+const js = fs.readFileSync(path.join(root, 'backend/a-usta56/tools/v414-listing-e2e.mjs'), 'utf8');
+const now = Math.floor(Date.now() / 1000) + 3600;
+function jwt(claims) {
+  return `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`;
+}
+function env({ ref = runner.TEST_REF, role = 'anon', serviceRole = 'service_role', url = runner.TEST_URL, render = runner.TEST_RENDER, exp = now } = {}) {
+  return {
+    AUSTA_V414_TEST_SUPABASE_URL: url,
+    AUSTA_V414_TEST_RENDER_URL: render,
+    AUSTA_V414_TEST_ANON_KEY: jwt({ iss: 'supabase', ref, role, exp }),
+    AUSTA_V414_TEST_SERVICE_KEY: jwt({ iss: 'supabase', ref, role: serviceRole, exp }),
+  };
+}
+
+test('plan covers exactly the 17 supported listing category keys and fixed table mappings', () => {
+  assert.equal(runner.CATEGORY_PLAN.length, 17);
+  assert.equal(new Set(runner.CATEGORY_PLAN).size, 17);
+  assert.deepEqual(Object.keys(runner.SOURCES).sort(), [...runner.CATEGORY_PLAN].sort());
+  assert.ok(runner.CATEGORY_PLAN.every(category => ['vehicle_listings', 'marketplace_listings', 'service_provider_listings', 'auto_dealer_listings'].includes(runner.SOURCES[category])));
+});
+
+test('accepts only unexpired TEST anon and service-role JWTs with exact fixed endpoints', () => {
+  const config = runner.validateTestCredentials(env());
+  assert.equal(config.url, runner.TEST_URL);
+  assert.equal(config.render, runner.TEST_RENDER);
+  for (const bad of [
+    env({ url: 'https://yafpnqcoyvoclmxdlxxc.supabase.co' }),
+    env({ render: 'https://a-usta-webside.onrender.com' }),
+    env({ ref: 'yafpnqcoyvoclmxdlxxc' }),
+    env({ role: 'service_role' }),
+    env({ serviceRole: 'anon' }),
+    env({ exp: 1 }),
+  ]) assert.throws(() => runner.validateTestCredentials(bad));
+});
+
+test('rejects malformed/missing credentials before network calls', () => {
+  assert.throws(() => runner.validateTestCredentials({}), /TEST_TARGET_MISMATCH/);
+  const bad = env();
+  bad.AUSTA_V414_TEST_SERVICE_KEY = 'not-a-jwt';
+  assert.throws(() => runner.validateTestCredentials(bad), /JWT_FORMAT/);
+});
+
+test('sanitizes errors to bounded reason codes', () => {
+  for (const secret of ['eyJhbGciOiJIUzI1NiJ9.private.secret', 'Bearer super-secret-token', 'password=do-not-print']) {
+    assert.doesNotMatch(runner.safeCategoryError(new Error(secret)), /private|super-secret|do-not-print/i);
+  }
+  assert.equal(runner.safeCategoryError(Object.assign(new Error('RLS denied'), { code: '42501' })), 'SELLER_OR_RLS_POLICY');
+});
+
+test('PowerShell launcher accepts hidden secrets and enforces target claims', () => {
+  assert.match(ps, /Read-Host .* -AsSecureString/);
+  assert.match(ps, /SecureStringToBSTR/);
+  assert.match(ps, /\$expectedRef = 'xnhxneziasqthkhhntkv'/);
+  assert.match(ps, /\$expectedUrl = 'https:\/\/xnhxneziasqthkhhntkv\.supabase\.co'/);
+  assert.match(ps, /\$expectedRender = 'https:\/\/austa-v40-m7-test-api\.onrender\.com'/);
+  assert.match(ps, /\$anonClaims\.role -ne 'anon'/);
+  assert.match(ps, /\$serviceClaims\.role -ne 'service_role'/);
+  assert.match(ps, /\$env:AUSTA_V414_TEST_SERVICE_KEY = \$null/);
+  assert.match(ps, /PowerShell 5\.1 and 7/);
+});
+
+test('real listing writes go through the listing form; no direct table insert is used', () => {
+  assert.match(js, /window\.AUSTA_V153C\.open\(type\)/);
+  assert.match(js, /getByRole\('button', \{ name: 'Elanı yayımla'/);
+  assert.match(js, /window\.AUSTA_V153C\.edit\(item\)/);
+  assert.match(js, /window\.AUSTA_LISTING_MEDIA\.deleteOwnedListing\(source, id\)/);
+  assert.doesNotMatch(js, /\.from\(['"](?:vehicle_listings|marketplace_listings|service_provider_listings|auto_dealer_listings)['"]\)\s*\.insert\s*\(/);
+  assert.match(js, /\/auth\/v1\/admin\/users/);
+  assert.match(js, /redirect: 'error'/);
+  assert.match(js, /\/health/);
+});
+
+test('TEST static browser runtime blocks known production Supabase and Render origins', () => {
+  assert.match(js, /sessionStorage\.setItem\('austa:test:anon-key:v1'/);
+  assert.match(js, /yafpnqcoyvoclmxdlxxc\.supabase\.co/);
+  assert.match(js, /a-usta-webside\.onrender\.com/);
+  assert.match(js, /PRODUCTION_REQUEST_BLOCKED/);
+  assert.match(js, /AUSTA_RUNTIME_ENV !== 'test'/);
+});
