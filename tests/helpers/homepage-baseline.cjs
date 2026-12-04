@@ -332,6 +332,10 @@ const files={
  "assets/map/data.js": "273ef6a47cf544d99ec8567b06d61f40e2854a864424071b679ffb1f4b1d3d0e",
  "assets/map/config.js": "09f8c9393a4222bffb59df07bfe54aa0135b8358353d6c6e97c77ad5238d8d91",
   // V4.14 listing presentation changes are pinned byte-for-byte; these are not wildcard scope exemptions.
+  // V4.14.4 local TEST runner files are pinned; exact paths are allowed only at these reviewed hashes.
+  "backend/a-usta56/tools/v414-listing-e2e.ps1": "9e195d2a2f65ff815adaa04c24eb49410271665fdbfeeb103f7eaebd505f315e",
+  "backend/a-usta56/tools/v414-listing-e2e.mjs": "686460828d13653b4c005dc25159493f5c49bab1142a361d3dea214c2f349f37",
+  "tests/v414-listing-e2e-runner.test.cjs": "0e56d8adc1f3a616e670edeee50b3c3d030cbc3592dc14ac9ee6843beeee96c0",
   "assets/marketplace/listing-experience.css": "017b7e9476ca065ff0df18c209bea4994fef72e7924d40cc0efca10e3f8de17d",
   "assets/marketplace/listing-experience.js": "fb188bda1522e97ab86b76b615436cb37f01cf50a8eebf87a25aa23ecc6043a6",
   "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
