@@ -334,8 +334,8 @@ const files={
   // V4.14 listing presentation changes are pinned byte-for-byte; these are not wildcard scope exemptions.
   // V4.14.4 local TEST runner files are pinned; exact paths are allowed only at these reviewed hashes.
   "backend/a-usta56/tools/v414-listing-e2e.ps1": "60158e073021941755af941b1e7e2a107efa9fa58715cd9afeef7b35071fce5a",
-  "backend/a-usta56/tools/v414-listing-e2e.mjs": "3bce8d3873295e3e73cd1da3a73941e6fc4d690628aa34f9ab4e1b2346411557",
-  "tests/v414-listing-e2e-runner.test.cjs": "5c24bf380118e8c12e58bc1162d99f700e8fb34bd58fb59635899ebd832b0126",
+  "backend/a-usta56/tools/v414-listing-e2e.mjs": "e0e1c7ac99580fa6f32e79c816f305002d3481f4a6c8eab2beb2e38d79e97056",
+  "tests/v414-listing-e2e-runner.test.cjs": "69e380dd14d4b73ebe6efae04773f543ce07b9d793d80aa85f441345f8ef2ae5",
   "assets/marketplace/listing-experience.css": "017b7e9476ca065ff0df18c209bea4994fef72e7924d40cc0efca10e3f8de17d",
   "assets/marketplace/listing-experience.js": "fb188bda1522e97ab86b76b615436cb37f01cf50a8eebf87a25aa23ecc6043a6",
   "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",

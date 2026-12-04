@@ -33,6 +33,12 @@ export const SOURCES = Object.freeze({
   leasing: 'service_provider_listings', insurance: 'service_provider_listings',
   sober_driver: 'service_provider_listings',
 });
+// vehicle_listings deliberately withholds authenticated SELECT on VIN. Dedupe
+// needs only the owner, state, marker text, and listing type; never ask PostgREST
+// for every column here because `select('*')` also requests the private VIN.
+export const DEDUPE_COLUMNS = Object.freeze({
+  vehicle_listings: 'id,owner_id,status,description,listing_type',
+});
 const MEDIA = Object.freeze({
   vehicle_listings: { table: 'listing_media', bucket: 'listing-media' },
   marketplace_listings: { table: 'marketplace_listing_media', bucket: 'marketplace-media' },
@@ -300,8 +306,9 @@ async function queryOwned(page, source, owner, marker, type) {
   }, { source, owner, marker, type });
 }
 async function findShowcaseListing(page, source, owner, marker, type) {
-  return page.evaluate(async ({ source, owner, marker, type }) => {
-    const { data, error } = await window.AUSTA_SUPABASE.from(source).select('*').eq('owner_id', owner).limit(1000);
+  const columns = DEDUPE_COLUMNS[source] || '*';
+  return page.evaluate(async ({ source, owner, marker, type, columns }) => {
+    const { data, error } = await window.AUSTA_SUPABASE.from(source).select(columns).eq('owner_id', owner).limit(1000);
     if (error || !Array.isArray(data)) throw new Error('SHOWCASE_DEDUPE_READ_FAILED');
     return data.find(row => {
       const values = [row.description, row.about, row.dealer_name, row.title, row.name, row.details?.description].filter(value => typeof value === 'string');
@@ -312,7 +319,7 @@ async function findShowcaseListing(page, source, owner, marker, type) {
       if (source === 'service_provider_listings') return row.provider_type === type || row.details?.service_category === type;
       return true;
     }) || null;
-  }, { source, owner, marker, type });
+  }, { source, owner, marker, type, columns });
 }
 async function verifyPublicDetail(page, record, type, source) {
   const publicSource = ({ vehicle_listings: 'vehicle', marketplace_listings: 'marketplace', service_provider_listings: 'service_provider', auto_dealer_listings: 'auto_dealer' })[source];

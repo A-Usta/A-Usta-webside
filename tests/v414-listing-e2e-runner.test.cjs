@@ -111,6 +111,18 @@ test('real listing writes go through the listing form; no direct table insert is
   assert.match(js, /\/health/);
 });
 
+test('vehicle dedupe uses an owner-scoped projection that cannot request private VIN', () => {
+  assert.equal(runner.DEDUPE_COLUMNS.vehicle_listings, 'id,owner_id,status,description,listing_type');
+  assert.doesNotMatch(runner.DEDUPE_COLUMNS.vehicle_listings, /\bvin\b|\*/i);
+  const dedupe = js.match(/async function findShowcaseListing\([\s\S]*?\n}\n/);
+  assert.ok(dedupe, 'dedupe query function is present');
+  assert.match(dedupe[0], /\.select\(columns\)\.eq\('owner_id', owner\)/);
+  assert.match(dedupe[0], /DEDUPE_COLUMNS\[source\] \|\| '\*'/);
+  const vinMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261130140414_v461_owner_private_vin_rpc.sql'), 'utf8');
+  assert.match(vinMigration, /REVOKE SELECT \(vin\) ON public\.vehicle_listings FROM authenticated/);
+  assert.match(vinMigration, /GRANT EXECUTE ON FUNCTION public\.austa_get_owned_vehicle_listing_vin\(uuid\) TO authenticated/);
+});
+
 test('TEST static browser runtime blocks known production Supabase and Render origins', () => {
   assert.match(js, /sessionStorage\.setItem\('austa:test:anon-key:v1'/);
   assert.match(js, /yafpnqcoyvoclmxdlxxc\.supabase\.co/);
