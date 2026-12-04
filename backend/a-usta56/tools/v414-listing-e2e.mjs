@@ -141,6 +141,8 @@ export function validateTestCredentials(env) {
 }
 export function safeCategoryError(error) {
   const code = String(error?.code || error?.message || 'E2E_STEP_FAILED').split(/[\r\n]/, 1)[0].slice(0, 120).toUpperCase();
+  const fieldFailure = code.match(/^(FORM_QUESTION_NOT_FILLED|FORM_CONTROL_FILL_FAILED|FORM_FIELD_MISSING)_([A-Z0-9_]+)/);
+  if (fieldFailure) return `${fieldFailure[1]}_${fieldFailure[2].slice(0, 44)}`;
   if (/JWT|TOKEN|SECRET|PASSWORD|AUTHORIZATION|APIKEY|BEARER/.test(code)) return 'AUTH_OR_SECRET_REDACTED';
   if (/SELLER|VERIF|PROFILE|PERMISSION|42501|401|403/.test(code)) return 'SELLER_OR_RLS_POLICY';
   if (/MEDIA|STORAGE|BUCKET|VIDEO|IMAGE/.test(code)) return 'MEDIA_PIPELINE';
@@ -459,12 +461,13 @@ async function fillForm(page, type, marker, variant = 0) {
     if (['region_address', 'service_area', 'address'].includes(field.key)) value = `${SAMPLE_REGIONS[variant]}, mərkəz`;
     await control.fill(value).catch(() => { throw new Error(`FORM_CONTROL_FILL_FAILED_${field.key}`); });
   }
-  if (missingControls.length) throw new Error('FORM_FIELD_MISSING');
+  if (missingControls.length) throw new Error(`FORM_FIELD_MISSING_${missingControls.slice(0, 6).join('_')}`);
   // Existing vehicle technical selectors and car-only barter/credit fields.
   for (const control of await page.locator('#austaV153CFields input[type="number"], #austaV153CFields textarea').all()) {
     const value = await control.inputValue().catch(() => '');
     if (!value) await control.fill('1').catch(() => {});
   }
+  mark('validate-all-form-questions', '#austaV153CFields [data-v153c-key]');
   const emptyFields = await page.evaluate(type => window.AUSTA_V153C.categories[type].fields
     .filter(([, , kind]) => kind !== 'checklist')
     .filter(([key]) => {

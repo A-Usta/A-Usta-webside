@@ -66,6 +66,8 @@ test('sanitizes errors to bounded reason codes', () => {
     assert.doesNotMatch(runner.safeCategoryError(new Error(secret)), /private|super-secret|do-not-print/i);
   }
   assert.equal(runner.safeCategoryError(Object.assign(new Error('RLS denied'), { code: '42501' })), 'SELLER_OR_RLS_POLICY');
+  assert.equal(runner.safeCategoryError(new Error('FORM_QUESTION_NOT_FILLED_year_price_description')), 'FORM_QUESTION_NOT_FILLED_YEAR_PRICE_DESCRIPTION');
+  assert.equal(runner.safeCategoryError(new Error('FORM_CONTROL_FILL_FAILED_phone')), 'FORM_CONTROL_FILL_FAILED_PHONE');
 });
 
 test('PowerShell launcher accepts hidden secrets and enforces target claims', () => {
