@@ -102,14 +102,21 @@ link.href=new URL('account-page-v415.css',accountScriptUrl).href;
  document.head.append(link);
 }
 function placePage(){
- const root=modal(),home=document.getElementById('home');
- if(root&&home&&root.parentElement!==home.parentElement)home.before(root);
+ const root=modal(),header=document.getElementById('austaMainHeader');
+ if(!root)return;
+ const anchor=accountCategoryNav?.isConnected?accountCategoryNav:header;
+ if(anchor?.parentElement){
+  if(anchor.nextElementSibling!==root)anchor.after(root);
+  return;
+ }
+ if(root.parentElement!==document.body||document.body.firstElementChild!==root)document.body.prepend(root);
 }
 function showPage(){
  const root=modal();if(!root)return false;
+ mountAccountChrome();
  placePage();root.removeAttribute('role');root.removeAttribute('aria-modal');root.setAttribute('aria-label','A-USTA şəxsi kabinet səhifəsi');
  root.classList.add('open');document.body.classList.add('austa-account-page');
- mountAccountChrome();
+ window.scrollTo?.(0,0);
  const role=localStorage.getItem('austa-account-role-v39')||'customer';
  window.AUSTA_V39_SHOW_ROLE?.(role);
  setTimeout(enhanceDashboard,0);
