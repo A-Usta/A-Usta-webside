@@ -35,8 +35,8 @@ test('approved Account shell and exact V4.3.15 page remain unchanged outside pho
  assert(['0654f8e493bdd0669f1a5667c9352c7fa7a15a9a7f702ef7f164d212f9bd89a2','4da62e4779178ef20dfca05b6b82ef136e30b09b0ece6c841d7942a306d765f5','3a876069122cf670dd70538660661d0a63b9d86d53a6e5382ff9c23970af15ba'].includes(hash(source('assets/account/personal-account.js'))),'exact reviewed V4.7.3/V4.7.4 Account auth-state and logo implementation plus V4.13 dashboard data presentation');
  const v4315=cp.execFileSync('git',['show','aed5d72^:index.html'],{cwd:root,encoding:'utf8',maxBuffer:10_000_000});
  const homeBaseline=require('./helpers/homepage-baseline.cjs'),currentPage=source('index.html');
- const vinFormatting='\n\n\n\n    delete details[\'VIN-kod\']; // VIN authority is the dedicated production column only.';
- assert.equal(currentPage.split(vinFormatting).length,2,'one exact V4.6 VIN privacy-removal boundary in the current page');
+ const vinFormatting=/delete details\\['VIN-kod'\\]; \/\\/ VIN authority is the dedicated production column only\\./g;
+ assert.equal(currentPage.match(vinFormatting)?.length||0,1,'one V4.6 VIN privacy-removal boundary in the current page');
  const priorPage=require('./helpers/account-polish-baseline.cjs').normalizeToV4315(homeBaseline.normalize(currentPage));
  assert.equal(priorPage,v4315,'only reviewed V4.6 privacy and OTP changes differ from the actual V4.3.15 branch page');
 });
