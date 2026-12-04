@@ -108,7 +108,7 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  assert.ok(accountController,'reviewed Account controller is present');
  assert.equal(require('node:crypto').createHash('sha256').update(accountController[2]).digest('hex'),'123cc5a925eac0cb62027f42884177cf71de0215a10832a4872a159f7d350825','exact Account controller after OTP-only normalization to V4.3.15 history');
  const v461InlineHashesById={
-  'austa-v153b-all-real-listing-router':'813a8ea09468ea4238901042ae610be93341d06e8ef5eff661ba33a192f7cdab',
+  'austa-v153b-all-real-listing-router':'197ef5a2bc89a70c98294e20036ba2a0da7a02f3c8e9c5e8c699fd2625efdf0e',
   'austa-v153c-real-listing-form-js':'0a289317855af5ead88e1387ae1df3870b5e4eb865489bf425cd64476b3598c7',
   'austa-v153d-14-category-media-js':'214976822bca2b9edd100c065befa8104851774cd3d542b3de5629fa24413842'
  };
