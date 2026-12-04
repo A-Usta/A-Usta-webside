@@ -114,7 +114,7 @@ exports.normalizeV461Runtime=html=>{
 };
 exports.withoutServiceCatalog=html=>{html=exports.normalizeV461Runtime(html);for(const [old,next]of serviceExports){if(html.includes(next)){assert.equal(html.split(next).length,2,"exact V3.5.3 catalog export");html=html.replace(next,()=>old);}else assert.equal(html.split(old).length,2,"exact V3.5.3 baseline catalog export");}return html;};
 const v354suffix="<!-- V3.5.4 listing presentation; existing publication controller retained. -->\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-experience.css\">\n<script src=\"assets/marketplace/listing-experience.js\"></script>\n";
-function normalizeV416ListingStyles(html){const line='<link rel="stylesheet" href="assets/marketplace/listing-fullscreen.css?v=20261205-1">\n';const count=html.split(line).length-1;if(!count)return html;assert.equal(count,1,'the exact V4.16 global listing stylesheet is imported once in the document head; the page-tail copy is covered by the existing listing suffix');return html.replace(line,'');}
+function normalizeV416ListingStyles(html){const line='<link rel="stylesheet" href="assets/marketplace/listing-fullscreen.css?v=20261205-1">\n';const count=html.split(line).length-1;if(!count)return html;assert(count===1||count===2,'only the exact V4.16 listing stylesheet imports are present');return html.split(line).join('');}
 const v355suffix="<!-- V3.5.5 opt-in automotive map; existing service and listing controllers retained. -->\n<link rel=\"stylesheet\" href=\"assets/map/map.css\">\n<script src=\"assets/map/config.js\"></script>\n<script src=\"assets/map/data.js\"></script>\n<script src=\"assets/map/publication.js\"></script>\n<script src=\"assets/map/map.js\"></script>\n";
 function reverseV36Equipment(html){
   const oldDetailKeys="// P1.1B: only existing category/form keys may patch details. No deep merge.\nconst LISTING_DETAIL_KEYS = Object.freeze({\n    parts: ['name','part_name','oem','compatibility','stock'],\n    accessories: ['name','accessory_name','stock'],\n    moto: ['name','moto_type','mileage'],\n    special: ['name','special_type','work_hours','sale_rent'],\n    bus: ['name','capacity','sale_rent'],\n    water: ['name','water_type','engine'],\n    caravan: ['name','caravan_type','beds','sale_rent'],\n    trailer: ['name','trailer_type','load_capacity'],\n    plate: ['name','plate_number','plate_series','document_status'],\n    service: ['owner_name','brands','price_policy'],\n    usta: [],\n    dealer: ['contact_name','message_contact','working_hours','brands','vehicle_condition',\n        'credit_available','leasing_available','barter_available','delivery_available']\n});\n";
@@ -408,7 +408,7 @@ const files={
  "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
  "assets/account/my-vehicles.js": "33f0c0ab98602465924b27f779501b16bee90c8cbe84c26943a95bf967858409",
  "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
- "assets/account/account-page-v415.css": "e74644bb41129301eaa0d46c2db3d3b1e9ec03eef3d2e4abe2d1a10f617f1b49",
+ "assets/account/account-page-v415.css": "06eb80ea005503a16505c46c8e3cc507632ce06b7a223758f51783287dedb24b",
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",
  "assets/austa-home/sigorta-sirketleri.webp": "3d1f3e45ba2dbd2db960bd22e6751563ee4dae572f3748208084990820b21c44",
  "assets/austa-home/ayiq-surucu.webp": "c92664ba7a51469d8c7571d3b0396aa46e956f458ef748ad020f24e79eebac66",
@@ -428,7 +428,7 @@ const files={
  "supabase/migrations/20261130140414_v461_owner_private_vin_rpc.sql": "6ce3959b32b35e51394363fa65ecf4fd8169091ffafaef7b1383ec02c095760a",
  "supabase/migrations/20261202120000_v49_dealer_order_type_filter.sql": "d65f4102f89ee34841a1f72545fe7d3a0c8091357c07a228e8bd50359aa4b2e5",
  "supabase/migrations/20261203113154_v410_charging_station_management.sql": "ed3f96eed278bc60efba9c741083874e86823d148b9e65cbd69bd643e8698160",
- "assets/vehicle/assets.js": "fc4dde4d02f30c3c425be016f623573d8e4d131b90538d1c116c5203165ed435",
+ "assets/vehicle/assets.js": "81ee2ce61d40dfa8a359385b5b0deed50fbb177db0323ec6cdfdb0b44f2acefd",
  "assets/vehicle/brands/acura-logo.svg": "e4226fa8377fcf4aa9c3aca75e2f475a7db4959a1c6ccd3ec329105cfdf53d8c",
  "assets/vehicle/brands/aito-logo.svg": "a705a1191846c2cec755590f9aa507a0967cc7b08c3ebbb8ae6cf0f025f364dd",
  "assets/vehicle/brands/alfa-romeo-logo.svg": "6b5c8119431c56d6bce2bf19ac264ee6856ff8efb326514b849f6c47e0e3395a",
@@ -501,7 +501,7 @@ const files={
  "assets/vehicle/brands/li-auto-logo.svg": "b5ef959bc88251c819d3a1592a5a8c9c8fc9f869b7328d21daf53c3b345b766b",
  "assets/vehicle/brands/lynk-and-co-logo.svg": "be988471033e6b627c58efcc4c60801473121f96ab79500dc0e434f05dffdee8",
  "assets/vehicle/brands/ravon-logo.svg": "1453dfce71554558e2e03aea2d117d2093f5559978be496f99d108fc0844d46c",
- "assets/vehicle/brands/SOURCES.md": "bb1e2cbeb287a4fc21c2448c4a755239b6d666ca380a087fc607d29c3ae95d71",
+ "assets/vehicle/brands/SOURCES.md": "61201a5d70344a3f36befb8d6d7da3b48a1f23505f1ea86b9123800f873cadb8",
 };
 exports.reviewed=files;
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";

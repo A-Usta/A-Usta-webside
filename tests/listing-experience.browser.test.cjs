@@ -44,7 +44,26 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
  const dir=process.env.V414_SCREENSHOTS,audit=[];if(dir)fs.mkdirSync(dir,{recursive:true});
  const baselineHtml=cp.execFileSync('git',['show','origin/main:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
  const normalizePublishResponseProjections=s=>{let approved=s,count=0;for(const [start,finish,baseline]of [['async function saveVehicle(','async function saveMarketplace(',".select('id,status')"],['async function saveMarketplace(','async function saveProvider(','.select()'],['async function saveProvider(','async function updateListing(','.select()'],['async function updateListing(','/* ============================================================\n   MASTER SAVE ROUTER',".select(table==='vehicle_listings'?'id,status':'*')"],['async function updateDealer(','async function saveDealer(','.select()'],['async function saveDealer(','/* =========================================================\n   PATCH V153 SAVE',' .select()']]){const from=approved.indexOf(start);assert(from>=0,'reviewed create/update function exists: '+start);const to=approved.indexOf(finish,from+start.length);assert(to>from,'reviewed function boundary exists: '+finish);const section=approved.slice(from,to);assert.equal(section.split(".select('id,owner_id,status')").length-1,1,'one approved projection in '+start);const restored=baseline.trimStart();approved=approved.slice(0,from)+section.replace(".select('id,owner_id,status')",restored)+approved.slice(to);count++;}assert.equal(count,6);return approved;};
- assert.equal(normalizePublishResponseProjections(html),baselineHtml,'only the six reviewed owner-aware listing response projections may differ from main');
+ const normalizeV416UiDeltas=(source,baseline)=>{
+  const stylesheet='<link rel="stylesheet" href="assets/marketplace/listing-fullscreen.css?v=20261205-1">\n';
+  assert.equal(source.split(stylesheet).length-1,2,'two exact global listing stylesheet imports');
+  source=source.split(stylesheet).join('');
+  for(const[current,old]of [
+   ["personal.icon('orders')+'<span>Şəxsiyyətin təsdiqlənməsi</span>'","personal.icon('orders')+'<span>KYC Paneli</span>'"],
+   ['<h2>Şəxsiyyətin təsdiqlənməsi</h2>','<h2>Admin KYC Paneli</h2>']
+  ]){assert.equal(source.split(current).length,2,'one exact V4.16 account label change');source=source.replace(current,old);}
+  const nav='      <nav class="pa-order-module-links" aria-label="Sifariş və rezervasiya bölmələri">\n        <span aria-current="page">Xidmət sifarişləri</span>\n        <button type="button" data-page-open="charging-reservations">Elektrik şarj rezervasiyaları</button>\n        <button type="button" data-page-open="rental-reservations">İcarə rezervasiyaları</button>\n      </nav>\n\n';
+  assert.equal(source.split(nav).length,2,'one exact V4.16 Orders module-navigation block');source=source.replace(nav,'');
+  const replaceNewListing=(current,reference)=>{
+   const startToken='function newListing(){',endToken='function bindPage(page, role) {';
+   const start=current.indexOf(startToken),end=current.indexOf(endToken,start+startToken.length);
+   const oldStart=reference.indexOf(startToken),oldEnd=reference.indexOf(endToken,oldStart+startToken.length);
+   assert(start>=0&&end>start&&oldStart>=0&&oldEnd>oldStart,'one exact new-listing controller boundary in each baseline');
+   return current.slice(0,start)+reference.slice(oldStart,oldEnd)+current.slice(end);
+  };
+  return replaceNewListing(source,baseline);
+ };
+ assert.equal(normalizeV416UiDeltas(normalizePublishResponseProjections(html),baselineHtml),baselineHtml,'only six reviewed listing response projections and exact V4.16 account/listing UI changes may differ from main');
  const browser=await chromium.launch({args:['--no-sandbox']});
  try{
   for(const width of widths){

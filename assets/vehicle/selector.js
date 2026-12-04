@@ -3,8 +3,8 @@
 'use strict';
 const catalog=window.AUSTA_VEHICLE_CATALOG;
 const norm=value=>String(value || '').normalize('NFKC').toLocaleLowerCase('az-AZ');
-const selectorScript=document.currentScript?.src||document.querySelector('script[src$="assets/vehicle/selector.js"]')?.src||(typeof location!=='undefined'?location.href:'http://localhost/index.html');
-const assetRoot=new URL('../../',selectorScript);
+const selectorScript=document.currentScript?.src||document.querySelector('script[src$="assets/vehicle/selector.js"]')?.src;
+const assetRoot=selectorScript?new URL('../../',selectorScript):new URL('./',document.baseURI||location.href);
 let closeActive=()=>{};
 function element(tag,className,text){
   const node=document.createElement(tag);

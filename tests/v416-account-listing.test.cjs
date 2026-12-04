@@ -75,7 +75,7 @@ test('V4.16 audits the complete selector catalog and resolves every mapped asset
     assert.ok(brands.includes(name),`manifest brand belongs to actual catalog: ${name}`);
     assert.ok(fs.existsSync(path.join(root,src)),`manifest asset exists: ${name}`);
   }
-  assert.match(selector,/const assetRoot=new URL\('\.\.\//);
+  assert.match(selector,/const assetRoot=selectorScript\?new URL\('\.\.\/\.\.\/',selectorScript\):new URL\('\.\/',document\.baseURI\|\|location\.href\)/);
   assert.match(selector,/img\.src=new URL\(path,assetRoot\)\.href/);
   assert.match(accountCss,/\.austa-v169d-brand:hover,[\s\S]*?transition:none!important/);
 });
