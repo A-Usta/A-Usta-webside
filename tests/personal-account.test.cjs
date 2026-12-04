@@ -35,6 +35,12 @@ test('V4.15 footer social/store links use approved destinations and brand mouse 
  assert.match(brandCss,/\.austa-v169d-brand:hover,#austaV169DBrandCatalog \.austa-v169d-brand:active\{background:transparent!important;color:#242424!important/);assert.match(brandCss,/\.austa-v169d-brand:focus-visible\{outline:2px solid/);
  assert.match(homepage,/v34-phone/);assert.match(homepage,/website-qr\.png/);assert.match(homepage,/v494-company-contact/);
 });
+test('V4.15 screenshot workflow pins the account/footer artifact to the responsive test output',()=>{
+ const workflow=fs.readFileSync(path.join(root,'.github/workflows/frontend-click-first-paint.yml'),'utf8');
+ assert.equal(createHash('sha256').update(workflow).digest('hex'),'e4dec0c9d7bd859abf9d10113047bdef796016aefaf764351b211e4ccbe8d2f2');
+ assert.match(workflow,/AUSTA_V415_SCREENSHOTS: \$\{\{ runner\.temp \}\}\/austa-v415-account-footer/);
+ assert.match(workflow,/name: v415-account-footer-responsive[\s\S]*?path: \$\{\{ runner\.temp \}\}\/austa-v415-account-footer\/\*\.png/);
+});
 test('vehicle page delegates to the authenticated garage module',()=>{assert.match(fixture().api.vehicles(),/data-my-vehicles/);});
 test('Account server writes are owner scoped and never write vehicle records here',()=>{
  assert.match(source,/from\('profiles'\)\.update\(\{full_name:value\}\)\.eq\('id',user\.id\)/);
