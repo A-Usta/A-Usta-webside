@@ -115,7 +115,7 @@ test('V4.16 real index global listing CSS: nine viewports, internal scroll, clos
   await page.waitForFunction(()=>typeof window.AUSTA_V153C?.open==='function',{timeout:15000}).catch(async error=>{const state=await page.evaluate(()=>({ready:document.readyState,technicalFields:Array.isArray(window.AUSTA_VEHICLE_TECHNICAL?.fields),v153:typeof window.AUSTA_V153,v153c:typeof window.AUSTA_V153C,scripts:[...document.scripts].length}));throw new Error(`real index listing controller did not initialize: ${JSON.stringify({state,pageErrors,error:error.message})}`);});
   const css=await page.request.get(new URL('assets/marketplace/listing-fullscreen.css?v=20261205-1',url).href);
   assert.equal(css.status(),200,'global listing stylesheet is served from real app root');
-  const mapped=Object.values(catalogContext.window.AUSTA_VEHICLE_ASSETS.brands);
+  const mapped=await page.evaluate(()=>Object.values(window.AUSTA_VEHICLE_ASSETS.brands));
   const assetResults=await page.evaluate(async paths=>Promise.all(paths.map(src=>new Promise(resolve=>{const image=new Image();image.onload=()=>resolve({src,ok:image.naturalWidth>0});image.onerror=()=>resolve({src,ok:false});image.src=new URL(src,location.href).href;}))),mapped);
   assert.deepEqual(assetResults.filter(result=>!result.ok),[],'every currently mapped original logo file renders in Chromium');
   for(const width of widths){
