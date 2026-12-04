@@ -68,9 +68,9 @@ test('V4.16 audits the complete selector catalog and resolves every mapped asset
   const {brands}=catalogContext.window.AUSTA_VEHICLE_CATALOG;
   const assets=catalogContext.window.AUSTA_VEHICLE_ASSETS.brands;
   assert.equal(brands.length,213);
-  assert.equal(Object.keys(assets).length,136,'verified local original emblems');
+  assert.equal(Object.keys(assets).length,138,'verified local original emblems');
   const missing=brands.filter(name=>!assets[name]);
-  assert.equal(missing.length,77,'unavailable original sources remain explicit; no emblem is fabricated');
+  assert.equal(missing.length,75,'unavailable original sources remain explicit; no emblem is fabricated');
   for(const[name,src]of Object.entries(assets)){
     assert.ok(brands.includes(name),`manifest brand belongs to actual catalog: ${name}`);
     assert.ok(fs.existsSync(path.join(root,src)),`manifest asset exists: ${name}`);

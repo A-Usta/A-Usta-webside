@@ -15,3 +15,87 @@ All marks are displayed only to identify vehicle manufacturers. Brand owners ret
 - Ravon: official UzAuto Motors brand page, https://uzautomotors.com/companies/brend_ravon; source file https://uzautomotors.com/chevro/images/logoravon.png. UzAuto Motors requests a hyperlink when reusing site materials; source links are recorded here.
 - EXEED wordmark reference: Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Exeed_logo.png; source is listed there as Exeed, from exeedcars.com, and the simple text mark is marked public domain.
 - Bajaj and Vespa: original official brand marks distributed by `glincker/thesvg` at pinned commit `dffdcce695daf3b20aec02445d397b0eea2309c5`; source files `public/icons/bajaj-auto/default.svg` and `public/icons/vespa/default.svg`. Repository license is MIT (copy at `THESVG-LICENSE.txt`); the SVG project documents logos as official, unmodified brand assets and retains each owner's trademark.
+- BMW Alpina: [`alpina-logo.svg`](https://github.com/vehiclespecs/brand-logos/blob/3f0929e70e0a9a2a502063edc4b3e5c0146cba74/alpina-logo.svg) from `vehiclespecs/brand-logos` at pinned commit `3f0929e70e0a9a2a502063edc4b3e5c0146cba74` (MIT repository license; logo remains the brand owner's trademark). Local file: `bmw-alpina-logo.svg`; used only for the exact catalog entry `BMW Alpina`.
+- Mercedes-Maybach: [`maybach-logo.png`](https://github.com/vehiclespecs/brand-logos/blob/3f0929e70e0a9a2a502063edc4b3e5c0146cba74/maybach-logo.png) from the same pinned `vehiclespecs/brand-logos` commit and MIT-licensed repository. Local file: `mercedes-maybach-logo.png`; used only for the exact catalog entry `Mercedes-Maybach`.
+
+## 213-brand manifest audit (V4.16.1)
+
+The catalog was evaluated from `catalog.js` and matched exactly against the local `assets.js` manifest. Every mapped path was checked for file existence and is covered by the real-index Chromium image-load test. The selector has 213 catalog entries; 138 currently have a locally mapped source asset and 75 remain intentionally unmapped. An unmapped mark is not replaced with a text approximation, another brand's emblem, or a generated mark. The 75 unsupported entries are:
+
+- `Arctic Cat`
+- `ATV`
+- `Avia`
+- `BENDA`
+- `BMC`
+- `BRP`
+- `C.Moto`
+- `Cengo`
+- `CFMOTO`
+- `Champ`
+- `Dayang`
+- `Dnepr`
+- `Dofern`
+- `Forthing`
+- `Freedom`
+- `General Auto`
+- `Grandmoto`
+- `GST`
+- `Haojue`
+- `HOWO`
+- `Hycan`
+- `IJ`
+- `Iran Khodro`
+- `iHonzda`
+- `Jiangmen`
+- `Jianshe`
+- `Jonway`
+- `Kama`
+- `Karry`
+- `Kavaki`
+- `KAvZ`
+- `Kayo`
+- `Khazar`
+- `Kuba`
+- `KYC`
+- `QJMotor`
+- `LTI`
+- `LuAz`
+- `Maple`
+- `Megelli`
+- `Mikilon`
+- `Minsk`
+- `Mondial`
+- `Moskvich`
+- `Muravey`
+- `Nama`
+- `Neman`
+- `Neta`
+- `PAZ`
+- `Polad`
+- `RAF`
+- `RKS`
+- `ROX (Polar Stone)`
+- `Royal Enfield`
+- `SamAuto`
+- `Shaolin`
+- `Sharmax`
+- `Shifeng`
+- `Shining Golf Cart`
+- `Skywell`
+- `SYM`
+- `Tofas`
+- `Tufan`
+- `Tur motors`
+- `TVS`
+- `Ural`
+- `VGV`
+- `Victory`
+- `Voge`
+- `Volta`
+- `Yadea`
+- `ZX Auto`
+- `ZIL`
+- `Zonsen`
+- `Zontes`
+
+Audit scope: local source sets and pinned repositories documented above, plus searches of the `vehiclespecs/brand-logos` and `filippofilip95/car-logos-dataset` catalogs. This records a source gap in the audited set; it does not assert that no official asset exists elsewhere. Those entries remain **BLOCKED** until an exact, reviewable source and usage basis is identified.

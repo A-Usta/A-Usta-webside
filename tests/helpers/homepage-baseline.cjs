@@ -430,7 +430,7 @@ const files={
  "supabase/migrations/20261130140414_v461_owner_private_vin_rpc.sql": "6ce3959b32b35e51394363fa65ecf4fd8169091ffafaef7b1383ec02c095760a",
  "supabase/migrations/20261202120000_v49_dealer_order_type_filter.sql": "d65f4102f89ee34841a1f72545fe7d3a0c8091357c07a228e8bd50359aa4b2e5",
  "supabase/migrations/20261203113154_v410_charging_station_management.sql": "ed3f96eed278bc60efba9c741083874e86823d148b9e65cbd69bd643e8698160",
- "assets/vehicle/assets.js": "81ee2ce61d40dfa8a359385b5b0deed50fbb177db0323ec6cdfdb0b44f2acefd",
+ "assets/vehicle/assets.js": "b29ee54e37f5c7230037965e535922885cb4f755c860ee0b37f6915724f0037f",
  "assets/vehicle/brands/acura-logo.svg": "e4226fa8377fcf4aa9c3aca75e2f475a7db4959a1c6ccd3ec329105cfdf53d8c",
  "assets/vehicle/brands/aito-logo.svg": "a705a1191846c2cec755590f9aa507a0967cc7b08c3ebbb8ae6cf0f025f364dd",
  "assets/vehicle/brands/alfa-romeo-logo.svg": "6b5c8119431c56d6bce2bf19ac264ee6856ff8efb326514b849f6c47e0e3395a",
@@ -497,6 +497,8 @@ const files={
  "assets/vehicle/brands/volvo-logo.svg": "c7f91fe2525d2e52aa56c3d7581f219e26bc215c972e07a036e85e18545066f2",
  "assets/vehicle/brands/xpeng-logo.svg": "789ef11cad5b6461e7270b27bc2628e6019b5a7992cea8787a5948944748f059",
  "assets/vehicle/brands/zeekr-logo.svg": "7252e40bf2728fb850f1a3ebb7d505395cbf754d71d78b2c19f3a8838daff1cd",
+ "assets/vehicle/brands/bmw-alpina-logo.svg": "7741e2726db784a4f88a5bdc372bc2cce354282030b45a72f549373e5a4b2702",
+ "assets/vehicle/brands/mercedes-maybach-logo.png": "6622c49858fbf3d813dc4262d281a7cd3be7619500c05ada9938e648dce45888",
  "assets/vehicle/brands/exeed-logo.svg": "c45a54f48979cb91b5d2984798326ebb1e49065bfd78ad52873cc4ace392eae2",
  "assets/vehicle/brands/gac-logo.svg": "75cbd9ac8ae78e17557a22bc5e905e9efb30eb79c0d83c5db63ee4943ef4f663",
  "assets/vehicle/brands/gwm-logo.svg": "87b8eff56f2b42496700f00403adf41e7d8139db2f6e2d3e2d74176bf7942a24",
@@ -647,6 +649,8 @@ const v416LogoFiles={
  "assets/vehicle/brands/yamaha.png": "3997d88ad63d0c6c2f963d9c0d263cf9dda612e93296c97c5c945a65e171fec4",
  "assets/vehicle/brands/zaz-logo.png": "fd2f1aea25594d708f553dfc44cfa6edd2221bb1b570d7369aaeb0234973fd43",
  "assets/vehicle/brands/zeekr-logo.svg": "7252e40bf2728fb850f1a3ebb7d505395cbf754d71d78b2c19f3a8838daff1cd",
+ "assets/vehicle/brands/bmw-alpina-logo.svg": "7741e2726db784a4f88a5bdc372bc2cce354282030b45a72f549373e5a4b2702",
+ "assets/vehicle/brands/mercedes-maybach-logo.png": "6622c49858fbf3d813dc4262d281a7cd3be7619500c05ada9938e648dce45888",
 };
 Object.assign(files,v416LogoFiles);
 exports.reviewed=files;

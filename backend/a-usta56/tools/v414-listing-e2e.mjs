@@ -449,17 +449,7 @@ async function verifyPublicDetail(page, record, type, source) {
   await page.evaluate(() => window.AUSTA_LISTING_DETAIL.close());
 }
 async function verifySearchFilter(page, record, type, source, marker) {
-  const keyFor = {
-    cars: 'brand', rent: 'brand', dealer: 'dealer_name', parts: 'title', accessories: 'title',
-    moto: 'region', special: 'region', bus: 'region', water: 'region', caravan: 'region', trailer: 'region',
-    plate: 'plate_number', service: 'specialty', usta: 'specialty', leasing: 'company_name',
-    insurance: 'company_name', sober_driver: 'company_name',
-  };
-  const key = keyFor[type];
-  const value = key === 'company_name' ? record.details?.company_name
-    : key === 'plate_number' ? record.details?.plate_number
-      : record[key] || record.details?.[key] || (key === 'region' ? 'Bakı' : null);
-  if (!value) throw new Error('SEARCH_FILTER_FIXTURE_VALUE_MISSING');
+  const { key, value } = resolveSearchFilterFixture(record, type);
   const result = await page.evaluate(async ({ source, type, key, value, id }) => {
     const client = window.AUSTA_SUPABASE;
     const filters = window.AUSTA_CATEGORY_FILTERS.normalize(type, { [key]: String(value) });
@@ -468,6 +458,32 @@ async function verifySearchFilter(page, record, type, source, marker) {
     return { found: !error && Array.isArray(data) && data.some(row => row.id === id), error: Boolean(error) };
   }, { source, type, key, value, id: record.id });
   if (!result.found) throw new Error('SEARCH_FILTER_READ_FAILED');
+}
+
+// Resolve the same persisted field the category filter queries. details is
+// normally JSONB, but older TEST rows can be returned as serialized JSON by
+// compatibility adapters; parse only an object and never invent a value.
+export function resolveSearchFilterFixture(record, type) {
+  const keyFor = {
+    cars: 'brand', rent: 'brand', dealer: 'dealer_name', parts: 'title', accessories: 'title',
+    moto: 'region', special: 'region', bus: 'region', water: 'region', caravan: 'region', trailer: 'region',
+    plate: 'plate_number', service: 'specialty', usta: 'specialty', leasing: 'company_name',
+    insurance: 'company_name', sober_driver: 'company_name',
+  };
+  const key = keyFor[type];
+  if (!key) throw new Error(`SEARCH_FILTER_CATEGORY_UNMAPPED_${String(type || 'UNKNOWN')}`);
+  let details = record?.details;
+  if (typeof details === 'string') {
+    try { details = JSON.parse(details); } catch { details = null; }
+  }
+  if (!details || typeof details !== 'object' || Array.isArray(details)) details = {};
+  const value = key === 'company_name' || key === 'plate_number'
+    ? details[key] ?? record?.[key]
+    : record?.[key] ?? details[key];
+  const normalized = typeof value === 'string' || typeof value === 'number'
+    ? String(value).trim() : '';
+  if (!normalized) throw new Error(`SEARCH_FILTER_FIXTURE_VALUE_MISSING_${type}_${key}`);
+  return Object.freeze({ key, value: normalized });
 }
 async function fillForm(page, type, marker, variant = 0) {
   mark('open-listing-dialog', 'window.AUSTA_V153C.open(type)');

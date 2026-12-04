@@ -29,6 +29,21 @@ test('plan covers exactly the 17 supported listing category keys and fixed table
   assert.ok(runner.CATEGORY_PLAN.every(category => ['vehicle_listings', 'marketplace_listings', 'service_provider_listings', 'auto_dealer_listings'].includes(runner.SOURCES[category])));
 });
 
+test('search filter fixtures resolve persisted top-level and JSON details values without fabricated defaults', () => {
+  const cases = [
+    ['cars', { brand: 'Toyota', details: {} }, { key: 'brand', value: 'Toyota' }],
+    ['dealer', { dealer_name: 'Salon', details: {} }, { key: 'dealer_name', value: 'Salon' }],
+    ['parts', { title: 'Filter', details: {} }, { key: 'title', value: 'Filter' }],
+    ['moto', { region: 'Bakı', details: {} }, { key: 'region', value: 'Bakı' }],
+    ['plate', { details: JSON.stringify({ plate_number: '10-AA-100' }) }, { key: 'plate_number', value: '10-AA-100' }],
+    ['service', { specialty: 'Usta', details: {} }, { key: 'specialty', value: 'Usta' }],
+    ['leasing', { details: { company_name: 'TEST şirkəti' } }, { key: 'company_name', value: 'TEST şirkəti' }],
+  ];
+  for (const [category, record, expected] of cases) assert.deepEqual(runner.resolveSearchFilterFixture(record, category), expected, category);
+  assert.throws(() => runner.resolveSearchFilterFixture({ details: {} }, 'parts'), /SEARCH_FILTER_FIXTURE_VALUE_MISSING_parts_title/);
+  assert.throws(() => runner.resolveSearchFilterFixture({}, 'unknown'), /SEARCH_FILTER_CATEGORY_UNMAPPED_unknown/);
+});
+
 test('staged runner defaults to one cars listing and caps work at the selected stage', () => {
   assert.equal(runner.parseStage([]), 'A');
   assert.deepEqual(runner.STAGES.A, [{ category: 'cars', samples: 1 }]);

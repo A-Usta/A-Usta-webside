@@ -142,4 +142,6 @@ window.AUSTA_VEHICLE_ASSETS = {brands:{
   "Wuling": "assets/vehicle/brands/carset-wuling.png",
   "Bajaj": "assets/vehicle/brands/bajaj-auto.svg",
   "Vespa": "assets/vehicle/brands/vespa.svg",
+  "BMW Alpina": "assets/vehicle/brands/bmw-alpina-logo.svg",
+  "Mercedes-Maybach": "assets/vehicle/brands/mercedes-maybach-logo.png",
 }, models:{}};

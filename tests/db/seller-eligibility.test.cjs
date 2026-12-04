@@ -178,7 +178,7 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  protectedPaths.splice(protectedPaths.indexOf('assets/marketplace/seller-verification.js'),1);
  assert.equal(cp.execFileSync('git',['diff',base,'--',...protectedPaths],{cwd:root,encoding:'utf8'}),'');
  assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tools/v453-final-e2e.ps1'))).digest('hex'),'5378e74aacff518df1ab3c009682cb7cc50e21c10896e0e372271fabb6bc03d0','exact V453 disposable TEST E2E script');
- const v414RunnerFiles=[['backend/a-usta56/tools/v414-listing-e2e.mjs','031050a002799101d3c6f2896e32dc01f9620c1606e94c296b502831a04427c3'],['backend/a-usta56/tools/v414-listing-e2e.ps1','60158e073021941755af941b1e7e2a107efa9fa58715cd9afeef7b35071fce5a'],['tests/v414-listing-e2e-runner.test.cjs','34c8fc1b826c472d7dbc6026118ac6f7a33aa46952d6aa7b71c2d7a3513beb07']];
+ const v414RunnerFiles=[['backend/a-usta56/tools/v414-listing-e2e.mjs','4d30abd211ded300032c75e76cd7d2b8bf0489d2eb83223bae41f81784c18a41'],['backend/a-usta56/tools/v414-listing-e2e.ps1','60158e073021941755af941b1e7e2a107efa9fa58715cd9afeef7b35071fce5a'],['tests/v414-listing-e2e-runner.test.cjs','c8f1375e9304eb0e5bc01a9a9dc12761d5aea3dd10104063786aa00ee3793a6e']];
  for(const [file,sha] of v414RunnerFiles)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha,'exact V4.14.4 TEST runner file: '+file);
  for(const file of cp.execFileSync('git',['ls-files','-z','--',...protectedPaths],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean)){
   assert.deepEqual(fs.readFileSync(path.join(root,file)),cp.execFileSync('git',['show',base+':'+file],{cwd:root}),file);
