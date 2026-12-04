@@ -128,3 +128,16 @@ html,body,#home,#austaSectorShowcases,#austaProfessionalFooter,#austaV169DBrandC
 #austaHomeSearch .v352-advanced>summary{display:none!important}
 @media(max-width:650px){#austaHomeSearch .v34-search-actions{margin-top:6px!important;padding-top:6px!important}}
 @media(max-width:650px){#home .v34-search-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch!important}#home .v34-search-actions button{width:100%;white-space:normal;line-height:1.2!important}#home .v34-search-actions button[type=submit]{grid-column:1/-1}#austaProfessionalFooter .v34-footer-bottom{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:14px 0!important}#austaProfessionalFooter .v34-footer-bottom .v34-footer-disclaimer{grid-column:1/-1;text-align:center}}
+
+/* V4.15: account/footer polish; make hover remains pixel-identical to its resting state. */
+.v48-social-links a,.v48-social-links .v48-social-icon{width:32px;height:32px;border:0!important;border-radius:0!important;background:transparent!important;color:#35383e!important;box-shadow:none!important}
+.v48-social-links a:hover,.v48-social-links .v48-social-icon:hover{width:32px;height:32px;border:0!important;border-radius:0!important;background:transparent!important;color:#35383e!important;box-shadow:none!important;transform:none!important;text-decoration:none!important}
+.v48-social-links svg{width:19px;height:19px}
+#austaMobilePromotion .v34-store{min-height:74px;max-width:220px;align-items:center;justify-content:center;border:1px solid #d7dadd;border-radius:7px;background:#fff;box-shadow:none;color:#24262b}
+#austaMobilePromotion .v341-store-copy{gap:6px}
+#austaMobilePromotion .v341-store-name{font-size:14px!important;font-weight:700;color:#24262b;white-space:normal!important}
+#austaMobilePromotion .v341-store-state{font-size:11px;color:#656a71}
+@media(max-width:650px){#austaMobilePromotion .v34-store{min-height:94px;padding:10px 8px}#austaMobilePromotion .v341-store-name{font-size:12px!important}#austaMobilePromotion .v341-store-state{font-size:10px}}
+#austaV169DBrandCatalog .austa-v169d-brand,#austaV169DBrandCatalog .austa-v169d-brand:hover,#austaV169DBrandCatalog .austa-v169d-brand:active{background:transparent!important;color:#242424!important;border:0!important;border-color:transparent!important;box-shadow:none!important;text-decoration:none!important;text-decoration-line:none!important;transform:none!important;filter:none!important;transition:none!important;cursor:pointer}
+#austaV169DBrandCatalog .austa-v169d-brand b,#austaV169DBrandCatalog .austa-v169d-brand:hover b,#austaV169DBrandCatalog .austa-v169d-brand:active b{color:#62666d!important}
+#austaV169DBrandCatalog .austa-v169d-brand:focus-visible{outline:2px solid #303238!important;outline-offset:2px!important}

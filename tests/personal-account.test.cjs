@@ -19,6 +19,21 @@ test('Account dashboard retains all 14 existing sections in an ordered compact n
  const {api}=fixture();const expected=['listings','favorites','orders','ratings','vehicles','reminders','messages','wallet','notifications','registration','business','profile','security','app-settings'];
  assert.deepEqual([...api.dashboard().matchAll(/data-page-open="([^"]+)"/g)].map(m=>m[1]),expected);
  assert.deepEqual([...api.items].map(([id])=>id),expected);assert.doesNotMatch(api.dashboard(),/example@mail|DEMO|BMW/);
+ assert.match(api.sidebar(),/data-page=\"cards\"><svg[\s\S]*?<span>Kartlarım<\/span>/);assert.match(source,/function cardsPage\(\)/);assert.match(source,/saved_payment_tokens'\)\.select\('id,provider,brand,last4,exp_month,exp_year,created_at'\)/);assert.doesNotMatch(source,/select\(['\"]\*['\"]\).*saved_payment_tokens/);
+});
+test('V4.15 full-page Account route preserves history, and cards stay separate from wallet',()=>{
+ assert.match(source,/const ACCOUNT_HASH='#account'/);assert.match(source,/addEventListener\('popstate'/);assert.match(source,/if\(location\.hash===ACCOUNT_HASH\)setTimeout\(\(\)=>open\(false\),180\)/);
+ assert.match(source,/data-page="cards"[^>]*>[\s\S]*?<span>Kartlarım<\/span>/);assert.match(source,/wallet:walletPage,cards:cardsPage/);
+ assert.match(source,/austa_get_my_wallet_statement/);assert.match(source,/amount_delta_minor/);assert.match(source,/saved_payment_tokens'\)\.select\('id,provider,brand,last4,exp_month,exp_year,created_at'\)\.eq\('owner_id',auth\.data\.user\.id\)/);
+ assert.doesNotMatch(source,/saved_payment_tokens[^\n]{0,180}(?:card_number|cvv|provider_token)/i);
+});
+test('V4.15 footer social/store links use approved destinations and brand mouse states stay still',()=>{
+ const homepage=fs.readFileSync(path.join(root,'assets/homepage/homepage.js'),'utf8'),homeCss=fs.readFileSync(path.join(root,'assets/homepage/v48-homepage.css'),'utf8'),brandCss=fs.readFileSync(path.join(root,'assets/vehicle/brand-catalog.css'),'utf8');
+ for(const name of ['instagram','facebook','tiktok','telegram'])assert.match(homepage,new RegExp(name+':'));
+ assert.match(homepage,/item\.published===true&&item\.artworkApproved===true&&safe/);assert.match(homepage,/Tətbiq hələ mağazada yayımlanmayıb/);assert.match(homepage,/config\.website/);
+ assert.match(homeCss,/\.v48-social-links a:hover[\s\S]*?color:#35383e!important/);assert.match(homeCss,/\.austa-v169d-brand:hover,#austaV169DBrandCatalog \.austa-v169d-brand:active\{background:transparent!important;color:#242424!important/);
+ assert.match(brandCss,/\.austa-v169d-brand:hover,#austaV169DBrandCatalog \.austa-v169d-brand:active\{background:transparent!important;color:#242424!important/);assert.match(brandCss,/\.austa-v169d-brand:focus-visible\{outline:2px solid/);
+ assert.match(homepage,/v34-phone/);assert.match(homepage,/website-qr\.png/);assert.match(homepage,/v494-company-contact/);
 });
 test('vehicle page delegates to the authenticated garage module',()=>{assert.match(fixture().api.vehicles(),/data-my-vehicles/);});
 test('Account server writes are owner scoped and never write vehicle records here',()=>{
