@@ -15,11 +15,16 @@ test('role normalization handles server roles and rejects unknown/prototype keys
  const {api}=fixture();for(const [input,expected] of Object.entries({customer:'customer',provider:'provider',mechanic:'mechanic',shop:'mechanic',tow:'mechanic',cargo:'mechanic',store:'store',partner:'partner',admin:'admin',unknown:'customer',__proto__:'customer',constructor:'customer',toString:'customer'}))assert.equal(api.normalizeRole(input),expected);
  assert.equal(api.normalizeRole('__proto__'),'customer');assert.equal(api.normalizeRole(null),'customer');
 });
-test('Account dashboard retains all 14 existing sections in an ordered compact navigation',()=>{
- const {api}=fixture();const expected=['listings','favorites','orders','ratings','vehicles','reminders','messages','wallet','notifications','registration','business','profile','security','app-settings'];
- assert.deepEqual([...api.dashboard().matchAll(/data-page-open="([^"]+)"/g)].map(m=>m[1]),expected);
- assert.deepEqual([...api.items].map(([id])=>id),expected);assert.doesNotMatch(api.dashboard(),/example@mail|DEMO|BMW/);
- assert.match(api.sidebar(),/data-page=\"cards\"><svg[\s\S]*?<span>Kartlarım<\/span>/);assert.match(source,/function cardsPage\(\)/);assert.match(source,/saved_payment_tokens'\)\.select\('id,provider,brand,last4,exp_month,exp_year,created_at'\)/);assert.doesNotMatch(source,/select\(['\"]\*['\"]\).*saved_payment_tokens/);
+test('Account dashboard keeps four primary tabs and all existing modules in the compact Other menu',()=>{
+ const {api}=fixture();const expected=['orders','vehicles','reminders','charging-reservations','rental-reservations','favorites','messages','ratings','registration','business','wallet','notifications','security','app-settings'];
+ assert.deepEqual([...api.items].map(([id])=>id),expected);
+ assert.match(source,/const accountCategories=\[\['cars','Avtomobillər'\],[\s\S]*?\['sober_driver','Ayıq sürücü'\]\]/);assert.match(source,/accountCategoryNav\.append\(button\)/);assert.match(source,/window\.AUSTA_V151_MARKETPLACE\?\.openCategory\?\.\(key\)/);assert.match(source,/previousHelpLabel/);
+ assert.match(source,/if\(window\.AUSTA_SELLER_MESSAGING\?\.mountInbox\)window\.AUSTA_SELLER_MESSAGING\.mountInbox\(host\)/);const messageHandler=source.split('function bindMessages(root){')[1].split('\nfunction notificationsPage')[0];assert.doesNotMatch(messageHandler,/openInboxDialog/);
+ assert.doesNotMatch(api.dashboard(),/pa-dashboard-grid|example@mail|DEMO|BMW/);
+ const navigation=api.sidebar();for(const label of ['Şəxsi kabinet','Elanlarım','Profilim','Kartlarım','Digər bölmələr','Usta çağır, evakuator, yükdaşıma və digər xidmətlər','Elektrik şarj rezervasiyaları','İcarə rezervasiyaları','Usta qeydiyyatı və kabineti','Biznes profili və satıcı təsdiqi'])assert(navigation.includes(label),label);
+ assert.match(navigation,/data-page=\"home\"[^>]*aria-current=\"page\"/);assert.match(navigation,/data-page=\"cards\"/);assert.match(navigation,/data-page=\"cards\"><svg[\s\S]*?<span>Kartlarım<\/span>/);
+ assert.match(source,/function cardsPage\(\)/);assert.match(source,/saved_payment_tokens'\)\.select\('id,provider,brand,last4,exp_month,exp_year,created_at'\)/);assert.doesNotMatch(source,/select\(['\"]\*['\"]\).*saved_payment_tokens/);
+ assert.match(source,/from\('charging_reservations'\)\.select\('id,customer_id,station_id,starts_at,ends_at,status,customer_note,created_at'\)/);assert.match(source,/manage_charging_reservation/);assert.match(source,/icarə rezervasiyası üçün real API və məlumat cədvəli aşkarlanmadı/);
 });
 test('V4.15 full-page Account route preserves history, and cards stay separate from wallet',()=>{
  assert.match(source,/const ACCOUNT_HASH='#account'/);assert.match(source,/if\(document\.querySelector\('dialog\[open\]'\)\)return/);assert.match(source,/addEventListener\('popstate'/);assert.match(source,/if\(location\.hash===ACCOUNT_HASH\)setTimeout\(\(\)=>open\(false\),180\)/);
@@ -95,8 +100,8 @@ test('mobile menu exposes labels, collapses after navigation and resets on rebui
  toggle.onclick();toggle=button();api.bindAuth();assert.equal(expanded,false);assert.equal(toggle.attrs['aria-expanded'],'false');
 });
 
-test('signed-out auth entry precedes cards, begins hidden, and has two existing-system actions',()=>{
- const d=fixture().api.dashboard();assert(d.indexOf('data-pa-auth-entry')<d.indexOf('pa-dashboard-grid'));assert.match(d,/data-pa-auth-entry hidden/);assert.match(d,/Hesabınıza daxil olun/);assert.match(d,/data-pa-auth-mode="register"/);assert.equal([...d.matchAll(/data-action="login"/g)].length,2);
+test('signed-out auth entry begins hidden and the dashboard stays compact',()=>{
+ const d=fixture().api.dashboard();assert.match(d,/data-pa-auth-entry hidden/);assert.match(d,/Hesabınıza daxil olun/);assert.match(d,/data-pa-auth-mode="register"/);assert.equal([...d.matchAll(/data-action="login"/g)].length,2);assert.doesNotMatch(d,/pa-dashboard-grid|dashboard-card/);
 });
 test('auth resolution and account-switch loading never flash signed-out entry',async()=>{
  const f=fixture();let resolve,listener;
