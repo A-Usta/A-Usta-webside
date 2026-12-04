@@ -33,11 +33,19 @@ export const SOURCES = Object.freeze({
   leasing: 'service_provider_listings', insurance: 'service_provider_listings',
   sober_driver: 'service_provider_listings',
 });
-// vehicle_listings deliberately withholds authenticated SELECT on VIN. Dedupe
-// needs only the owner, state, marker text, and listing type; never ask PostgREST
-// for every column here because `select('*')` also requests the private VIN.
+// Keep both dedupe and owner readback to the fields their comparisons and edit
+// flow consume. vehicle_listings deliberately withholds authenticated SELECT on VIN.
 export const DEDUPE_COLUMNS = Object.freeze({
   vehicle_listings: 'id,owner_id,status,description,listing_type',
+  marketplace_listings: 'id,owner_id,status,category,description,title,details',
+  service_provider_listings: 'id,owner_id,status,provider_type,title,name,about,details',
+  auto_dealer_listings: 'id,owner_id,status,dealer_name,about,details',
+});
+export const OWNER_COLUMNS = Object.freeze({
+  vehicle_listings: 'id,owner_id,status,description,listing_type,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,deposit,region,district,address,phone,contact_name,details,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,vin_public,has_video',
+  marketplace_listings: 'id,owner_id,status,category,title,description,details,price,currency,brand,model,year,condition,region,district,address,phone,latitude,longitude,has_video,seller_profile_id,promotion_type,promotion_started_at,promotion_until,last_boosted_at,published_at,created_at,updated_at,expires_at',
+  service_provider_listings: 'id,owner_id,status,provider_type,title,name,phone,message_contact,specialty,services,about,details,experience,working_hours,region,district,address,latitude,longitude,seller_profile_id,promotion_type,promotion_started_at,promotion_until,last_boosted_at,published_at,created_at,updated_at',
+  auto_dealer_listings: 'id,owner_id,status,dealer_name,contact_name,phone,message_contact,region,district,address,working_hours,brands,vehicle_condition,credit_available,leasing_available,barter_available,delivery_available,about,details,seller_profile_id,promotion_type,promotion_started_at,promotion_until,last_boosted_at,published_at,created_at,updated_at,expires_at',
 });
 const MEDIA = Object.freeze({
   vehicle_listings: { table: 'listing_media', bucket: 'listing-media' },
@@ -74,6 +82,9 @@ let fixtureDir;
 let diagnosticPage;
 let diagnostic = { phase: 'runner-startup', selector: null, category: null, sample: null, httpStatus: null, httpCode: null };
 let reportDirectory;
+const requestPhases = new WeakMap();
+const failedResponses = [];
+const responseBodyReads = new Set();
 
 export function parseStage(args = []) {
   const index = args.indexOf('--stage');
@@ -82,25 +93,99 @@ export function parseStage(args = []) {
   return stage;
 }
 function mark(phase, selector = null) {
-  diagnostic = { ...diagnostic, phase, selector };
+  diagnostic = { ...diagnostic, phase, selector, httpStatus: null, httpCode: null,
+    httpPhase: null, httpMethod: null, endpoint: null, relation: null, operation: null,
+    column: null, requestedColumns: [] };
 }
 function safeHttpCode(value) {
   const code = String(value || '').toUpperCase().match(/(?:PGRST\d{3}|SQLSTATE|[A-Z][A-Z0-9_]{2,40}|\d{5})/);
   return code?.[0] || null;
 }
+export function deniedColumn(message) {
+  const match = String(message || '').match(/permission denied for column\s+["']?([a-z][a-z0-9_]*)["']?/i);
+  return match?.[1] && /^[a-z][a-z0-9_]{0,62}$/i.test(match[1]) ? match[1] : null;
+}
+export function safeRequestTrace(method, requestUrl, postData = null) {
+  let url;
+  try { url = new URL(requestUrl); } catch { return null; }
+  const host = url.hostname;
+  if (host !== `${TEST_REF}.supabase.co` && host !== new URL(TEST_RENDER).hostname) return null;
+  const verb = String(method || '').toUpperCase();
+  const operationFor = value => ({ GET: 'SELECT', POST: 'INSERT', PATCH: 'UPDATE', PUT: 'UPDATE', DELETE: 'DELETE' })[value] || 'REQUEST';
+  let endpoint = url.pathname;
+  let relation = null;
+  let operation = operationFor(verb);
+  const rest = url.pathname.match(/^\/rest\/v1\/([a-z][a-z0-9_]*)(?:\/([a-z][a-z0-9_]*))?$/i);
+  const storage = url.pathname.match(/^\/storage\/v1\/object(?:\/(sign|authenticated|public|upload|move|copy))?\/([^/]+)(?:\/.*)?$/i);
+  const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z][a-z0-9_]*)$/i);
+  if (rpc) {
+    endpoint = `/rest/v1/rpc/${rpc[1]}`;
+    relation = `rpc:${rpc[1]}`;
+    operation = 'RPC';
+  } else if (rest) {
+    relation = rest[1];
+    endpoint = `/rest/v1/${rest[1]}${rest[2] ? `/${rest[2]}` : ''}`;
+  } else if (storage) {
+    endpoint = `/storage/v1/object/${storage[2]}/:object`;
+    relation = 'storage.objects';
+    operation = storage[1] === 'sign' || storage[1] === 'authenticated' || storage[1] === 'public'
+      ? 'STORAGE_READ' : verb === 'POST' ? 'STORAGE_INSERT' : verb === 'DELETE' ? 'STORAGE_DELETE' : operation;
+  } else if (url.pathname.startsWith('/auth/v1/admin/users')) {
+    endpoint = '/auth/v1/admin/users/:id';
+    relation = 'auth.users';
+    operation = verb === 'POST' ? 'AUTH_CREATE' : verb === 'PUT' ? 'AUTH_UPDATE' : operation;
+  } else if (url.pathname === '/health') {
+    endpoint = '/health';
+    relation = 'render-health';
+  } else {
+    endpoint = url.pathname.split('/').slice(0, 4).join('/');
+  }
+  let requestedColumns = [];
+  if (operation === 'SELECT') {
+    const selected = url.searchParams.get('select');
+    if (selected && selected !== '*') {
+      requestedColumns = [...new Set(selected.split(',').map(value => value.trim())
+        .map(value => value.match(/^(?:[a-z][a-z0-9_]*\.)?([a-z][a-z0-9_]*)$/i)?.[1])
+        .filter(Boolean))].sort();
+    }
+  }
+  if (postData && (operation === 'INSERT' || operation === 'UPDATE')) {
+    try {
+      const payload = JSON.parse(postData);
+      const rows = Array.isArray(payload) ? payload : [payload];
+      requestedColumns = [...new Set(rows.flatMap(row => row && typeof row === 'object' && !Array.isArray(row) ? Object.keys(row) : []))]
+        .filter(key => /^[a-z][a-z0-9_]{0,62}$/i.test(key)).sort();
+    } catch {}
+  }
+  return { httpMethod: verb, endpoint, relation, operation, requestedColumns };
+}
+function phaseKey(info) { return [info.stage || 'A', info.category || '', info.sample || 0, info.phase || ''].join('|'); }
+function captureRequest(request) {
+  const trace = safeRequestTrace(request.method(), request.url(), request.postData());
+  if (trace) requestPhases.set(request, { ...diagnostic, ...trace });
+}
 function captureResponse(response) {
   const hostname = new URL(response.url()).hostname;
   if (hostname !== `${TEST_REF}.supabase.co` && hostname !== new URL(TEST_RENDER).hostname) return;
   if (response.ok()) return;
-  const status = response.status();
-  diagnostic.httpStatus = status;
-  diagnostic.httpCode = `HTTP_${status}`;
-  void response.json().then(body => {
+  const request = response.request();
+  const context = requestPhases.get(request) || { ...diagnostic, ...safeRequestTrace(request.method(), request.url(), request.postData()) };
+  const failure = { stage: context.stage || 'A', category: context.category, sample: context.sample,
+    httpPhase: context.phase, selector: context.selector, ...safeRequestTrace(request.method(), request.url(), request.postData()),
+    httpStatus: response.status(), httpCode: `HTTP_${response.status()}`, column: null, timestamp: Date.now() };
+  failedResponses.push(failure);
+  Object.assign(diagnostic, phaseKey(context) === phaseKey(diagnostic) ? failure : {});
+  const read = response.json().then(body => {
     const code = safeHttpCode(body?.code || body?.error_code || body?.error?.code);
-    if (code) diagnostic.httpCode = code;
+    if (code) failure.httpCode = code;
+    failure.column = deniedColumn(body?.message || body?.error?.message);
+    if (phaseKey(context) === phaseKey(diagnostic)) Object.assign(diagnostic, failure);
   }).catch(() => {});
+  responseBodyReads.add(read);
+  void read.finally(() => responseBodyReads.delete(read));
 }
 async function saveFailureReport(error) {
+  if (responseBodyReads.size) await Promise.allSettled([...responseBodyReads]);
   const base = process.env.AUSTA_V414_REPORT_DIR || path.join(homedir(), 'Desktop', 'A-USTA-V414-E2E-Reports');
   const id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomBytes(3).toString('hex');
   reportDirectory = path.join(base, `run-${id}`);
@@ -116,14 +201,26 @@ async function saveFailureReport(error) {
     } catch { screenshot = null; }
   }
   const reason = safeCategoryError(error);
+  const networkFailure = [...failedResponses].reverse().find(item => item.stage === (diagnostic.stage || 'A')
+    && item.category === diagnostic.category && item.sample === diagnostic.sample);
   const report = {
     stage: diagnostic.stage || 'A', category: diagnostic.category, sample: diagnostic.sample,
-    phase: diagnostic.phase, reason, httpStatus: diagnostic.httpStatus, httpCode: diagnostic.httpCode,
+    phase: diagnostic.phase, reason,
+    httpSelector: networkFailure?.selector || null,
+    httpPhase: networkFailure?.httpPhase || diagnostic.httpPhase || null,
+    httpStatus: networkFailure?.httpStatus || diagnostic.httpStatus,
+    httpCode: networkFailure?.httpCode || diagnostic.httpCode,
+    httpMethod: networkFailure?.httpMethod || diagnostic.httpMethod || null,
+    endpoint: networkFailure?.endpoint || diagnostic.endpoint || null,
+    relation: networkFailure?.relation || diagnostic.relation || null,
+    operation: networkFailure?.operation || diagnostic.operation || null,
+    column: networkFailure?.column || diagnostic.column || null,
+    requestedColumns: networkFailure?.requestedColumns || diagnostic.requestedColumns || [],
     selector: diagnostic.selector, screenshot: screenshot ? path.resolve(screenshot) : null,
     // Raw Playwright errors and browser/network bodies are deliberately excluded.
   };
   await writeFile(path.join(reportDirectory, 'failure.json'), JSON.stringify(report, null, 2), { flag: 'wx' });
-  console.error(`DIAGNOSTIC: stage=${report.stage}; category=${report.category || 'runner'}; sample=${report.sample || 0}; phase=${report.phase}; reason=${reason}; http=${report.httpStatus || 'n/a'}; code=${report.httpCode || 'n/a'}; selector=${report.selector || 'n/a'}`);
+  console.error(`DIAGNOSTIC: stage=${report.stage}; category=${report.category || 'runner'}; sample=${report.sample || 0}; phase=${report.phase}; reason=${reason}; httpPhase=${report.httpPhase || 'n/a'}; method=${report.httpMethod || 'n/a'}; endpoint=${report.endpoint || 'n/a'}; relation=${report.relation || 'n/a'}; operation=${report.operation || 'n/a'}; column=${report.column || 'n/a'}; http=${report.httpStatus || 'n/a'}; code=${report.httpCode || 'n/a'}; selector=${report.selector || 'n/a'}`);
   console.error(`REPORT_DIR: ${path.resolve(reportDirectory)}`);
 }
 
@@ -259,6 +356,7 @@ async function configurePage(context, config, home) {
   const prodCalls = [];
   const listingInserts = [];
   page.on('request', request => {
+    captureRequest(request);
     const host = new URL(request.url()).hostname;
     if (host === 'yafpnqcoyvoclmxdlxxc.supabase.co' || host === 'a-usta-webside.onrender.com') prodCalls.push(host);
   });
@@ -290,11 +388,10 @@ async function renderHealth(config) {
 }
 function mediaSource(source) { return MEDIA[source]; }
 async function queryOwned(page, source, owner, marker, type) {
-  return page.evaluate(async ({ source, owner, marker, type }) => {
+  const columns = OWNER_COLUMNS[source];
+  if (!columns) throw new Error('OWNER_READ_SOURCE_UNSUPPORTED');
+  return page.evaluate(async ({ source, owner, marker, type, columns }) => {
     const client = window.AUSTA_SUPABASE;
-    const columns = source === 'vehicle_listings'
-      ? 'id,owner_id,status,description,listing_type,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,deposit,region,district,address,phone,contact_name,details,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,vin_public,has_video'
-      : '*';
     const { data, error } = await client.from(source).select(columns).eq('owner_id', owner).limit(1000);
     if (error || !Array.isArray(data)) throw new Error('OWNER_READ_FAILED');
     if (source === 'vehicle_listings') return data.find(row => type === 'cars'
@@ -303,10 +400,11 @@ async function queryOwned(page, source, owner, marker, type) {
     if (source === 'service_provider_listings') return data.find(row => (row.about?.includes(marker) || row.description?.includes(marker))
       && (row.details?.service_category === type || row.provider_type === type || type === 'service' && row.provider_type === 'service')) || null;
     return data.find(row => row.about?.includes(marker) || row.dealer_name?.includes(marker)) || null;
-  }, { source, owner, marker, type });
+  }, { source, owner, marker, type, columns });
 }
 async function findShowcaseListing(page, source, owner, marker, type) {
-  const columns = DEDUPE_COLUMNS[source] || '*';
+  const columns = DEDUPE_COLUMNS[source];
+  if (!columns) throw new Error('DEDUPE_SOURCE_UNSUPPORTED');
   return page.evaluate(async ({ source, owner, marker, type, columns }) => {
     const { data, error } = await window.AUSTA_SUPABASE.from(source).select(columns).eq('owner_id', owner).limit(1000);
     if (error || !Array.isArray(data)) throw new Error('SHOWCASE_DEDUPE_READ_FAILED');
@@ -495,9 +593,11 @@ async function fillForm(page, type, marker, variant = 0) {
 async function publishThroughUI(page) {
   mark('save-draft-preview', '#austaV153CSave');
   await page.locator('#austaV153CSave').click();
-  mark('publish-preview', 'dialog[aria-label="Elana ön baxış"] button:has-text("Elanı yayımla")');
+  mark('wait-publish-preview', 'dialog[aria-label="Elana ön baxış"]');
   await page.getByRole('dialog', { name: 'Elana ön baxış' }).waitFor({ state: 'visible', timeout: 20000 });
+  mark('publish-confirmed', 'dialog[aria-label="Elana ön baxış"] button:has-text("Elanı yayımla")');
   await page.getByRole('button', { name: 'Elanı yayımla', exact: true }).click();
+  mark('wait-publish-completion', '#austaV153COverlay');
   await page.waitForFunction(() => !document.getElementById('austaV153COverlay'), { timeout: 60000 });
 }
 async function verifyEditAndPersist(page, record, type, marker, source, addMedia = true) {
@@ -529,7 +629,7 @@ async function verifyEditAndPersist(page, record, type, marker, source, addMedia
   if (!reread) throw new Error('EDIT_READBACK_FAILED');
   const media = mediaSource(source);
   const rows = await page.evaluate(async ({ table, id }) => {
-    const { data, error } = await window.AUSTA_SUPABASE.from(table).select('*').eq('listing_id', id).order('sort_order');
+    const { data, error } = await window.AUSTA_SUPABASE.from(table).select('id,listing_id,owner_id,storage_path,media_type,sort_order,is_cover').eq('listing_id', id).order('sort_order');
     if (error || !Array.isArray(data)) throw new Error('MEDIA_READ_FAILED');
     return data;
   }, { table: media.table, id: record.id });
@@ -554,7 +654,7 @@ async function verifyEditAndPersist(page, record, type, marker, source, addMedia
     }
   }
   const finalMedia = await page.evaluate(async ({ table, id }) => {
-    const { data, error } = await window.AUSTA_SUPABASE.from(table).select('*').eq('listing_id', id).order('sort_order');
+    const { data, error } = await window.AUSTA_SUPABASE.from(table).select('id,listing_id,owner_id,storage_path,media_type,sort_order,is_cover').eq('listing_id', id).order('sort_order');
     if (error || !Array.isArray(data)) throw new Error('MEDIA_FINAL_READ_FAILED');
     return data;
   }, { table: media.table, id: record.id });
@@ -643,6 +743,7 @@ export async function main(args = process.argv.slice(2)) {
       const source = SOURCES[type];
       let categoryPass = true;
       for (let variant = 0; variant < samples; variant++) {
+      failedResponses.length = 0;
       const marker = `AUSTA V4.14 TEST | ${type} | nümunə ${String(variant + 1).padStart(2, '0')}`;
       diagnostic = { stage, category: type, sample: variant + 1, phase: 'dedupe-read', selector: null, httpStatus: null, httpCode: null };
       try {

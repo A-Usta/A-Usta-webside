@@ -95,8 +95,13 @@ test('real listing writes go through the listing form; no direct table insert is
   assert.match(js, /window\.AUSTA_V153C\.edit\(item\)/);
   assert.match(js, /EXPECTED_SAMPLE_COUNT/);
   assert.match(js, /findShowcaseListing/);
+  assert.doesNotMatch(js, /\.select\(['"]\*['"]\)/, 'runner listing and media reads use explicit projections');
   assert.match(js, /verifyPublicDetail/);
   assert.match(js, /verifySearchFilter/);
+  assert.match(js, /mark\('wait-publish-preview'/);
+  assert.match(js, /mark\('publish-confirmed'/);
+  assert.match(js, /mark\('wait-publish-completion'/);
+  assert.match(js, /requestPhases\.set\(request/);
   assert.match(js, /adminRestrict/);
   assert.match(js, /STAGE_HALTED_ON_FIRST_FAILURE/);
   assert.match(js, /saveFailureReport/);
@@ -114,13 +119,41 @@ test('real listing writes go through the listing form; no direct table insert is
 test('vehicle dedupe uses an owner-scoped projection that cannot request private VIN', () => {
   assert.equal(runner.DEDUPE_COLUMNS.vehicle_listings, 'id,owner_id,status,description,listing_type');
   assert.doesNotMatch(runner.DEDUPE_COLUMNS.vehicle_listings, /\bvin\b|\*/i);
+  assert.deepEqual(Object.keys(runner.DEDUPE_COLUMNS).sort(), ['auto_dealer_listings','marketplace_listings','service_provider_listings','vehicle_listings']);
+  assert.deepEqual(Object.keys(runner.OWNER_COLUMNS).sort(), ['auto_dealer_listings','marketplace_listings','service_provider_listings','vehicle_listings']);
+  for (const projection of [...Object.values(runner.DEDUPE_COLUMNS), ...Object.values(runner.OWNER_COLUMNS)]) {
+    assert.doesNotMatch(projection, /\*/);
+    assert.doesNotMatch(projection, /(^|,)\s*vin\s*(,|$)/i);
+  }
   const dedupe = js.match(/async function findShowcaseListing\([\s\S]*?\n}\n/);
   assert.ok(dedupe, 'dedupe query function is present');
   assert.match(dedupe[0], /\.select\(columns\)\.eq\('owner_id', owner\)/);
-  assert.match(dedupe[0], /DEDUPE_COLUMNS\[source\] \|\| '\*'/);
+  assert.match(dedupe[0], /DEDUPE_COLUMNS\[source\]/);
+  assert.match(js, /OWNER_COLUMNS\[source\]/);
+  assert.equal(runner.OWNER_COLUMNS.service_provider_listings.split(',').includes('expires_at'), false);
   const vinMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261130140414_v461_owner_private_vin_rpc.sql'), 'utf8');
   assert.match(vinMigration, /REVOKE SELECT \(vin\) ON public\.vehicle_listings FROM authenticated/);
   assert.match(vinMigration, /GRANT EXECUTE ON FUNCTION public\.austa_get_owned_vehicle_listing_vin\(uuid\) TO authenticated/);
+});
+
+test('publish HTTP diagnostics bind the request phase and expose only sanitized endpoint metadata', () => {
+  const body = JSON.stringify({ owner_id: 'PRIVATE-OWNER', vin: 'PRIVATE-VIN', status: 'draft' });
+  const trace = runner.safeRequestTrace('POST', `${runner.TEST_URL}/rest/v1/vehicle_listings?select=*&apikey=PRIVATE-KEY`, body);
+  assert.deepEqual(trace, {
+    httpMethod: 'POST', endpoint: '/rest/v1/vehicle_listings', relation: 'vehicle_listings',
+    operation: 'INSERT', requestedColumns: ['owner_id', 'status', 'vin'],
+  });
+  assert.doesNotMatch(JSON.stringify(trace), /PRIVATE-OWNER|PRIVATE-VIN|PRIVATE-KEY|\?/);
+  const storage = runner.safeRequestTrace('POST', `${runner.TEST_URL}/storage/v1/object/listing-media/user/listing/private-file.jpg`, body);
+  assert.equal(storage.endpoint, '/storage/v1/object/listing-media/:object');
+  assert.equal(storage.relation, 'storage.objects');
+  assert.equal(storage.operation, 'STORAGE_INSERT');
+  assert.doesNotMatch(storage.endpoint, /private-file|user\/listing/);
+  assert.equal(runner.safeRequestTrace('POST', 'https://yafpnqcoyvoclmxdlxxc.supabase.co/rest/v1/vehicle_listings', body), null);
+  assert.equal(runner.deniedColumn('permission denied for column "vin"'), 'vin');
+  assert.equal(runner.deniedColumn('new row violates row-level security policy'), null);
+  const selected = runner.safeRequestTrace('GET', `${runner.TEST_URL}/rest/v1/vehicle_listings?select=id%2Cstatus%2Cvin`, null);
+  assert.deepEqual(selected.requestedColumns, ['id', 'status', 'vin']);
 });
 
 test('TEST static browser runtime blocks known production Supabase and Render origins', () => {

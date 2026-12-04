@@ -9,7 +9,9 @@ const sources=Object.freeze({
 });
 const ownerColumns=Object.freeze({
   vehicle:'id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details',
-  marketplace:'*',service_provider:'*',auto_dealer:'*'
+  marketplace:'id,owner_id,category,status,title,description,details,price,currency,brand,model,year,condition,region,district,address,phone,latitude,longitude,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id',
+  service_provider:'id,owner_id,provider_type,status,title,name,phone,message_contact,specialty,services,about,details,experience,working_hours,region,district,address,latitude,longitude,rating,reviews_count,created_at,updated_at,published_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id',
+  auto_dealer:'id,owner_id,status,dealer_name,contact_name,phone,message_contact,region,district,address,working_hours,brands,vehicle_condition,credit_available,leasing_available,barter_available,delivery_available,about,details,latitude,longitude,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id'
 });
 const aliases=Object.freeze({provider:'service_provider',dealer:'auto_dealer'});
 const labels=Object.freeze({active:'Aktiv',inactive:'Aktiv deyil',draft:'Qaralama',sold:'Satılıb',rented:'İcarəyə verilib',expired:'Vaxtı bitib',archived:'Arxivdə'});

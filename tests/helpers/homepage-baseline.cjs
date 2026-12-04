@@ -334,8 +334,8 @@ const files={
   // V4.14 listing presentation changes are pinned byte-for-byte; these are not wildcard scope exemptions.
   // V4.14.4 local TEST runner files are pinned; exact paths are allowed only at these reviewed hashes.
   "backend/a-usta56/tools/v414-listing-e2e.ps1": "60158e073021941755af941b1e7e2a107efa9fa58715cd9afeef7b35071fce5a",
-  "backend/a-usta56/tools/v414-listing-e2e.mjs": "e0e1c7ac99580fa6f32e79c816f305002d3481f4a6c8eab2beb2e38d79e97056",
-  "tests/v414-listing-e2e-runner.test.cjs": "69e380dd14d4b73ebe6efae04773f543ce07b9d793d80aa85f441345f8ef2ae5",
+  "backend/a-usta56/tools/v414-listing-e2e.mjs": "415acb5b13f021510b6a0021a08947eca74dc5024d039217cf6dff60936389a8",
+  "tests/v414-listing-e2e-runner.test.cjs": "928ae842c4599e05f86cc9c2aabadd7c6b5cae997f275dc765cf51c8138586c4",
   "assets/marketplace/listing-experience.css": "017b7e9476ca065ff0df18c209bea4994fef72e7924d40cc0efca10e3f8de17d",
   "assets/marketplace/listing-experience.js": "fb188bda1522e97ab86b76b615436cb37f01cf50a8eebf87a25aa23ecc6043a6",
   "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
@@ -375,7 +375,7 @@ const files={
  "assets/marketplace/category-filters.js": "4b1a5604acbdbd9b398836901a580c6220daea276bdc06202964209e2aa0ab7f",
  "assets/marketplace/listing-cards.js": "340073630c7a125f3cc1b7f032f66ba37840d3bba081dacd4c396294820d46be",
  "assets/marketplace/listing-detail.js": "5a53b3563bd7cc866c683fbc3b685911a6ae5bf02556b39269a51b9992b4f888",
- "assets/marketplace/listing-lifecycle.js": "d4355c9fd9adea5d92cedd03b282ff50e36658335b594acb9226e2f2d19d3726",
+ "assets/marketplace/listing-lifecycle.js": "d0957f30e8fcc823d9e36c072ac8f8ea669c5ed806ca1da2adda6544891df5e9",
  "assets/marketplace/seller-intent.js": "043f8ef855069f7e70fbe57da992f24728c3b6c842ca9c1cd24d92856147a7c9",
  "assets/marketplace/seller-page.js": "54a2c4eac176ff96dc8a89eda2ffccb289f0eedcb6110d0c02d53fb326b4b20a",
  "assets/vehicle/vin.js": "84bc7d7e214fd8ae776c1680ca5bcac0209839375d2b622b6a577c7312c3f242",
