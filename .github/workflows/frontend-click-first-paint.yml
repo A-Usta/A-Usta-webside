@@ -9,10 +9,12 @@ on:
       - 'assets/account/**'
       - 'assets/marketplace/listing-experience.js'
       - 'assets/marketplace/listing-experience.css'
+      - 'assets/marketplace/listing-fullscreen.css'
       - 'assets/marketplace/service-company-v37.js'
       - 'assets/map/map.css'
       - 'tests/frontend-click-first-paint.browser.test.cjs'
       - 'tests/account-polish.browser.test.cjs'
+      - 'tests/v416-account-listing.test.cjs'
       - 'tests/listing-experience.browser.test.cjs'
       - '.github/workflows/frontend-click-first-paint.yml'
   workflow_dispatch:
@@ -57,7 +59,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: v415-account-footer-responsive
+          name: v416-account-listing-responsive
           path: ${{ runner.temp }}/austa-v415-account-footer/*.png
           if-no-files-found: error
           retention-days: 7

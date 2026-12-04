@@ -1,0 +1,81 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const account=fs.readFileSync(path.join(root,'assets/account/personal-account.js'),'utf8');
+const accountCss=fs.readFileSync(path.join(root,'assets/account/account-page-v415.css'),'utf8');
+const selector=fs.readFileSync(path.join(root,'assets/vehicle/selector.js'),'utf8');
+const catalogContext={window:{}};
+vm.createContext(catalogContext);
+for(const file of ['assets/vehicle/catalog.js','assets/vehicle/assets.js'])
+  vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),catalogContext);
+
+test('V4.16 routes every new-listing entry to the canonical real listing form',()=>{
+  const script=html.match(/<script id="austa-v39-account-js">([\s\S]*?)<\/script>/)?.[1]||'';
+  const create=script.match(/function newListing\(\)\{([\s\S]*?)\n \}/)?.[1]||'';
+  assert.match(create,/if\(window\.AUSTA_V153C\?\.open\)\{window\.AUSTA_V153C\.open\(\)/);
+  assert.doesNotMatch(create,/localStorage|austa-user-listings|Date\.now\(\)/);
+  assert.match(accountCss,/#austaV153COverlay\{[^}]*position:fixed!important;inset:0!important/s);
+  assert.match(accountCss,/#austaV153CModal\{[^}]*width:100%!important;[^}]*height:100%!important/s);
+  assert.match(accountCss,/#austaV153CModal \.austa-v153c-body\{[^}]*overflow-y:auto!important/s);
+  assert.match(html,/id="austaV153CClose"[\s\S]{0,100}aria-label="Bağla"/);
+  assert.match(html,/Object\.entries\(CATEGORIES\)/,'the existing category-driven controller remains the form source');
+  assert.equal((html.match(/assets\/marketplace\/listing-fullscreen\.css\?v=20261205-1/g)||[]).length,2,'global CSS applies on Home and remains ordered after the page-tail controller styles');
+});
+
+test('V4.16 Account route keeps the full page and footer while hiding homepage content',()=>{
+  assert.match(accountCss,/body\.austa-account-page #austaAccountModal~:not\(#austaProfessionalFooter\):not\(#austaMobilePromotion\)/);
+  assert.match(accountCss,/body\.austa-account-page #austaAccountModal \.austa-v39-back\{display:none!important\}/);
+  assert.match(account,/const ACCOUNT_HASH='#account'/);
+  assert.match(account,/history\.pushState\(\{austaAccountRoute:true\}/);
+  assert.match(account,/window\.addEventListener\('popstate'/);
+  assert.match(account,/if\(location\.hash===ACCOUNT_HASH\)setTimeout\(\(\)=>open\(false\),180\)/);
+  assert.match(account,/closeButton&&document\.body\.classList\.contains\('austa-account-page'\).*close\(\)/s);
+  assert.match(accountCss,/\.pa-v415-summary \.pa-v415-card\{background:#d9efdd\}/);
+  assert.match(accountCss,/\.pa-v415-category-nav button\{[^}]*color:#e00000/s);
+  assert.match(accountCss,/\.pa-brand-logo\{filter:brightness\(0\) saturate\(100%\)/);
+});
+
+test('V4.16 card UI is visibly prepared but accepts and stores no card credentials',()=>{
+  const cards=account.slice(account.indexOf('async function bindCards'),account.indexOf('function favoritesPage'));
+  assert.match(cards,/name="Kart əlavə et"|Kart əlavə et/);
+  assert.match(cards,/type="text" autocomplete="off" disabled/g);
+  assert.match(cards,/type="submit" disabled/);
+  assert.match(cards,/preventDefault\(\)/);
+  assert.match(cards,/saved_payment_tokens'\)\.select\('id,provider,brand,last4,exp_month,exp_year,created_at'\)/);
+  assert.doesNotMatch(cards,/select\(['"]\*['"]\)|card_number|cardNumber|provider_token|\.from\([^)]*\)\.(?:insert|upsert|update)\(/i);
+  assert.doesNotMatch(account,/Kart əlavə etmə provayderi hazırda qoşulmayıb|Kart nömrəsi və CVV-ni A-USTA-ya daxil etməyin|Kart məlumatları təhlükəsiz API vasitəsilə əlçatan deyil/);
+});
+
+test('V4.16 Sifarişlərim uses real customer/provider order panels and links existing reservations',()=>{
+  const orders=html.match(/function ordersPage\(role\)\s*\{([\s\S]*?)\n\}/)?.[1]||'';
+  const bind=html.match(/if \(page === 'orders'\) \{([\s\S]*?)\n\}\n\n    \$\$\('\[data-role-switch\]'/)?.[1]||'';
+  assert.match(orders,/id="austaV39RealOrdersHost"/);
+  assert.match(orders,/data-page-open="charging-reservations"/);
+  assert.match(orders,/data-page-open="rental-reservations"/);
+  assert.match(bind,/austaRealProviderOrders/);
+  assert.match(bind,/austaRealCustomerOrders/);
+  assert.match(bind,/AUSTA_PROVIDER_SERVICE[\s\S]*?refresh/);
+  assert.match(bind,/AUSTA_CUSTOMER_SERVICE[\s\S]*?refresh/);
+  assert.doesNotMatch(orders,/Usta çağır forması|austaV153C|requestSubmit/);
+});
+
+test('V4.16 audits the complete selector catalog and resolves every mapped asset from app root',()=>{
+  const {brands}=catalogContext.window.AUSTA_VEHICLE_CATALOG;
+  const assets=catalogContext.window.AUSTA_VEHICLE_ASSETS.brands;
+  assert.equal(brands.length,213);
+  assert.ok(Object.keys(assets).length>72);
+  const missing=brands.filter(name=>!assets[name]);
+  assert.ok(missing.length>0,'unavailable source marks must remain reported rather than be fabricated');
+  for(const[name,src]of Object.entries(assets)){
+    assert.ok(brands.includes(name),`manifest brand belongs to actual catalog: ${name}`);
+    assert.ok(fs.existsSync(path.join(root,src)),`manifest asset exists: ${name}`);
+  }
+  assert.match(selector,/const assetRoot=new URL\('\.\.\//);
+  assert.match(selector,/img\.src=new URL\(path,assetRoot\)\.href/);
+  assert.match(accountCss,/\.austa-v169d-brand:hover,[\s\S]*?transition:none!important/);
+});
