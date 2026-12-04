@@ -15,14 +15,14 @@ function fixture(){
  let serial=0,gate=null;
  const fail=op=>{const i=state.failures.findIndex(f=>f.match(op));if(i<0)return null;const rule=state.failures[i];if(rule.once!==false)state.failures.splice(i,1);return rule;};
  class Q{
-  constructor(table){this.table=table;this.op='read';this.filters=[];this.one=false;}
+  constructor(table){this.table=table;this.op='read';this.filters=[];this.one=false;this.projection=null;}
   order(){return this;}range(start,end){this.rangeN=[start,end];return this;}
-  select(){return this;}eq(c,v){this.filters.push([c,v]);return this;}limit(n){this.limitN=n;return this;}
+  select(columns){this.projection=columns??null;return this;}eq(c,v){this.filters.push([c,v]);return this;}limit(n){this.limitN=n;return this;}
   insert(row){this.op='insert';this.row={...row};return this;}update(row){this.op='update';this.row={...row};return this;}
   delete(){this.op='delete';return this;}single(){this.one=true;return this;}maybeSingle(){this.one=true;return this;}
   then(ok,bad){return Promise.resolve().then(()=>this.exec()).then(ok,bad);}
   exec(){
-   const op={table:this.table,op:this.op,row:this.row,filters:this.filters};state.ops.push(op);
+   const op={table:this.table,op:this.op,row:this.row,filters:this.filters,projection:this.projection};state.ops.push(op);
    const rule=fail(op);if(rule&&!rule.after)return {data:null,error:Object.assign(new Error('SDK private path/token must not escape'),{code:rule.code||'42501'})};
    if(this.table==='public_service_provider_listings')assert.equal(this.op,'read','public projection never accepts writes');let rows=state.tables[this.table==='public_service_provider_listings'?'service_provider_listings':this.table];assert.ok(rows,this.table);
    let selected=rows.filter(r=>this.filters.every(([c,v])=>r[c]===v));
@@ -125,6 +125,12 @@ for(const type of Object.keys(maps)){
   await assert.rejects(f.create(type),e=>e.code==='PUBLISH_FAILED');clean(f);
  });
 }
+test('all create families return the owner identity required by the publish gate',async()=>{
+ for(const [type,source] of Object.entries({cars:'vehicle_listings',rent:'vehicle_listings',parts:'marketplace_listings',accessories:'marketplace_listings',moto:'marketplace_listings',special:'marketplace_listings',bus:'marketplace_listings',water:'marketplace_listings',caravan:'marketplace_listings',trailer:'marketplace_listings',plate:'marketplace_listings',service:'service_provider_listings',usta:'service_provider_listings',leasing:'service_provider_listings',insurance:'service_provider_listings',sober_driver:'service_provider_listings',dealer:'auto_dealer_listings'})){
+  const f=fixture();await f.create(type);const insert=f.state.ops.find(op=>op.table===source&&op.op==='insert');
+  assert.equal(insert?.projection,'id,owner_id,status',`${type} create response must include id, owner and staging status`);
+ }
+});
 for(const type of ['accessories','moto','special','bus','water','caravan','trailer','plate']){
  test(`${type}: shared staged Marketplace publish`,async()=>{
   const f=fixture();f.files.images=[photo('image.jpg')];await f.create(type);

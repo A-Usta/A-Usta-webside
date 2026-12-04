@@ -11,9 +11,28 @@ const lifecycle = fs.readFileSync(path.join(root, 'assets/marketplace/listing-li
 
 test('V4.3.19 migration source remains the exact reviewed TEST-applied version', () => {
   assert.equal(crypto.createHash('sha256').update(migration).digest('hex'), '053e75324a07aa88a09992431dc9857723d2295f0ffc94e7f6279ebeaec7f1e9');
-  assert.equal(crypto.createHash('sha256').update(lifecycle).digest('hex'), 'd4355c9fd9adea5d92cedd03b282ff50e36658335b594acb9226e2f2d19d3726');
+  assert.equal(crypto.createHash('sha256').update(lifecycle).digest('hex'), 'd0957f30e8fcc823d9e36c072ac8f8ea669c5ed806ca1da2adda6544891df5e9');
   assert.match(lifecycle, /vehicle:'id,owner_id,listing_type,status[\s\S]*?vin_public,rental_type/);
   assert.doesNotMatch(lifecycle, /vehicle:[^\n]*\bvin,/);
+});
+
+test('owner listing read projections stay within column grants and never request wildcard columns', () => {
+  const block = lifecycle.match(/const ownerColumns=Object\.freeze\(\{([\s\S]*?)\n\}\);/)?.[1];
+  assert.ok(block, 'owner projection map exists');
+  assert.doesNotMatch(block, /['"]\*['"]/);
+  for (const source of ['vehicle', 'marketplace', 'service_provider', 'auto_dealer']) {
+    const projection = block.match(new RegExp(`${source}:'([^']+)'`))?.[1];
+    assert.ok(projection, `${source} projection exists`);
+    assert.ok(projection.split(',').includes('id'));
+    assert.ok(projection.split(',').includes('owner_id'));
+    assert.ok(projection.split(',').includes('status'));
+    assert.ok(projection.split(',').every(column => /^[a-z][a-z0-9_]*$/i.test(column)));
+    assert.doesNotMatch(projection, /first_published_at|,vin(?:,|$)/);
+  }
+  const provider = block.match(/service_provider:'([^']+)'/)?.[1];
+  assert.equal(provider.split(',').includes('expires_at'), false, 'TEST grants do not expose the provider expiry column');
+  assert.match(lifecycle, /\.select\(ownerColumns\[reference\.source\]\)/);
+  assert.match(lifecycle, /\.select\(ownerColumns\[source\]\)/);
 });
 
 test('V4.3.19 adds server-owned publication and expiry dates to every listing source without resetting dates', () => {

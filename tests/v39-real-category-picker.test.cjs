@@ -7,12 +7,10 @@ const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 
-test('listing picker uses real image assets for all three service companies and deduplicates dealer',()=>{
+test('V4.14 listing picker is text-only and deduplicates dealer',()=>{
  const source=read('assets/marketplace/listing-experience.js');
- for(const [type,image] of [['leasing','lizinq-sirketleri'],['insurance','sigorta-sirketleri'],['sober_driver','ayiq-surucu']]){
-  assert.match(source,new RegExp(type+":'"+image+"'"));
-  assert.ok(fs.statSync(path.join(root,'assets/austa-home',image+'.webp')).size>1000);
- }
+ for(const [type,label] of [['leasing','Lizinq'],['insurance','Sığorta'],['sober_driver','Ayıq sürücü']])assert.match(source,new RegExp(type+":'"+label+"'"));
+ assert.doesNotMatch(source,/const images=\{[^}]*leasing|<img/i,'category picker does not use imagery');
  assert.match(source,/dealerOptions\.slice\(1\)/);
  assert.match(source,/all\.findIndex\(candidate=>candidate\.value==='dealer'\)/);
 });

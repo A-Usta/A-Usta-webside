@@ -50,14 +50,14 @@ jobs:
 
       - name: Run Account and listing responsive checks
         env:
-          V413_SCREENSHOTS: ${{ runner.temp }}/austa-v413-screenshots
+          AUSTA_V415_SCREENSHOTS: ${{ runner.temp }}/austa-v415-account-footer
         run: node --test --test-reporter=tap tests/account-polish.browser.test.cjs tests/listing-experience.browser.test.cjs
 
-      - name: Upload V4.13 Chromium screenshots
+      - name: Upload V4.15 account and footer responsive screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: v413-account-listing-chromium-screenshots
-          path: ${{ runner.temp }}/austa-v413-screenshots/*.png
+          name: v415-account-footer-responsive
+          path: ${{ runner.temp }}/austa-v415-account-footer/*.png
           if-no-files-found: error
           retention-days: 7

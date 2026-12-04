@@ -19,7 +19,7 @@ test('V4.8 footer exposes only truthful App Store/Google Play placeholders and n
 test('V4.8 social destinations stay centralized and reject non-official profiles',()=>{
  const config=read('assets/homepage/mobile-links.js');const home=read('assets/homepage/homepage.js');
  assert.match(config,/instagram:'https:\/\/www\.instagram\.com\/austahelper\.111\//);assert.match(config,/tiktok:'https:\/\/www\.tiktok\.com\/@austahelper/);for(const key of ['facebook','telegram'])assert.match(config,new RegExp(key+":''"));
- assert.match(home,/hosts=\{instagram:\['instagram\.com','www\.instagram\.com'\],facebook:\['facebook\.com'\],tiktok:\['tiktok\.com','www\.tiktok\.com'\],telegram:\['t\.me','telegram\.me'\]\}/);assert.match(home,/for\(const name of \['instagram','facebook','tiktok','telegram'\]\)/);assert.match(home,/valid\?'a':'span'/);assert.match(home,/v48-social-icon/);assert.match(home,/<div class="v48-copy-heading"><h2 id="v34MobileTitle">Hər şey bir tətbiqdə!/);
+ assert.match(home,/hosts=\{instagram:\['instagram\.com','www\.instagram\.com'\],facebook:\['facebook\.com'\],tiktok:\['tiktok\.com','www\.tiktok\.com'\],telegram:\['t\.me','telegram\.me'\]\}/);assert.match(home,/for\(const name of \['instagram','facebook','tiktok','telegram'\]\)/);assert.match(home,/valid\?'a':'span'/);assert.match(home,/v48-social-icon/);assert.match(home,/<div class="v48-copy-heading"><h2 id="v34MobileTitle">Hər şey bir tətbiqdə/);
  assert.match(home,/url\.protocol==='https:'/);assert.match(home,/url\.pathname!=='\/'/);assert.match(home,/node\.target='_blank';node\.rel='noopener noreferrer'/);
 });
 

@@ -328,6 +328,8 @@ jobs:
           AUSTA_V498_SCREENSHOTS: ${{ runner.temp }}/austa-v498-service-cards
           AUSTA_V411_SCREENSHOTS: ${{ runner.temp }}/austa-v411-listing-card-screenshots
           AUSTA_V412_SCREENSHOTS: ${{ runner.temp }}/austa-v412-listing-media-screenshots
+          V414_SCREENSHOTS: ${{ runner.temp }}/austa-v414-listing-forms
+          AUSTA_V415_SCREENSHOTS: ${{ runner.temp }}/austa-v415-account-footer
         run: |
           set -euo pipefail
           npm test --prefix tests | tee "$RUNNER_TEMP/frontend-regression.tap"
@@ -374,6 +376,24 @@ jobs:
         with:
           name: v412-listing-media-screenshots
           path: ${{ runner.temp }}/austa-v412-listing-media-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.14 all-category form screenshots and audit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v414-all-category-listing-forms
+          path: ${{ runner.temp }}/austa-v414-listing-forms/*
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.15 account and footer responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v415-account-footer-responsive
+          path: ${{ runner.temp }}/austa-v415-account-footer/*.png
           if-no-files-found: ignore
           retention-days: 7
 
