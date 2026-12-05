@@ -51,11 +51,11 @@ test('web charging CTA renders company-wide monthly packages and an empty real d
 
 const {execFileSync}=require('node:child_process');
 
-test('real homepage loads all five service-card images with GitHub Pages base path and opens the charging panel',async()=>{
+test('real homepage loads all six service cards with GitHub Pages base path and opens the charging panel',async()=>{
   const screenshotDir=process.env.AUSTA_V498_SCREENSHOTS||path.join(require('node:os').tmpdir(),'austa-v498-service-cards');
   fs.mkdirSync(screenshotDir,{recursive:true});
   const baselineSha=execFileSync('git',['merge-base','HEAD','origin/main'],{cwd:root,encoding:'utf8'}).trim();
-  const changedFiles=['index.html','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/homepage/v48-homepage.css','assets/charging/charging.js'];
+  const changedFiles=['index.html','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/homepage/premium-homepage.js','assets/homepage/v48-homepage.css','assets/charging/charging.js'];
   const parentFiles=new Map(changedFiles.map(file=>[file,execFileSync('git',['show',baselineSha+':'+file],{cwd:root,encoding:'utf8',maxBuffer:10_000_000})]));
   const browser=await chromium.launch({args:['--no-sandbox']});
   try{
@@ -83,7 +83,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
       const response=await page.goto('http://austa.test/A-Usta-webside/',{waitUntil:'domcontentloaded'});
       assert.equal(response.status(),200);
       await page.locator('#austaTopUrgentV24').waitFor();
-      await page.waitForFunction(()=>document.querySelectorAll('#austaTopUrgentV24 > *').length===5);
+      await page.waitForFunction(expected=>document.querySelectorAll('#austaTopUrgentV24 > *').length===expected,which==='before'?5:6);
       await page.waitForFunction(()=>['/assets/homepage/homepage.css','/assets/homepage/premium-homepage.css','/assets/homepage/service-experience.css','/assets/homepage/v48-homepage.css','/assets/charging/charging.css'].every(path=>[...document.styleSheets].some(sheet=>sheet.href?.includes(path)&&sheet.cssRules.length>0)));
       await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
       return page;
@@ -104,23 +104,29 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
         const image=card.querySelector('img');
         const background=before.backgroundImage;
         const source=background.match(/url\(["']?(.*?)["']?\)/)?.[1]||'';
-        const cardRect=card.getBoundingClientRect(),iconRect=icon?.getBoundingClientRect();return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',tagName:card.tagName,chargingOpen:card.getAttribute('data-austa-charging-open'),cardPosition:getComputedStyle(card).position,iconOffsetParentIsCard:!!icon&&icon.offsetParent===card,cardRect:{left:cardRect.left,top:cardRect.top,right:cardRect.right,bottom:cardRect.bottom},iconRect:iconRect?{left:iconRect.left,top:iconRect.top,right:iconRect.right,bottom:iconRect.bottom}:null,background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
+        const cardRect=card.getBoundingClientRect(),iconRect=icon?.getBoundingClientRect();return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',diagnostic:card.dataset.v417Diagnostic||'',href:card.getAttribute('href')||'',tagName:card.tagName,chargingOpen:card.getAttribute('data-austa-charging-open'),cardPosition:getComputedStyle(card).position,iconOffsetParentIsCard:!!icon&&icon.offsetParent===card,cardRect:{left:cardRect.left,top:cardRect.top,right:cardRect.right,bottom:cardRect.bottom},iconDisplay:icon?getComputedStyle(icon).display:'none',iconRect:iconRect?{left:iconRect.left,top:iconRect.top,right:iconRect.right,bottom:iconRect.bottom,width:iconRect.width,height:iconRect.height}:null,background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
       });
       const loaded=await Promise.all(result.filter(item=>item.source.startsWith('http')).map(item=>loadImage(item.source)));
       return {cards:result,loaded};
     });
-    assert.equal(details.cards.length,5,'ana səhifədə beş xidmət kartı olmalıdır');
-    const find=part=>details.cards.find(card=>card.text.toLocaleLowerCase('az-AZ').includes(part.toLocaleLowerCase('az-AZ')));
-    const mechanic=find('Usta çağır'),tow=find('Evakuator'),cargo=find('Yük daşıma'),map=find('Yaxın xidmətlər'),charging=find('Elektrik');
-    for(const item of [mechanic,tow,cargo,map,charging])assert(item,'xidmət kartı tapılmadı');
+    assert.equal(details.cards.length,6,'ana səhifədə altı xidmət kartı olmalıdır');
+    const mechanic=details.cards.find(card=>card.id==='v34MechanicEntry'),tow=details.cards.find(card=>card.service.toLocaleLowerCase('az-AZ').includes('evakuator')),cargo=details.cards.find(card=>card.service.toLocaleLowerCase('az-AZ').includes('yük')),map=details.cards.find(card=>card.id==='austaMapEntry'),charging=details.cards.find(card=>card.chargingOpen==='true'),diagnostic=details.cards.find(card=>card.diagnostic==='true');
+    const missing=[['Usta çağır',mechanic],['Evakuator',tow],['Yükdaşıma',cargo],['Yaxın xidmətlər',map],['Elektrik şarj',charging],['Diaqnostika',diagnostic]].filter(([,item])=>!item).map(([name])=>name);
+    assert.deepEqual(missing,[],'çatışmayan xidmət kartları: '+missing.join(', '));
+    assert.equal(diagnostic.tagName,'A');assert.equal(diagnostic.href,'https://www.carcarekiosk.com/');assert.match(diagnostic.text,/Avtomobilinizdəki/i);assert.match(diagnostic.background,/v417-diagnostics\.webp/);
     assert.equal(mechanic.tagName,'BUTTON');
     assert.equal(mechanic.chargingOpen,null);
     assert.doesNotMatch(mechanic.iconBackground,/data:image\/svg\+xml/,'şarj ikonu usta kartına tətbiq edilməməlidir');
     assert.equal(charging.tagName,'ARTICLE');
     assert.equal(charging.chargingOpen,'true');
     assert.equal(charging.cardPosition,'relative','charging card establishes the icon containing block');
-    assert.equal(charging.iconOffsetParentIsCard,true,'charging icon offsetParent is its own card');
-    assert(charging.iconRect.left>=charging.cardRect.left&&charging.iconRect.top>=charging.cardRect.top&&charging.iconRect.right<=charging.cardRect.right&&charging.iconRect.bottom<=charging.cardRect.bottom,'charging icon stays within its card bounds');
+    if(charging.iconRect.width>0&&charging.iconRect.height>0){
+      assert.equal(charging.iconOffsetParentIsCard,true,'visible charging icon offsetParent is its own card');
+      assert(charging.iconRect.left>=charging.cardRect.left&&charging.iconRect.top>=charging.cardRect.top&&charging.iconRect.right<=charging.cardRect.right&&charging.iconRect.bottom<=charging.cardRect.bottom,'visible charging icon stays within its card bounds');
+    }else{
+      assert.equal(charging.iconDisplay,'none','the photo-card presentation intentionally hides the legacy icon');
+      assert.match(charging.background,/v417-stations\.webp/,'photo-card presentation shows the station photo');
+    }
     assert.match(mechanic.background,/usta-profilleri\.webp/);
     assert.doesNotMatch(mechanic.background,/charg|elektr|yukdasima|evakuator/i);
     assert.match(tow.background,/evakuator\.webp/);
@@ -128,14 +134,16 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
     assert.match(map.imageSrc,/avtoservisler\.webp/);
     assert.equal(map.imageLoaded,true,'xəritə kartının orijinal şəkli yüklənməlidir');
     assert.match(charging.iconBackground,/data:image\/svg\+xml/,'şarj kartı yalnız mövcud şarj təsvirindən istifadə etməlidir');
-    for(const item of [mechanic,tow,cargo]){
-      assert.equal(item.beforeWidth,'76px');
-      assert(Number.parseFloat(item.beforeHeight)>=56&&Number.parseFloat(item.beforeHeight)<=78,'şəkil kartda ikon ölçüsünə kiçilməməlidir: '+item.service);
-      assert.equal(Number.parseFloat(item.beforeTop),Number.parseFloat(item.beforeBottom),'şəkil şaquli mərkəzdə qalmalıdır: '+item.service);
+    for(const item of [mechanic,tow,cargo,charging,diagnostic]){
+      const cardWidth=item.cardRect.right-item.cardRect.left,cardHeight=item.cardRect.bottom-item.cardRect.top;
+      assert(Math.abs(Number.parseFloat(item.beforeWidth)-cardWidth)<3,'fon şəkli kartın enini doldurmalıdır: '+item.service);
+      assert(Math.abs(Number.parseFloat(item.beforeHeight)-cardHeight)<3,'fon şəkli kartın hündürlüyünü doldurmalıdır: '+item.service);
+      assert.equal(Number.parseFloat(item.beforeTop),0,'fon kartın yuxarı kənarından başlamalıdır: '+item.service);
+      assert.equal(Number.parseFloat(item.beforeBottom),0,'fon kartın aşağı kənarına çatmalıdır: '+item.service);
       assert.equal(item.beforeDisplay,'block');
       assert(item.source.includes('/A-Usta-webside/assets/austa-home/'),'şəkil GitHub Pages baza yolundan yüklənməlidir');
     }
-    assert.equal(details.loaded.length,3);
+    assert.equal(details.loaded.length,5);assert(details.loaded.some(image=>image.src.includes('v417-stations.webp')));assert(details.loaded.some(image=>image.src.includes('v417-diagnostics.webp')));
     for(const image of details.loaded)assert.equal(image.loaded,true,'xidmət kartının background şəkli yüklənməlidir: '+image.src);
     assert.deepEqual(failedLocalAssets,[]);
     await page.locator(cardSelector).screenshot({path:path.join(screenshotDir,'service-cards-after.png')});

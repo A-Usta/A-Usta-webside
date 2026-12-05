@@ -36,3 +36,53 @@ html[data-v35-home=true] #austaMainHeader .austa-header-actions{gap:6px!importan
 #home #austaV107ListingCategories .austa-v107-category{position:relative!important;height:100px!important;min-height:100px!important;background-size:100% 70px!important;padding:72px 6px 8px!important}
 #home #austaV107ListingCategories .austa-v107-category-name{position:absolute!important;left:5px!important;right:5px!important;bottom:8px!important;font-size:12px!important;line-height:16px!important;white-space:normal!important;text-align:center!important}
 #home #austaV151Loader{padding:12px 0!important;margin:0!important;font-size:12px}
+
+/* V4.17: six functional service cards, supplied store badges and accessible focus. */
+#home #austaHomeSearch input:focus,
+#home #austaHomeSearch select:focus{outline:2px solid #252525!important;outline-offset:2px!important;border-color:#555!important;background-color:#fff!important;box-shadow:none!important}
+#austaV169DBrandCatalog .v341-directory-head{grid-template-columns:minmax(0,1fr)!important}
+#austaV169DBrandCatalog .v34-brand-search,#austaV169DBrandCatalog .v34-brand-result{display:none!important}
+html[data-v35-home="true"] #home #austaTopUrgentV24[data-map-cards="six"][data-v417-arranged="1"]{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:stretch!important;gap:12px!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-home-service-card,
+#home #austaTopUrgentV24[data-map-cards="six"]>.am-home-card,
+#home #austaTopUrgentV24[data-map-cards="six"]>button,
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link{position:relative!important;isolation:isolate!important;display:flex!important;flex:initial!important;width:100%!important;height:132px!important;min-height:132px!important;max-width:none!important;box-sizing:border-box!important;align-items:flex-end!important;overflow:hidden!important;padding:12px!important;border:1px solid #d8dfdc!important;border-radius:12px!important;background:#222!important;color:#fff!important;text-align:left!important;text-decoration:none!important;box-shadow:0 5px 16px #10182818!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-home-service-card::before,
+#home #austaTopUrgentV24[data-map-cards="six"]>.am-home-card::before,
+#home #austaTopUrgentV24[data-map-cards="six"]>button::before,
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link::before{content:""!important;position:absolute!important;z-index:-1!important;inset:0!important;width:auto!important;height:auto!important;border:0!important;border-radius:0!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;opacity:1!important;transform:none!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>button::after{content:attr(data-v22-top-title)!important;position:relative!important;inset:auto!important;width:auto!important;height:auto!important;margin:0!important;background:transparent!important;color:#fff!important;font-size:14px!important;font-weight:750!important;line-height:1.25!important;text-align:left!important;white-space:normal!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>#v34MechanicEntry::after{content:"Usta çağır"!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>button[data-v22-top-title*="Evakuator"]::after{content:"Evakuator"!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>button[data-v22-top-title*="Yük"]::after{content:"Yükdaşıma"!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-home-service-card h3,#home #austaTopUrgentV24[data-map-cards="six"]>.austa-home-service-card p{position:relative!important;color:#fff!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-home-service-card .service-icon,#home #austaTopUrgentV24[data-map-cards="six"]>.austa-home-service-card .service-arrow{display:none!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>#v34MechanicEntry::before{background-image:linear-gradient(0deg,#101820db,transparent 78%),url("../austa-home/usta-profilleri.webp")!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>button[data-v22-top-title*="Evakuator"]::before{background-image:linear-gradient(0deg,#101820db,transparent 78%),url("../austa-home/evakuator.webp")!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>button[data-v22-top-title*="Yük"]::before{background-image:linear-gradient(0deg,#101820db,transparent 78%),url("../austa-home/yukdasima.webp")!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry::before{background-image:linear-gradient(0deg,#101820db,transparent 78%)!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry>img{position:absolute!important;z-index:-1!important;inset:0!important;display:block!important;flex:none!important;width:100%!important;height:100%!important;object-fit:cover!important;opacity:1!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry>span,#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry strong,#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry small{position:relative!important;color:#fff!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>[data-austa-charging-open]::before{background-image:linear-gradient(0deg,#101820db,transparent 78%),url("../austa-home/v417-stations.webp")!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"]{flex-direction:column!important;align-items:flex-start!important;justify-content:flex-end!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"]::before{background-position:72% center!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"] .service-icon{display:grid!important;position:absolute!important;z-index:2!important;top:10px!important;right:10px!important;flex:0 0 40px!important;width:40px!important;height:40px!important;margin:0!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"] h3,#home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"] p{width:100%!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"] .service-arrow{display:none!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link{margin:0!important;padding:12px!important;gap:0!important;border-color:#d8dfdc!important;color:#fff!important;background:#202020!important;transition:none!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link::before{background-image:linear-gradient(0deg,#101820e8,transparent 82%),url("../austa-home/v417-diagnostics.webp")!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link:hover{transform:none!important;box-shadow:0 5px 16px #10182818!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link .austa-carcarekiosk-icon,
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link .austa-carcarekiosk-copy small,
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link .austa-carcarekiosk-arrow{display:none!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link .austa-carcarekiosk-copy{position:relative!important;min-width:0!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link .austa-carcarekiosk-copy strong{font-size:14px!important;line-height:1.25!important;color:#fff!important}
+#austa-charging-dialog .ac-tabs [data-ac-tab="operator"],#austa-charging-dialog .ac-tabs [data-ac-tab="directory"],#austa-charging-dialog .ac-tabs [data-ac-tab="reservations"]{min-height:62px;background-position:center;background-size:cover;color:#fff;text-shadow:0 1px 3px #000;border-color:#d8dfdc}
+#austa-charging-dialog .ac-tabs [data-ac-tab="operator"]{background-image:linear-gradient(#10182088,#101820aa),url("../austa-home/v417-companies.webp")}
+#austa-charging-dialog .ac-tabs [data-ac-tab="directory"]{background-image:linear-gradient(#10182088,#101820aa),url("../austa-home/v417-stations.webp")}
+#austa-charging-dialog .ac-tabs [data-ac-tab="reservations"]{background-image:linear-gradient(#10182088,#101820aa),url("../austa-home/v417-reservations.webp")}
+#austaMobilePromotion .v34-stores{align-items:center;gap:10px}
+#austaMobilePromotion .v34-store.v417-store-artwork{display:flex;flex:0 1 190px;align-items:center;justify-content:center;min-width:0;max-width:190px;height:46px;min-height:46px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+#austaMobilePromotion .v34-store.v417-store-artwork img{display:block;width:100%;height:46px;max-width:190px;object-fit:contain;object-position:left center}
+@media(min-width:651px) and (max-width:1100px){html[data-v35-home="true"] #home #austaTopUrgentV24[data-map-cards="six"][data-v417-arranged="1"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:650px){html[data-v35-home="true"] #home #austaTopUrgentV24[data-map-cards="six"][data-v417-arranged="1"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#home #austaTopUrgentV24[data-map-cards="six"]>.austa-home-service-card,#home #austaTopUrgentV24[data-map-cards="six"]>.am-home-card,#home #austaTopUrgentV24[data-map-cards="six"]>button,#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link{height:112px!important;min-height:112px!important;padding:9px!important}#home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"] .service-icon{top:8px!important;right:8px!important;flex-basis:34px!important;width:34px!important;height:34px!important}#home #austaTopUrgentV24[data-map-cards="six"]>button::after{font-size:12px!important}#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link .austa-carcarekiosk-copy strong{font-size:12px!important}#austaMobilePromotion .v34-stores{gap:6px}#austaMobilePromotion .v34-store.v417-store-artwork{flex:1 1 0;height:38px;min-height:38px}#austaMobilePromotion .v34-store.v417-store-artwork img{height:38px}}

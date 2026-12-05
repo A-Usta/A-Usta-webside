@@ -23,7 +23,8 @@ for(const viewport of [
   assert.equal(await link.getAttribute('target'),'_blank');
   assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
   assert.match(await link.innerText(),/Avtomobilinizdəki problemləri axtarın/);
-  assert.match(await link.innerText(),/CarCareKiosk saytında araşdırın/);
+  assert.equal(await link.locator('strong').innerText(),'Avtomobilinizdəki problemləri axtarın');
+  assert.equal(await link.getAttribute('aria-label'),'Avtomobilinizdəki problemi axtarın — CarCareKiosk');
   const box=await link.boundingBox();
   assert(box&&box.width>0&&box.height>0);
   assert(box.x>=0&&box.x+box.width<=viewport.width);

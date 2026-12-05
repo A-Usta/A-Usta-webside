@@ -378,8 +378,8 @@ const files={
   "assets/homepage/header-ads.js": "39a668e2f491fedbe7ae33b6bbf367fcb910857574e1f5d2f6fd240175e0bd34",
   "assets/marketplace/category-campaigns.js": "48e9c3ebc6d67f4be494bfe0c49c417e38d33b76428898ff9ae770c9faea5df3",
 
-  "assets/homepage/premium-homepage.css": "642ad0fabf9f55e4c12dbcadc311365baadf59a2f1eb837fd3ea18d1d430ad10",
-  "assets/homepage/premium-homepage.js": "8dffa44c2e41a1b4e87d13bdcf930a51143cee4c68188278e577323653bbd7ad",
+  "assets/homepage/premium-homepage.css": "954d87d748e1a22d308f095122906d920bca087863d5471dbec1cfb8d276059a",
+  "assets/homepage/premium-homepage.js": "12c8dead7fd5a29b32245d4ba5dc786a2940022ff758e54a1fc0730ba65015e0",
 
   "assets/homepage/company-contact.js": "5a052ff00b5af1a54c133e0a84382a3506b7690856f431eabea378fc916a1939",
   "assets/homepage/homepage.css": "9ff68bee734b2fb769d176f944e252119d2c2893684c5629cb7f7e4358eba4fd",
@@ -414,6 +414,12 @@ const files={
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",
  "assets/austa-home/sigorta-sirketleri.webp": "3d1f3e45ba2dbd2db960bd22e6751563ee4dae572f3748208084990820b21c44",
  "assets/austa-home/ayiq-surucu.webp": "c92664ba7a51469d8c7571d3b0396aa46e956f458ef748ad020f24e79eebac66",
+ "assets/austa-home/v417-companies.webp": "7bb49845d2f7d8913289ab413be353819aaaa7f9ff5a296bb0d9fb5683af3a0b",
+ "assets/austa-home/v417-diagnostics.webp": "5b62b6ecb38214b6070f654c3ab19ac322c7aeba98aaec276a18a3097750d86d",
+ "assets/austa-home/v417-reservations.webp": "accb8c17850bd8e76d4b6fd8124931d6f9a758e0d5c834e46eeeffe1f05fed13",
+ "assets/austa-home/v417-stations.webp": "3f33956416dabb30263c0aac7c0cbf0a084cad5ea7acd483795d70cd6db96b98",
+ "assets/homepage/app-store-v417.jpg": "c0b789a6e98027a51ef13bd5f76b0416f0510cf37a8309141747e63ed81f9bc8",
+ "assets/homepage/google-play-v417.jpg": "d38e2224fb519380492b7c1966ec797f449b133a20fc9f3c7975de8304b68b1e",
  // V4.4.1 charging module: exact reviewed paths and byte fingerprints; not a wildcard scope exemption.
  "assets/charging/charging.css": "00ddf4ca041482ef2877ff8e54ac406008c57002c7241ead6f3b7ba007ad56ec",
  "assets/charging/charging.js": "7f807243c02dccbc0d44b26265b0e36c92d22d7034ad52a0096d97410675c83b",
@@ -670,6 +676,17 @@ exports.v416ExactAssetExclusions=Object.freeze([
  ...Object.keys(v416LogoFiles).map(file=>':(exclude)'+file),
  ':(exclude)assets/marketplace/listing-fullscreen.css',
  ':(exclude)assets/vehicle/selector.js'
+]);
+exports.v417ExactAssetExclusions=Object.freeze([
+ ':(exclude).github/workflows/v417-homepage-visual.yml',
+ ':(exclude)assets/austa-home/v417-companies.webp',
+ ':(exclude)assets/austa-home/v417-diagnostics.webp',
+ ':(exclude)assets/austa-home/v417-reservations.webp',
+ ':(exclude)assets/austa-home/v417-stations.webp',
+ ':(exclude)assets/homepage/app-store-v417.jpg',
+ ':(exclude)assets/homepage/google-play-v417.jpg',
+ ':(exclude)assets/homepage/premium-homepage.css',
+ ':(exclude)assets/homepage/premium-homepage.js'
 ]);
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
 exports.isReviewedFile=p=>{if(!Object.hasOwn(files,p))return false;assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;};
