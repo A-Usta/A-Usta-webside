@@ -695,7 +695,8 @@ exports.v416ExactAssetExclusions=Object.freeze([
  ':(exclude)assets/vehicle/selector.js'
 ]);
 exports.v417ExactAssetExclusions=Object.freeze([
- ':(exclude).github/workflows/v417-homepage-visual.yml',\n ':(exclude).github/workflows/v418-first-paint.yml',
+ ':(exclude).github/workflows/v417-homepage-visual.yml',
+ ':(exclude).github/workflows/v418-first-paint.yml',
  ':(exclude)assets/austa-home/v417-companies.webp',
  ':(exclude)assets/austa-home/v417-diagnostics.webp',
  ':(exclude)assets/austa-home/v417-reservations.webp',
