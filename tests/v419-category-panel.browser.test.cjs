@@ -97,7 +97,7 @@ test('V4.19 restores the original 17 homepage categories and equalizes store-bad
  });
  for(const key of keys){
   await page.evaluate(()=>{window.__v419CategoryClicks.length=0;window.__v419V22Tabs.length=0;});
-  if(key==='cars'||key==='rent'){const other=key==='cars'?'rent':'cars';await page.locator('#austaV22Tabs [data-v22-cat="'+other+'"]').click();}
+  if(key==='cars'||key==='rent'){const other=key==='cars'?'rent':'cars';await page.evaluate(value=>document.querySelector('#austaV22Tabs [data-v22-cat="'+value+'"]').click(),other);}
   await page.locator('#austaV107ListingCategories [data-austa-v107-category="'+key+'"]').click();
   if(key==='cars'||key==='rent'){assert(await page.locator('#austaV22Tabs [data-v22-cat="'+key+'"]').evaluate(node=>node.classList.contains('active')),'category '+key+' switches the existing marketplace tab');continue;}
   const dispatch=await page.evaluate(()=>window.__v419CategoryClicks);
