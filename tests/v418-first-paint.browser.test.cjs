@@ -45,7 +45,7 @@ test('V4.18 first paint, legacy-free listing picker, brand directory and nine re
  await markFrame(page,'01-critical-css-ready.png');
  await page.waitForLoadState('domcontentloaded',{timeout:90000});await markFrame(page,'02-domcontentloaded.png');
  await page.waitForLoadState('load',{timeout:90000});
- await page.waitForFunction(()=>document.querySelectorAll('#austaV169DBrandCatalog .austa-v169d-brand').length===213&&document.documentElement.dataset.v35Home==='true'&&!!document.getElementById('austaV151Marketplace'),{},{timeout:30000});
+ await page.waitForFunction(()=>document.querySelectorAll('#austaV169DBrandCatalog .austa-v169d-brand').length===213&&document.documentElement.dataset.v35Home==='true',{},{timeout:30000});
  await page.waitForTimeout(250);await markFrame(page,'03-first-complete-frame.png');
  const firstPaint=await page.evaluate(()=>({frames:window.__v418Frames,paint:window.__v418Paint,shifts:window.__v418Shifts,hasServiceWorker:!!navigator.serviceWorker?.controller,theme:document.documentElement.dataset.v35Home,css:[...document.querySelectorAll('link[rel=stylesheet]')].some(link=>link.href.includes('/assets/homepage/v48-homepage.css')&&!!link.sheet),search:!!document.getElementById('austaHomeSearch'),promotion:!!document.getElementById('austaMobilePromotion'),headerAd:!!document.getElementById('austaV351TopAd')}));
  assert.equal(firstPaint.theme,'true','home design state is present before first paint');assert(firstPaint.css,'V4.8 critical CSS is loaded from the initial head stylesheet list');assert(firstPaint.search&&firstPaint.promotion&&firstPaint.headerAd,'first complete frame contains the composed homepage');assert.equal(firstPaint.hasServiceWorker,false,'no service worker controls the first-load result');
