@@ -28,8 +28,10 @@ async function fixture(page){
 test('guest create is blocked for all 17 categories and existing login/register resumes the form',async()=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});try{
   const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',error=>errors.push(error.message));await fixture(page);
-  assert.equal(await page.locator('#austaV153COverlay').evaluate(el=>el.hidden),true);
-  assert.equal(await page.locator('#austaV153COverlay [data-v354-category]').count(),0);
+  const overlay=page.locator('#austaV153COverlay');assert.equal(await overlay.evaluate(el=>el.hidden),true);
+  assert.equal(await overlay.evaluate(el=>getComputedStyle(el).display),'none','prepared categories stay unpainted while the guest auth check is pending');
+  assert.equal(await overlay.locator('[data-v354-category]').count(),17,'all 17 categories are prebuilt behind the hidden auth gate');
+  assert.equal(await overlay.locator('[data-v354-category]').first().isVisible(),false,'prebuilt categories are not visible to guests');
   await page.getByRole('button',{name:'Qeydiyyatdan keç'}).click();
   await page.waitForSelector('#austaWebAuthDialog[open]');assert.equal(await page.locator('#austaWebAuthDialog').getAttribute('data-mode'),'signup');
   assert.equal(await page.evaluate(()=>window.__accountOpens),1);

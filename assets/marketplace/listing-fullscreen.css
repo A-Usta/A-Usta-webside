@@ -1,4 +1,5 @@
 /* V4.16: full viewport for the canonical create/edit form on every page. */
+html body #austaV153COverlay[hidden],html body #austaV153COverlay[data-v354][hidden]{display:none!important}
 #austaV153COverlay,
 #austaV153COverlay[data-v354]{
   position:fixed!important;
@@ -15,6 +16,8 @@
   max-height:none!important;
   margin:0!important;
   padding:0!important;
+  background:#fff!important;
+  color:#111!important;
   overflow:hidden!important;
 }
 #austaV153COverlay #austaV153CModal,

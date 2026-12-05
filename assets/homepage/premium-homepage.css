@@ -42,6 +42,8 @@ html[data-v35-home=true] #austaMainHeader .austa-header-actions{gap:6px!importan
 #home #austaHomeSearch select:focus{outline:2px solid #252525!important;outline-offset:2px!important;border-color:#555!important;background-color:#fff!important;box-shadow:none!important}
 #austaV169DBrandCatalog .v341-directory-head{grid-template-columns:minmax(0,1fr)!important}
 #austaV169DBrandCatalog .v34-brand-search,#austaV169DBrandCatalog .v34-brand-result{display:none!important}
+#austaV169DBrandCatalog h2,#austaV169DBrandCatalog .v341-directory-caption{display:none!important}
+#austaV169DBrandCatalog .v341-directory-head:empty{display:none!important;margin:0!important;padding:0!important}
 html[data-v35-home="true"] #home #austaTopUrgentV24[data-map-cards="six"][data-v417-arranged="1"]{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:stretch!important;gap:12px!important}
 #home #austaTopUrgentV24[data-map-cards="six"]>.austa-home-service-card,
 #home #austaTopUrgentV24[data-map-cards="six"]>.am-home-card,
@@ -86,3 +88,6 @@ html[data-v35-home="true"] #home #austaTopUrgentV24[data-map-cards="six"][data-v
 #austaMobilePromotion .v34-store.v417-store-artwork img{display:block;width:100%;height:46px;max-width:190px;object-fit:contain;object-position:left center}
 @media(min-width:651px) and (max-width:1100px){html[data-v35-home="true"] #home #austaTopUrgentV24[data-map-cards="six"][data-v417-arranged="1"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:650px){html[data-v35-home="true"] #home #austaTopUrgentV24[data-map-cards="six"][data-v417-arranged="1"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#home #austaTopUrgentV24[data-map-cards="six"]>.austa-home-service-card,#home #austaTopUrgentV24[data-map-cards="six"]>.am-home-card,#home #austaTopUrgentV24[data-map-cards="six"]>button,#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link{height:112px!important;min-height:112px!important;padding:9px!important}#home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"] .service-icon{top:8px!important;right:8px!important;flex-basis:34px!important;width:34px!important;height:34px!important}#home #austaTopUrgentV24[data-map-cards="six"]>button::after{font-size:12px!important}#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link .austa-carcarekiosk-copy strong{font-size:12px!important}#austaMobilePromotion .v34-stores{gap:6px}#austaMobilePromotion .v34-store.v417-store-artwork{flex:1 1 0;height:38px;min-height:38px}#austaMobilePromotion .v34-store.v417-store-artwork img{height:38px}}
+
+/* The Google Play JPG includes more vertical white padding than the App Store artwork. Scale only its image content to equalize the visible badge height without changing its aspect ratio. */
+#austaMobilePromotion .v34-store.v417-store-artwork:nth-child(2) img{transform:scale(1.22);transform-origin:left center}

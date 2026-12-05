@@ -1,7 +1,7 @@
 
 <!DOCTYPE html>
 
-<html lang="az">
+<html lang="az" data-v35-home="true">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -844,6 +844,15 @@
 <link rel="stylesheet" href="assets/map/map.css?v=20261120-1">
 <link rel="stylesheet" href="assets/marketplace/service-company-v37.css?v=20261120-1">
 <link rel="stylesheet" href="assets/charging/charging.css">
+<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">
+<script defer blocking="render" src="assets/homepage/mobile-links.js"></script>
+<script defer blocking="render" src="assets/homepage/company-contact.js"></script>
+<script defer blocking="render" src="assets/homepage/homepage.js"></script>
+<script defer blocking="render" src="assets/homepage/premium-homepage.js"></script>
+<script defer blocking="render" src="assets/homepage/header-ads.js"></script>
+<script defer blocking="render" src="assets/homepage/header-search-polish.js"></script>
+<script defer blocking="render" src="assets/homepage/service-experience.js"></script>
+<script defer blocking="render" src="assets/marketplace/listing-experience.js"></script>
 <style id="austa-v497-service-card-images">#home #austaTopUrgentV24 [data-v22-top-title="Evakuator"]::before{background-image:url("assets/austa-home/evakuator.webp")!important}#home #austaTopUrgentV24 [data-v22-top-title*="Yük"]::before{background-image:url("assets/austa-home/yukdasima.webp")!important}#home #austaTopUrgentV24>article[data-austa-charging-open="true"]>.service-icon{background:#fff1f1 url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0ibm9uZSI+CiAgPHJlY3QgeD0iMTkiIHk9IjkiIHdpZHRoPSI0MyIgaGVpZ2h0PSI3MiIgcng9IjgiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHJlY3QgeD0iMjciIHk9IjE4IiB3aWR0aD0iMjciIGhlaWdodD0iMTAiIHJ4PSIzIiBmaWxsPSIjZmYwMDAwIi8+CiAgPHBhdGggZD0ibTQzIDM0LTEwIDE1aDlsLTQgMTQgMTQtMTloLTlsNS0xMFoiIGZpbGw9IiNmZjAwMDAiLz4KICA8cGF0aCBkPSJNNjIgMjhoOGE3IDcgMCAwIDEgNyA3djE3YTkgOSAwIDAgMS05IDloLTUiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNjMgNThoLTV2MTFoOFY1OCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMjAyMDIwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMTMgODJoNTgiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTQgNzZoMTBsNi03aDI1bDggN2g5djdIMTR2LTdaIiBmaWxsPSIjZmYwMDAwIiBzdHJva2U9IiMyMDIwMjAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjI3IiBjeT0iODMiIHI9IjQiIGZpbGw9IiMyMDIwMjAiLz48Y2lyY2xlIGN4PSI1NyIgY3k9IjgzIiByPSI0IiBmaWxsPSIjMjAyMDIwIi8+Cjwvc3ZnPgo=') center/contain no-repeat!important;font-size:0!important}</style>
 </head>
 <body>
@@ -17859,7 +17868,7 @@ function bind(){
  },true);
  const acc=document.getElementById('headerAccountLink');if(acc)acc.setAttribute('href','#account');
  // Add a real + Elan button next to the account if header has none.
- const top=document.querySelector('.header-top');if(top&&!document.getElementById('v32HeaderAddListing')){const b=document.createElement('button');b.id='v32HeaderAddListing';b.className='account-link';b.type='button';b.textContent='＋ Elan yerləşdir';b.setAttribute('data-v32-add-listing','1');top.insertBefore(b,acc||null);}
+ const top=document.querySelector('.header-top');if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){const b=document.createElement('button');b.id='v32HeaderAddListing';b.className='account-link';b.type='button';b.textContent='＋ Elan yerləşdir';b.setAttribute('data-v32-add-listing','1');top.insertBefore(b,acc||null);}
  // Make cart icon functional.
  const carts=[...document.querySelectorAll('.header-icon')].filter(x=>x.textContent.includes('🛒'));carts.forEach(c=>{if(c.dataset.v32Cart)return;c.dataset.v32Cart='1';c.style.cursor='pointer';c.onclick=()=>{let x=document.getElementById('v32CartBox');if(x){x.remove();return;}x=document.createElement('div');x.id='v32CartBox';x.innerHTML='<div class="v32-cart-box"><button class="v32-x">×</button><h3>🛒 Səbət</h3><p>Səbətiniz hazırda boşdur.</p><small>Ehtiyat hissəsi, aksesuar və digər məhsullar əlavə etdikdə burada görünəcək.</small></div>';document.body.appendChild(x);x.querySelector('.v32-x').onclick=()=>x.remove();};});
  // Force video grid layout after every late render.
@@ -54531,6 +54540,8 @@ function buildModal(){
         </div>
     `;
 
+    window.AUSTA_LISTING_EXPERIENCE?.prepare(overlay);
+
     document.body.appendChild(overlay);
 
 
@@ -60286,25 +60297,17 @@ if(
 
 <!-- V3.4 Home presentation; existing application contracts remain authoritative. -->
 <link rel="stylesheet" href="assets/homepage/homepage.css?v=20261120-1">
-<script src="assets/homepage/mobile-links.js"></script>
-<script src="assets/homepage/company-contact.js"></script>
-<script src="assets/homepage/homepage.js"></script>
 <!-- V3.5 compact Home composition; original loaders and contracts retained. -->
 <link rel="stylesheet" href="assets/homepage/premium-homepage.css?v=20261120-1">
-<script src="assets/homepage/premium-homepage.js"></script>
 <!-- V3.5.1 header and Home advertising only. -->
 <link rel="stylesheet" href="assets/homepage/header-ads.css?v=20261120-1">
-<script src="assets/homepage/header-ads.js"></script>
 <!-- V3.5.2 header/search presentation; existing contracts retained. -->
 <link rel="stylesheet" href="assets/homepage/header-search-polish.css?v=20261120-1">
-<script src="assets/homepage/header-search-polish.js"></script>
 <!-- V3.5.3 service presentation and Home cleanup only. -->
 <link rel="stylesheet" href="assets/homepage/service-experience.css?v=20261120-1">
-<script src="assets/homepage/service-experience.js"></script>
 <!-- V3.5.4 listing presentation; existing publication controller retained. -->
 <link rel="stylesheet" href="assets/marketplace/listing-experience.css?v=20261120-1">
 <link rel="stylesheet" href="assets/marketplace/listing-fullscreen.css?v=20261205-1">
-<script src="assets/marketplace/listing-experience.js"></script>
 <!-- V3.5.5 opt-in automotive map; existing service and listing controllers retained. -->
 <link rel="stylesheet" href="assets/map/map.css?v=20261120-1">
 <script src="assets/map/config.js"></script>
