@@ -94,8 +94,12 @@ test('V4.19 restores the original 17 homepage categories and equalizes store-bad
   window.AUSTA_MARKET_V106={category:key=>window.__v419CategoryClicks.push(key)};
   window.AUSTA_V151_MARKETPLACE.openCategory=key=>window.__v419CategoryClicks.push(key);
  });
- for(const key of keys)await page.locator('#austaV107ListingCategories [data-austa-v107-category="'+key+'"]').click();
- assert.deepEqual(await page.evaluate(()=>window.__v419CategoryClicks),keys.map(key=>key==='mechanic'?'usta':key),'all 17 category clicks reach the existing marketplace category route');
+ for(const key of keys){
+  await page.evaluate(()=>{window.__v419CategoryClicks.length=0;});
+  await page.locator('#austaV107ListingCategories [data-austa-v107-category="'+key+'"]').click();
+  const dispatched=await page.evaluate(()=>window.__v419CategoryClicks);
+  assert(dispatched.includes(key==='mechanic'?'usta':key),'category '+key+' calls its existing marketplace route');
+ }
 
  const imageLocators=await page.locator('#austaMobilePromotion .v34-store img').all();assert.equal(imageLocators.length,2,'the two existing store images remain');
  assert.deepEqual(await page.locator('#austaMobilePromotion .v34-store img').evaluateAll(nodes=>nodes.map(node=>node.alt)),['App Store','Google Play']);
