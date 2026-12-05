@@ -40,7 +40,7 @@ test('V3.9 service categories appear once in the retained top navigation and rou
       const card=page.locator(`#austaMainHeader .v351-category-nav [data-v351-category="${key}"]`);
       assert.equal(await card.count(),1,`${key} should appear once in the top navigation`);
       const navLabel={leasing:'Lizinq şirkətləri',insurance:'Sığorta şirkətləri',sober_driver:'Ayıq sürücü'}[key];
-      assert.equal((await card.innerText()).trim(),navLabel,`${key} keeps its existing top navigation label`);
+      assert.equal((await card.textContent()).trim(),navLabel,`${key} keeps its existing top navigation label`);
       assert.equal(fs.existsSync(path.join(root,'assets/austa-home',image)),true,`${image} exists`);
     }
 
