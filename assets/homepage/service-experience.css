@@ -1,5 +1,5 @@
 /* Home rendering only: nodes remain available to existing routing and category APIs. */
-html[data-v353] #home #austaV151Marketplace,html[data-v353] #home #austaV107FunctionsToggleWrap,html[data-v353] #home #austaAllFunctions,html[data-v353] #home #austaV107ListingCategories{display:none!important}
+html[data-v353] #home #austaV151Marketplace,html[data-v353] #home #austaV107FunctionsToggleWrap,html[data-v353] #home #austaAllFunctions{display:none!important}
 html[data-v353] #home #austaTopUrgentV24{margin-top:18px!important;margin-bottom:18px!important}html[data-v353] #home #austaTopUrgentV24 button:focus-visible{outline:3px solid #176244!important;outline-offset:3px}
 html[data-v353] #austaSectorShowcases{margin-top:18px!important;padding-top:0!important;min-height:0!important}
 body.v353-dialog-open{overflow:hidden!important}

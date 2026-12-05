@@ -297,6 +297,18 @@ function normalizeV48EscapedMarkupSeparators(html){
 }
 exports.normalizeV48EscapedMarkupSeparators=normalizeV48EscapedMarkupSeparators;
 const normalizeLegacyHtml=html=>{html=normalizeV48EscapedMarkupSeparators(html);html=exports.normalizeV461Runtime(html);html=normalizeV414OwnerAwareListingProjections(html);const chargingCss='<link rel="stylesheet" href="assets/charging/charging.css">\n',chargingJs='<script src="assets/charging/charging.js" defer></script>\n';if(html.includes(chargingCss)){assert.equal(html.split(chargingCss).length,2,'one V4.4.1 charging stylesheet import');const head=html.indexOf('</head>');assert(html.indexOf(chargingCss)<head,'charging stylesheet stays in document head');html=html.replace(chargingCss,'');}if(html.includes(chargingJs)){assert.equal(html.split(chargingJs).length,2,'one V4.4.1 charging script import');assert(html.indexOf(chargingJs)>html.indexOf('</head>'),'charging script stays after document head');html=html.replace(chargingJs,'');}html=require('./v4322-feed-contract.cjs').normalizeHistoricalV154(html);html=require('./account-polish-baseline.cjs').normalizeToV4315(html);const earlyCss='<!-- V3.9 first-paint styles: versioned and loaded before the page body. The ordered tail imports below remain to preserve the existing cascade. -->';if(html.includes(earlyCss)){assert.equal(html.split(earlyCss).length,2,'one first-paint stylesheet block');const start=html.indexOf(earlyCss),end=html.indexOf('</head>',start);assert(end>start,'first-paint styles stay in document head');html=html.slice(0,start)+html.slice(end);}html=normalizeV416ListingStyles(html);html=html.replaceAll('?v=20261120-1','');html=reverseV48CreateClickBinding(html);html=reverseCarCareKiosk(html);html=reverseV39Discovery(html);html=reverseV39DealerCompletion(html);html=reverseV37(html);html=reverseV36Equipment(html);const v37DetailStart="\n  if(['leasing','insurance','sober_driver'].includes(categoryOf(item))){",v37DetailEnd="\n  if(['cars','rent'].includes(categoryOf(item))){";if(html.includes(v37DetailStart)){assert.equal(html.split(v37DetailStart).length,2,'one V3.7 service detail branch');assert.equal(html.split(v37DetailEnd).length,2,'V3.7 detail branch insertion point');html=html.slice(0,html.indexOf(v37DetailStart))+html.slice(html.indexOf(v37DetailEnd));}const v37css='<link rel="stylesheet" href="assets/marketplace/service-company-v37.css">',v37js='<script src="assets/marketplace/service-company-v37.js"></script>';if(html.includes(v37css)){assert.equal(html.split(v37css).length,2,'one V3.7 stylesheet import');html=html.replace(v37css+'\n','');}if(html.includes(v37js)){assert.equal(html.split(v37js).length,2,'one V3.7 script import');html=html.replace(v37js+'\n','');}const equipmentStart='\nfunction equipmentValues(item){',equipmentEnd='\n\nfunction maskedPhone(phone)';if(html.includes(equipmentStart)){assert.equal(html.split(equipmentStart).length,2,'exact V3.6 equipment detail helpers');assert.equal(html.split(equipmentEnd).length,2,'exact V3.6 equipment insertion point');html=html.slice(0,html.indexOf(equipmentStart))+html.slice(html.indexOf(equipmentEnd));}const v38css='<link rel="stylesheet" href="assets/marketplace/listing-detail-v38.css">',v38js='<script src="assets/marketplace/seller-messaging.js"></script>';if(html.includes(v38css)){assert.equal(html.split(v38css).length,2,"exact V3.8 stylesheet import");const line="\n"+v38css+"\n";assert.equal(html.split(line).length,2,"exact V3.8 stylesheet placement");html=html.replace(line,"\n");}if(html.includes(v38js)){assert.equal(html.split(v38js).length,2,"exact V3.8 seller-messaging script import");const escaped="\\n";if(html.split(v38js+escaped).length===2)html=html.replace(v38js+escaped,"");else{assert.equal(html.split(v38js+"\n").length,2,"exact V3.8 script placement");html=html.replace(v38js+"\n","");}}const v36css='<link rel="stylesheet" href="assets/marketplace/listing-detail-v36.css">',v36js='<script src="assets/marketplace/listing-detail-v36.js"></script>';if(html.includes(v36css)){assert.equal(html.split(v36css).length,2,"exact V3.6 listing-detail stylesheet import");const line="\n"+v36css+"\n";assert.equal(html.split(line).length,2,"exact V3.6 stylesheet placement");html=html.replace(line,"\n");}if(html.includes(v36js)){assert.equal(html.split(v36js).length,2,"exact V3.6 listing-detail script import");const escaped="\\n";if(html.split(v36js+escaped).length===2)html=html.replace(v36js+escaped,"");else{assert.equal(html.split(v36js+"\n").length,2,"exact V3.6 script placement");html=html.replace(v36js+"\n","");}}if(html.includes('\"public_service_provider_listings\"')){assert.equal(html.split('\"public_service_provider_listings\"').length,2,'exact provider detail privacy projection boundary after V3.7 normalization');html=html.replaceAll('\"public_service_provider_listings\"','\"service_provider_listings\"');}if(html.includes("<!-- V3.5.5 opt-in automotive map")){assert(html.endsWith(v355suffix),"final suffix: exact V3.5.5 suffix");assert.equal(html.split(v355suffix).length,2);html=html.slice(0,-v355suffix.length);}if(html.includes("<!-- V3.5.4 listing presentation")){assert(html.endsWith(v354suffix),"final suffix: exact final V3.5.4 suffix");assert.equal(html.split(v354suffix).length,2);html=html.slice(0,-v354suffix.length);}if(html.includes("<!-- V3.5.3 service")){assert(html.endsWith(v353suffix),"final suffix: exact V3.5.3 suffix");assert.equal(html.split(v353suffix).length,2);html=exports.withoutServiceCatalog(html.slice(0,-v353suffix.length));}if(html.includes("<!-- V3.5.2 header/search")){assert(html.endsWith(v352suffix),"final suffix: exact V3.5.2 suffix");assert.equal(html.split(v352suffix).length,2);html=html.slice(0,-v352suffix.length);}if(html.includes('<!-- V3.5.1 header')){assert(html.endsWith(v351suffix),'final suffix: exact V3.5.1 suffix');assert.equal(html.split(v351suffix).length,2);html=html.slice(0,-v351suffix.length);}if(html.includes('<!-- V3.5 compact Home')){assert(html.endsWith(v35suffix),'final suffix: exact V3.5 suffix');assert.equal(html.split(v35suffix).length,2);html=html.slice(0,-v35suffix.length);}if(!html.includes('<!-- V3.4 Home presentation;'))return html;assert.equal(html.split(suffix).length,2,'exact unique V3.4 bootstrap');assert(html.endsWith(suffix),'V3.4 bootstrap is final suffix');assert.equal(html.split(footer).length,2,'exact unique V3.4 fallback footer');return html.slice(0,-suffix.length).replace(footer,()=>oldFooter);};
+function normalizeV419ImmediateHomeInit(html){
+ const open='<script id="austa-v107-final-home-js">',start=html.indexOf(open);if(start<0)return html;
+ const end=html.indexOf('</script>',start+open.length);assert(end>start,'closed V107 home script for V4.19 baseline normalization');
+ const script=html.slice(start,end);
+ const immediate='\n\n    initV107Home();\n\n';
+ const historical='\n\n    if(\n        document.readyState ===\n        "loading"\n    ){\n\n        document.addEventListener(\n            "DOMContentLoaded",\n            initV107Home,\n            {\n                once:true\n            }\n        );\n\n    }else{\n\n        initV107Home();\n    }\n\n';
+ const immediateCount=script.split(immediate).length-1,historicalCount=script.split(historical).length-1;
+ assert(immediateCount+historicalCount<=1,'at most one exact V4.19 V107 initialization block');
+ if(immediateCount)html=html.slice(0,start)+script.replace(immediate,historical)+html.slice(end);
+ return html;
+}
+exports.normalizeV419ImmediateHomeInit=normalizeV419ImmediateHomeInit;
 function normalizeV418FirstPaint(html){
  const theme='<html lang="az" data-v35-home="true">';if(!html.includes(theme))return html;assert.equal(html.split(theme).length-1,1,'one exact V4.18 theme bootstrap');html=html.replace(theme,'<html lang="az">');
  const css='<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">\n';const cssCount=html.split(css).length-1;assert(cssCount<=1,'at most one exact V4.18 critical stylesheet');if(cssCount)html=html.replace(css,'');
@@ -315,7 +327,7 @@ function normalizeV418FirstPaint(html){
  const currentLegacyAddListing="if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){";const historicalLegacyAddListing="if(top&&!document.getElementById('v32HeaderAddListing')){";const guardCount=html.split(currentLegacyAddListing).length-1;assert(guardCount<=1,'at most one exact V4.18 legacy listing fallback guard');if(guardCount)html=html.replace(currentLegacyAddListing,historicalLegacyAddListing);
  return html;
 }
-exports.normalize=html=>normalizeLegacyHtml(normalizeV418FirstPaint(html));
+exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(html)));
 const files={
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
  "assets/homepage/v48-homepage.css": "bb10ad56f5a72aca8e8f779f800c6a82af544a1c93a5ee3a2be535cf2256327a",
@@ -380,7 +392,7 @@ const files={
   "assets/marketplace/listing-experience.js": "d8f98fb543a274a7c8798b291f8555493893e2877d0b2247e6eb5114def431f8",
   "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
   "assets/marketplace/media-manager.js": "ce19d854d351e20421a18703f02124f17a83e6d93e0da56c6eb8dc2764bb61cd",
-  "assets/homepage/service-experience.css": "0e077a378af522f964c76845a64eb9caba999b323e41096177c81e1235a0d2b2",
+  "assets/homepage/service-experience.css": "4a697881b864fa54ac0238df69a8f258b2a8392ed2298e0aa258de6b29e82be4",
   "assets/homepage/service-experience.js": "56f2acd569a377539b08c1d6d6114200f53ab271fddf3f630b014a9f4afd74ac",
   "assets/homepage/header-search-polish.js": "f5533b79699b80731fd01f48dca70b0f7475a413859ae376cb1cfefa8e3af2ea",
   "assets/homepage/austa-usa-order.gif": "d1283362d9ce843768163f3fb96383205d132af7e40723e02fc8524abaa6e25a",
@@ -397,8 +409,8 @@ const files={
   "assets/homepage/header-ads.js": "39a668e2f491fedbe7ae33b6bbf367fcb910857574e1f5d2f6fd240175e0bd34",
   "assets/marketplace/category-campaigns.js": "48e9c3ebc6d67f4be494bfe0c49c417e38d33b76428898ff9ae770c9faea5df3",
 
-  "assets/homepage/premium-homepage.css": "5422dd7e446bc22121039c3cd14e338f9a9a307849fd15f3aa4903578283361c",
-  "assets/homepage/premium-homepage.js": "12c8dead7fd5a29b32245d4ba5dc786a2940022ff758e54a1fc0730ba65015e0",
+  "assets/homepage/premium-homepage.css": "551ffc2c820f9594ea3350410c716049b3eb09702913a32e71c87985f2d3e474",
+  "assets/homepage/premium-homepage.js": "bce8e47294c4f02cfba7f948d4ac7037746736b673887aa71fd9a7bcc729a218",
 
   "assets/homepage/company-contact.js": "5a052ff00b5af1a54c133e0a84382a3506b7690856f431eabea378fc916a1939",
   "assets/homepage/homepage.css": "9ff68bee734b2fb769d176f944e252119d2c2893684c5629cb7f7e4358eba4fd",
@@ -699,12 +711,14 @@ exports.v416ExactAssetExclusions=Object.freeze([
 exports.v417ExactAssetExclusions=Object.freeze([
  ':(exclude).github/workflows/v417-homepage-visual.yml',
  ':(exclude).github/workflows/v418-first-paint.yml',
+ ':(exclude).github/workflows/v419-category-panel.yml',
  ':(exclude)assets/austa-home/v417-companies.webp',
  ':(exclude)assets/austa-home/v417-diagnostics.webp',
  ':(exclude)assets/austa-home/v417-reservations.webp',
  ':(exclude)assets/austa-home/v417-stations.webp',
  ':(exclude)assets/homepage/app-store-v417.jpg',
  ':(exclude)assets/homepage/google-play-v417.jpg',
+ ':(exclude)assets/homepage/google-play-v419.webp',
  ':(exclude)assets/homepage/premium-homepage.css',
  ':(exclude)assets/homepage/premium-homepage.js'
 ]);
