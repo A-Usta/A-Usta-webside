@@ -3,6 +3,8 @@
 'use strict';
 const catalog=window.AUSTA_VEHICLE_CATALOG;
 const norm=value=>String(value || '').normalize('NFKC').toLocaleLowerCase('az-AZ');
+const selectorScript=document.currentScript?.src||document.querySelector('script[src$="assets/vehicle/selector.js"]')?.src;
+const assetRoot=selectorScript?new URL('../../',selectorScript):new URL('./',document.baseURI||location.href);
 let closeActive=()=>{};
 function element(tag,className,text){
   const node=document.createElement(tag);
@@ -22,7 +24,9 @@ function visual(brand,model){
     img.alt='';
     img.onload=()=>{box.replaceChildren(img);};
     img.onerror=()=>{img.remove();};
-    img.src=path;
+    // Resolve from the mounted app root, rather than the current routed/document URL.
+    // This keeps local marks working on direct links, hash routes and nested hosting paths.
+    img.src=new URL(path,assetRoot).href;
   }
   return box;
 }

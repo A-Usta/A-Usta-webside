@@ -1,0 +1,69 @@
+/* V4.16: full viewport for the canonical create/edit form on every page. */
+#austaV153COverlay,
+#austaV153COverlay[data-v354]{
+  position:fixed!important;
+  inset:0!important;
+  z-index:2147483000!important;
+  display:flex!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  box-sizing:border-box!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+#austaV153COverlay #austaV153CModal,
+#austaV153COverlay[data-v354] #austaV153CModal{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  height:100%!important;
+  max-height:100%!important;
+  min-height:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  overflow:hidden!important;
+  background:#fff!important;
+}
+#austaV153COverlay .austa-v153c-head{
+  position:sticky!important;
+  top:0!important;
+  z-index:2!important;
+  flex:0 0 auto!important;
+  background:#fff!important;
+}
+#austaV153COverlay .austa-v153c-head #austaV153CClose{
+  flex:0 0 auto;
+  width:40px!important;
+  height:40px!important;
+  margin-left:auto!important;
+  border:1px solid #d4d4d4!important;
+  border-radius:4px!important;
+  background:#fff!important;
+  color:#151515!important;
+}
+#austaV153COverlay .austa-v153c-body{
+  box-sizing:border-box!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  scrollbar-gutter:stable;
+}
+@media(max-width:700px){
+  #austaV153COverlay #austaV153CFields{grid-template-columns:minmax(0,1fr)!important}
+  #austaV153COverlay .austa-v153c-field.full{grid-column:auto!important}
+  #austaV153COverlay .austa-v153c-actions{flex-direction:column!important}
+  #austaV153COverlay .austa-v153c-actions button{width:100%!important}
+}

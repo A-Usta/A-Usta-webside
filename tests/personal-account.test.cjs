@@ -43,9 +43,9 @@ test('V4.15 footer social/store links use approved destinations and brand mouse 
 });
 test('V4.15 screenshot workflow pins the account/footer artifact to the responsive test output',()=>{
  const workflow=fs.readFileSync(path.join(root,'.github/workflows/frontend-click-first-paint.yml'),'utf8');
- assert.equal(createHash('sha256').update(workflow).digest('hex'),'e4dec0c9d7bd859abf9d10113047bdef796016aefaf764351b211e4ccbe8d2f2');
+ assert.equal(createHash('sha256').update(workflow).digest('hex'),'fa3928550a54ec6944ca9eede46b60bf95afb30e0ae75726d40d0abdd8b3c03d');
  assert.match(workflow,/AUSTA_V415_SCREENSHOTS: \$\{\{ runner\.temp \}\}\/austa-v415-account-footer/);
- assert.match(workflow,/name: v415-account-footer-responsive[\s\S]*?path: \$\{\{ runner\.temp \}\}\/austa-v415-account-footer\/\*\.png/);
+ assert.match(workflow,/name: v416-account-listing-responsive[\s\S]*?path: \$\{\{ runner\.temp \}\}\/austa-v415-account-footer\/\*\.png/);
 });
 test('vehicle page delegates to the authenticated garage module',()=>{assert.match(fixture().api.vehicles(),/data-my-vehicles/);});
 test('Account server writes are owner scoped and never write vehicle records here',()=>{
