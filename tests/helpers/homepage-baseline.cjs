@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 24678)
-Total output lines: 712
-
 // Exact reviewed V3.4 and V3.7 file fingerprints. All older regression boundaries remain authoritative.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const root=path.resolve(__dirname,'../..'),digest=s=>createHash('sha256').update(s).digest('hex');
@@ -73,7 +70,531 @@ exports.normalizeV461Runtime=html=>{
  const replacements=[
   ["const AUSTA_LISTING_MEDIA_API =\n  "+api,"const AUSTA_LISTING_MEDIA_API =\n  'https://a-usta-webside.onrender.com';",1],
   ["const AUSTA_API_BASE =\n  "+api,"const AUSTA_API_BASE =\n  'https://a-usta-webside.onrender.com';",1],
-  ["const API_BASE =\n    "+api,'const API_BASE =\n    "https://a-usta-…18678 tokens truncated…3c7601462b67ec9fefae33af52a87f170033cb79a1b30cb8",
+  ["const API_BASE =\n    "+api,'const API_BASE =\n    "https://a-usta-webside.onrender.com";',2],
+  ["const BACKEND=\n  "+api,"const BACKEND=\n  'https://a-usta-webside.onrender.com';",1]
+ ];
+ for(const [from,to,count] of replacements){if(html.includes(from)){assert.equal(html.split(from).length,count+1,'exact V4.6 backend endpoint boundary');html=html.split(from).join(to);}}
+ const vehicleProjection='id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details';
+ const doubleProjection=`.select(\"${vehicleProjection}\")`,singleProjection=`.select(\'${vehicleProjection}\')`;
+ if(html.includes(doubleProjection)){assert.equal(html.split(doubleProjection).length,3,'exact two V4.6 Vehicle detail column allowlists');html=html.replaceAll(doubleProjection,'.select(\"*\")');}
+ if(html.includes(singleProjection)){assert.equal(html.split(singleProjection).length,3,'exact two V4.6 Vehicle detail click column allowlists');html=html.replaceAll(singleProjection,".select('*')");}
+ const queryGuards=[
+  [".select('id,status')",'.select()',1,'owner status guard'],
+  [".select(table==='vehicle_listings'?'id,status':'*')",'.select()',1,'table-specific status guard'],
+  [`.select(\"${vehicleProjection}\", {`,'.select("*", {',2,'table detail projection'],
+  [` .select(config.table==='vehicle_listings'?'${vehicleProjection}':'*')`,' .select("*")',1,'lifecycle detail projection']
+ ];
+ for(const [from,to,count,label] of queryGuards){if(html.includes(from)){assert.equal(html.split(from).length,count+1,'exact V4.6 '+label);html=html.split(from).join(to);}}
+ const v461VinFormatting="\n\n\n\n    delete details['VIN-kod']; // VIN authority is the dedicated production column only.";
+ if(html.includes(v461VinFormatting)){assert.equal(html.split(v461VinFormatting).length,2,'exact V4.6.1 VIN cleanup formatting');html=html.replace(v461VinFormatting,"\n\n\n    delete details['VIN-kod']; // VIN authority is the dedicated production column only.");}
+ const ownerVehicleSelect="price,daily_price,region,district,has_video,barter_available,credit_available,promotion_type,";
+ if(html.includes(ownerVehicleSelect)){assert.equal(html.split(ownerVehicleSelect).length,2,'exact V4.6 owner-only Account vehicle projection');html=html.replace(ownerVehicleSelect,"price,daily_price,region,district,vin,has_video,barter_available,credit_available,promotion_type,");}
+ const consentMarkup=`.join('') + (type==='cars' ? '<div class=\"austa-v153c-field full austa-vin-consent\"><label><input type=\"checkbox\" data-austa-vin-public> VIN kodunu ictimai elanda paylaş</label><small>Alıcılar VIN-i yalnız aktiv elanda görə bilər. Mövcud VIN-lər razılıq verilmədən ictimai göstərilmir.</small></div>' : '');`;
+ if(html.includes(consentMarkup)){assert.equal(html.split(consentMarkup).length,2,'exact owner VIN consent control');html=html.replace(consentMarkup,".join('');");}
+ const consentPayload="    if(type==='cars')values.vin_public=Boolean(document.querySelector('#austaV153CFields [data-austa-vin-public]')?.checked);";
+ if(html.includes(consentPayload)){assert.equal(html.split(consentPayload).length,2,'exact owner VIN consent payload');html=html.replace(consentPayload,'');}
+ const privateVin=`    if(item.__austa_table==='vehicle_listings'){
+        const client=window.AUSTA_SUPABASE;
+        if(!client)throw new Error('Elan VIN-i üçün sessiya mövcud deyil.');
+        const {data:privateVin,error}=await client.rpc('austa_get_owned_vehicle_listing_vin',{p_listing_id:item.id});
+        if(error)throw new Error('VIN yalnız elan sahibinin sessiyası ilə oxuna bilər.');
+        item={...item,vin:typeof privateVin==='string'?privateVin:null};
+    }
+
+`;
+ if(html.includes(privateVin)){assert.equal(html.split(privateVin).length,2,'exact owner-only private VIN hydration');html=html.replace(privateVin,'');}
+ const videoEdits=[
+  ['let activeIndex=-1,closed=false,scrollFrame=0,viewerMuted=true;try{viewerMuted=localStorage.getItem(\"austa:video:muted:v1\")!==\"false\";}catch{}','let activeIndex=-1,closed=false,scrollFrame=0,viewerMuted=true;',1,'persistent video mute restore'],
+  ['video.controls=true;video.muted=viewerMuted;video.loop=true;video.playsInline=true;','video.controls=true;video.muted=true;video.playsInline=true;',1,'video loop and mute state'],
+  ['const pauseWhenHidden=()=>{if(document.hidden)videos.forEach(video=>video.pause());};document.addEventListener(\'visibilitychange\',pauseWhenHidden);root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();document.removeEventListener(\'visibilitychange\',pauseWhenHidden);videos.forEach(video=>video.pause());};', 'root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();videos.forEach(video=>video.pause());};',1,'video background cleanup'],
+  ["if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});try{localStorage.setItem('austa:video:muted:v1',String(viewerMuted));}catch{}return;}","if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});return;}",1,'persistent video mute write'],
+ ];
+ for(const [from,to,count,label] of videoEdits){if(html.includes(from)){assert.equal(html.split(from).length,count+1,'exact V4.6 '+label);html=html.replace(from,to);}}
+ return normalizeServiceCardIdentitySelectors(html);
+};
+exports.withoutServiceCatalog=html=>{html=exports.normalizeV461Runtime(html);for(const [old,next]of serviceExports){if(html.includes(next)){assert.equal(html.split(next).length,2,"exact V3.5.3 catalog export");html=html.replace(next,()=>old);}else assert.equal(html.split(old).length,2,"exact V3.5.3 baseline catalog export");}return html;};
+const v354suffix="<!-- V3.5.4 listing presentation; existing publication controller retained. -->\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-experience.css\">\n<script src=\"assets/marketplace/listing-experience.js\"></script>\n";
+function normalizeV416ListingStyles(html){const line='<link rel="stylesheet" href="assets/marketplace/listing-fullscreen.css?v=20261205-1">\n';const count=html.split(line).length-1;if(!count)return html;assert(count===1||count===2,'only the exact V4.16 listing stylesheet imports are present');return html.split(line).join('');}
+const v355suffix="<!-- V3.5.5 opt-in automotive map; existing service and listing controllers retained. -->\n<link rel=\"stylesheet\" href=\"assets/map/map.css\">\n<script src=\"assets/map/config.js\"></script>\n<script src=\"assets/map/data.js\"></script>\n<script src=\"assets/map/publication.js\"></script>\n<script src=\"assets/map/map.js\"></script>\n";
+function reverseV36Equipment(html){
+  const oldDetailKeys="// P1.1B: only existing category/form keys may patch details. No deep merge.\nconst LISTING_DETAIL_KEYS = Object.freeze({\n    parts: ['name','part_name','oem','compatibility','stock'],\n    accessories: ['name','accessory_name','stock'],\n    moto: ['name','moto_type','mileage'],\n    special: ['name','special_type','work_hours','sale_rent'],\n    bus: ['name','capacity','sale_rent'],\n    water: ['name','water_type','engine'],\n    caravan: ['name','caravan_type','beds','sale_rent'],\n    trailer: ['name','trailer_type','load_capacity'],\n    plate: ['name','plate_number','plate_series','document_status'],\n    service: ['owner_name','brands','price_policy'],\n    usta: [],\n    dealer: ['contact_name','message_contact','working_hours','brands','vehicle_condition',\n        'credit_available','leasing_available','barter_available','delivery_available']\n});\n";
+  const keysStart='// P1.1B: only existing category/form keys may patch details.';
+  if(html.includes(keysStart)){const begin=html.indexOf(keysStart),finish=html.indexOf('function detailControls(type)',begin);assert(begin>=0&&finish>begin,'exact V3.6 equipment data allowlist boundary');const active=html.slice(begin,finish);if(active.includes("cars: ['equipment']")){html=html.slice(0,begin)+oldDetailKeys+html.slice(finish);}}
+  const equipmentStart='\nfunction equipmentValues(item){',equipmentEnd='\n\nfunction maskedPhone(phone)';
+  if(html.includes(equipmentStart)){assert.equal(html.split(equipmentStart).length,2,'exact V3.6 equipment detail helpers');assert.equal(html.split(equipmentEnd).length,2,'exact V3.6 equipment insertion point');html=html.slice(0,html.indexOf(equipmentStart))+html.slice(html.indexOf(equipmentEnd));}
+  const validateEquipmentExport='\n    validateEquipment,';
+  if(html.includes(validateEquipmentExport)){assert.equal(html.split(validateEquipmentExport).length,2,'exact V3.6 equipment API export boundary');html=html.replace(validateEquipmentExport,'');}
+  const vehicleUpdateDetails='\n            details: {},\n';
+  if(html.includes(vehicleUpdateDetails)){assert.equal(html.split(vehicleUpdateDetails).length,2,'exact V3.6 vehicle edit payload boundary');html=html.replace(vehicleUpdateDetails,'');}
+  const vehicleCreateDetails='\n        details: vehicleOnlyDetails(type,input),\n';
+  if(html.includes(vehicleCreateDetails)){assert.equal(html.split(vehicleCreateDetails).length,2,'exact V3.6 vehicle create payload boundary');html=html.replace(vehicleCreateDetails,'');}
+  const vehicleDetailTable="        usta:'service_provider_listings',cars:'vehicle_listings',rent:'vehicle_listings'};";
+  if(html.includes(vehicleDetailTable)){assert.equal(html.split(vehicleDetailTable).length,2,'exact V3.6 vehicle details owner table boundary');html=html.replace(vehicleDetailTable,"        usta:'service_provider_listings'};");}
+  const equipmentValidation=".filter(([key,value]) => controls.has(key) && value !== undefined).map(([key,value])=>[key,key==='equipment'?validateEquipment(type,value):value]);";
+  if(html.includes(equipmentValidation)){assert.equal(html.split(equipmentValidation).length,2,'exact V3.6 equipment value validation boundary');html=html.replace(equipmentValidation,".filter(([key,value]) => controls.has(key) && value !== undefined);");}
+  const validation="    if(result.details && typeof result.details==='object' && !Array.isArray(result.details) && Object.prototype.hasOwnProperty.call(result.details,'equipment')){\n        result.details={...result.details,equipment:validateEquipment(type,result.details.equipment)};\n    }\n";
+  if(html.includes(validation)){assert.equal(html.split(validation).length,2,'exact V3.6 equipment validation boundary');html=html.replace(validation,'');}
+  const locationPoint='\n  const phone=\n    phoneOf(item);';
+  if(!html.includes('const detailLocation=isVehicle ? vehicleExtraLocation(item)')){assert.equal(html.split(locationPoint).length,2,'exact V3.6 metadata location calculation boundary');html=html.replace(locationPoint,"\n  const detailLocation=isVehicle ? vehicleExtraLocation(item) : ['parts','accessories','special','moto','plate','bus','water','caravan','trailer'].includes(category)?vehicleText(item.address):[item.region,item.district,item.address].map(vehicleText).filter(Boolean).filter((value,index,all)=>all.indexOf(value)===index).join(', ');\n"+locationPoint);}
+  const back='          ← Geri\n        </button>\n\n      </header>';
+  if(html.includes(back)){assert.equal(html.split(back).length,2,'exact V3.6 public ID removal boundary');html=html.replace(back,"          ← Geri\n        </button>\n\n        ${!isVehicle ? `<div class=\"austa-final-id\">\n          Elan № ${escapeHtml(item.id)}\n        </div>` : ''}\n\n      </header>");}
+  const equipment='          ${equipmentSection(item)}\n\n          ${similarHtml(item)}';
+  if(html.includes(equipment)){assert.equal(html.split(equipment).length,2,'exact V3.6 detail section boundary');html=html.replace(equipment,"          ${detailLocation?`<section class=\"austa-final-info-section\"><h3 class=\"austa-final-section-title\">YERLƏŞMƏ</h3><p>${escapeHtml(detailLocation)}</p></section>`:''}\n          ${detailInformation(item)}\n          ${similarHtml(item)}");}
+  const added=[];
+  added.push(["\n    window.AUSTA_LISTING_EQUIPMENT_V36?.mount(container,type);\n",'form mount',1,'\n']);
+  added.push(["\n    if(window.AUSTA_LISTING_EQUIPMENT_V36?.categories.includes(type)){\n        details.equipment=JSON.stringify(window.AUSTA_LISTING_EQUIPMENT_V36.selected(document.getElementById('austaV153CFields')));\n        values.equipment=details.equipment;\n    }",'form read']);
+  added.push(["\n    window.AUSTA_LISTING_EQUIPMENT_V36?.restore(document.getElementById('austaV153CFields'),details.equipment);\n",'form restore']);
+  added.push([",\n\n            rental_type:data.rental_type,\n\n            details:data.details",'rental details routing',1,",\n\n            rental_type:data.rental_type"]);
+  added.push(["\n        window.AUSTA_LISTING_EQUIPMENT_V36?.restore(document.getElementById('austaV153CFields'),item.details?.equipment);",'dealer edit restore']);
+  added.push([",\n\n        equipment: window.AUSTA_V153.validateEquipment('dealer',values.equipment || '[]')",'dealer equipment persistence',2]);
+  for(const [addition,label,count=1,replacement=''] of added){if(html.includes(addition)){assert.equal(html.split(addition).length,count+1,'exact V3.6 '+label+' boundary');html=html.split(addition).join(replacement);}}
+  return html;
+}
+exports.reverseV36Equipment=reverseV36Equipment;
+function reverseV37(html){
+  const edits=[
+    ['service_provider_listings:item.details?.service_category || item.provider_type','service_provider_listings:item.provider_type','provider subtype projection'],
+    ["    usta:'🧑‍🔧 Usta profili',\n    leasing:'Lizinq şirkətləri',insurance:'Avtomobil sığorta şirkətləri',sober_driver:'Ayıq sürücü şirkətləri'","    usta:'🧑‍🔧 Usta profili'",'detail category labels'],
+    ['        "dealer",\n        "leasing",\n        "insurance",\n        "sober_driver"','        "dealer"','primary market category routes'],
+    ['const SERVICE_COMPANY_TYPES=new Set(["leasing","insurance","sober_driver"]);\nconst PROVIDER_TYPES=new Set(["service","usta",...SERVICE_COMPANY_TYPES]);\nconst providerTypeForCategory=type=>SERVICE_COMPANY_TYPES.has(type)?"service":type;','const PROVIDER_TYPES = new Set([\n    "service",\n    "usta"\n]);','service provider eligibility mapping'],
+    ['    usta: "Usta profilləri",\n    leasing: "Lizinq şirkətləri",\n    insurance: "Avtomobil sığorta şirkətləri",\n    sober_driver: "Ayıq sürücü şirkətləri"','    usta: "Usta profilləri"','V154 category labels'],
+    ['    if(raw==="leasing"||raw.includes("lizinq"))return "leasing";\n    if(raw==="insurance"||raw.includes("avtomobil sigorta")||raw.includes("avto sigorta"))return "insurance";\n    if(raw==="sober_driver"||raw.includes("ayiq surucu"))return "sober_driver";\n','','V153 category aliases'],
+    ['    if (type === "service" || SERVICE_COMPANY_TYPES.has(type)) {\n        return str(input.name) || str(input.service_name) || CATEGORY_NAMES[type];\n    }','    if (type === "service") {\n\n        return (\n            str(input.name) ||\n            str(input.service_name)\n        );\n    }','V153 company title handling'],
+    ["if(supplied(result,'provider_type')&&result.provider_type!==providerTypeForCategory(type))throw new Error('Xidmət təminatçısının növü düzgün deyil.');","if(supplied(result,'provider_type') && result.provider_type !== type)throw new Error('Xidmət təminatçısının növü düzgün deyil.');",'provider type validation'],
+    ["        if(SERVICE_COMPANY_TYPES.has(type)){\n            if(!editing){textRequired(['phone'],'Telefon');textRequired(['company_name','name','title'],'Şirkətin adı');}\n            for(const key of ['minimum_down_payment','minimum_financing','maximum_financing','minimum_order_price','rate','rate_value','rate_per_km','rate_per_hour','night_rate','waiting_fee','minimum_term','maximum_term','contract_months']){\n                if(supplied(result,key)&&!listingBlank(result[key]))result[key]=listingNumber(result[key],key,{min:0,max:100000000});\n            }\n            if(supplied(result,'interest_type')&&!listingBlank(result.interest_type)&&!['annual','monthly'].includes(result.interest_type))throw new Error('Faiz dövrünü seçin.');\n        }else if(!editing){",'        // CREATE follows the required form contract. Sparse API edits retain the\n        // existing nullable-column clear semantics; full edit forms still validate required fields.\n        if(!editing){','service company validation block'],
+    ['provider_type: providerTypeForCategory(type)','provider_type: type','provider persistence subtype mapping'],
+    ['if (!SERVICE_COMPANY_TYPES.has(type)&&!Object.prototype.hasOwnProperty.call(LISTING_DETAIL_KEYS,type)) return new Map();','if (!Object.prototype.hasOwnProperty.call(LISTING_DETAIL_KEYS, type)) return new Map();','category detail control guard'],
+    ["const controlType=SERVICE_COMPANY_TYPES.has(type)?'service':type;\n    const controls=new Map(LISTING_DETAIL_KEYS[controlType].map(key =>",'const controls = new Map(LISTING_DETAIL_KEYS[type].map(key =>','category detail control mapping'],
+    ["    if(SERVICE_COMPANY_TYPES.has(type))entries.push(['service_category',type]);\n",'', 'V3.7 subtype details persistence'],
+    ["const tables = {dealer:'auto_dealer_listings',service:'service_provider_listings',usta:'service_provider_listings',leasing:'service_provider_listings',insurance:'service_provider_listings',sober_driver:'service_provider_listings',cars:'vehicle_listings',rent:'vehicle_listings'};","const tables = {dealer:'auto_dealer_listings', service:'service_provider_listings',\n        usta:'service_provider_listings'};",'service detail owner table routing'],
+    ['provider_type:\n                providerTypeForCategory(type),','provider_type:\n                type,','update provider type mapping'],
+    ['if(current.data.provider_type===providerTypeForCategory(type))delete row.provider_type;','if(current.data.provider_type===type)delete row.provider_type;','owner edit category authorization'],
+    ['} else if(SERVICE_COMPANY_TYPES.has(type)){\n        query=sb().from("public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type","service").contains("details",{service_category:type});\n    } else {\n        query=sb().from("public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type",type);\n    }','} else {\n\n        query = sb()\n            .from(\n                "service_provider_listings"\n            )\n            .select("*", {\n                count: "exact"\n            })\n            .eq("status", "active")\n            .eq(\n                "provider_type",\n                type\n            );\n    }','V153 service listing query subtype mapping'],
+    ['                if(fieldType===\'checklist\')return `<fieldset class="austa-v153c-field austa-v37-checklist"><legend>${esc(label)}</legend><div>${options.map(option=>`<label><input type="checkbox" data-v37-choice="${esc(key)}" value="${esc(Array.isArray(option)?option[0]:option)}"><span>${esc(Array.isArray(option)?option[1]:option)}</span></label>`).join(\'\')}</div><input type="hidden" data-v153c-key="${esc(key)}" data-v153c-label="${esc(label)}" value="[]"></fieldset>`;\n','', 'V3.7 checklist control renderer'],
+    ['details[window.AUSTA_SERVICE_COMPANY_V37?.isType(type)?key:label]=value;','details[label]=value;','V153 provider form detail keys'],
+    ['    if(window.AUSTA_SERVICE_COMPANY_V37?.isType(type))document.querySelectorAll(\'#austaV153CFields [data-v37-choice]\').forEach(input=>{const group=input.dataset.v37Choice,hidden=document.querySelector(\'#austaV153CFields [data-v153c-key="\'+group+\'"]\');if(hidden){hidden.value=JSON.stringify([...document.querySelectorAll(\'#austaV153CFields [data-v37-choice="\'+group+\'\']:checked\')].map(node=>node.value));details[group]=hidden.value;values[group]=hidden.value;}});\n','','V153 checklist value synchronization'],
+    ["    if(window.AUSTA_SERVICE_COMPANY_V37?.isType(type))document.querySelectorAll('#austaV153CFields [data-v37-choice]').forEach(input=>{const group=input.dataset.v37Choice,hidden=document.querySelector('#austaV153CFields [data-v153c-key=\"'+group+'\"]');if(hidden){hidden.value=JSON.stringify([...document.querySelectorAll('#austaV153CFields [data-v37-choice=\"'+group+'\"]:checked')].map(node=>node.value));details[group]=hidden.value;values[group]=hidden.value;}});\n",'', 'V153 checklist value synchronization'],
+    ["        usta:['phone','name','specialty'],\n        leasing:['phone','company_name','city','service_area'],\n        insurance:['phone','company_name','city','service_area'],\n        sober_driver:['phone','company_name','city','service_area']","        usta:[\n            'phone',\n            'name',\n            'specialty'\n        ]",'V153 service provider required fields'],
+    ["    if(window.AUSTA_SERVICE_COMPANY_V37?.isType(type))return {provider_type:'service',phone:data.phone,name:data.company_name,title:data.company_name,specialty:type,services:CATEGORY_NAMES[type],working_hours:data.working_hours||'',region:location.region,district:location.district,address:location.address,about:data.description||'',details:{...data.details,service_category:type}};\n",'', 'V153 service-company profile adapter'],
+    ["/* ---------------- PROVIDERS ---------------- */\n\n\n    if(type==='service'){","/* ---------------- PROVIDERS ---------------- */\n\n    if(type==='service'){",'V153 provider adapter spacing'],
+    ['type=item.details?.service_category || item.provider_type;','type=\n        item.provider_type;','V153 provider edit subtype hydration'],
+    ["const PROVIDER_TYPES =\n    new Set([\n        'service',\n        'usta',\n        'leasing',\n        'insurance',\n        'sober_driver'\n    ]);","const PROVIDER_TYPES =\n    new Set([\n        'service',\n        'usta'\n    ]);",'V153 edit provider categories'],
+    ['service:"Avtoservislər",usta:"Usta profilləri",dealer:"Avtosalonlar",\n        leasing:"Lizinq şirkətləri",insurance:"Avtomobil sığorta şirkətləri",sober_driver:"Ayıq sürücü şirkətləri"','service:\n            "Avtoservislər",\n\n        usta:\n            "Usta profilləri",\n\n        dealer:\n            "Avtosalonlar"','V154 listing edit category labels'],
+    ['}else if(["leasing","insurance","sober_driver"].includes(type)){\n            query=supabase.from("public_service_provider_listings").select("*").eq("status","active").eq("provider_type","service").contains("details",{service_category:type});\n        }else if(\n            type === "service" ||\n            type === "usta"\n        ){','}else if(\n            type === "service" ||\n            type === "usta"\n        ){','V154 provider query subtype branch'],
+    ['}else if(["leasing","insurance","sober_driver"].includes(type)){\n            query=supabase.from("service_provider_listings").select("*").eq("status","active").eq("provider_type","service").contains("details",{service_category:type});\n        }else if(\n            type === "service" ||\n            type === "usta"\n        ){','}else if(\n            type === "service" ||\n            type === "usta"\n        ){','V154 normalized provider query subtype branch'],
+    ['} else if(SERVICE_COMPANY_TYPES.has(type)){\n        query=sb().from("public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type","service").contains("details",{service_category:type});\n    } else {\n        query=sb().from("public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type",type);\n    }','} else {\n\n        query = sb()\n            .from(\n                "service_provider_listings"\n            )\n            .select("*", {\n                count: "exact"\n            })\n            .eq("status", "active")\n            .eq(\n                "provider_type",\n                type\n            );\n    }','V3.7 public provider search query'],
+    ['} else if(SERVICE_COMPANY_TYPES.has(type)){\n        query=sb().from("service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type","service").contains("details",{service_category:type});\n    } else {\n        query=sb().from("service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type",type);\n    }','} else {\n\n        query = sb()\n            .from(\n                "service_provider_listings"\n            )\n            .select("*", {\n                count: "exact"\n            })\n            .eq("status", "active")\n            .eq(\n                "provider_type",\n                type\n            );\n    }','V3.7 normalized provider search query'],
+  ];
+  for(const [from,to,label] of edits){if(html.includes(from)){assert.equal(html.split(from).length,2,'exact V3.7 '+label);html=html.replace(from,to);}}
+  return html;
+}
+exports.reverseV37=reverseV37;
+
+function reverseV39Discovery(html){
+ const exact=(from,to,label)=>{if(!html.includes(from))return;assert.equal(html.split(from).length,2,'exact V3.9 '+label);html=html.replace(from,()=>to);};
+ exact('        const categoryKey =\n            category.dataset.austaV107Category;\n\n        if(\n            categoryKey &&\n            !["cars", "rent"].includes(categoryKey)\n        ){\n            return;\n        }\n\n','', 'category key routing guard');
+ exact('    },\n\n    {\n        key:"leasing",\n        icon:"💳",\n        title:"Lizinq şirkətləri"\n    },\n\n    {\n        key:"insurance",\n        icon:"🛡️",\n        title:"Sığorta şirkətləri"\n    },\n\n    {\n        key:"sober_driver",\n        icon:"🚘",\n        title:"Ayıq sürücü"\n    }\n\n];','    }\n\n];','category panel entries');
+ for(const [key,file] of [['leasing','lizinq-sirketleri.webp'],['insurance','sigorta-sirketleri.webp'],['sober_driver','ayiq-surucu.webp']]){
+  exact('#austaV107ListingCategories [data-austa-v107-category="'+key+'"]{\n    background-image:url("assets/austa-home/'+file+'") !important;\n}\n\n','','category image '+key);
+ }
+ const currentStart=html.indexOf('function ensureDealerOption(){'),currentEnd=html.indexOf('\n\n\n/* =========================================================\n   BOOL',currentStart);
+ assert(currentStart>=0&&currentEnd>currentStart,'exact V3.9 dealer option function boundary');
+ const current=html.slice(currentStart,currentEnd);
+ const base=require('node:child_process').execFileSync('git',['show','449c37e9cece02cdf35de49eb806f90434ea3bd2:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+ const baseStart=base.indexOf('function ensureDealerOption(){'),baseEnd=base.indexOf('\n\n\n/* =========================================================\n   BOOL',baseStart);
+ assert(baseStart>=0&&baseEnd>baseStart,'pinned base dealer option function boundary');
+ exact(current,base.slice(baseStart,baseEnd),'duplicate dealer option cleanup');
+ return html;
+}
+
+function reverseCarCareKiosk(html){
+ const protectedClickException="if(b.matches('.austa-carcarekiosk-link'))return;";
+ if(html.includes(protectedClickException)){assert.equal(html.split(protectedClickException).length,2,'one CarCareKiosk routing exemption');html=html.replace(protectedClickException,'');}
+ const styleOpen='<style id="austa-carcarekiosk-link-style">',styleClose='</style>';
+ const styleCount=(html.match(/<style id="austa-carcarekiosk-link-style">/g)||[]).length;
+ const hasLink=html.includes('class="austa-carcarekiosk-link"');
+ if(styleCount===0&&!hasLink)return html;
+ assert.equal(styleCount,1,'one CarCareKiosk link style block');
+ const styleStart=html.indexOf(styleOpen),styleEnd=html.indexOf(styleClose,styleStart)+styleClose.length;
+ assert(styleEnd>=styleClose.length,'closed CarCareKiosk link style block');
+ const style=html.slice(styleStart,styleEnd);
+ assert(style.includes('.austa-carcarekiosk-link{')&&style.includes('#176244'),'reviewed CarCareKiosk link styles');
+ const removeStart=styleStart>0&&html[styleStart-1]==='\n'?styleStart-1:styleStart;
+ const removeEnd=styleEnd;
+ html=html.slice(0,removeStart)+html.slice(removeEnd);
+ const links=html.match(/<a class="austa-carcarekiosk-link"[\s\S]*?<\/a>/g)||[];
+ assert.equal(links.length,1,'exactly one CarCareKiosk external link');
+ const link=links[0];
+ for(const expected of ['href="https://www.carcarekiosk.com/"','target="_blank"','rel="noopener noreferrer"','Avtomobilinizdəki problemləri axtarın','Avtomobilinizə aid təmir videolarını və təlimatları CarCareKiosk saytında araşdırın.'])assert(link.includes(expected),'reviewed CarCareKiosk link contract: '+expected);
+ assert.equal(html.split(link).length,2,'unique CarCareKiosk link placement');
+ const wrapper='<div class="austa-carcarekiosk-link-wrap">'+link+'</div>';
+ const placement='\n'+wrapper+'\n';
+ assert.equal(html.split(placement).length,2,'unique visible CarCareKiosk service placement');
+ return html.replace(placement,'\n');
+}
+function reverseV39DealerCompletion(html){
+ const marker="['sale', 'Adi satış'],\n                    ['order', 'Sifarişlə']";
+ if(!html.includes(marker))return html;
+ const base=require('node:child_process').execFileSync('git',['show','449c37e9cece02cdf35de49eb806f90434ea3bd2:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+ const restore=(start,end,label,after='')=>{
+  const a=html.indexOf(start,after?html.indexOf(after):0),b=html.indexOf(end,a);
+  const ba=base.indexOf(start,after?base.indexOf(after):0),bb=base.indexOf(end,ba);
+  assert(a>=0&&b>a&&ba>=0&&bb>ba,'exact V3.9 '+label+' boundary');
+  html=html.slice(0,a)+base.slice(ba,bb)+html.slice(b);
+ };
+ restore('const categories = [','function openCategory(key)','homepage category order');
+ restore('const finalCategories = [','function findExistingImage(','final homepage categories');
+ assert(html.includes('let homeDealerOffset = 0;'),'dealer premium independent pagination offset');
+ html=html.replace('let homeDealerOffset = 0;\n','');
+ restore('async function signedImageUrl(','/* =========================================================\n   FIRST IMAGE FOR LISTINGS','dealer signed media bucket');
+ restore('async function attachImages(','/* =========================================================\n   CARD','dealer home media mapping');
+ const cardStart=html.indexOf('function cardHtml(item){',html.indexOf('function homePromotionType('));
+ const cardEnd=html.indexOf('function appendHomeItems(',cardStart);
+ const baseCardStart=base.indexOf('function cardHtml(item){',base.indexOf('function homePromotionType('));
+ const baseCardEnd=base.indexOf('function appendHomeItems(',baseCardStart);
+ assert(cardStart>=0&&cardEnd>cardStart&&baseCardStart>=0&&baseCardEnd>baseCardStart,'exact V3.9 home card boundary');
+ html=html.slice(0,cardStart)+base.slice(baseCardStart,baseCardEnd)+html.slice(cardEnd);
+ restore('async function loadNextHomeBatch(){','function checkHomeScroll(){','active Premium Dealer source');
+ const click='if(card.dataset.austaV151ListingType === "dealer" && typeof window.AUSTA_OPEN_FULL_LISTING === "function"){\n                void window.AUSTA_OPEN_FULL_LISTING(id,"auto_dealer","dealer");\n            }else{\n                openRealListing(id);\n            }';
+ assert.equal(html.split(click).length,2,'one V3.9 homepage Dealer detail route');
+ html=html.replace(click,'openRealListing(\n                id\n            );');
+ restore('function installDealerCategory(){','let dealerEditItem=','order type form field');
+ restore('async function editDealer(item){','window.AUSTA_EDIT_DEALER_V156','stored order type hydration');
+ restore('async function updateDealer(item,sellerIntent){','function ensureDealerOption(){','order type edit persistence');
+ restore('async function saveDealer(publishAttempt,sellerIntent,createValues){','/* =========================================================\n   MEDIA CONFIG','order type create persistence');
+ const allow='dealer: [\'order_type\',\'contact_name\',\'message_contact\',\'working_hours\',\'brands\',\'vehicle_condition\',';
+ if(html.includes(allow)){
+  const baseAllow='dealer: [\'contact_name\',\'message_contact\',\'working_hours\',\'brands\',\'vehicle_condition\',';
+  assert.equal(html.split(allow).length,2,'one V3.9 dealer JSON allowlist');
+  html=html.replace(allow,baseAllow);
+ }
+ const condition='!item?.id || (item._austaHomeType !== "dealer" && item.listing_type !== "sale") || item.status !== "active" ||';
+ assert.equal(html.split(condition).length,2,'one V3.9 homepage Premium Dealer eligibility condition');
+ html=html.replace(condition,'!item?.id || item.listing_type !== "sale" || item.status !== "active" ||');
+ assert(html.includes('homeDealerOffset')===false,'all V3.9 dealer pagination references normalized');
+ return html;
+}
+
+function reverseV48CreateClickBinding(html){
+ const match=html.match(/<script id="austa-v48-master">[\s\S]*?<\/script>/);
+ if(!match)return html;
+ const current=match[0];
+ if(current.includes('function bindUstaCreate(){'))return html;
+ const currentReady='document.addEventListener("DOMContentLoaded",()=>{addUstaListingType();renderUstaListings();setTimeout(addUstaListingType,500);setTimeout(renderUstaListings,900)});';
+ const historicalReady='document.addEventListener("DOMContentLoaded",()=>{addUstaListingType();bindUstaCreate();renderUstaListings();setTimeout(addUstaListingType,500);setTimeout(renderUstaListings,900)});';
+ assert.equal(current.split(currentReady).length,2,'exact V48 ready hook after removing legacy click association');
+ const binding='function bindUstaCreate(){\n  document.addEventListener("click",e=>{\n    const t=norm(e.target.textContent||"");\n    if(t.includes("usta profili elani")||t.includes("usta elani")){e.preventDefault();e.stopImmediatePropagation();openUstaListing()}\n  },true);\n}\n';
+ return html.replace(current,current.replace(currentReady,binding+historicalReady));
+}
+exports.reverseV48CreateClickBinding=reverseV48CreateClickBinding;
+function normalizeV48EscapedMarkupSeparators(html){
+ const pairs=[
+  ['\\n\\n<script id="austa-v18-market-logistics-patch">','\n\n<script id="austa-v18-market-logistics-patch">','exact V4.8 legacy separator before V18 script'],
+  ['</script>\\n<script src="assets/marketplace/listing-detail-v36.js"></script>\\n<script src="assets/marketplace/seller-messaging.js"></script>','</script>\n<script src="assets/marketplace/listing-detail-v36.js"></script>\n<script src="assets/marketplace/seller-messaging.js"></script>','exact V4.8 marketplace script separators']
+ ];
+ for(const [legacy,clean,label] of pairs){const legacyCount=html.split(legacy).length-1,cleanCount=html.split(clean).length-1;assert(legacyCount+cleanCount<=1,label+' must be unique when present');if(cleanCount)html=html.replace(clean,legacy);}
+ return html;
+}
+exports.normalizeV48EscapedMarkupSeparators=normalizeV48EscapedMarkupSeparators;
+const normalizeLegacyHtml=html=>{html=normalizeV48EscapedMarkupSeparators(html);html=exports.normalizeV461Runtime(html);html=normalizeV414OwnerAwareListingProjections(html);const chargingCss='<link rel="stylesheet" href="assets/charging/charging.css">\n',chargingJs='<script src="assets/charging/charging.js" defer></script>\n';if(html.includes(chargingCss)){assert.equal(html.split(chargingCss).length,2,'one V4.4.1 charging stylesheet import');const head=html.indexOf('</head>');assert(html.indexOf(chargingCss)<head,'charging stylesheet stays in document head');html=html.replace(chargingCss,'');}if(html.includes(chargingJs)){assert.equal(html.split(chargingJs).length,2,'one V4.4.1 charging script import');assert(html.indexOf(chargingJs)>html.indexOf('</head>'),'charging script stays after document head');html=html.replace(chargingJs,'');}html=require('./v4322-feed-contract.cjs').normalizeHistoricalV154(html);html=require('./account-polish-baseline.cjs').normalizeToV4315(html);const earlyCss='<!-- V3.9 first-paint styles: versioned and loaded before the page body. The ordered tail imports below remain to preserve the existing cascade. -->';if(html.includes(earlyCss)){assert.equal(html.split(earlyCss).length,2,'one first-paint stylesheet block');const start=html.indexOf(earlyCss),end=html.indexOf('</head>',start);assert(end>start,'first-paint styles stay in document head');html=html.slice(0,start)+html.slice(end);}html=normalizeV416ListingStyles(html);html=html.replaceAll('?v=20261120-1','');html=reverseV48CreateClickBinding(html);html=reverseCarCareKiosk(html);html=reverseV39Discovery(html);html=reverseV39DealerCompletion(html);html=reverseV37(html);html=reverseV36Equipment(html);const v37DetailStart="\n  if(['leasing','insurance','sober_driver'].includes(categoryOf(item))){",v37DetailEnd="\n  if(['cars','rent'].includes(categoryOf(item))){";if(html.includes(v37DetailStart)){assert.equal(html.split(v37DetailStart).length,2,'one V3.7 service detail branch');assert.equal(html.split(v37DetailEnd).length,2,'V3.7 detail branch insertion point');html=html.slice(0,html.indexOf(v37DetailStart))+html.slice(html.indexOf(v37DetailEnd));}const v37css='<link rel="stylesheet" href="assets/marketplace/service-company-v37.css">',v37js='<script src="assets/marketplace/service-company-v37.js"></script>';if(html.includes(v37css)){assert.equal(html.split(v37css).length,2,'one V3.7 stylesheet import');html=html.replace(v37css+'\n','');}if(html.includes(v37js)){assert.equal(html.split(v37js).length,2,'one V3.7 script import');html=html.replace(v37js+'\n','');}const equipmentStart='\nfunction equipmentValues(item){',equipmentEnd='\n\nfunction maskedPhone(phone)';if(html.includes(equipmentStart)){assert.equal(html.split(equipmentStart).length,2,'exact V3.6 equipment detail helpers');assert.equal(html.split(equipmentEnd).length,2,'exact V3.6 equipment insertion point');html=html.slice(0,html.indexOf(equipmentStart))+html.slice(html.indexOf(equipmentEnd));}const v38css='<link rel="stylesheet" href="assets/marketplace/listing-detail-v38.css">',v38js='<script src="assets/marketplace/seller-messaging.js"></script>';if(html.includes(v38css)){assert.equal(html.split(v38css).length,2,"exact V3.8 stylesheet import");const line="\n"+v38css+"\n";assert.equal(html.split(line).length,2,"exact V3.8 stylesheet placement");html=html.replace(line,"\n");}if(html.includes(v38js)){assert.equal(html.split(v38js).length,2,"exact V3.8 seller-messaging script import");const escaped="\\n";if(html.split(v38js+escaped).length===2)html=html.replace(v38js+escaped,"");else{assert.equal(html.split(v38js+"\n").length,2,"exact V3.8 script placement");html=html.replace(v38js+"\n","");}}const v36css='<link rel="stylesheet" href="assets/marketplace/listing-detail-v36.css">',v36js='<script src="assets/marketplace/listing-detail-v36.js"></script>';if(html.includes(v36css)){assert.equal(html.split(v36css).length,2,"exact V3.6 listing-detail stylesheet import");const line="\n"+v36css+"\n";assert.equal(html.split(line).length,2,"exact V3.6 stylesheet placement");html=html.replace(line,"\n");}if(html.includes(v36js)){assert.equal(html.split(v36js).length,2,"exact V3.6 listing-detail script import");const escaped="\\n";if(html.split(v36js+escaped).length===2)html=html.replace(v36js+escaped,"");else{assert.equal(html.split(v36js+"\n").length,2,"exact V3.6 script placement");html=html.replace(v36js+"\n","");}}if(html.includes('\"public_service_provider_listings\"')){assert.equal(html.split('\"public_service_provider_listings\"').length,2,'exact provider detail privacy projection boundary after V3.7 normalization');html=html.replaceAll('\"public_service_provider_listings\"','\"service_provider_listings\"');}if(html.includes("<!-- V3.5.5 opt-in automotive map")){assert(html.endsWith(v355suffix),"final suffix: exact V3.5.5 suffix");assert.equal(html.split(v355suffix).length,2);html=html.slice(0,-v355suffix.length);}if(html.includes("<!-- V3.5.4 listing presentation")){assert(html.endsWith(v354suffix),"final suffix: exact final V3.5.4 suffix");assert.equal(html.split(v354suffix).length,2);html=html.slice(0,-v354suffix.length);}if(html.includes("<!-- V3.5.3 service")){assert(html.endsWith(v353suffix),"final suffix: exact V3.5.3 suffix");assert.equal(html.split(v353suffix).length,2);html=exports.withoutServiceCatalog(html.slice(0,-v353suffix.length));}if(html.includes("<!-- V3.5.2 header/search")){assert(html.endsWith(v352suffix),"final suffix: exact V3.5.2 suffix");assert.equal(html.split(v352suffix).length,2);html=html.slice(0,-v352suffix.length);}if(html.includes('<!-- V3.5.1 header')){assert(html.endsWith(v351suffix),'final suffix: exact V3.5.1 suffix');assert.equal(html.split(v351suffix).length,2);html=html.slice(0,-v351suffix.length);}if(html.includes('<!-- V3.5 compact Home')){assert(html.endsWith(v35suffix),'final suffix: exact V3.5 suffix');assert.equal(html.split(v35suffix).length,2);html=html.slice(0,-v35suffix.length);}if(!html.includes('<!-- V3.4 Home presentation;'))return html;assert.equal(html.split(suffix).length,2,'exact unique V3.4 bootstrap');assert(html.endsWith(suffix),'V3.4 bootstrap is final suffix');assert.equal(html.split(footer).length,2,'exact unique V3.4 fallback footer');return html.slice(0,-suffix.length).replace(footer,()=>oldFooter);};
+function normalizeV418FirstPaint(html){
+ const theme='<html lang="az" data-v35-home="true">';if(!html.includes(theme))return html;assert.equal(html.split(theme).length-1,1,'one exact V4.18 theme bootstrap');html=html.replace(theme,'<html lang="az">');
+ const css='<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">\n';assert.equal(html.split(css).length-1,1,'one exact V4.18 critical stylesheet');html=html.replace(css,'');
+ const scripts=['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js','assets/homepage/premium-homepage.js','assets/homepage/header-ads.js','assets/homepage/header-search-polish.js','assets/homepage/service-experience.js','assets/marketplace/listing-experience.js'].map(src=>`<script defer blocking="render" src="${src}"></script>\n`);
+ for(const script of scripts){assert.equal(html.split(script).length-1,1,'one exact V4.18 render-blocking script: '+script);html=html.replace(script,'');}
+ const atTail=(href,tags)=>{const marker=`<link rel="stylesheet" href="${href}">\n`,index=html.lastIndexOf(marker);assert(index>=0,'exact V4.18 legacy tail slot: '+href);const end=index+marker.length;html=html.slice(0,end)+tags+html.slice(end);};
+ atTail('assets/homepage/homepage.css?v=20261120-1','<script src="assets/homepage/mobile-links.js"></script>\n<script src="assets/homepage/company-contact.js"></script>\n<script src="assets/homepage/homepage.js"></script>\n');
+ atTail('assets/homepage/premium-homepage.css?v=20261120-1','<script src="assets/homepage/premium-homepage.js"></script>\n');
+ atTail('assets/homepage/header-ads.css?v=20261120-1','<script src="assets/homepage/header-ads.js"></script>\n');
+ atTail('assets/homepage/header-search-polish.css?v=20261120-1','<script src="assets/homepage/header-search-polish.js"></script>\n');
+ atTail('assets/homepage/service-experience.css?v=20261120-1','<script src="assets/homepage/service-experience.js"></script>\n');
+ atTail('assets/marketplace/listing-experience.css?v=20261120-1','<script src="assets/marketplace/listing-experience.js"></script>\n');
+ const prepare='\n\n    window.AUSTA_LISTING_EXPERIENCE?.prepare(overlay);\n\n';assert.equal(html.split(prepare).length-1,1,'one exact V4.18 pre-attach preparation');html=html.replace(prepare,'\n\n');
+ return html;
+}
+exports.normalize=html=>normalizeLegacyHtml(normalizeV418FirstPaint(html));
+const files={
+ "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
+ "assets/homepage/v48-homepage.css": "bb10ad56f5a72aca8e8f779f800c6a82af544a1c93a5ee3a2be535cf2256327a",
+ "assets/runtime/environment.js": "444e59d772240d2318b09c67d5a3bf9b5aa999ff12b5868c0c9bd73080043851",
+ "assets/marketplace/listing-publish.js": "a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f",
+ ".github/workflows/v356-cloudflare-test.yml": "77cbcefae544d721b6da36e341f21896052c74531c69fe8ac941b395b81325c5",
+ "tools/geoapify/cloudflare/.gitignore": "2f21d2245886c2ee7c64b5b515976d29bad0baed47b5fb9e23ff8779179a4393",
+ "tools/geoapify/cloudflare/README.md": "3befe6f44a8023a8ca1a4fb7fdd7c5ad1f03f0c1b5a14b354d710d1c87a4dc64",
+ "tools/geoapify/cloudflare/build.py": "da718022b30c6f2001c6790581a75a32b7e22a474d9da21f8816002cb67efb55",
+ "tools/geoapify/cloudflare/live-qa.cjs": "3765f8de500b4f5bc53c0a6e55a805c9cbc16e2e3557d9bb8cd3f430c0327751",
+ "tools/geoapify/cloudflare/package-lock.json": "5f7e7394010ba4d91de44f5f07d0e571e02812bfc266773d1565ffc21ce67681",
+ "tools/geoapify/cloudflare/package.json": "87806f4ff58f064988e93a4192a385b40a414144d16bcc8752685b4ad3368cf9",
+ "tools/geoapify/cloudflare/policy.mjs": "9ea15cfd7c5ae600c835308caf45147b09bf6fbdc5d5eddbcbf6c030d477ef5a",
+ "tools/geoapify/cloudflare/test/policy.test.mjs": "b0897362d8e59d748ed7b1129d43342617ca1394b75a7fd7f5eb668a00da0093",
+ "tools/geoapify/cloudflare/test/runtime.test.mjs": "592a3e86154ce643f331e79128abad0777551e624dad9453ddfde4fd0c322f3d",
+ "tools/geoapify/cloudflare/test-providers.js": "83641ae7c08f87711839b720a87285edac67b363edf68e3a70f6dc55763dd1f9",
+ "tools/geoapify/cloudflare/test/hosted-provider-rollback.sql": "87a26bfeddbeefef53496f0868c38294ab38c7365d80fcca799d73d002af6a81",
+ "tools/geoapify/cloudflare/PAGES-RELEASE.md": "c54b1bf15269327450c2025038d9d90d95d5542ef461997e7f65d5a6118db76d",
+ "tools/geoapify/cloudflare/worker.mjs": "b9c816fb0d4657241af057461afc7c32b624eb511a2d85ed7f54606611126ea0",
+
+ "tools/geoapify/proxy/requirements-test-host.txt": "61faa20900c365a53e5bc060644b5c1b9a278a1058a5615ef11ea752648c2c0a",
+ "tools/geoapify/proxy/prepare_preview.py": "a0362214e2883a6b6e791c76b5dc1cf3b01d61a84f2a46f6178d05a6fe60ab78",
+ "tools/geoapify/proxy/gunicorn_config.py": "b1d2c6fa12d7d80562906b3b2845e38c75c977a90a88151b31d01010e6fde42e",
+ "tools/geoapify/proxy/wsgi.py": "5dbd1e9d14bec1547db4ae7b999e086cdbcc1eb607d6e309133b661c896ca274",
+ "tools/geoapify/proxy/test-config.example.json": "5d17fb5da3f61d1561f59d9d8b8967863450cbac6596ad22bf9db1b3eff2444d",
+ "tools/geoapify/proxy/TEST-HOST.md": "4378b278ad76950046f6179e77bca7f6bce5c5c37283c5de8f7cb2f98782cb28",
+ "tools/geoapify/proxy/BOUNDARY.md": "6d031adbe6c544e9c251e9fe0189b2d26534f4d170d9396a62019d1525dbb2b2",
+ "tools/geoapify/proxy/aze-adm0.geojson": "8578487282384781be5bf87fb4d4fe0635c1323a2bec08cd331f67f8122266fc",
+ "tools/geoapify/proxy/test_app.py": "334ff8e80d8814359b6dfee6b08324f17904ba5d149a3314b1030cb2d0c03cfc",
+ "tools/geoapify/proxy/sessions.py": "9483792dc420e7a45b7de120165fc564117d206289716ff882e0f717f0a95aa3",
+ "tools/geoapify/proxy/__init__.py": "cda1b46582b300b220b48ce656e27192badd257705b0c3999497279db5c772de",
+ "tools/geoapify/proxy/core.py": "6c113c7c47b4ec9292907dd539657089aad48cdaa683a4dfb2324cb2c5732f75",
+ "tools/geoapify/proxy/app.py": "b77cf7186662f805b1227650546210201561066e6b39bae58d13e2a365a0118f",
+ "tools/geoapify/proxy/README.md": "a45376ddf3fe58a6bfbba068728fbc33bfa259d0e27c4282c161a033d8dc5d9c",
+ "tools/geoapify/live.cjs": "010e5c7371950ad2833fe3fc376324dee974a1947aa75fa47bdd400ad8c7a541",
+ "tools/geoapify/preview.cjs": "777d113a18b2062f06e9756f4e5a4188cda3e73c038b0de5e248e7a7a368774b",
+ "assets/map/runtime-config.example.json": "90712b980f316c47221df67ab69172cdcad97c6cea05813211da9694c78753d6",
+ "tools/build-map-runtime-config.cjs": "bf8fb6e2d5a25b377ecccee47acf4eedb083d5193eeb5f6b83f9ad383f1867e0",
+ "tests/hosted/check_environment.py": "fbc390ab9878ddede023bf17aeb9b0758cf0bfb0132c6cff36998fb2dec944c1",
+ "tests/hosted/run_cas.py": "38eebec02934622928cf968711adb2be4d99dc9f5c215a42483dbf54024d242a",
+ ".github/workflows/v355-hosted-cas.yml": "73c6e3db27701f445aae8f41a2c991b38eb0b46f79b2a35b784384e31378cab4",
+ ".github/workflows/v355-security.yml": "130e581506372ac50ed4fb4787bca3c7d92a3bf37dce1e7cdfcfd08d0b6e8966",
+ "supabase/migrations/20261117090000_v355_map_publication_cas.sql": "560222a53a0840a82b98f7ca4327d37e08f00757a784bcbbf9bbbd58f1c3320d",
+ "supabase/migrations/20261114132329_v355_provider_location_privacy.sql": "6819d31972685dd601cb8ada708748c75b99896c458ee543bd766a0e7dd4982a",
+ "assets/marketplace/listing-detail.js": "5a53b3563bd7cc866c683fbc3b685911a6ae5bf02556b39269a51b9992b4f888",
+ "supabase/migrations/20261114072012_v355_public_provider_discovery.sql": "e654873b2ede0f4c393eda28a9e178fc26dcec7afbb8e3cfba9682eb593ebfd7",
+ "assets/vendor/leaflet-1.9.4/leaflet.js": "4f1ac3296897403e0a84881c974dbdf36d9a8488f0ef4b5626a952b1b6190d80",
+ "assets/vendor/leaflet-1.9.4/leaflet.css": "4362440f28a49a41de5b1f52f98a5d503f50ac19ffef89de3bc21178c5c6633a",
+ "assets/vendor/leaflet-1.9.4/README.md": "1b9db23e599d52adcb72245fef3e942e1abe6443c3ecf8f141546278c101f14c",
+ "assets/vendor/leaflet-1.9.4/LICENSE": "bbc959aaef7488b38942e7f05cfd1244351f8bce54261951ea17dd7cf60f894b",
+ "assets/map/publication.js": "275f252764e1e7b9538252be0eac7bb7935b0962b9b758da49ad1613982c537e",
+ "assets/map/map.js": "6f0941970c8758720ac5eb8688482594257aedc15d15d511d53f1261586a0553",
+ "assets/map/map.css": "cc9d5ca39488fbf619881b36b27cad4ea5292df4a5d9d758a209edcfc8c3ab35",
+ "assets/map/data.js": "273ef6a47cf544d99ec8567b06d61f40e2854a864424071b679ffb1f4b1d3d0e",
+ "assets/map/config.js": "09f8c9393a4222bffb59df07bfe54aa0135b8358353d6c6e97c77ad5238d8d91",
+  // V4.14 listing presentation changes are pinned byte-for-byte; these are not wildcard scope exemptions.
+  // V4.14.4 local TEST runner files are pinned; exact paths are allowed only at these reviewed hashes.
+  "backend/a-usta56/tools/v414-listing-e2e.ps1": "60158e073021941755af941b1e7e2a107efa9fa58715cd9afeef7b35071fce5a",
+  "backend/a-usta56/tools/v414-listing-e2e.mjs": "4d30abd211ded300032c75e76cd7d2b8bf0489d2eb83223bae41f81784c18a41",
+  "tests/v414-listing-e2e-runner.test.cjs": "c8f1375e9304eb0e5bc01a9a9dc12761d5aea3dd10104063786aa00ee3793a6e",
+  "assets/marketplace/listing-experience.css": "017b7e9476ca065ff0df18c209bea4994fef72e7924d40cc0efca10e3f8de17d",
+  "assets/marketplace/listing-experience.js": "d8f98fb543a274a7c8798b291f8555493893e2877d0b2247e6eb5114def431f8",
+  "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
+  "assets/marketplace/media-manager.js": "ce19d854d351e20421a18703f02124f17a83e6d93e0da56c6eb8dc2764bb61cd",
+  "assets/homepage/service-experience.css": "0e077a378af522f964c76845a64eb9caba999b323e41096177c81e1235a0d2b2",
+  "assets/homepage/service-experience.js": "56f2acd569a377539b08c1d6d6114200f53ab271fddf3f630b014a9f4afd74ac",
+  "assets/homepage/header-search-polish.js": "f5533b79699b80731fd01f48dca70b0f7475a413859ae376cb1cfefa8e3af2ea",
+  "assets/homepage/austa-usa-order.gif": "d1283362d9ce843768163f3fb96383205d132af7e40723e02fc8524abaa6e25a",
+  "assets/homepage/austa-usa-order-wide.gif": "cc3192578f539dbb499dd1850d2fda6184dbf6918fc3d583dd83e3c685b9e19a",
+  "assets/homepage/austa-usa-order-slow.webp": "45837f66ffcdc417e9d41049a46b13ae2298168413431070b3182297932278a8",
+  "assets/homepage/austa-usa-order-poster.webp": "f62d608700ea12d103bf695b310fa1fb6580fee864c468d12d5906b4378d9aff",
+  "assets/homepage/austa-usa-order-wide.webp": "be0b79fac1ef8328bf3312efbe75d506e3e39d8dd2c0a004f38e51b15beb4fb3",
+  "assets/homepage/austa-usa-order-wide-poster.webp": "0dad595741e16701cb09aa25e8bbee898095941d91ac22e0ae413cc34f12a1aa",
+  "assets/homepage/header-search-polish.css": "bd1358304fe39dd6c5b3225875a3cb6e6e3bbb475f64ede88adeb80f37360b67",
+  "assets/homepage/header-ads.css": "76e1663ec9a5cd49968f2468298e26fa7b353df2b306d484fee711b0df8cef45",
+  "assets/homepage/austa-top-static-banner.webp": "7cc48cb6ae8dc30787b104fe4dfe8c742de6ac962f8a296568da995f25a3479e",
+  "assets/homepage/austa-usa-order-source.mp4": "dc5476455e4eee8f821f71d1a008645187d009f238a49a36b792a7da873faea7",
+  "assets/homepage/austa-usa-order-wide.mp4": "7fb742a440cc7b5be5a89ee775896ba895629f555087c02fbcb7693ce02fc69c",
+  "assets/homepage/header-ads.js": "39a668e2f491fedbe7ae33b6bbf367fcb910857574e1f5d2f6fd240175e0bd34",
+  "assets/marketplace/category-campaigns.js": "48e9c3ebc6d67f4be494bfe0c49c417e38d33b76428898ff9ae770c9faea5df3",
+
+  "assets/homepage/premium-homepage.css": "551ffc2c820f9594ea3350410c716049b3eb09702913a32e71c87985f2d3e474",
+  "assets/homepage/premium-homepage.js": "12c8dead7fd5a29b32245d4ba5dc786a2940022ff758e54a1fc0730ba65015e0",
+
+  "assets/homepage/company-contact.js": "5a052ff00b5af1a54c133e0a84382a3506b7690856f431eabea378fc916a1939",
+  "assets/homepage/homepage.css": "9ff68bee734b2fb769d176f944e252119d2c2893684c5629cb7f7e4358eba4fd",
+  "assets/homepage/homepage.js": "e21116ee0375536064986ba91e6acb895f632749b5096a6f950dc857d5fb4598",
+ "assets/vehicle/brand-catalog.js": "7e4893a349f8a2a050545989407c0c98fd8acb7e721005e3f6deb61689e527e3",
+  "assets/homepage/mobile-links.js": "7cc65b44b999d06f70825a914e81e24d0d14d326eedc57b558a5e09abe485af6",
+  "assets/homepage/mobile-preview.webp": "65ddacf11241fcfe0ed32cf21e1872e3b15cbd32a4ca3fe8b1246220d476c231",
+  "assets/homepage/website-qr.png": "35cd532af33dfccaad80fa7fcf5374e7df6db50c0a0604b16c698b5bc270124f",
+  "assets/marketplace/listing-detail-v36.css": "c3c12083f5eae77144089a097ff859db76b76a196046f8442fc3db9c2534def8",
+ "assets/marketplace/listing-detail-v36.js": "d4e891de7bd9cf426dc5ba326585f0cb81ed8921f089f582b82ffa17e2931947",
+ "assets/marketplace/listing-cards.css": "4f55d14a6bbc21cb2a3eec56f90acb2e0a7e9ce4cf202bb71b67ad426a28a988",
+ // V3.7 category integration is exact-file reviewed and separately exercised by tests/v37-service-company-listings.test.cjs.
+ "assets/marketplace/card-data.js": "2bff7c81f2983542efd93f1554e2e40fea05d772a3369ff32680ee89f4f0f720",
+ "assets/marketplace/category-filters.js": "4b1a5604acbdbd9b398836901a580c6220daea276bdc06202964209e2aa0ab7f",
+ "assets/marketplace/listing-cards.js": "340073630c7a125f3cc1b7f032f66ba37840d3bba081dacd4c396294820d46be",
+ "assets/marketplace/listing-detail.js": "5a53b3563bd7cc866c683fbc3b685911a6ae5bf02556b39269a51b9992b4f888",
+ "assets/marketplace/listing-lifecycle.js": "d0957f30e8fcc823d9e36c072ac8f8ea669c5ed806ca1da2adda6544891df5e9",
+ "assets/marketplace/seller-intent.js": "043f8ef855069f7e70fbe57da992f24728c3b6c842ca9c1cd24d92856147a7c9",
+ "assets/marketplace/seller-page.js": "54a2c4eac176ff96dc8a89eda2ffccb289f0eedcb6110d0c02d53fb326b4b20a",
+ "assets/vehicle/vin.js": "84bc7d7e214fd8ae776c1680ca5bcac0209839375d2b622b6a577c7312c3f242",
+ "assets/vehicle/brand-catalog.css": "d6aabad7e6cd865afd348bd9d34396ab00bff2cbf70b1f74f7bcfaf31eb7e4a1",
+ "assets/marketplace/service-company-v37.css": "9564c7ae0d889cf7d2d99e3324d888f64400ebd94c4e9516932c6df58aeeecf0",
+ "assets/marketplace/service-company-v37.js": "f2f6efffa58d3fc59f9e78c40bf0762ee621dfbbf898eccd242bcbd57297a4a6",
+ // V3.8 reviewed assets: hashes are pinned and revalidated on every legacy protected-asset gate.
+ "assets/marketplace/listing-detail-v38.css": "393023a1d60985947870cd282167c4e6face011ea2fa99eda6078f5d728d4814",
+ "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
+ "assets/account/my-vehicles.js": "33f0c0ab98602465924b27f779501b16bee90c8cbe84c26943a95bf967858409",
+ "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
+ "assets/account/account-page-v415.css": "06eb80ea005503a16505c46c8e3cc507632ce06b7a223758f51783287dedb24b",
+  "assets/marketplace/listing-fullscreen.css": "7b9480b35e0cfd4c6202361b850b024b7f9cb54d1d64cdc28bc0fe8024652cee",
+ "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
+ "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",
+ "assets/austa-home/sigorta-sirketleri.webp": "3d1f3e45ba2dbd2db960bd22e6751563ee4dae572f3748208084990820b21c44",
+ "assets/austa-home/ayiq-surucu.webp": "c92664ba7a51469d8c7571d3b0396aa46e956f458ef748ad020f24e79eebac66",
+ "assets/austa-home/v417-companies.webp": "7bb49845d2f7d8913289ab413be353819aaaa7f9ff5a296bb0d9fb5683af3a0b",
+ "assets/austa-home/v417-diagnostics.webp": "5b62b6ecb38214b6070f654c3ab19ac322c7aeba98aaec276a18a3097750d86d",
+ "assets/austa-home/v417-reservations.webp": "accb8c17850bd8e76d4b6fd8124931d6f9a758e0d5c834e46eeeffe1f05fed13",
+ "assets/austa-home/v417-stations.webp": "3f33956416dabb30263c0aac7c0cbf0a084cad5ea7acd483795d70cd6db96b98",
+ "assets/homepage/app-store-v417.jpg": "c0b789a6e98027a51ef13bd5f76b0416f0510cf37a8309141747e63ed81f9bc8",
+ "assets/homepage/google-play-v417.jpg": "d38e2224fb519380492b7c1966ec797f449b133a20fc9f3c7975de8304b68b1e",
+ // V4.4.1 charging module: exact reviewed paths and byte fingerprints; not a wildcard scope exemption.
+ "assets/charging/charging.css": "00ddf4ca041482ef2877ff8e54ac406008c57002c7241ead6f3b7ba007ad56ec",
+ "assets/charging/charging.js": "7f807243c02dccbc0d44b26265b0e36c92d22d7034ad52a0096d97410675c83b",
+ "backend/a-usta56/src/payments/charging-subscription-provider.ts": "ff37cad5cb2c342d7ef6cb33562df3839b2a72ffc867dd988444ee13695e668b",
+ "backend/a-usta56/tests/charging-subscription-provider.test.ts": "681965c7fef30f10c2d61eaae15006cb83fc92946a40a3d41759c6868f3676d0",
+ "supabase/migrations/20261129103000_v441_ev_charging_subscriptions.sql": "c27dc8a9c543caa1ff951bda9fba07269c81c855335e7d2d620a4b3153affa33",
+ "supabase/migrations/20261129110000_v441_charging_admin_media_review.sql": "9b800e1768c986e0e295284eb8b35aeefc0f452d38b41f8fd7ecdf4cdef2ff1b",
+ "supabase/migrations/20261129111500_v441_charging_trial_tier_enforcement.sql": "3f5ff3d71b1ff05016cb15909738c6cb56b46d145799c347490f6abfc0ec3306",
+ "supabase/migrations/20261129113000_v441_charging_admin_settings_read.sql": "1d062a310bec2416c78a1cdc193727e3f4afa9e0affe10a7f38f01471d3e5c13",
+ "supabase/migrations/20261129114500_v441_charging_stats_media_privacy.sql": "74e1991127eef92c0dd2efe8bff6fa488e65fd5329c9cd7042155eddeb2d4c6c",
+ "supabase/migrations/20261129120000_v441_charging_rls_policy_consolidation.sql": "e0bcd7965d77ee93355636871b95386602deb141bd2937ebcbaba0d6a089549f",
+ "supabase/migrations/20261129121500_v441_charging_company_profile_logo.sql": "2c37ff7e3810fdd4ac2e359aa0ed95416e8e74f10b7b8e8b44bb4d3861ccace8",
+ "supabase/migrations/20261130135800_v461_vehicle_vin_public_consent.sql": "914010b67f6b78fee89d1cfc02c5952b7586688078e6a40048c060a13ec224d1",
+ "supabase/migrations/20261130140414_v461_owner_private_vin_rpc.sql": "6ce3959b32b35e51394363fa65ecf4fd8169091ffafaef7b1383ec02c095760a",
+ "supabase/migrations/20261202120000_v49_dealer_order_type_filter.sql": "d65f4102f89ee34841a1f72545fe7d3a0c8091357c07a228e8bd50359aa4b2e5",
+ "supabase/migrations/20261203113154_v410_charging_station_management.sql": "ed3f96eed278bc60efba9c741083874e86823d148b9e65cbd69bd643e8698160",
+ "assets/vehicle/assets.js": "b29ee54e37f5c7230037965e535922885cb4f755c860ee0b37f6915724f0037f",
+ "assets/vehicle/brands/acura-logo.svg": "e4226fa8377fcf4aa9c3aca75e2f475a7db4959a1c6ccd3ec329105cfdf53d8c",
+ "assets/vehicle/brands/aito-logo.svg": "a705a1191846c2cec755590f9aa507a0967cc7b08c3ebbb8ae6cf0f025f364dd",
+ "assets/vehicle/brands/alfa-romeo-logo.svg": "6b5c8119431c56d6bce2bf19ac264ee6856ff8efb326514b849f6c47e0e3395a",
+ "assets/vehicle/brands/audi-logo.svg": "9076b14ed426ac9cdcd29a4060e1ad2251b0193db9c092b3091eb55642f3acb5",
+ "assets/vehicle/brands/baic-logo.svg": "61573d54e2131c1916c1e35c21ab0aabdef6b3a4da0742c365d23e1e7df4fc41",
+ "assets/vehicle/brands/bentley-logo.svg": "bc1622d53e30cc62b6efd12cfdc04ca863e17803d9a09dd2f16773e2f5ac3111",
+ "assets/vehicle/brands/bmw-logo.svg": "aafad991a0aa01e08253062560f7dfbb2c5cc18c152c006cfa512547b849aba6",
+ "assets/vehicle/brands/byd-logo.svg": "532ce729e2ecf9cfeddbc020262a99391079479613799c92c30ea36da5dad9fb",
+ "assets/vehicle/brands/cadillac-logo.svg": "fb049fdbe98d894bd3bbe78f5a37394e3ecf4110d7c6fe6afe2c204f12d44325",
+ "assets/vehicle/brands/changan-logo.svg": "3a49a4030296420a48f6a75b7de1736e83af548b7c186990004e066bb8c98059",
+ "assets/vehicle/brands/chery-logo.svg": "d016d22aa815ec6b27e68dc141907e47005f1a798d12d4b665bfa4f62f04b1f4",
+ "assets/vehicle/brands/chevrolet-logo.svg": "ee81bf20a3b3cbd2bd235e5ca54786f82b6835c295f3fe26bce04a6172b100e9",
+ "assets/vehicle/brands/chrysler-logo.svg": "afaa011d7cdc683d9d13519d43652549b17cf947c905841028051db79e86d6f0",
+ "assets/vehicle/brands/citroen-logo.svg": "83cc9d20a175437759c02296f003c57dd238e1a9596736904440b5461b7e4a79",
+ "assets/vehicle/brands/cupra-logo.svg": "27ff4f603e847c8e1594cc59489a67625bdfbecc9e1e8e64a1b23c1d0c2a3a77",
+ "assets/vehicle/brands/daewoo-logo.svg": "980c50fbdd3786433c7601462b67ec9fefae33af52a87f170033cb79a1b30cb8",
+ "assets/vehicle/brands/dodge-logo.svg": "627874f1e79918341bfaf4a67f05fe697c2367a0731ac37a93e8cb6888381598",
+ "assets/vehicle/brands/dongfeng-logo.svg": "57ea87101be6c51a4227816306ae5d979477f1856dcaf81b7e0a5e132e6c13fb",
+ "assets/vehicle/brands/faw-logo.svg": "b41b4c61d659181203ef871243bd9d4a25a966ca0f7c8272f762bee8b395349d",
+ "assets/vehicle/brands/ferrari-logo.svg": "0acaebf66371d4fdd0efd798568b98679942a07a1b453753676aec59ea39a44a",
+ "assets/vehicle/brands/fiat-logo.svg": "920b8e10ea4f0421155f251371bc3a1f88f4e8558e172662b623d66d76d4c4bc",
+ "assets/vehicle/brands/ford-logo.svg": "fdaae6e3dfcf5955f5ce7d9e0923117dbfffb4e088b1d809df1368487106128c",
+ "assets/vehicle/brands/gaz-logo.svg": "96d224256cb48f9e1edd36e233e835ce9a78b68a888733337e0477d5f1ad119e",
+ "assets/vehicle/brands/geely-logo.svg": "12c94accf6dc02dc3d96780c447b68d6a9b7f33f775206f6497a55455a51aafa",
+ "assets/vehicle/brands/genesis-logo.svg": "8e8d52dfd1d85550df4f637b87b1c9386911c6f571bc9760a6279934244c19c7",
+ "assets/vehicle/brands/haval-logo.svg": "b570db82611880fdde53c0b15be8d85e020da8617e27f1a8c86faff509613d8e",
+ "assets/vehicle/brands/honda-logo.svg": "24f87fd8bf54dd9525340b2ec735ad5417fd2787abab538d567608bedb2a537e",
+ "assets/vehicle/brands/hongqi-logo.svg": "d71ed0476511b86b076bc5fbd3408433fbe3d39921f36e8ceb39037f8ef46fad",
+ "assets/vehicle/brands/hyundai-logo.svg": "a5da4c0375eb9a03875c5258e955e5b9a4cdcd7b7fad620ada471eff8f0f758e",
+ "assets/vehicle/brands/infiniti-logo.svg": "dde0441e56c80f69972109409ee4cf40a9cc0007b35c252318872cf880b624fa",
+ "assets/vehicle/brands/isuzu-logo.svg": "67140058dfbb66b2224e37a117659dd9b9a143fe0e812670687cff158a90fa93",
+ "assets/vehicle/brands/jac-logo.svg": "ad8492da3b9131e78c135ae5f918c45765f5260fc43563af703aa94445d98de5",
+ "assets/vehicle/brands/jaguar-logo.svg": "5c13bd0a29250954e0a07d35760e1bdaf6f8522a766f38cde270f57b17ac300d",
+ "assets/vehicle/brands/jeep-logo.svg": "c94d49833d8f03d799b246d661380c33362faacaaad68691301e837ad942dc45",
+ "assets/vehicle/brands/jetour-logo.svg": "eabd1a1e885553e8db17bc6e78340e5fa1918ddc1814e6f4de6d9f2470c4d9b5",
+ "assets/vehicle/brands/kia-logo.svg": "2117b4092f24549328505028a54ed9b8ca95a160834ed16069aac3ad0a39065d",
+ "assets/vehicle/brands/lada-logo.svg": "cb28532da3efbbc08790303235d2e28c9949875ff7f8cca5479b22922aafc6d0",
+ "assets/vehicle/brands/lamborghini-logo.svg": "e52a6819916b48cb7931b1dd41b356c42fba8472290e5394ee99c6bb588e43f3",
+ "assets/vehicle/brands/land-rover-logo.svg": "84ab01ac40493bc5bbcf6796e9fab757c8cac438f67605a1485bf129c5de128c",
+ "assets/vehicle/brands/lexus-logo.svg": "365e58960be00486135f0d848273a913c366613938e926bd61a701ce4faddb0b",
+ "assets/vehicle/brands/lucid-logo.svg": "ebb85ba526d8c90c8c044c78ec12d6a2bd8a101f87811c3a4527ece157988fd3",
+ "assets/vehicle/brands/maserati-logo.svg": "0b263a49075b5007fb9065677c0f877effb719c610daa358f1c554752989ae33",
+ "assets/vehicle/brands/mazda-logo.svg": "097c79bff478dcbebb17e0b23c957997829ae8376830054162c81e1f33a029f5",
+ "assets/vehicle/brands/mercedes-benz-logo.svg": "24912128b7f9b461abb0a20da3429ddea36d11256e490067772a284450827b90",
+ "assets/vehicle/brands/mg-logo.svg": "333a3f3decabbad8dad6637010f664ffd992f6a82f1cecb641efc88cff381bd7",
+ "assets/vehicle/brands/mini-logo.svg": "099c069d0491dcd51fc8bd6feaac26af61b1efe4e8d73f42f0e7e0cf21533b68",
+ "assets/vehicle/brands/mitsubishi-logo.svg": "fe854795b344c5e2c74648d3f2f0d4b1ebe09b9330820fe49ded27e6870ae970",
+ "assets/vehicle/brands/nio-logo.svg": "5f6fe52da7ebd0fd44b4465bf89ca821a5b3d116e09fe9a98a5c65fd1dc6fe1a",
+ "assets/vehicle/brands/nissan-logo.svg": "0f572d61f6660d3f9908ce9e5254622d933e0ed7990ddf84bfcffda089cb8163",
+ "assets/vehicle/brands/opel-logo.svg": "294cdeba24877cf2de5174fa02f955413f56e175a8c2be0d61ddf87dc62bfef2",
+ "assets/vehicle/brands/peugeot-logo.svg": "6f321d0b0c167bb616342971e0db82fb50e33b2e99e9fd07f8700f2ccfa532dc",
+ "assets/vehicle/brands/porsche-logo.svg": "33711d46f201668455814182f01f8961fd8f7c7ddd74a053c2ad1c22bae2e9b7",
+ "assets/vehicle/brands/renault-logo.svg": "61ec247f977a5c1a6167dd6c794daae4804b73a1298b6bd5d797e099dc174207",
+ "assets/vehicle/brands/rivian-logo.svg": "f02d4d3bbcc0afef4b8ab1aa46237ba09c09a45db4f45fb25a8e451e276dacfa",
+ "assets/vehicle/brands/rolls-royce-logo.svg": "c19991123ed39797f07845261c5e539d3ad9d8f388f5ffbd0d7d76bf0a488e78",
+ "assets/vehicle/brands/seat-logo.svg": "1d148c244cb479c89a9a30f4480a6b2019f32a89327153fdc2076cf9b01c0bf2",
+ "assets/vehicle/brands/skoda-logo.svg": "ebb59b84fe4a5fd69c6672ecb281b5e0eeba918fdb21e446eec038322742fdc6",
+ "assets/vehicle/brands/subaru-logo.svg": "56786a7c3fb96b59d0e5cccb9eaa72fda039da4edf5abb52c408866508685274",
+ "assets/vehicle/brands/suzuki-logo.svg": "4ef079e6f73300b7ff35d4b6e9a67d0cad46bb5fdc49cdf35889bb1472e9f5be",
+ "assets/vehicle/brands/tesla-logo.svg": "25f3965ffd5ee72ff2c9ddf95175711d469dfcdbff895fe20463e1c6a50aecca",
+ "assets/vehicle/brands/toyota-logo.svg": "f2766a58ee9095a6a101797ccfc39333935463a1ba06f2eae1a15386b26808aa",
+ "assets/vehicle/brands/uaz-logo.svg": "a835518e545892ba01b3ce711ca8b047785c8e0a8531c65c80c9315a82e8fc38",
+ "assets/vehicle/brands/volkswagen-logo.svg": "870b1e89ead551c13bb6747602d0fb62ac4666f878e1eb037d5eb4b7871849f3",
+ "assets/vehicle/brands/volvo-logo.svg": "c7f91fe2525d2e52aa56c3d7581f219e26bc215c972e07a036e85e18545066f2",
+ "assets/vehicle/brands/xpeng-logo.svg": "789ef11cad5b6461e7270b27bc2628e6019b5a7992cea8787a5948944748f059",
+ "assets/vehicle/brands/zeekr-logo.svg": "7252e40bf2728fb850f1a3ebb7d505395cbf754d71d78b2c19f3a8838daff1cd",
+ "assets/vehicle/brands/bmw-alpina-logo.svg": "7741e2726db784a4f88a5bdc372bc2cce354282030b45a72f549373e5a4b2702",
+ "assets/vehicle/brands/mercedes-maybach-logo.png": "6622c49858fbf3d813dc4262d281a7cd3be7619500c05ada9938e648dce45888",
+ "assets/vehicle/brands/exeed-logo.svg": "c45a54f48979cb91b5d2984798326ebb1e49065bfd78ad52873cc4ace392eae2",
+ "assets/vehicle/brands/gac-logo.svg": "75cbd9ac8ae78e17557a22bc5e905e9efb30eb79c0d83c5db63ee4943ef4f663",
+ "assets/vehicle/brands/gwm-logo.svg": "87b8eff56f2b42496700f00403adf41e7d8139db2f6e2d3e2d74176bf7942a24",
+ "assets/vehicle/brands/li-auto-logo.svg": "b5ef959bc88251c819d3a1592a5a8c9c8fc9f869b7328d21daf53c3b345b766b",
+ "assets/vehicle/brands/lynk-and-co-logo.svg": "be988471033e6b627c58efcc4c60801473121f96ab79500dc0e434f05dffdee8",
+ "assets/vehicle/brands/ravon-logo.svg": "1453dfce71554558e2e03aea2d117d2093f5559978be496f99d108fc0844d46c",
+ "assets/vehicle/brands/SOURCES.md": "d7ca6ae4748dfe7991dffb119692eb3da078d6ec13098985107f966e7a68b28c",
+};
+const v416LogoFiles={
+ "assets/vehicle/assets.js": "724184cb0e7d1be3fc40604a37f70ef4b077975503f1d8dbade52474ff294996",
+ "assets/vehicle/brands/SOURCES.md": "d7ca6ae4748dfe7991dffb119692eb3da078d6ec13098985107f966e7a68b28c",
+ "assets/vehicle/brands/arctic-cat.svg": "da913a2a9278b31c385c9b7b4cbe2dac4e8cb4a0a3cb54a01c478e456ecb9872",
+ "assets/vehicle/brands/cfmoto.webp": "c6c6da8213248cae9aa4cea7765fd0eff6334d74d8e89649b94153f0e4182e4b",
+ "assets/vehicle/brands/jonway.webp": "bbad764eaa135bf3486cfc4a016c5fe2b11ceb4b1c4e778d4c8ba912bb99b348",
+ "assets/vehicle/brands/qjmotor.webp": "0e4866588f608a65b334a2c8fdc13afa487d8ba346750b97d91c91cc67219c88",
+ "assets/vehicle/brands/royal-enfield.webp": "0fc5ead06f7d6356e972d5f51da4c10d938620a704d8c61237c2432d950e02f6",
+ "assets/vehicle/brands/sym.webp": "75bf8bf41ff1efa560871ff845479396fc097ef5e2edbe45fb73b2fa66281c68",
+ "assets/vehicle/brands/ural.webp": "4f79f043c26ceef737b192a11f7f9c75ab5d4772ee8f67c2b5cd544f7792b9a6",
+ "assets/vehicle/brands/victory.webp": "11e208ba6fe8a877771681b01979c19900a89649d0a0dc7a7e8dd1cdb0d03f0d",
+ "assets/vehicle/brands/zx-auto.webp": "1d782e0a2fddce84699ac33fae26a5b1464920d0aaecb147b48bd7f92d498fa5",
+ "assets/vehicle/brands/zil.svg": "416b12dd041e315ead95649cf77d2ed32ecfe51ea4f6800cb54ce0aa100c1518",
+ "assets/vehicle/brands/CAR-LOGOS-DATASET-LICENSE.txt": "52e33d401a66cd69a83a8498244bcad85db3d3e01626eb0d8851e75232617595",
+ "assets/vehicle/brands/MOTORCYCLE-LOGOS-LICENSE.txt": "0d268c4501ae03d1a24ab5fc780f406489cc9362fd4de9e535c2e2b433abe911",
+ "assets/vehicle/brands/SOURCES.md": "d7ca6ae4748dfe7991dffb119692eb3da078d6ec13098985107f966e7a68b28c",
+ "assets/vehicle/brands/THESVG-LICENSE.txt": "6939154278390624ff407100daf95fc9e437c20a5ee975e59dc2fb97bda72225",
+ "assets/vehicle/brands/VEHICLESPECS-BRAND-LOGOS-LICENSE.txt": "1c413310fe3cb67efcf2c712dbe686a21dc4f3a0c76a8e330cb96e72eb4be85d",
+ "assets/vehicle/brands/abarth-logo.svg": "02c73b67f0b3123061dd3546b9eae87f0b4ebe5537960059cb666e49941c2e9b",
+ "assets/vehicle/brands/acura-logo.svg": "e4226fa8377fcf4aa9c3aca75e2f475a7db4959a1c6ccd3ec329105cfdf53d8c",
+ "assets/vehicle/brands/aito-logo.svg": "a705a1191846c2cec755590f9aa507a0967cc7b08c3ebbb8ae6cf0f025f364dd",
+ "assets/vehicle/brands/alfa-romeo-logo.svg": "6b5c8119431c56d6bce2bf19ac264ee6856ff8efb326514b849f6c47e0e3395a",
+ "assets/vehicle/brands/aprilia.png": "b23231da889a51c41d46021fb37134a4375e9c52f9570cc6aca0a47ab54e2481",
+ "assets/vehicle/brands/aston-martin-logo.svg": "99b00743a6b723ea887c8d26a4768964c1be844f4c00061230286a2fbc4de445",
+ "assets/vehicle/brands/audi-logo.svg": "9076b14ed426ac9cdcd29a4060e1ad2251b0193db9c092b3091eb55642f3acb5",
+ "assets/vehicle/brands/avatr-logo.svg": "1c852080aeb2e472bb5b3fbc0e9b60f74ab71f58e5b8836e883ba8ef2cb007cc",
+ "assets/vehicle/brands/baic-logo.svg": "61573d54e2131c1916c1e35c21ab0aabdef6b3a4da0742c365d23e1e7df4fc41",
+ "assets/vehicle/brands/bajaj-auto.svg": "e671f99251c01784fbf2f80df8b8f387134bb4d8f2c0790365ccfa770a55efed",
+ "assets/vehicle/brands/baw-logo.svg": "bf091100b38073f3bda6e514ccf8f3a59ad2912cf44e6cb8e69c07a68ac63ca1",
+ "assets/vehicle/brands/bentley-logo.svg": "bc1622d53e30cc62b6efd12cfdc04ca863e17803d9a09dd2f16773e2f5ac3111",
+ "assets/vehicle/brands/bmw-logo.svg": "aafad991a0aa01e08253062560f7dfbb2c5cc18c152c006cfa512547b849aba6",
+ "assets/vehicle/brands/buick-logo.png": "7f8652f3017f2b7a0fac58a4b9a7066eb2f62886dadc0c1e747a907f59e802cb",
+ "assets/vehicle/brands/byd-logo.svg": "532ce729e2ecf9cfeddbc020262a99391079479613799c92c30ea36da5dad9fb",
+ "assets/vehicle/brands/cadillac-logo.svg": "fb049fdbe98d894bd3bbe78f5a37394e3ecf4110d7c6fe6afe2c204f12d44325",
+ "assets/vehicle/brands/carset-bestune.png": "070039f960e59d4b5bbba46c9715f6b23d29457af249b157dd25ff0b47f00fab",
+ "assets/vehicle/brands/carset-daf.png": "a3aa0fa5b9bae49c3309314c4f1cb0699803e03b6bfde6c8144528eaa10dfa2a",
+ "assets/vehicle/brands/carset-dayun.png": "8270773359f25a135abe7cb5afc7e3ad81e0dda574d6819938abe9866b27ccb2",
+ "assets/vehicle/brands/carset-foton.png": "fafb3c8d7ad8830f530efaec58f70f97cfb86cf0940d78752f74e9cb00c652ce",
+ "assets/vehicle/brands/carset-haima.png": "245768f2e09734e98d02840c0eb2de615ecc70a444e506d088bfbb78dcc79bf3",
+ "assets/vehicle/brands/carset-im.png": "c5347009695199db3bb27f90b096bae91643fe33ac6a0ee75d24bf4deb323feb",
+ "assets/vehicle/brands/carset-jawa.png": "6951741a8cd96cd631fe1ff290512f0c5ac7d9520cd3373f18b782a0d6176a83",
+ "assets/vehicle/brands/carset-jmc.png": "0e1c4d946a42d9ca958af9197afb16eb9ba3f0562e03ed334d52ab5eb407e207",
+ "assets/vehicle/brands/carset-kaiyi.png": "2b95a36a4b99cf25a59c044218c926a9b1dde74a5f8b13463be74ede9e9c037c",
+ "assets/vehicle/brands/carset-kamaz.png": "39c2ab621387c1b5600ead6aa89b473d534df3813f24e33dbf60fd8155e55e80",
+ "assets/vehicle/brands/carset-lifan.png": "bfbaf6f5813f40937af4353bb35142e15b9dc357f7605f21273eb0f76b6bf6c4",
+ "assets/vehicle/brands/carset-mack.png": "e4e55e7725fa9be9d578da59f0068aa7db08c274d8785d4c69612146df8dac88",
+ "assets/vehicle/brands/carset-maextro.png": "f3af080315be7fbf92061a5a5da88dd005cd1ac8a608e89516b477e873d99f3c",
+ "assets/vehicle/brands/carset-maz.png": "9a2f4784ee447bfc3ec5568e4ffa1093288b2b61188964031fd00e8a2bd57b41",
+ "assets/vehicle/brands/carset-mhero.png": "ea65cde34c9299b7c74d81cd12614067b59fa653fffd6222bf2b79b231148723",
+ "assets/vehicle/brands/carset-renault-samsung.png": "c0c85e2b91b47205a8ee52d1f179756e4912eb3100fb505cc6725b0e2c7d5ad8",
+ "assets/vehicle/brands/carset-saipa.png": "ced8b0b780f16c89d1692c86087075ba23bf47a30c49265d67c67b046e9e8dba",
+ "assets/vehicle/brands/carset-scania.png": "7503c28ee3a5f8236d1eaf0166ab02e29d224f4bcd42641f307ec376fbed0b26",
+ "assets/vehicle/brands/carset-shacman.png": "a575fba0a4d117fee5c9130822a8624da857a67030680563a3b3e00ff1b3780a",
+ "assets/vehicle/brands/carset-soueast.png": "fb395d8034b3740533ea3c9e9ba81c087a06180b158cc3e84c95473bd7e147a0",
+ "assets/vehicle/brands/carset-voyah.png": "2cec615c0762a3e6ad16748afbce0451a2847300d1128d6d18b4166ed19b7a8a",
+ "assets/vehicle/brands/carset-wuling.png": "4e1ae4b10aa8cee412e88e1cdc79b5cceaebda482c371a91974fb6f9cc053fab",
+ "assets/vehicle/brands/carset-yutong.png": "079033f02b4685f4f08eaa03bf9a3eba2bed798aea754a103dac7fe7b48bac9f",
+ "assets/vehicle/brands/carset-zhongtong.png": "246ade3302165b678e041d9400f130d11a4cde389ddb193f15c71f1450b3cc64",
+ "assets/vehicle/brands/changan-logo.svg": "3a49a4030296420a48f6a75b7de1736e83af548b7c186990004e066bb8c98059",
+ "assets/vehicle/brands/chery-logo.svg": "d016d22aa815ec6b27e68dc141907e47005f1a798d12d4b665bfa4f62f04b1f4",
+ "assets/vehicle/brands/chevrolet-logo.svg": "ee81bf20a3b3cbd2bd235e5ca54786f82b6835c295f3fe26bce04a6172b100e9",
+ "assets/vehicle/brands/chrysler-logo.svg": "afaa011d7cdc683d9d13519d43652549b17cf947c905841028051db79e86d6f0",
+ "assets/vehicle/brands/citroen-logo.svg": "83cc9d20a175437759c02296f003c57dd238e1a9596736904440b5461b7e4a79",
+ "assets/vehicle/brands/cupra-logo.svg": "27ff4f603e847c8e1594cc59489a67625bdfbecc9e1e8e64a1b23c1d0c2a3a77",
+ "assets/vehicle/brands/dacia-logo.svg": "43e1f87b07825c356f89f3c9785a4c8ce9f35fa75e51b64fca20a20e8fd24ea3",
+ "assets/vehicle/brands/daewoo-logo.svg": "980c50fbdd3786433c7601462b67ec9fefae33af52a87f170033cb79a1b30cb8",
  "assets/vehicle/brands/daihatsu-logo.svg": "4e10f5fceb9b50a86cfc255262acdf952cd1f1f83188f80d46749def453728d5",
  "assets/vehicle/brands/denza-logo.svg": "4d5eda8fff7699a40996183e257ee7d7169a18814d17f13304ceaa4fc5afc26d",
  "assets/vehicle/brands/dfsk-logo.svg": "80c283f2874f3a30aeb2d0f61774faff5df8859fbaad2bc8613bbb25f200e130",

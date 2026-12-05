@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 7459)
-Total output lines: 237
-
 /* V3.5.4: presentation only. Existing selects, field nodes, media and Save own all data. */
 /* V3.5.4: presentation only. Existing selects, field nodes, media and Save own all data. */
 (function(){
@@ -81,7 +78,54 @@ function cleanup(s){s.observer.disconnect();s.statusObserver?.disconnect();s.sel
 function applyCategory(s,option){const changing=s.select.value!==option.value;s.confirmBox?.remove();s.confirmBox=null;s.picker=false;s.step='basic';if(changing)s.dirty=false;if(changing){s.select.value=option.value;s.select.dispatchEvent(new Event('change',{bubbles:true}));}decorate(s);paint(s);s.heading.focus();}
 function resetNewListing(s){if(s.select.disabled)return;if(!window.confirm('Yeni elan formasındakı daxil edilmiş məlumatlar silinəcək. Davam edilsin?'))return;for(const field of s.fields.querySelectorAll('input,select,textarea')){if(field.type==='file'){s.setFiles?.(field,[]);continue;}if(field.type==='checkbox'||field.type==='radio')field.checked=field.defaultChecked;else if(field.tagName==='SELECT'){field.selectedIndex=[...field.options].findIndex(option=>option.defaultSelected);if(field.selectedIndex<0)field.selectedIndex=0;}else field.value=field.defaultValue;field.removeAttribute('aria-invalid');const hint=field.parentElement?.querySelector('.v354-field-error');if(hint){hint.hidden=true;hint.textContent='';}field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));}s.dirty=false;s.step='basic';s.picker=true;s.confirmBox?.remove();s.confirmBox=null;const status=s.overlay.querySelector('#austaV153CStatus');status.replaceChildren();status.classList.remove('error');status.setAttribute('role','status');status.setAttribute('aria-live','polite');delete s.overlay.dataset.v354Error;paint(s);s.grid.querySelector('[role=button]')?.focus();}
 function confirmCategoryReset(s,option){
- s.confirmBox?.remove();const box=node('section'…1459 tokens truncated…age?'Şəkil':'Video'),'v354-media-file-name');card.append(caption);
+ s.confirmBox?.remove();const box=node('section');box.className='v354-category-confirm';box.setAttribute('role','alertdialog');box.setAttribute('aria-label','Kateqoriyanı dəyişmək');
+ box.append(node('strong','Formadakı məlumatlar silinə bilər.'));box.append(node('p','Kateqoriyanı dəyişdikdə hazırkı formanın daxil edilmiş məlumatları sıfırlanacaq. Davam edilsin?'));
+ const actions=node('div');actions.className='v354-category-confirm-actions';const cancel=button('Qaldığım kateqoriyada qal',()=>{box.remove();s.confirmBox=null;s.grid.querySelector('[data-v354-category="'+option.value+'"]')?.focus();});const proceed=button('Kateqoriyanı dəyiş',()=>applyCategory(s,option),'v354-primary');actions.append(cancel,proceed);box.append(actions);s.confirmBox=box;s.body.insertBefore(box,s.nav);cancel.focus();
+}
+function mediaInputs(s){
+ const images=s.overlay.querySelector('#austaV153DImages'),videos=s.overlay.querySelector('#austaV153DVideo');
+ if(!images||s.fileChange)return;
+ s.fileLists=new WeakMap();s.replaceFileList=new WeakSet();s.fileLists.set(images,[]);if(videos)s.fileLists.set(videos,[]);
+ images.multiple=false;
+ let count=s.overlay.querySelector('#austaV153DImagesCount');
+ if(!count){count=node('p','0 / 10 şəkil seçilib','v354-image-count');count.id='austaV153DImagesCount';count.setAttribute('aria-live','polite');images.closest('.austa-v153d-media-field')?.append(count);}
+ let hint=s.overlay.querySelector('#austaV153DImagesHint');
+ if(!hint){hint=node('small','Faylları bir-bir seçin; növbəti seçimlər əvvəlkiləri saxlayır.','v354-image-hint');hint.id='austaV153DImagesHint';images.closest('.austa-v153d-media-field')?.append(hint);}
+ const updateCount=()=>{const total=images.files?.length||0;count.textContent=`${total} / 10 şəkil seçilib`;count.dataset.count=String(total);};
+ images.dataset.v354SelectionBound='true';const signature=file=>[file.name,file.size,file.lastModified,file.type].join('\u0000');
+ const setFiles=(input,list)=>{try{const transfer=new DataTransfer();list.forEach(file=>transfer.items.add(file));input.files=transfer.files;s.fileLists.set(input,[...list]);s.replaceFileList.add(input);input.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch{return false;}};
+ s.fileChange=event=>{
+  const input=event.target;if(input!==images&&input!==videos||s.select.disabled)return;
+  const incoming=[...(input.files||[])];if(s.replaceFileList.has(input)){s.replaceFileList.delete(input);s.fileLists.set(input,incoming);if(input===images)updateCount();return;}
+  if(input===videos){s.fileLists.set(input,incoming);return;}
+  const old=s.fileLists.get(input)||[],seen=new Set(old.map(signature)),merged=[...old];for(const file of incoming)if(!seen.has(signature(file))){seen.add(signature(file));if(merged.length<10)merged.push(file);else safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Maksimum 10 şəkil əlavə etmək olar.');}
+  if(merged.length!==incoming.length||merged.some((file,index)=>file!==incoming[index])){
+   if(!setFiles(input,merged))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Bu brauzer fayl seçimini birləşdirə bilmədi. Şəkilləri yenidən seçin.');
+  }else s.fileLists.set(input,merged);
+  updateCount();
+ };
+ s.setFiles=setFiles;s.fileLists.set(images,[...(images.files||[])]);if(videos)s.fileLists.set(videos,[...(videos.files||[])]);updateCount();
+ document.addEventListener('change',s.fileChange,true);
+ s.preview=s.overlay.querySelector('#austaV153DPreview');if(s.preview){s.previewObserver=new MutationObserver(()=>decoratePreview(s));s.previewObserver.observe(s.preview,{childList:true});decoratePreview(s);}
+ s.mediaBox=s.overlay.querySelector('#austaV153CMediaBox');if(!s.mediaBox)return;
+ s.dragOver=event=>{if(s.select.disabled)return;event.preventDefault();s.mediaBox.dataset.dragover='true';};
+ s.dragLeave=event=>{if(!s.mediaBox.contains(event.relatedTarget))delete s.mediaBox.dataset.dragover;};
+ s.dropFiles=event=>{if(s.select.disabled)return;event.preventDefault();delete s.mediaBox.dataset.dragover;const dropped=[...(event.dataTransfer?.files||[])],imageFiles=dropped.filter(file=>file.type.startsWith('image/')),videoFiles=dropped.filter(file=>file.type.startsWith('video/'));
+  if(dropped.length!==imageFiles.length+videoFiles.length){safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Yalnız uyğun şəkil və video fayllarını əlavə edin.');return;}
+  if(videoFiles.length>1||videoFiles.length&&videos?.files?.length){safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Bu kateqoriyada bir video seçin; mövcud videonu əvvəl silin.');return;}
+  if(imageFiles.length&&!setFiles(images,[...(s.fileLists.get(images)||[]),...imageFiles])){safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Şəkilləri əlavə etmək mümkün olmadı. Faylları yenidən seçin.');return;}
+  if(videoFiles.length&&videos&&!setFiles(videos,videoFiles))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Videonu əlavə etmək mümkün olmadı. Faylı yenidən seçin.');
+ };
+ s.mediaBox.addEventListener('dragover',s.dragOver);s.mediaBox.addEventListener('dragleave',s.dragLeave);s.mediaBox.addEventListener('drop',s.dropFiles);
+
+}
+function decoratePreview(s){
+ if(!s.preview||s.select.disabled)return;
+ const images=s.overlay.querySelector('#austaV153DImages'),videos=s.overlay.querySelector('#austaV153DVideo');if(!images)return;
+ const nodes=[...s.preview.querySelectorAll('.austa-v153d-preview-item')],imageFiles=[...(images.files||[])],videoFiles=[...(videos?.files||[])];
+ nodes.forEach((card,index)=>{
+  if(card.dataset.v354Controls)return;card.dataset.v354Controls='true';const isImage=index<imageFiles.length,mediaIndex=isImage?index:index-imageFiles.length,file=isImage?imageFiles[mediaIndex]:videoFiles[mediaIndex];
+  const caption=node('span',file?.name|| (isImage?'Şəkil':'Video'),'v354-media-file-name');card.append(caption);
   const controls=node('div');controls.className='v354-media-actions';
   const remove=button('Sil',()=>{const input=isImage?images:videos,list=[...(input.files||[])];list.splice(mediaIndex,1);s.setFiles(input,list);},'v354-media-action');controls.append(remove);
   if(isImage){const primary=button(mediaIndex===0?'Əsas şəkil':'Əsas et',()=>{const list=[...(images.files||[])];const [fileToMove]=list.splice(mediaIndex,1);list.unshift(fileToMove);s.setFiles(images,list);},'v354-media-action');primary.disabled=mediaIndex===0;controls.append(primary);
