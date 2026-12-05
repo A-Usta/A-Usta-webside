@@ -15,7 +15,7 @@ async function markFrame(page,name){await page.screenshot({path:path.join(artifa
 
 test('V4.18 first paint, legacy-free listing picker, brand directory and nine responsive widths',async t=>{
  fs.mkdirSync(artifactDir,{recursive:true});
- const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://127.0.0.1');const relative=decodeURIComponent(url.pathname)==='/'?'index.html':decodeURIComponent(url.pathname);const file=path.resolve(root,'.'+relative);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end('not found');return;}res.writeHead(200,{'content-type':contentType(file),'cache-control':'public,max-age=3600'});fs.createReadStream(file).pipe(res);});
+ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://127.0.0.1');const pathname=decodeURIComponent(url.pathname);const file=path.resolve(root,pathname==='/'?'index.html':pathname.slice(1));if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end('not found');return;}res.writeHead(200,{'content-type':contentType(file),'cache-control':'public,max-age=3600'});fs.createReadStream(file).pipe(res);});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>server.close());
  const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true});t.after(()=>browser.close());
