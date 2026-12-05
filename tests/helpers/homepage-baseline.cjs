@@ -300,15 +300,17 @@ const normalizeLegacyHtml=html=>{html=normalizeV48EscapedMarkupSeparators(html);
 function normalizeV418FirstPaint(html){
  const theme='<html lang="az" data-v35-home="true">';if(!html.includes(theme))return html;assert.equal(html.split(theme).length-1,1,'one exact V4.18 theme bootstrap');html=html.replace(theme,'<html lang="az">');
  const css='<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">\n';const cssCount=html.split(css).length-1;assert(cssCount<=1,'at most one exact V4.18 critical stylesheet');if(cssCount)html=html.replace(css,'');
- const scripts=['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js','assets/homepage/premium-homepage.js','assets/homepage/header-ads.js','assets/homepage/header-search-polish.js','assets/homepage/service-experience.js','assets/marketplace/listing-experience.js'].map(src=>`<script defer blocking="render" src="${src}"></script>\n`);
- for(const script of scripts){const count=html.split(script).length-1;assert(count<=1,'at most one exact V4.18 render-blocking script: '+script);if(count)html=html.replace(script,'');}
- const atTail=(href,tags)=>{const marker=`<link rel="stylesheet" href="${href}">\n`,index=html.lastIndexOf(marker);assert(index>=0,'exact V4.18 legacy tail slot: '+href);const end=index+marker.length;html=html.slice(0,end)+tags+html.slice(end);};
- atTail('assets/homepage/homepage.css?v=20261120-1','<script src="assets/homepage/mobile-links.js"></script>\n<script src="assets/homepage/company-contact.js"></script>\n<script src="assets/homepage/homepage.js"></script>\n');
- atTail('assets/homepage/premium-homepage.css?v=20261120-1','<script src="assets/homepage/premium-homepage.js"></script>\n');
- atTail('assets/homepage/header-ads.css?v=20261120-1','<script src="assets/homepage/header-ads.js"></script>\n');
- atTail('assets/homepage/header-search-polish.css?v=20261120-1','<script src="assets/homepage/header-search-polish.js"></script>\n');
- atTail('assets/homepage/service-experience.css?v=20261120-1','<script src="assets/homepage/service-experience.js"></script>\n');
- atTail('assets/marketplace/listing-experience.css?v=20261120-1','<script src="assets/marketplace/listing-experience.js"></script>\n');
+ const scripts=['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js','assets/homepage/premium-homepage.js','assets/homepage/header-ads.js','assets/homepage/header-search-polish.js','assets/homepage/service-experience.js','assets/marketplace/listing-experience.js'].map(src=>`<script defer blocking="render" src="${src}"></script>\\n`);
+ const restoredScripts=new Set();
+ for(const script of scripts){const count=html.split(script).length-1;assert(count<=1,'at most one exact V4.18 render-blocking script: '+script);if(count){html=html.replace(script,'');restoredScripts.add(script.match(/src="([^"]+)"/)[1]);}}
+ const legacyScript=src=>restoredScripts.has(src)?`<script src="${src}"></script>\\n`:'';
+ const atTail=(href,tags)=>{const marker=`<link rel="stylesheet" href="${href}">\\n`,index=html.lastIndexOf(marker);assert(index>=0,'exact V4.18 legacy tail slot: '+href);const end=index+marker.length;html=html.slice(0,end)+tags+html.slice(end);};
+ atTail('assets/homepage/homepage.css?v=20261120-1',['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js'].map(legacyScript).join(''));
+ atTail('assets/homepage/premium-homepage.css?v=20261120-1',legacyScript('assets/homepage/premium-homepage.js'));
+ atTail('assets/homepage/header-ads.css?v=20261120-1',legacyScript('assets/homepage/header-ads.js'));
+ atTail('assets/homepage/header-search-polish.css?v=20261120-1',legacyScript('assets/homepage/header-search-polish.js'));
+ atTail('assets/homepage/service-experience.css?v=20261120-1',legacyScript('assets/homepage/service-experience.js'));
+ atTail('assets/marketplace/listing-experience.css?v=20261120-1',legacyScript('assets/marketplace/listing-experience.js'));
  const prepare='\n\n    window.AUSTA_LISTING_EXPERIENCE?.prepare(overlay);\n\n';const prepareCount=html.split(prepare).length-1;assert(prepareCount<=1,'at most one exact V4.18 pre-attach preparation');if(prepareCount)html=html.replace(prepare,'\n\n');
  const currentLegacyAddListing="if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){";const historicalLegacyAddListing="if(top&&!document.getElementById('v32HeaderAddListing')){";const guardCount=html.split(currentLegacyAddListing).length-1;assert(guardCount<=1,'at most one exact V4.18 legacy listing fallback guard');if(guardCount)html=html.replace(currentLegacyAddListing,historicalLegacyAddListing);
  return html;
