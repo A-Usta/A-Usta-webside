@@ -1,1 +1,730 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíß~xİ:-jZ.¶›­–)Ş³RòòW†7B&Wf–WvVBc2ãBæBc2ãrf–ÆRf–ævW'&–çG2âÆÂöÆFW"&Vw&W76–öâ&÷VæF&–W2&VÖ–âWF†÷&—FF—fRà¦6öç7B76W'C×&WV—&R‚væöFS¦76W'B÷7G&–7Br’Æg3×&WV—&R‚væöFS¦g2r’ÇFƒ×&WV—&R‚væöFS§F‚r’Ç¶7&VFT†6‡Ó×&WV—&R‚væöFS¦7'—Fòr“°¦6öç7B&ö÷C×F‚ç&W6öÇfR…õöF—&æÖRÂrââòââr’ÆF–vW7C×3Óæ7&VFT†6‚‚w6†#Sbr’çWFFR‡2’æF–vW7B‚v†W‚r“°¦6öç7B7Vff—ƒÒ%ÆãÂÒÒc2ãB†öÖR&W6VçFF–öã²W†—7F–ærÆ–6F–öâ6öçG&7G2&VÖ–âWF†÷&—FF—fRâÒÓåÆãÆÆ–æ²&VÃÕÂ'7G–ÆW6†VWEÂ"‡&VcÕÂ&76WG2ö†öÖWvRö†öÖWvRæ775Â#åÆãÇ67&—B7&3ÕÂ&76WG2ö†öÖWvRöÖö&–ÆRÖÆ–æ·2æ§5Â#ãÂ÷67&—CåÆãÇ67&—B7&3ÕÂ&76WG2ö†öÖWvRö6ö×ç’Ö6öçF7Bæ§5Â#ãÂ÷67&—CåÆãÇ67&—B7&3ÕÂ&76WG2ö†öÖWvRö†öÖWvRæ§5Â#ãÂ÷67&—CåÆâ#°¦6öç7Bfö÷FW#Ò#Æfö÷FW"6Æ73ÕÂ&fö÷FW%Â"–CÕÂ&W7F&öfW76–öæÄfö÷FW%Â#ãÆF—b6Æ73ÕÂ'c3BÖfö÷FW"Ö–ææW%Â#ãÇ7G&öæsäÕU5DÂ÷7G&öæsãÇägFöÖö&–ÂEÇSf6ç–5ÇS3â&—"ÇSf6çfæFãÂ÷ãÆæb&–ÖÆ&VÃÕÂ$ÕÇS#S–ÇVÖBeÇS#S’EÇS#S—7EÇS#S–µÂ#ãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ6&÷WEÂ#ä†ÇS3ÕÇS3¦FÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ66öçF7EÂ#åÇS†fÆÇS#S“ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ76W'f–6W5Â#å†–FÕÇS#S—FÅÇS#S—&–Ö—£ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ6GfW'F—6–æuÂ#å&V¶ÆÒ–W&ÅÇS#S•ÇSVfF—&ÕÇS#S“ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ6w&VVÖVçEÂ#åÇS37F–fEÇS#S•ÇSSv’&¥ÇS3ÆÇSVfÖ5ÇS3ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ7&—f7•Â#äÕÇS#S—†f–Æ–²6—–5ÇS#S—F“ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ7'VÆW5Â#å–FÆ#ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ6Æ—7F–ær×'VÆW5Â#äVÆâ–W&ÅÇS#S•ÇSVfF—&ÕÇS#S’–FÆ%ÇS3ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ6†VÇÂ#å–&EÇS3ÒÕÇS#S—&µÇS#S—¦“ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ6fÂ#åFW¢×FW¢fW&–ÅÇS#S–â7VÆÆ#ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ7FV6†æ–6Â×7W÷'EÂ#åFW†æ–¶’EÇS#S—7EÇS#S–³ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ66ö×Æ–çG5Â#åÇSVV–¶•ÇS#S—BeÇS#S’ÕÇSf7&6•ÇS#S—FÅÇS#S—#ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ6'&æG5Â#ägFöÖö&–ÂÖ&¶Æ%ÇS3ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ66FVv÷&–W5Â#ägFöÖö&–Â¶FW÷&—–Æ%ÇS3ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ7'G5Â#äV‡F—–B†—75ÇS#S–ÅÇS#S—&“ÂöãÆ‡&VcÕÂ&–æfòö–æFW‚æ‡FÖÂ76W'f–6UÂ#ägF÷6W'f—6ÅÇS#S—#ÂöãÂöæcãÂöF—cãÂöfö÷FW#â"ÆöÆDfö÷FW#Ò#Æfö÷FW"6Æ73ÕÂ&fö÷FW%Â#ãÆF—b6Æ73ÕÂ&fö÷FW"Öw&–EÂ#ãÆF—cãÆF—b6Æ73ÕÂ&'&æEÂ#ãÇ7â6Æ73ÕÂ&'&æBÖÆövò'&æBÖÆövòÖgVÆÅÂ#äÕU5DÂ÷7ããÇ7â6Æ73ÕÂ&'&æB×FW‡EÂ#ãÇ7G&öæsäÕU5DÂ÷7G&öæsãÇ6ÖÆÃägFöÖö&–Æ–æ—¢ÇSf5ÇSSuÇSf6â…ÇS#S—"ÇSVfW“Â÷6ÖÆÃãÂ÷7ããÂöF—cãÇäÕU5DÇS#BgFöÖö&–Â†–FÕÇS#S—FÅÇS#S—&’ÂV‡F—–B†—75ÇS#S–ÅÇS#S—&’ÂVÆâeÇS#S’åÇS#S—Æ——–B†–FÕÇS#S—FÅÇS#S—&–æ’&—"ÆFf÷&ÖF&—&ÅÇS#S•ÇSVfF—%ÇS#S–â6—7FVÒãÂ÷ãÂöF—cãÆF—cãÆƒCåÇS†g62%ÇScfÆÕÇS#S–ÅÇS#S—#ÂöƒCãÆ‡&VcÕÂ"76W'f–6W5Â#å†–FÕÇS#S—FÅÇS#S—#ÂöãÆ‡&VcÕÂ"6W7FÆÄgVæ7F–öç5Â#ägFöÖö&–Â&¦%ÇS3ÂöãÆ‡&VcÕÂ"6W7FÆÄgVæ7F–öç5Â#äV‡F—–B†—75ÇS#S–ÅÇS#S—&“ÂöãÆ‡&VcÕÂ"6W7FÆÄgVæ7F–öç5Â#å†&–6EÇS#S–â6–f&•ÇSVcÂöãÆ‡&VcÕÂ"6W7FÆÄgVæ7F–öç5Â#äÆöv—7F–¶ÂöãÂöF—cãÆF—cãÆƒCäÕÇS#S–ÇVÖCÂöƒCãÆ‡&VcÕÂ"6W7FÆÄgVæ7F–öç5Â#ä†ÇS3ÕÇS3¦FÂöãÆ‡&VcÕÂ"6W7FÆÄgVæ7F–öç5Â#åÇS37F–fEÇS#S’ÇSVeÇS#S—'FÅÇS#S—&“ÂöãÆ‡&VcÕÂ"6W7FÆÄgVæ7F–öç5Â#äÕÇS#S—†f–Æ–²6—–5ÇS#S—F“ÂöãÆ‡&VcÕÂ"6W7FÆÄgVæ7F–öç5Â#åEÇS#S—%ÇS#S–fFÇSVfÅÇS3ÂöãÂöF—cãÆF—cãÆƒCäEÇS#S—7EÇS#S–³ÂöƒCãÆ‡&VcÕÂ"6W7FÆÄgVæ7F–öç5Â#ädÂöãÆ‡&VcÕÂ"6W7FÆÄgVæ7F–öç5Â#ä6æÅÇS3EÇS#S—7EÇS#S–³ÂöãÆ‡&VcÕÂ'FVÃ¢³““CS#3CScuÂ#â³““BS#2CRcsÂöãÆ‡&VcÕÂ&Ö–ÇFó§7W÷'D×W7Fæ¥Â#ç7W÷'D×W7Fæ£ÂöãÂöF—cãÆF—cãÆƒCåEÇS#S—F&—ÅÇS#S—&–Ö—£ÂöƒCãÆF—b6Æ73ÕÂ&5Â#ãÇ7â6Æ73ÕÂ&Ö&FvUÂ#åÇS#V#bvöövÆRÆ“Â÷7ããÇ7â6Æ73ÕÂ&Ö&FvUÂ#åÇVc†fb7F÷&SÂ÷7ããÂöF—cãÇåÇVCƒ65ÇVFFSeÇVCƒ65ÇVFFfb¥ÇS#S—&&–6âF–Æ•ÇS#3CÂ÷ãÂöF—cãÂöF—cãÆF—b6Æ73ÕÂ&6÷—&–v‡EÂ#ãÇ7ãåÇS’##bÕU5Dâ%ÇSf7EÇSf6â…ÇSf7WÆ"÷'VçW"ãÂ÷7ããÇ7ãå&VÖ—VÒÆFf÷&ÒT’ÇS##"¥ÇS#S—&&–6ãÂ÷7ããÂöF—cãÂöfö÷FW#â#°¦6öç7Bc3W7Vff—ƒÒ#ÂÒÒc2ãR6ö×7B†öÖR6ö×÷6—F–öã²÷&–v–æÂÆöFW'2æB6öçG&7G2&WF–æVBâÒÓåÆãÆÆ–æ²&VÃÕÂ'7G–ÆW6†VWEÂ"‡&VcÕÂ&76WG2ö†öÖWvR÷&VÖ—VÒÖ†öÖWvRæ775Â#åÆãÇ67&—B7&3ÕÂ&76WG2ö†öÖWvR÷&VÖ—VÒÖ†öÖWvRæ§5Â#ãÂ÷67&—CåÆâ#°¦6öç7Bc3S7Vff—ƒÒ#ÂÒÒc2ãRã†VFW"æB†öÖRGfW'F—6–æröæÇ’âÒÓåÆãÆÆ–æ²&VÃÕÂ'7G–ÆW6†VWEÂ"‡&VcÕÂ&76WG2ö†öÖWvRö†VFW"ÖG2æ775Â#åÆãÇ67&—B7&3ÕÂ&76WG2ö†öÖWvRö†VFW"ÖG2æ§5Â#ãÂ÷67&—CåÆâ#°¦6öç7Bc3S'7Vff—ƒÒ#ÂÒÒc2ãRã"†VFW"÷6V&6‚&W6VçFF–öã²W†—7F–ær6öçG&7G2&WF–æVBâÒÓåÆãÆÆ–æ²&VÃÕÂ'7G–ÆW6†VWEÂ"‡&VcÕÂ&76WG2ö†öÖWvRö†VFW"×6V&6‚×öÆ—6‚æ775Â#åÆãÇ67&—B7&3ÕÂ&76WG2ö†öÖWvRö†VFW"×6V&6‚×öÆ—6‚æ§5Â#ãÂ÷67&—CåÆâ#°¦6öç7Bc3S77Vff—ƒÒ#ÂÒÒc2ãRã26W'f–6R&W6VçFF–öâæB†öÖR6ÆVçWöæÇ’âÒÓåÆãÆÆ–æ²&VÃÕÂ'7G–ÆW6†VWEÂ"‡&VcÕÂ&76WG2ö†öÖWvR÷6W'f–6RÖW‡W&–Væ6Ræ775Â#åÆãÇ67&—B7&3ÕÂ&76WG2ö†öÖWvR÷6W'f–6RÖW‡W&–Væ6Ræ§5Â#ãÂ÷67&—CåÆâ#°¦6öç7B6W'f–6TW‡÷'G3Õµ²'v–æF÷räU5DõcSC×¶÷Vå6W'f–6RÆFD6FVv÷'”–ÖvW7Ó²"Â'v–æF÷räU5DõcSC×¶÷Vå6W'f–6RÆFD6FVv÷'”–ÖvW2Æ6FVv÷&–W3¤ö&¦V7Bæg&VW¦R„ö&¦V7Bæ¶W—2…’—Ó²%ÒÂ²'v–æF÷räU5DõcSUõ$õDT5DTC×¶÷Vå&÷FV7FVBÆÆö6´öÆEW7FT—Ó²"Â'v–æF÷räU5DõcSUõ$õDT5DTC×¶÷Vå&÷FV7FVBÆÆö6´öÆEW7FT’Æ6FVv÷&–W3¤ö&¦V7Bæg&VW¦R„ö&¦V7Bæ¶W—2„dõ$Õ2’—Ó²%ÕÓ°¦gVæ7F–öâæ÷&ÖÆ—¦U6W'f–6T6&D–FVçF—G•6VÆV7F÷'2†‡FÖÂ—°¢6öç7B6VÆV7F÷'3Õµ²v'WGFöå¶FF×c#"×F÷×F—FÆSÒ$Wf·VF÷"%ÒrÂv'WGFöã¦f—'7BÖ6†–ÆBuÒÅ²v'WGFöå¶FF×c#"×F÷×F—FÆR£Ò%œ;Æ²%ÒrÂv'WGFöã¦Æ7BÖ6†–ÆBuÕÓ°¢f÷"†6öç7B¶7W'&VçBÆ&6VÆ–æUÒöb6VÆV7F÷'2—°¢6öç7B6÷VçCÖ‡FÖÂç7Æ—B†7W'&VçB’æÆVæwF‚Ó°¢76W'B†6÷VçCÓÓÓÇÆ6÷VçCÓÓÓBÂvW†7Bf÷W"6W'f–6RÖ6&B–ÖvR6VÆV7F÷"&÷VæF&–W3¢r¶7W'&VçB“°¢–b†6÷VçB–‡FÖÃÖ‡FÖÂç&WÆ6TÆÂ†7W'&VçBÆ&6VÆ–æR“°¢Ğ¢6öç7B–ÖvU7G–ÆSÒ#Ç7G–ÆR–CÕÂ&W7F×cC“r×6W'f–6RÖ6&BÖ–ÖvW5Â#â6†öÖR6W7FF÷W&vVçEc#B¶FF×c#"×F÷×F—FÆSÕÂ$Wf·VF÷%Â%Ó£¦&Vf÷&W¶&6¶w&÷VæBÖ–ÖvS§W&Â…Â&76WG2öW7FÖ†öÖRöWf·VF÷"çvV'Â"’–×÷'FçGÒ6†öÖR6W7FF÷W&vVçEc#B¶FF×c#"×F÷×F—FÆR£ÕÂ%œ;ÆµÂ%Ó£¦&Vf÷&W¶&6¶w&÷VæBÖ–ÖvS§W&Â…Â&76WG2öW7FÖ†öÖR÷—V¶F6–ÖçvV'Â"’–×÷'FçGÒ6†öÖR6W7FF÷W&vVçEc#Cæ'F–6ÆU¶FFÖW7FÖ6†&v–ærÖ÷VãÕÂ'G'VUÂ%Óâç6W'f–6RÖ–6öç¶&6¶w&÷VæC¢6ffccW&Â‚vFF¦–ÖvR÷7fr·†ÖÃ¶&6ScBÅ„ã%§”#F%w‡V7£–…#4F÷dÃ6C6G“S4×“Wf6Ö7dÖ¤tÔ3—¦FÖ6””…§¥†D6#6s”–¤tÔ4Tæ”Tæ”–u¦ÖÇ6$C–&Ó—U¥4’´6”u„¦Å“5vTC”ÕF¶””†³”–¦¶””†G¤…&õ4“×”–vug£&ƒ4“4Ö”–v6æs”–¦v””u§$ws”–”æÕ¦Õ–””„ã6Ó—%¥C”—¤—tÖ¤”Ô4–v35'–#'FÄÅ†G¤…&õ4“–“‚´6”u„¦Å“5vTC”Ö¦6””†³”–¤SD–”#6u#C”Ö¦6””v†ÆvFöDC”ÕD””„£E4—¤–”&Öw‡54–¥¦Õ—tÔDt–“‚´6”u„&†Dvvu¤C–%E¤”DÓÅDWt”DSFÇ4ÅEtÕEtÕEDÕFÆôÅFÇ4å3„Ôfö””u§$ws”–”æÕ¦¤tÔD”Ç£D´”4†4tc4&µ4¤äæ¤–tÖ¦†ôôtS4”F6tÔ4t”DVtç”6F¤S5•F¶tõ4t”DtÕ3T”FÆôÅEV””„ã6Ó—%¥C”—¤—tÖ¤”Ô4–v35'–#'FÄÅ†G¤…&õ4“–”'¦D„§f%WF$vÇU¥tæ†4C–6Ó“&Õ”Ç£D´”4†4tc4&µ4¤äæ¤ÖtåF†ôÅEc$ÕDfôôe“ô4–u¦ÖÇ6$C”“%¦Õ¦”–v35'–#'FÅ4–¤Ö¤”ÔD—t–”'¦D„§f%WFC&Æ¶Dvs”–¤Ö””„ã6Ó—%¥36sVÆÓ—&£–6Ó“&Õ”Ç£D´”4†4tc4&µ4¤äÕDÖtôD¦ôåFv””„ã6Ó—%¥C”—¤—tÖ¤”Ô4–v35'–#'FÄÅ†G¤…&õ4“–”'¦D„§f%WF$vÇU¥tæ†4C–6Ó“&Õ”Ç£D´”4†4tc4&µ4¤äÕEtç¥¦ôÕD'4æ“6D“$Fvtã&sVF¦D”ÕE#$ÅFF–”&Öw‡54–¥¦Õ—tÔDt–”'¦D„§f%S”–”×”ÔD—tÖ¤””„ã6Ó—%¥36u#C”×”–v35'–#'FÄÅw‡&Õg#&ÇU4§–#5gU¤4—evöt”G†¦„¦¦$uVu“6s”–¤“4–”&¦UC”ôDÖ””„“”–¥””u§$ws”–”×”ÔD—tÖ¤”Ç£C…“&Ç•“'†Ä”tãE4“ç”–u“6³”–¦w¤–”'•4“–”&Öw‡54–¤Ö¤”ÔD—t–“‚´6§wf35¦åvóÒr’6VçFW"ö6öçF–âæò×&WVB–×÷'FçC¶föçB×6—¦S£–×÷'FçGÓÂ÷7G–ÆSâ#°¢–b†‡FÖÂæ–æ6ÇVFW2‚v–CÒ&W7F×cC“r×6W'f–6RÖ6&BÖ–ÖvW2"r’—°¢76W'BæWVÂ†‡FÖÂç7Æ—B†–ÖvU7G–ÆR’æÆVæwF‚Ã"ÂvW†7BtT"6†&v–ær6&B–ÖvR7G–ÆRr“°¢‡FÖÃÖ‡FÖÂç&WÆ6R‚uÆâr¶–ÖvU7G–ÆRÂrr“°¢Ğ¢&WGW&â‡FÖÃ°§Ğ¦gVæ7F–öâæ÷&ÖÆ—¦UcCD÷væW$v&TÆ—7F–æu&ö¦V7F–öç2†‡FÖÂ—°¢6öç7B6†ævVCÒ"ç6VÆV7B‚v–BÆ÷væW%ö–BÇ7FGW2r’#°¢6öç7BÖ–æw3Õ°¢²v7–æ2gVæ7F–öâ6fUfV†–6ÆR‚rÂv7–æ2gVæ7F–öâ6fTÖ&¶WGÆ6R‚rÂ"ç6VÆV7B‚v–BÇ7FGW2r’%ÒÀ¢²v7–æ2gVæ7F–öâ6fTÖ&¶WGÆ6R‚rÂv7–æ2gVæ7F–öâ6fU&÷f–FW"‚rÂrç6VÆV7B‚’uÒÀ¢²v7–æ2gVæ7F–öâ6fU&÷f–FW"‚rÂv7–æ2gVæ7F–öâWFFTÆ—7F–ær‚rÂrç6VÆV7B‚’uÒÀ¢²v7–æ2gVæ7F–öâWFFTÆ—7F–ær‚rÂrò¢ÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÕÆâÔ5DU"4dR$õUDU"rÂ"ç6VÆV7B‡F&ÆSÓÓÒwfV†–6ÆUöÆ—7F–æw2sòv–BÇ7FGW2s¢r¢r’%ÒÀ¢²v7–æ2gVæ7F–öâWFFTFVÆW"‚rÂv7–æ2gVæ7F–öâ6fTFVÆW"‚rÂrç6VÆV7B‚’uÒÀ¢²v7–æ2gVæ7F–öâ6fTFVÆW"‚rÂrò¢ÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÓÕÆâD4‚cS24dRrÂrç6VÆV7B‚’uĞ¢Ó°¢f÷"†6öç7B·7F'BÆVæBÆ&6VÆ–æUÒöbÖ–æw2—°¢6öç7Bg&öÓÖ‡FÖÂæ–æFW„öb‡7F'B’ÇFóÖ‡FÖÂæ–æFW„öb†VæBÆg&öÒ·7F'BæÆVæwF‚“°¢–b†g&öÓÃÇÇFóÃÖg&öÒ–6öçF–çVS°¢6öç7B6V7F–öãÖ‡FÖÂç6Æ–6R†g&öÒÇFò’Æ6÷VçC×6V7F–öâç7Æ—B†6†ævVB’æÆVæwF‚Ó°¢76W'B†6÷VçCÓÓÓÇÆ6÷VçCÓÓÓÂvW†7BcBãB÷væW"Öv&RÆ—7F–ær&W7öç6R&÷VæF'“¢r·7F'B“°¢–b†6÷VçB–‡FÖÃÖ‡FÖÂç6Æ–6RƒÆg&öÒ’·6V7F–öâç&WÆ6R†6†ævVBÆ&6VÆ–æR’¶‡FÖÂç6Æ–6R‡Fò“°¢Ğ¢&WGW&â‡FÖÃ°§Ğ¦W‡÷'G2ææ÷&ÖÆ—¦UcCD÷væW$v&TÆ—7F–æu&ö¦V7F–öç3Öæ÷&ÖÆ—¦UcCD÷væW$v&TÆ—7F–æu&ö¦V7F–öç3°¦gVæ7F–öâæ÷&ÖÆ—¦UcC$Æ—7F–æuV&Æ—6‚†‡FÖÂ—°¢6öç7BW†7CÒ†g&öÒÇFòÆÆ&VÂ“Óç°¢6öç7B6÷VçCÖ‡FÖÂç7Æ—B†g&öÒ’æÆVæwF‚Ó°¢76W'B†6÷VçCÓÓÓÇÆ6÷VçCÓÓÓÂvW†7BcBã"r¶Æ&VÂ“°¢–b†6÷VçB–‡FÖÃÖ‡FÖÂç&WÆ6R†g&öÒÇFò“°¢Ó°¢W†7B‚r6öç7BVF—DvVæW&F–öãÒ²¶f÷&ÔvVæW&F–öã²rÂr²¶f÷&ÔvVæW&F–öã²rÂvVF—BvVæW&F–öâ&÷VæF'’r“°¢W†7B‚"–b†VF—DvVæW&F–öâÓÖf÷&ÔvVæW&F–öâÇÂ7W'&VçDVF—Còæ–BÓÖ—FVÒæ–B—&WGW&ãµÆâ—FVÓ×²ââæ—FVÒÇf–ã§G—Vöb&—fFUf–ãÓÓÒw7G&–ærs÷&—fFUf–ã¦çVÆÇÓ²"Â"—FVÓ×²ââæ—FVÒÇf–ã§G—Vöb&—fFUf–ãÓÓÒw7G&–ærs÷&—fFUf–ã¦çVÆÇÓ²"Âw÷7BÕ%27FÆRVF—BwV&Br“°¢W†7B‚r–b†VF—DvVæW&F–öâÓÖf÷&ÔvVæW&F–öâÇÂ7W'&VçDVF—Còæ–BÓÖ—FVÒæ–B—&WGW&ãµÆåÆåÆâ'V–ÆDÖöFÂ‚“²rÂr'V–ÆDÖöFÂ‚“²rÂw&R×&VæFW"7FÆRVF—BwV&Br“°¢W†7B‚rYì™–¶–ÆÌ™—&’&—"Ö&—"6\:v–ã²Œ™—"6\:v–Ò™—gl™–Æ¶–Ì™—,™’™–Æl™’öÇVçW"âÖ·6–×VÒYü™–¶–ÂârÂr&—"æ\:|™’&VÂYü™–¶–Â™–Æl™’VL™’&–Ì™—'6–æ—¢ârÂvÖVF–6VÆV7F–öâ†VÇr“°¢W†7B‚r–CÒ&W7FcS4D–ÖvW2%ÆâG—SÒ&f–ÆR%Æâ66WCÒ&–ÖvRò¢%ÆâârÂr–CÒ&W7FcS4D–ÖvW2%ÆâG—SÒ&f–ÆR%Æâ66WCÒ&–ÖvRò¢%Æâ×VÇF—ÆUÆâârÂw6–ævÆR×6VÆV7F–öâ–çWBr“°¢&WGW&â‡FÖÃ°§Ğ¦W‡÷'G2ææ÷&ÖÆ—¦UcCc'VçF–ÖSÖ‡FÖÃÓç°¢‡FÖÃÖæ÷&ÖÆ—¦UcC$Æ—7F–æuV&Æ—6‚†‡FÖÂ“°¢6öç7B'VçF–ÖUFsÒsÇ67&—B7&3Ò&76WG2÷'VçF–ÖRöVçf—&öæÖVçBæ§2#ãÂ÷67&—CåÆâs°¢–b†‡FÖÂæ–æ6ÇVFW2‡'VçF–ÖUFr’—¶76W'BæWVÂ†‡FÖÂç7Æ—B‡'VçF–ÖUFr’æÆVæwF‚Ã"ÂvöæRW†7BcBãb'VçF–ÖRÖöGVÆR–×÷'Br“¶‡FÖÃÖ‡FÖÂç&WÆ6R‡'VçF–ÖUFrÂrr“·Ğ¢6öç7Bg&öÓÒ&6öç7BW7F'VçF–ÖRÒv–æF÷räU5DôTåd•$ôäÔTåBç&W6öÇfR…5U$4UõU$ÂÅ5U$4Uôäôåô´U’“µÆæ6öç7B7W&6T6Æ–VçBÒW7F'VçF–ÖRòv–æF÷rç7W&6Ræ7&VFT6Æ–VçB†W7F'VçF–ÖRçW&ÂÆW7F'VçF–ÖRæ¶W’’¢çVÆÃµÆçv–æF÷räU5Dõ%TåD”ÔUôTåbÒW7F'VçF–ÖSòæVçf—&öæÖVçBÇÂwVæf–Æ&ÆRsµÆçv–æF÷räU5Dô•ô$4RÒv–æF÷räU5DôTåd•$ôäÔTåBæ”&6R‚“µÆçv–æF÷räU5Dõ5U$4RÒ7W&6T6Æ–VçCµÆæ–b‚W7F'VçF–ÖRbbv–æF÷räU5DôTåd•$ôäÔTåBæÖöFR‚“ÓÓÒwFW7Br—µÆâv–æF÷ræF—7F6„WfVçB†æWr7W7FöÔWfVçB‚vW7F§'VçF–ÖS¦&Æö6¶VBrÇ¶FWF–Ã§¶Vçf—&öæÖVçC¢wFW7Bw×Ò’“µÆçÒ#°¢6öç7BFóÒ&6öç7B7W&6T6Æ–VçBÒv–æF÷rç7W&6Ræ7&VFT6Æ–VçB…Æâ5U$4UõU$ÂÅÆâ5U$4Uôäôåô´U•Æâ“µÆåÆçv–æF÷räU5Dõ5U$4RÒ7W&6T6Æ–VçC²#°¢–b†‡FÖÂæ–æ6ÇVFW2†g&öÒ’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†g&öÒ’æÆVæwF‚Ã"ÂvW†7Bf–ÂÖ6Æ÷6VBDU5B'VçF–ÖR&ö÷G7G&r“¶‡FÖÃÖ‡FÖÂç&WÆ6R†g&öÒÂ‚“ÓçFò“·Ğ¢6öç7B7&VFUFV×ÆFSÒ&G·v–æF÷räU5DôTåd•$ôäÔTåBæ”&6R‚—Ò÷6W'f–6RÖ÷&FW'6#°¢–b†‡FÖÂæ–æ6ÇVFW2†7&VFUFV×ÆFR’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†7&VFUFV×ÆFR’æÆVæwF‚Ã"ÂvW†7BcBãb6W'f–6RÖ÷&FW"7&VFR’&6Rr“¶‡FÖÃÖ‡FÖÂç&WÆ6R†7&VFUFV×ÆFRÂ"v‡GG3¢òö×W7F×vV'6–FRæöç&VæFW"æ6öÒ÷6W'f–6RÖ÷&FW'2r"“·Ğ¢6öç7BF—7F6…FV×ÆFSÒ&G·v–æF÷räU5DôTåd•$ôäÔTåBæ”&6R‚—Ò÷6W'f–6RÖ÷&FW'2òG²#°¢–b†‡FÖÂæ–æ6ÇVFW2†F—7F6…FV×ÆFR’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†F—7F6…FV×ÆFR’æÆVæwF‚Ã"ÂvW†7BcBãb6W'f–6RÖ÷&FW"F—7F6‚’&6Rr“¶‡FÖÃÖ‡FÖÂç&WÆ6R†F—7F6…FV×ÆFRÂv‡GG3¢òö×W7F×vV'6–FRæöç&VæFW"æ6öÒ÷6W'f–6RÖ÷&FW'2òG²r“·Ğ¢6öç7B“Òwv–æF÷räU5DôTåd•$ôäÔTåBæ”&6R‚“²s°¢6öç7B&WÆ6VÖVçG3Õ°¢²&6öç7BU5DôÄ•5D”äuôÔTD”ô’ÕÆâ"¶’Â&6öç7BU5DôÄ•5D”äuôÔTD”ô’ÕÆâv‡GG3¢òö×W7F×vV'6–FRæöç&VæFW"æ6öÒs²"ÃÒÀ¢²&6öç7BU5Dô•ô$4RÕÆâ"¶’Â&6öç7BU5Dô•ô$4RÕÆâv‡GG3¢òö×W7F×vV'6–FRæöç&VæFW"æ6öÒs²"ÃÒÀ¢²&6öç7B•ô$4RÕÆâ"¶’Âv6öç7B•ô$4RÕÆâ&‡GG3¢òö×W7F×vV'6–FRæöç&VæFW"æ6öÒ#²rÃ%ÒÀ¢²&6öç7B$4´TäCÕÆâ"¶’Â&6öç7B$4´TäCÕÆâv‡GG3¢òö×W7F×vV'6–FRæöç&VæFW"æ6öÒs²"ÃĞ¢Ó°¢f÷"†6öç7B¶g&öÒÇFòÆ6÷VçEÒöb&WÆ6VÖVçG2—¶–b†‡FÖÂæ–æ6ÇVFW2†g&öÒ’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†g&öÒ’æÆVæwF‚Æ6÷VçB³ÂvW†7BcBãb&6¶VæBVæGö–çB&÷VæF'’r“¶‡FÖÃÖ‡FÖÂç7Æ—B†g&öÒ’æ¦ö–â‡Fò“·×Ğ¢6öç7BfV†–6ÆU&ö¦V7F–öãÒv–BÆ÷væW%ö–BÆÆ—7F–æu÷G—RÇ7FGW2Æ'&æBÆÖöFVÂÇ–V"ÆÖ–ÆVvRÆ&öG•÷G—RÆgVVÅ÷G—RÇG&ç6Ö—76–öâÆVæv–æRÆ6öÆ÷"Ç&–6RÆF–Ç•÷&–6RÆ7W'&Væ7’ÆFW÷6—BÇ&Vv–öâÆF—7G&–7BÆFG&W72ÆFW67&—F–öâÇ†öæRÆ†5÷f–FVòÆ7&VFVEöBÇWFFVEöBÇV&Æ—6†VEöBÆW‡—&W5öBÇ&öÖ÷F–öå÷G—RÇ&öÖ÷F–öå÷7F'FVEöBÇ&öÖ÷F–öå÷VçF–ÂÆÆ7Eö&ö÷7FVEöBÆVæv–æU÷föÇVÖRÆ†÷'6W÷vW"ÆG&—fWG&–âÇfV†–6ÆUö6öæF—F–öâÇ6VG2ÆFÖvUö6öæF—F–öâÆÖ&¶WBÆ&'FW%öf–Æ&ÆRÆ7&VF—Eöf–Æ&ÆRÇ6VÆÆW%÷&öf–ÆUö–BÇf–å÷V&Æ–2Ç&VçFÅ÷G—RÆ6öçF7EöæÖRÆFWF–Ç2s°¢6öç7BF÷V&ÆU&ö¦V7F–öãÖç6VÆV7B…Â"G·fV†–6ÆU&ö¦V7F–öçÕÂ"–Ç6–ævÆU&ö¦V7F–öãÖç6VÆV7B…ÂrG·fV†–6ÆU&ö¦V7F–öçÕÂr–°¢–b†‡FÖÂæ–æ6ÇVFW2†F÷V&ÆU&ö¦V7F–öâ’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†F÷V&ÆU&ö¦V7F–öâ’æÆVæwF‚Ã2ÂvW†7BGvòcBãbfV†–6ÆRFWF–Â6öÇVÖâÆÆ÷vÆ—7G2r“¶‡FÖÃÖ‡FÖÂç&WÆ6TÆÂ†F÷V&ÆU&ö¦V7F–öâÂrç6VÆV7B…Â"¥Â"’r“·Ğ¢–b†‡FÖÂæ–æ6ÇVFW2‡6–ævÆU&ö¦V7F–öâ’—¶76W'BæWVÂ†‡FÖÂç7Æ—B‡6–ævÆU&ö¦V7F–öâ’æÆVæwF‚Ã2ÂvW†7BGvòcBãbfV†–6ÆRFWF–Â6Æ–6²6öÇVÖâÆÆ÷vÆ—7G2r“¶‡FÖÃÖ‡FÖÂç&WÆ6TÆÂ‡6–ævÆU&ö¦V7F–öâÂ"ç6VÆV7B‚r¢r’"“·Ğ¢6öç7BVW'”wV&G3Õ°¢²"ç6VÆV7B‚v–BÇ7FGW2r’"Ârç6VÆV7B‚’rÃÂv÷væW"7FGW2wV&BuÒÀ¢²"ç6VÆV7B‡F&ÆSÓÓÒwfV†–6ÆUöÆ—7F–æw2sòv–BÇ7FGW2s¢r¢r’"Ârç6VÆV7B‚’rÃÂwF&ÆR×7V6–f–27FGW2wV&BuÒÀ¢¶ç6VÆV7B…Â"G·fV†–6ÆU&ö¦V7F–öçÕÂ"Â¶Ârç6VÆV7B‚"¢"Â²rÃ"ÂwF&ÆRFWF–Â&ö¦V7F–öâuÒÀ¢¶ç6VÆV7B†6öæf–rçF&ÆSÓÓÒwfV†–6ÆUöÆ—7F–æw2sòrG·fV†–6ÆU&ö¦V7F–öçÒs¢r¢r–Ârç6VÆV7B‚"¢"’rÃÂvÆ–fV7–6ÆRFWF–Â&ö¦V7F–öâuĞ¢Ó°¢f÷"†6öç7B¶g&öÒÇFòÆ6÷VçBÆÆ&VÅÒöbVW'”wV&G2—¶–b†‡FÖÂæ–æ6ÇVFW2†g&öÒ’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†g&öÒ’æÆVæwF‚Æ6÷VçB³ÂvW†7BcBãbr¶Æ&VÂ“¶‡FÖÃÖ‡FÖÂç7Æ—B†g&öÒ’æ¦ö–â‡Fò“·×Ğ¢6öç7BcCcf–äf÷&ÖGF–æsÒ%ÆåÆåÆåÆâFVÆWFRFWF–Ç5²ud”âÖ¶öBuÓ²òòd”âWF†÷&—G’—2F†RFVF–6FVB&öGV7F–öâ6öÇVÖâöæÇ’â#°¢–b†‡FÖÂæ–æ6ÇVFW2‡cCcf–äf÷&ÖGF–ær’—¶76W'BæWVÂ†‡FÖÂç7Æ—B‡cCcf–äf÷&ÖGF–ær’æÆVæwF‚Ã"ÂvW†7BcBãbãd”â6ÆVçWf÷&ÖGF–ærr“¶‡FÖÃÖ‡FÖÂç&WÆ6R‡cCcf–äf÷&ÖGF–ærÂ%ÆåÆåÆâFVÆWFRFWF–Ç5²ud”âÖ¶öBuÓ²òòd”âWF†÷&—G’—2F†RFVF–6FVB&öGV7F–öâ6öÇVÖâöæÇ’â"“·Ğ¢6öç7B÷væW%fV†–6ÆU6VÆV7CÒ'&–6RÆF–Ç•÷&–6RÇ&Vv–öâÆF—7G&–7BÆ†5÷f–FVòÆ&'FW%öf–Æ&ÆRÆ7&VF—Eöf–Æ&ÆRÇ&öÖ÷F–öå÷G—RÂ#°¢–b†‡FÖÂæ–æ6ÇVFW2†÷væW%fV†–6ÆU6VÆV7B’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†÷væW%fV†–6ÆU6VÆV7B’æÆVæwF‚Ã"ÂvW†7BcBãb÷væW"ÖöæÇ’66÷VçBfV†–6ÆR&ö¦V7F–öâr“¶‡FÖÃÖ‡FÖÂç&WÆ6R†÷væW%fV†–6ÆU6VÆV7BÂ'&–6RÆF–Ç•÷&–6RÇ&Vv–öâÆF—7G&–7BÇf–âÆ†5÷f–FVòÆ&'FW%öf–Æ&ÆRÆ7&VF—Eöf–Æ&ÆRÇ&öÖ÷F–öå÷G—RÂ"“·Ğ¢6öç7B6öç6VçDÖ&·WÖæ¦ö–â‚rr’²‡G—SÓÓÒv6'2ròsÆF—b6Æ73ÕÂ&W7F×cS62Öf–VÆBgVÆÂW7F×f–âÖ6öç6VçEÂ#ãÆÆ&VÃãÆ–çWBG—SÕÂ&6†V6¶&÷…Â"FFÖW7F×f–â×V&Æ–3âd”â¶öGVçR–7F–Ö’VÆæF–ÆYóÂöÆ&VÃãÇ6ÖÆÃäÌK<KÆ"d”âÖ’–ÆìK¢·F—bVÆæF|;g,™’&–Ì™—"âÜ;gf7VBd”âÖÌ™—"&¬KÌKfW&–ÆÜ™–L™–â–7F–Ö’|;g7L™—&–ÆÖ—"ãÂ÷6ÖÆÃãÂöF—câr¢rr“¶°¢–b†‡FÖÂæ–æ6ÇVFW2†6öç6VçDÖ&·W’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†6öç6VçDÖ&·W’æÆVæwF‚Ã"ÂvW†7B÷væW"d”â6öç6VçB6öçG&öÂr“¶‡FÖÃÖ‡FÖÂç&WÆ6R†6öç6VçDÖ&·WÂ"æ¦ö–â‚rr“²"“·Ğ¢6öç7B6öç6VçE–ÆöCÒ"–b‡G—SÓÓÒv6'2r—fÇVW2çf–å÷V&Æ–3Ô&ööÆVâ†Fö7VÖVçBçVW'•6VÆV7F÷"‚r6W7FcS44f–VÆG2¶FFÖW7F×f–â×V&Æ–5Òr“òæ6†V6¶VB“²#°¢–b†‡FÖÂæ–æ6ÇVFW2†6öç6VçE–ÆöB’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†6öç6VçE–ÆöB’æÆVæwF‚Ã"ÂvW†7B÷væW"d”â6öç6VçB–ÆöBr“¶‡FÖÃÖ‡FÖÂç&WÆ6R†6öç6VçE–ÆöBÂrr“·Ğ¢6öç7B&—fFUf–ãÖ–b†—FVÒåõöW7F÷F&ÆSÓÓÒwfV†–6ÆUöÆ—7F–æw2r—°¢6öç7B6Æ–VçC×v–æF÷räU5Dõ5U$4S°¢–b‚6Æ–VçB—F‡&÷ræWrW'&÷"‚tVÆâd”âÖ’;Ì:|;Æâ6W76—–Ü;gf7VBFW––Ââr“°¢6öç7B¶FF§&—fFUf–âÆW'&÷'ÓÖv—B6Æ–VçBç'2‚vW7FövWEö÷væVE÷fV†–6ÆUöÆ—7F–æu÷f–ârÇ·öÆ—7F–æuö–C¦—FVÒæ–GÒ“°¢–b†W'&÷"—F‡&÷ræWrW'&÷"‚ud”â–ÆìK¢VÆâ6†–&–æ–â6W76—–<K–Ì™’÷‡Væ&–Ì™—"âr“°¢—FVÓ×²ââæ—FVÒÇf–ã§G—Vöb&—fFUf–ãÓÓÒw7G&–ærs÷&—fFUf–ã¦çVÆÇÓ°¢Ğ ¦°¢–b†‡FÖÂæ–æ6ÇVFW2‡&—fFUf–â’—¶76W'BæWVÂ†‡FÖÂç7Æ—B‡&—fFUf–â’æÆVæwF‚Ã"ÂvW†7B÷væW"ÖöæÇ’&—fFRd”â‡–G&F–öâr“¶‡FÖÃÖ‡FÖÂç&WÆ6R‡&—fFUf–âÂrr“·Ğ¢6öç7Bf–FVôVF—G3Õ°¢²vÆWB7F—fT–æFWƒÒÓÆ6Æ÷6VCÖfÇ6RÇ67&öÆÄg&ÖSÓÇf–WvW$×WFVC×G'VS·G'—·f–WvW$×WFVCÖÆö6Å7F÷&vRævWD—FVÒ…Â&W7F§f–FVó¦×WFVC§cÂ"’ÓÕÂ&fÇ6UÂ#·Ö6F6‡·ÒrÂvÆWB7F—fT–æFWƒÒÓÆ6Æ÷6VCÖfÇ6RÇ67&öÆÄg&ÖSÓÇf–WvW$×WFVC×G'VS²rÃÂwW'6—7FVçBf–FVò×WFR&W7F÷&RuÒÀ¢²wf–FVòæ6öçG&öÇ3×G'VS·f–FVòæ×WFVC×f–WvW$×WFVC·f–FVòæÆö÷×G'VS·f–FVòçÆ—4–æÆ–æS×G'VS²rÂwf–FVòæ6öçG&öÇ3×G'VS·f–FVòæ×WFVC×G'VS·f–FVòçÆ—4–æÆ–æS×G'VS²rÃÂwf–FVòÆö÷æB×WFR7FFRuÒÀ¢²v6öç7BW6Uv†Vä†–FFVãÒ‚“Óç¶–b†Fö7VÖVçBæ†–FFVâ—f–FV÷2æf÷$V6‚‡f–FVóÓçf–FVòçW6R‚’“·Ó¶Fö7VÖVçBæFDWfVçDÆ—7FVæW"…Âwf—6–&–Æ—G–6†ævUÂrÇW6Uv†Vä†–FFVâ“·&ö÷BåöW7Ff–WvW$6ÆVçWÒ‚“Óç¶6Æ÷6VC×G'VS¶6æ6VÄæ–ÖF–öäg&ÖR‡67&öÆÄg&ÖR“·&W6—¦Tö'6W'fW"æF—66öææV7B‚“¶Fö7VÖVçBç&VÖ÷fTWfVçDÆ—7FVæW"…Âwf—6–&–Æ—G–6†ævUÂrÇW6Uv†Vä†–FFVâ“·f–FV÷2æf÷$V6‚‡f–FVóÓçf–FVòçW6R‚’“·Ó²rÂw&ö÷BåöW7Ff–WvW$6ÆVçWÒ‚“Óç¶6Æ÷6VC×G'VS¶6æ6VÄæ–ÖF–öäg&ÖR‡67&öÆÄg&ÖR“·&W6—¦Tö'6W'fW"æF—66öææV7B‚“·f–FV÷2æf÷$V6‚‡f–FVóÓçf–FVòçW6R‚’“·Ó²rÃÂwf–FVò&6¶w&÷VæB6ÆVçWuÒÀ¢²&–b†WfVçBçF&vWBæ6Æ÷6W7B‚ræW7F×cS’×f–WvW"Ö×WFRr’—·f–WvW$×WFVCÒf–FVòæ×WFVC·f–FV÷2æf÷$V6‚‡cÓç·bæ×WFVC×f–WvW$×WFVC·Ò“·G'—¶Æö6Å7F÷&vRç6WD—FVÒ‚vW7F§f–FVó¦×WFVC§crÅ7G&–ær‡f–WvW$×WFVB’“·Ö6F6‡·×&WGW&ã·Ò"Â&–b†WfVçBçF&vWBæ6Æ÷6W7B‚ræW7F×cS’×f–WvW"Ö×WFRr’—·f–WvW$×WFVCÒf–FVòæ×WFVC·f–FV÷2æf÷$V6‚‡cÓç·bæ×WFVC×f–WvW$×WFVC·Ò“·&WGW&ã·Ò"ÃÂwW'6—7FVçBf–FVò×WFRw&—FRuÒÀ¢Ó°¢f÷"†6öç7B¶g&öÒÇFòÆ6÷VçBÆÆ&VÅÒöbf–FVôVF—G2—¶–b†‡FÖÂæ–æ6ÇVFW2†g&öÒ’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†g&öÒ’æÆVæwF‚Æ6÷VçB³ÂvW†7BcBãbr¶Æ&VÂ“¶‡FÖÃÖ‡FÖÂç&WÆ6R†g&öÒÇFò“·×Ğ¢&WGW&âæ÷&ÖÆ—¦U6W'f–6T6&D–FVçF—G•6VÆV7F÷'2†‡FÖÂ“°§Ó°¦W‡÷'G2çv—F†÷WE6W'f–6T6FÆösÖ‡FÖÃÓç¶‡FÖÃÖW‡÷'G2ææ÷&ÖÆ—¦UcCc'VçF–ÖR†‡FÖÂ“¶f÷"†6öç7B¶öÆBÆæW‡EÖöb6W'f–6TW‡÷'G2—¶–b†‡FÖÂæ–æ6ÇVFW2†æW‡B’—¶76W'BæWVÂ†‡FÖÂç7Æ—B†æW‡B’æÆVæwF‚Ã"Â&W†7Bc2ãRã26FÆörW‡÷'B"“¶‡FÖÃÖ‡FÖÂç&WÍµçí¢G§²ÚîÆ­yÖæG2ô4"ÔÄôtõ2ÔDD4UBÔÄ”4Tå4RçG‡B#¢#S&S36CCcf6Cc–ƒ6ƒC“ƒ#CF&6CƒVF#6C6Sc#fV#CƒƒSSsS#3#csS“R"À¢&76WG2÷fV†–6ÆRö'&æG2ôÔõDõ$5”4ÄRÔÄôtõ2ÔÄ”4Tå4RçG‡B#¢#C#c†3CSS6C#F#Vf3sƒcCcCƒ–63“3c&fCFFS–SS3V3&S&#C36&S“"À¢&76WG2÷fV†–6ÆRö'&æG2õ4õU$4U2æÖB#¢&Cv6fSCsC†FfSs““Fff#“c“&V#6Fs†CfV33“ƒ“ƒSvc“cfSvc†##†2"À¢&76WG2÷fV†–6ÆRö'&æG2õD„U5drÔÄ”4Tå4RçG‡B#¢#c“3“SC#sƒ3“c#FfcCsFc“Vf3–SC3v3#VVS“sVSS–F3&f#“v&Fs###R"À¢&76WG2÷fV†–6ÆRö'&æG2õdT„”4ÄU5T52Ô%$äBÔÄôtõ2ÔÄ”4Tå4RçG‡B#¢#3C33fS66#cvVf6c&3s&F&Scƒf#F3Fc63sf†S336#“fSs&V#F&SƒVB"À¢&76WG2÷fV†–6ÆRö'&æG2ö&'F‚ÖÆövòç7fr#¢#&3s6#cvc#3#3cFC3SCf#–VSƒvc#FV&SSS3s“cS–6#ccfSC““C3&S–""À¢&76WG2÷fV†–6ÆRö'&æG2ö7W&ÖÆövòç7fr#¢&SC##ffƒ3svf6cF–366sVS&cCsVvF#C“S–3f66C6V33#“V6fFcS6C†2"À¢&76WG2÷fV†–6ÆRö'&æG2ö—FòÖÆövòç7fr#¢&sV“ƒCf3&6V3sSSS“c–Sv“cv63v#†36V&&#†Sf6cc#Vc3cFFB"À¢&76WG2÷fV†–6ÆRö'&æG2öÆf×&öÖVòÖÆövòç7fr#¢#f#V3ƒ“C33SfCf&6S&&c–3#cFVScƒSffc†Vf#3#cSF#ƒC–cf3CvSS33“V"À¢&76WG2÷fV†–6ÆRö'&æG2ö&–Æ–çær#¢&##3#3Fƒƒ–S3CCCc#f#3s3FC3sVS–3S&c“Ss63f6Cv#SFS#Cƒ"À¢&76WG2÷fV†–6ÆRö'&æG2ö7FöâÖÖ'F–âÖÆövòç7fr#¢#“–#sC6f#s#6Vƒƒv3†C#fCscƒ“cF3&SƒCFcF3c#3#ƒf&f&3FFSCCR"À¢&76WG2÷fV†–6ÆRö'&æG2öVF’ÖÆövòç7fr#¢#“sf#FVCC#f3–6F6C#–CcSC##S#“6F#–3“&#3“V#SScC&c66#R"À¢&76WG2÷fV†–6ÆRö'&æG2öfG"ÖÆövòç7fr#¢#3ƒS#ƒV#&SCs&&#V#6f&3S–#ccsF#scS†SV#ƒƒ3fSƒƒ6&†Vc&6#v62"À¢&76WG2÷fV†–6ÆRö'&æG2ö&–2ÖÆövòç7fr#¢#cSs6CSFS#33“f3S3V3##&FVcf#6FFsC&33cVC#6SSvFcFf3C"À¢&76WG2÷fV†–6ÆRö'&æG2ö&¦¢ÖWFòç7fr#¢&Scsc““#S3sƒFf&c&cƒFc†#†c3ƒs3F&#FC†c&3s“3cV66fssSVVfVB"À¢&76WG2÷fV†–6ÆRö'&æG2ö&rÖÆövòç7fr#¢&&c“#3ƒs6c6&FfSSF66c†c6S–C#“&6cCFSf6#†Sc–3vc†3c66"À¢&76WG2÷fV†–6ÆRö'&æG2ö&VçFÆW’ÖÆövòç7fr#¢&&3c#&CS6S363c&#fVfC&6fF3F6ƒc6Ssƒ6C––FC&ccss6S&cV33"À¢&76WG2÷fV†–6ÆRö'&æG2ö&×rÖÆövòç7fr#¢&fC““Sƒ#S3c#SccvFf&#&3V63†3S&3f6fS#SCv#ƒC–&b"À¢&76WG2÷fV†–6ÆRö'&æG2ö'V–6²ÖÆövòçær#¢#vcƒcS&c3vc&#vf3S†F#–scfV#&cc#ƒƒfFF33SsCv“vcS–Sƒ&6""À¢&76WG2÷fV†–6ÆRö'&æG2ö'–BÖÆövòç7fr#¢#S3&6Ss#–S&V6c–6fVFF&3##c&““3“s“Cs“c3s“–3“&33V3fFVFC–f""À¢&76WG2÷fV†–6ÆRö'&æG2ö6F–ÆÆ2ÖÆövòç7fr#¢&f#C–fF&S“†Cƒ“F&C6&&Ss†cV3s3“FS6V6cCCv3ffSffS&3#Fc&CCC3#R"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖ&W7GVæRçær#¢#s3–c“cSS–CF#V&&&Cf3“sVcf##6C#“CSvc#C–#SvFC#Vfc#Cvcf""À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖFbçær#¢&6fV#–&SC–333“3F3Fc6#c““ƒ6S6#f&fFSf3ƒCCS#†VFf&"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖF—Vâçær#¢#ƒ#sss33S–c#V3V&Sv6#Vf3vS6CƒSFFSsFCcƒ““3†&S“ƒcf##v66#""À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖf÷Föâçær#¢&ff#63†CvCƒƒ3cS3VfV3S†csc“v6f#ƒf6c“CCsƒsS&csFS–6#3cS&6R"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖ†–Öçær#¢##CSsc†c&S“s3FS“†C#ƒC3V#&FScVV63sCCFSSfCƒ†&f&#s†F63s–&c2"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖ–Òçær#¢&3S3Cs“c“S“–F#6&##vc“#“f&S“cC6fS363fVSsVC#F&cFFV#3#6fV""À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖ¦vçær#¢#c“SsC†6C“f6Cc3fSfc#“S&c3V3vC“S#6C33s6c†#sƒ&Ccsfƒ2"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖ¦Ö2çær#¢#S3FC“CfC&C–6“S†c““vf#fV#–&6cSc&S6VC33FCS&#VV#CvS#r"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖ¶—–’çær#¢#&#“V3fF#“–6c#VS–3CC#†3“#f–#FFSsFVc†#3Cc6&SsFVFS–S–33v2"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖ¶Ö¢çær#¢#3–3&#c#3ƒv3#ScVCfƒ–#Cs6CS3FFc3ƒ6c#FS36F&ccfCƒSVSSVSƒ"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖÆ–fâçær#¢&&f&cfcSƒ6cC“3vcC3S6&#3SC&SV#–F33SvcscVc##s6V#csf#f&cf3B"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖÖ6²çær#¢&SFSSVSss#Vf–&S–CSs†FS–cc†vF#†3#sFCƒsƒVCF3c“c#CfFc†F3ƒ‚"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖÖW‡G&òçær#¢&c6cƒ3V&Svf&c“#cVVFƒ†FCV6C3†c†Sƒ“Sf#CsvSƒs6C“–c62"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖÖ¢çær#¢#–&cCsƒFVSCCv&f36V3SSc†SFff“3#ƒ†#&#cƒƒ“cC3fCS†&&CSv#C"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WBÖÖ†W&òçær#¢&VcV6FS3F3“#“–#v3sFCƒ6C#cCcv#S–fcS6fffCc##&&c&#s–##3Cƒs#2"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WB×&VæVÇB×6×7Værçær#¢&33ƒVS&#“#Cs#V†VSS&Ccs“sSfSC“&V#3f#SV63cs#V#S&3vCVC‚"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WB×6—çær#¢&6VC†##sƒcf3ƒ–Cc“&3ƒcƒssV&#6&cCv33C“#cVCcv3cv#CfS–S†F&"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WB×66æ–çær#¢#sS63#†VS6Vcƒ#3fCVccf#&S#–C##FcF&6CC#cCc3vV33sff&VC##b"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WB×6†6Öâçær#¢&SsVf&FCvfVSV3“3ƒ#&ƒc#FFƒSvcs3cƒSc66#6Sfc#3sƒ"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WB×6÷VV7Bçær#¢&f#3“VCƒ3F#3sCS36V63–S–&ƒ3ƒvcƒ#S†636SƒF3“SCs6&CvSCv"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WB×f÷–‚çær#¢#&6V3cV3sc&6SfCcsC†f&6SCS#ƒCs3C#†CfC†#CcfVC–#v†"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WB×wVÆ–ærçær#¢#FSSF#†6VSC&Sƒ†S6F3s–#V66VV&FCƒ&33s““sFf#fc–63S6f""À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WB×—WFöærçær#¢#s“36c&#CcƒVcFc†V6&c–6V&&&VCs“†VsSF6F3vfSv#C†&3–b"À¢&76WG2÷fV†–6ÆRö'&æG2ö6'6WB×¦†öæwFöærçær#¢##CfFS33#cV#cs†SCC“Cc3CF6FS3ƒ–FF#“6cV3scCS#663cB"À¢&76WG2÷fV†–6ÆRö'&æG2ö6†ævâÖÆövòç7fr#¢#6C–C3#“cC#C†cfsV#vFSs3fSƒ6cSC†#v3ƒc““FScf&#†3“ƒS’"À¢&76WG2÷fV†–6ÆRö'&æG2ö6†W'’ÖÆövòç7fr#¢&CfC#&ƒVV3f##vSc†F3C“vSCsVcs“†C&CF#ccV&fFcc&cF#cB"À¢&76WG2÷fV†–6ÆRö'&æG2ö6†Wg&öÆWBÖÆövòç7fr#¢&VSƒ&c#6#66&C&&C#3VSV6SCsƒfcƒ&#cƒ3V3#“Vc6fS#f&6SFcs&#S’"À¢&76WG2÷fV†–6ÆRö'&æG2ö6‡'—6ÆW"ÖÆövòç7fr#¢&fCv6F3cƒ6C–C3S–CC3cS#SC–#v6c“Cv3“SƒC#ƒSF#s–SƒfCfc"À¢&76WG2÷fV†–6ÆRö'&æG2ö6—G&öVâÖÆövòç7fr#¢#ƒ663–C#sSC3ssS–3##“fc63SvFC#3†S“S“cs3c“CCC#SCc#vSFs’"À¢&76WG2÷fV†–6ÆRö'&æG2ö7W&ÖÆövòç7fr#¢##vfcFcc6SƒCv3†SS“F63S“Cƒ–csc#V&Ff&V63–SS†ScF##63C3&6sr"À¢&76WG2÷fV†–6ÆRö'&æG2öF6–ÖÆövòç7fr#¢#C6Scƒv#sƒ#V33Sfcƒ–c63“sƒVF3†6S–c3VfsVSS#cFf6##S†fC#FV2"À¢&76WG2÷fV†–6ÆRö'&æG2öFWvöòÖÆövòç7fr#¢#“ƒ3Sf&FC3sƒcC363scCc&#cvV3–fVfS36cS&ƒvcs366#s–#36#‚"À¢&76WG2÷fV†–6ÆRö'&æG2öF–†G7RÖÆövòç7fr#¢#FScVf6V#–#Sƒf6f3#SS#c&6Fc“S&6Cccƒ3ƒ†cƒCCcsC–FVcCS3s#†CR"À¢&76WG2÷fV†–6ÆRö'&æG2öFVç¦ÖÆövòç7fr#¢#FCVVF†ffcsc“–C““cƒ6S#SvVSvCsc–ƒƒFCvc33F6VFf3Vf3#fB"À¢&76WG2÷fV†–6ÆRö'&æG2öFg6²ÖÆövòç7fr#¢#ƒ3#ƒ6c#ƒsFc63V#&CccssFffcVFcƒƒS–f&C&&3ƒc6&&##Vc#S3"À¢&76WG2÷fV†–6ÆRö'&æG2öFöFvRÖÆövòç7fr#¢#c#sƒsFcSs““ƒ3C&fcFcvcVfSc“v3#3cvs333v“6S†6#cƒƒƒ3ƒS“‚"À¢&76WG2÷fV†–6ÆRö'&æG2öFöævfVærÖÆövòç7fr#¢#SvVƒs&Sf3SC##sƒc3fSVC“s“CsvcƒSfF6cƒ#vSVS3&Sf36f""À¢&76WG2÷fV†–6ÆRö'&æG2öGV6F’çær#¢#†3“&3ƒ3c33fSFcs3“sCS#S–6f36ƒcS–C63†3cs3C#SS–&Fc“fVc“"À¢&76WG2÷fV†–6ÆRö'&æG2öW†VVBÖÆövòç7fr#¢&3CVSFcCƒ“s–6#“#VC#“ƒCs“ƒ3#fV&#SC“cV&fCs†CS#ƒs663F6S3“&VS""À¢&76WG2÷fV†–6ÆRö'&æG2öfrÖÆövòç7fr#¢&#C#F3cCcS“ƒ#6Vcƒs#C6&C–CF#V“cf6cv3ƒ#s&csc&&VS†#3“S3C–B"À¢&76WG2÷fV†–6ÆRö'&æG2öfW'&&’ÖÆövòç7fr#¢#6V&ccc3sCFfFCVfCs“ƒSc†#“ƒcs““C&v#CS3sS3csfV3S–V3–CF"À¢&76WG2÷fV†–6ÆRö'&æG2öf–BÖÆövòç7fr#¢#“##†SVFcC#SVc#S3s&36cƒ†cFSƒSS†Ss#cc&#c#6CcfCsfCF3F&2"À¢&76WG2÷fV†–6ÆRö'&æG2öf÷&BÖÆövòç7fr#¢&fFSfS6Ff6cS“SVcV6SvC–S“#3vF&fff#FSƒ†#Cƒ–Fc3cƒCƒsc#†2"À¢&76WG2÷fV†–6ÆRö'&æG2öv2ÖÆövòç7fr#¢#sV6&C–3†Ss†SsSSv#&&3VS“VS–Vf#3V#s–3Cƒ63VF#c6VSC“C6VcFccc2"À¢&76WG2÷fV†–6ÆRö'&æG2öv¢ÖÆövòç7fr#¢#“fC##C#Sf6#C†c–SVFC3fS#36Sƒ3V6S–s†#c†ƒƒƒs3333vSCsvCVcC–R"À¢&76WG2÷fV†–6ÆRö'&æG2övVVÇ’ÖÆövòç7fr#¢#&3“F66cfF3&F36C“csƒ3CCv#c†Cf–#vc36cssS#fccC“vSSCSVSf"À¢&76WG2÷fV†–6ÆRö'&æG2övVæW6—2ÖÆövòç7fr#¢#†S†CS&FfCCƒSSSFcFcc3v#ƒv#3“3ƒc“3fcSs&3“scc#s““3C#CF3–3r"À¢&76WG2÷fV†–6ÆRö'&æG2övÖ2ÖÆövòçær#¢&c–S†33&V6Sc#“sF3ƒ3vsFCc#cC“&c##6cFSf6#cfS#&FcFvSFSƒ2"À¢&76WG2÷fV†–6ÆRö'&æG2öwvÒÖÆövòç7fr#¢#ƒv#†VfcSfc&#C#C“cscC6FcCSvCƒ3–F#&cfS&C6S&CsCsf&cs“C&#B"À¢&76WG2÷fV†–6ÆRö'&æG2ö†&ÆW’ÖFf–G6öâçær#¢#6f&66f3V#cC–CV6Sc†CV&cs“#fFSsfcSc#3V&CCS##VV&3“B"À¢&76WG2÷fV†–6ÆRö'&æG2ö†fÂÖÆövòç7fr#¢&#SsF#ƒ#cƒƒfFFSS63#V&S†CƒVS#FƒcvS#vc†3ƒfffcS“c6C†R"À¢&76WG2÷fV†–6ÆRö'&æG2ö†öæFÖÆövòç7fr#¢##FcƒvfC†&cSFFC“S#S3C#&V3s3VCSCvfC#sƒv&#S3†CScsc†&VF#&S3vR"À¢&76WG2÷fV†–6ÆRö'&æG2ö†öæw’ÖÆövòç7fr#¢&CsVCCscS#ƒf#sf&3Vf&C3CƒC36f&S6C3““#c3fS†6V#3“3vc†VcCffB"À¢&76WG2÷fV†–6ÆRö'&æG2ö‡VÖÖW"ÖÆövòç7fr#¢&fCVVfcS†Svcƒ&3ƒ6S†c6cS–3c&Cƒ–&CFc“c6CSCsS–&B"À¢&76WG2÷fV†–6ÆRö'&æG2ö‡—VæF’ÖÆövòç7fr#¢&VFF33sVV#–3ƒsV3S#S†S“SVSV#–F6F6Cv#vfCc#FCsVfc†ccsS†R"À¢&76WG2÷fV†–6ÆRö'&æG2ö–6"ÖÆövòç7fr#¢&cS3SVC3##V&c6S–C&CV&Sc3c“6#“ssFC“†v3†3sCCCƒff3S3SfVS"À¢&76WG2÷fV†–6ÆRö'&æG2ö–æF–âÖÖ÷F÷&7–6ÆRçær#¢#“S†&C“#FcFf&6C&#–V6ƒCƒs“6Csf333&S“Scvfv&#C3“3#sf–FC"À¢&76WG2÷fV†–6ÆRö'&æG2ö–æf–æ—F’ÖÆövòç7fr#¢&FFSCCSSf3ƒcc““s#“C–VSF6cC–63v#3V3#S#3ƒƒs&6cƒƒ#c#Ff"À¢&76WG2÷fV†–6ÆRö'&æG2ö—7W§RÖÆövòç7fr#¢#csCS†Ff&#cf####FS3vscS–FC–#–C6fSSƒ#cscƒv6fcS†“f“2"À¢&76WG2÷fV†–6ÆRö'&æG2ö¦2ÖÆövòç7fr#¢&CƒC“&F6#“3Ss†33VSVc“†3CSscVcS#cf3C3Sc6cs6“CCCVC“†FSR"À¢&76WG2÷fV†–6ÆRö'&æG2ö¦V6öòÖÆövòç7fr#¢&VFCS#“3CfV#cc“–3–cƒfFF3C&Sc6f&s“vCcscCs#6S6Cc#3cR"À¢&76WG2÷fV†–6ÆRö'&æG2ö¦wV"ÖÆövòç7fr#¢#V36&C#“#S“SFSvC3SscS&FcfcƒS#&scfc3†6FS#scSv#v33B"À¢&76WG2÷fV†–6ÆRö'&æG2ö¦VWÖÆövòç7fr#¢&3“FCC“ƒ36C†c6Cs“–##CfCcc3ƒ3333c&f6Ccƒc“3Sƒ3vC“C&F3CR"À¢&76WG2÷fV†–6ÆRö'&æG2ö¦WF÷W"ÖÆövòç7fr#¢&V&CSƒƒSSS6S†F#v&3fSsƒ3CSVf“†FF3ƒFSfcFFSfC–c#Cs3FC–#R"À¢&76WG2÷fV†–6ÆRö'&æG2ö¶v6¶’çær#¢#3ƒffS6S#&S3SS3f3##6SV6F3#ƒc““s&3SFFFf3ƒcvSƒ†c#F33‚"À¢&76WG2÷fV†–6ÆRö'&æG2ö¶–ÖÆövòç7fr#¢##v#C“&c#CSC“3#ƒSS#†SFVC–#†6“Vcƒ3FVCcc–36C3“cVB"À¢&76WG2÷fV†–6ÆRö'&æG2öÆFÖÆövòç7fr#¢&6##ƒS3&F6Vf&&3ƒs“33#3VC&S#†3““C“ƒsVfcvc†66SCs–###“#&f3fC"À¢&76WG2÷fV†–6ÆRö'&æG2öÆÖ&÷&v†–æ’ÖÆövòç7fr#¢&SS&cƒ““f#C†6#s“3#FCC#3Sf3C&f&ƒCs##“SS3“FVS“–3f&#Sƒ†SC6c2"À¢&76WG2÷fV†–6ÆRö'&æG2öÆæB×&÷fW"ÖÆövòç7fr#¢#ƒF#3CC“6&3V&&6ccs“fS–f#sSv3†63C3†ccscVCƒV&c#–3VFS#†2"À¢&76WG2÷fV†–6ÆRö'&æG2öÆVÖ÷F÷"ÖÆövòçær#¢#&6SFSVf&SCCFf#FF#SF6&cƒs3#C3cs3v##CVCVcƒV66VfF3CssCc†3B"À¢&76WG2÷fV†–6ÆRö'&æG2öÆW‡W2ÖÆövòç7fr#¢#3cVSSƒ“c&SCƒc3VcCƒCƒ#s6“633ccc3“3†S“#f&Ccs6SFfFF#""À¢&76WG2÷fV†–6ÆRö'&æG2öÆ’ÖWFòÖÆövòç7fr#¢&#VVc“S–&3ƒƒ#S3ƒ–C6S“&V†3–3†f3–cƒc–#s3#†C#FcS636#3CV#scf""À¢&76WG2÷fV†–6ÆRö'&æG2öÆ–æ6öÆâÖÆövòç7fr#¢#6CƒC–F&3sSƒ3fVf3––&Ss–#&6#C“–#6c6##vSF3ƒFCF##fS“&b"À¢&76WG2÷fV†–6ÆRö'&æG2öÆ÷GW2ÖÆövòç7fr#¢&#ƒss3&#“c“6cCCƒs“#&S#Ss“sc#3S3vC–3C#&S“S3ss“3ƒ#6SV6b"À¢&76WG2÷fV†–6ÆRö'&æG2öÇV6–BÖÆövòç7fr#¢&V&#ƒV&S#fC†3“3†3CF3s†V3&Cf&&C†cƒsƒ36CS#vV6SSs“ƒ†fC2"À¢&76WG2÷fV†–6ÆRö'&æG2öÇ–æ²ÖæBÖ6òÖÆövòç7fr#¢&&S“ƒƒCs36Sf#c#v3S†Vf63F3cƒCs3#c“f#s“SF3SC3FcVFffFVS‚"À¢&76WG2÷fV†–6ÆRö'&æG2öÖ6W&F’ÖÆövòç7fr#¢###c6C“sV#Svf#“cScsv3cƒsvVff#s–3cF3S†c3SSCsS#“ƒ–S32"À¢&76WG2÷fV†–6ÆRö'&æG2öÖ¦FÖÆövòç7fr#¢#“v3s–&fcCs†F6&V&#vS##63“Ss““sƒ#–Sƒ3scƒ3SCc&3ƒSc36#–cR"À¢&76WG2÷fV†–6ÆRö'&æG2öÖW&6VFW2Ö&Vç¢ÖÆövòç7fr#¢##C“##†#vc–#Cc&##F3C#–FFV3fC#SfSC“csss&#ƒCCSƒ#v#“"À¢&76WG2÷fV†–6ÆRö'&æG2öÖW&7W'’ÖÆövòçær#¢&6cS&c†cC“vCv3“S““63vC†3vcc6##c&36C“S3ƒFcCƒS6c3ƒƒ3C6c#VFC†Fb"À¢&76WG2÷fV†–6ÆRö'&æG2öÖrÖÆövòç7fr#¢#3366c6FV6&&C†FCcc3scccFffC““&cfƒ&c6V6#cCVf3ƒ†6fc3ƒ&Cr"À¢&76WG2÷fV†–6ÆRö'&æG2öÖ–æ’ÖÆövòç7fr#¢#“–3c–CC“F6CSf3†&CffV3#fcc#VfSFS†Cs6cC&cSvS6c#S36#c‚"À¢&76WG2÷fV†–6ÆRö'&æG2öÖ—G7V&—6†’ÖÆövòç7fr#¢&fSƒSCs“V#3CF3VS&3sCcC†C6c&cCF#V&S–#“33ƒ#fSC–FVC#vScƒsS“s"À¢&76WG2÷fV†–6ÆRö'&æG2ö×bÖwW7Fçær#¢&ccc–&C3F&SVFVVcSVƒƒSFv3VVS6c#c33Ss3#s3sc6&CvS6&F3–3b"À¢&76WG2÷fV†–6ÆRö'&æG2öæ–òÖÆövòç7fr#¢#VcffSS&FvV&CfCCF#CCcV&cƒ–6ƒ#V#6CfS–fS–“†V3cVfCF3ffS"À¢&76WG2÷fV†–6ÆRö'&æG2öæ—76âÖÆövòç7fr#¢#cSs&CcccccC6c““†6S–SS#SCc#&C“36SVCs““FFcƒF&f6ffFƒ–6#ƒc2"À¢&76WG2÷fV†–6ÆRö'&æG2ö÷VÂÖÆövòç7fr#¢##“F6FV&#Cƒsv6c&FSSsFf&c“SSC6cSfSsV†3&&SCcFFcƒvF3c&&fVc""À¢&76WG2÷fV†–6ÆRö'&æG2÷WVvV÷BÖÆövòç7fr#¢#fc3#C#3cv&#cc3C#“sSF#ƒ&f#SS36#&S“–S–fCvcƒsc&66fS3&F2"À¢&76WG2÷fV†–6ÆRö'&æG2÷öÆ&—2ÖÆövòçær#¢&#C&CssSvCc“S#s3#cƒ–c†3–fC3–63scccS“†3–V3C3vCV6FC“ccFFr"À¢&76WG2÷fV†–6ÆRö'&æG2÷öÆW7F"ÖÆövòçær#¢#f3fFS#fCcCCƒ3“fCC#FC“fS“†V#“F&cCS3†3ƒVFS“ƒv3cf6fVCCf#c’"À¢&76WG2÷fV†–6ÆRö'&æG2÷öçF–2ÖÆövòçær#¢#“†3FcvV&#ƒC–c3cc#CƒC#c66fFF6c“&&3&3s33†fc“C3–FS3“S2"À¢&76WG2÷fV†–6ÆRö'&æG2÷÷'66†RÖÆövòç7fr#¢#33sCCfc#ccƒCSSƒCƒ&ccƒ“cfC†cv3vFFCsFS63&C3#&&S&S–#r"À¢&76WG2÷fV†–6ÆRö'&æG2÷&föâÖÆövòç7fr#¢#CS6Ff6SsSSCSS†S&S6V&CvC#“6cSSS““s†&SC“fc“–C†f3ƒCFCCf2"À¢&76WG2÷fV†–6ÆRö'&æG2÷&VæVÇBÖÆövòç7fr#¢#cV3#Cvc“svV3ccvFCf3s“FFSCƒF#s6#“†#f&CVCs“vS“–F3sC#r"À¢&76WG2÷fV†–6ÆRö'&æG2÷&—f–âÖÆövòç7fr#¢&c&CFC6&&63fVcF#†#Cc#3v&–3–CVF#FcCVf##V†SCSS#sfF6f"À¢&76WG2÷fV†–6ÆRö'&æG2÷&öÆÇ2×&÷–6RÖÆövòç7fr#¢&3“““#6VC3“s“vcsƒCS#c3VSS3–C6C–C†c3ƒ†cVff&CCvCsf&cCƒ†Ss‚"À¢&76WG2÷fV†–6ÆRö'&æG2÷&÷fW"ÖÆövòçær#¢#VvCS###sVFV3CCS#cS†Cƒ†3ƒFSC3“fcsCC66F3&6f&&CfV6VfC’"À¢&76WG2÷fV†–6ÆRö'&æG2÷6"ÖÆövòçær#¢#“ƒf3C33†3s3C6&#S#vccCs#f3S&3VS“63C3F66CSƒf&66V3s““fcV#"À¢&76WG2÷fV†–6ÆRö'&æG2÷6GW&âÖÆövòçær#¢#33#““fCVf#3ƒVSVVcc–c–S–SS“S–&cƒFc&cS3s6c36v3Ss““36CCS"À¢&76WG2÷fV†–6ÆRö'&æG2÷6VBÖÆövòç7fr#¢#CC†3#CF6#Cs–3ƒ––3cCCƒf##–c3&ƒ“3#sS6fF3#sf6c–#3&c""À¢&76WG2÷fV†–6ÆRö'&æG2÷6¶öFÖÆövòç7fr#¢&V&#S–#ƒFfSFVfCc–3ccs&V6##ƒ#VSVV&“†fF##SCCfVV33ƒ3##sC&fF3b"À¢&76WG2÷fV†–6ÆRö'&æG2÷6Ö'BÖÆövòçær#¢#ƒvf6F&c#ƒ#VCv333–6&3&V&6c“#vSfcƒ3ƒ3&#C#S“sSc“CcVCCF6f6cSB"À¢&76WG2÷fV†–6ÆRö'&æG2÷76æw–öærÖÆövòçær#¢&svFSC–fCsv6#66fFF3c–#3c#s&cVSfSssv6c&ccccF#–&V#VF6cSƒ‚"À¢&76WG2÷fV†–6ÆRö'&æG2÷7V&'RÖÆövòç7fr#¢#Scsƒfv36f#“f#S–CSV666#–Vs&fF3–FFVFcV&#S&3CƒƒccSƒcƒS#sB"À¢&76WG2÷fV†–6ÆRö'&æG2÷7W§V¶’ÖÆövòç7fr#¢#FVcs–Sfcs33#vfc3VCF#fS–cvC6CCf&#VfF3C–6Fc3Sƒƒ–&#Cs&S–cV&R"À¢&76WG2÷fV†–6ÆRö'&æG2÷FW6ÆÖÆövòç7fr#¢##Vc3“cVffCVVSs&fc&3–FFc“SsSsCCc–Ff6F&fcƒ“VfS#Cc6S3fSV66"À¢&76WG2÷fV†–6ÆRö'&æG2÷F÷–÷FÖÆövòç7fr#¢&c#scfS†VS““Vfs“v66f33“333“3SCc6&fc&VSS3ƒf##cƒ†"À¢&76WG2÷fV†–6ÆRö'&æG2÷G&—V×‚çær#¢#63–6cfC3†6CƒF6SfC6Cf3v#vSV33Cƒ333s3VSF&S&#“3C““vSf&""À¢&76WG2÷fV†–6ÆRö'&æG2÷V¢ÖÆövòç7fr#¢&ƒ3SS†SSCSƒ“&&#66Ss6†#CssƒV3†SƒS33cV3ƒ3“3Vƒ&S†f33‚"À¢&76WG2÷fV†–6ÆRö'&æG2÷fV†–6ÆRÖ6âÖÒç7fr#¢#CƒC“Fc†S““c“&3F##ƒS3cS6F“Ccƒ#fV#6&#“–c†C3c6C&Sƒ2"À¢&76WG2÷fV†–6ÆRö'&æG2÷fV†–6ÆRÖ—fV6òç7fr#¢&3“FSS&3VcF3–3fcSScS3#3#s6fS3““v3c“–3c“ƒc&3V6fCSf"À¢&76WG2÷fV†–6ÆRö'&æG2÷fV†–6ÆRÖÖâç7fr#¢##&3ƒ#f#v3fC–cƒ6c&S–&6&#c“FVs“ƒ#“Sƒc–&S“sVCvCSf3sC3CS’"À¢&76WG2÷fV†–6ÆRö'&æG2÷fW7ç7fr#¢#3sFS3†F63VS–#S3#V#C†FSVc““&##–Sc#†c3s“ƒv#cfSFc#633f6SF"À¢&76WG2÷fV†–6ÆRö'&æG2÷föÆ·7vvVâÖÆövòç7fr#¢#ƒs#Sƒ–VCSS36&#csCsc&Cf#c&3Cccfcƒs†SV#3vCVV#F#sƒsƒC–c2"À¢&76WG2÷fV†–6ÆRö'&æG2÷föÇfòÖÆövòç7fr#¢&3vc“fS#S#VC&SS&Sf36CsSƒc#–S#f&3#V3“s&Sv3fSƒVSƒSCScfc""À¢&76WG2÷fV†–6ÆRö'&æG2÷†–öÖ’ÖÆövòç7fr#¢#3VVC“Cc#CSƒSS3#f&6csCF36S&VS#&3–c6SSs–FCsf6F&SCƒv""À¢&76WG2÷fV†–6ÆRö'&æG2÷‡VærÖÆövòç7fr#¢#sƒ–Vc6CV#cCcSs#s##v&3#c#†Sc–#Vs““&6VƒsƒvS“Cƒ“CCsC†cS’"À¢&76WG2÷fV†–6ÆRö'&æG2÷–Ö†çær#¢#3““vCƒ†Cc6C3f3&c“c6C–3C#c66c–FFc&S“3#“f3“v3V3“CVcVSsfV3B"À¢&76WG2÷fV†–6ÆRö'&æG2÷¦¢ÖÆövòçær#¢&fC&cV#SS“FCs†cSS6Ff3CF6ffVFC###&##SsCs3c–V##3C“s6fCC2"À¢&76WG2÷fV†–6ÆRö'&æG2÷¦VV·"ÖÆövòç7fr#¢#s#S&SC&c#s#†f#ƒSc6V&#vCSS3“V6&csSFCsCs†#&3–c6ƒƒ3†Ffc6B"À¢&76WG2÷fV†–6ÆRö'&æG2ö&×rÖÇ–æÖÆövòç7fr#¢#ssCS#s#fF#sƒFFcƒ†V&F33s&&3&66S3SC#ƒ#3#CVs&cSC“3s6SVF##s""À¢&76WG2÷fV†–6ÆRö'&æG2öÖW&6VFW2ÖÖ–&6‚ÖÆövòçær#¢#cc#&3C“ƒS†f&c6Cƒ6F3C#c&C#ƒv6C6&Ssc“S3VF““3†ScC†F6SCSƒƒ‚"À§Ó°¤ö&¦V7Bæ76–vâ†f–ÆW2ÇcCdÆövôf–ÆW2“°¦W‡÷'G2ç&Wf–WvVCÖf–ÆW3°¦W‡÷'G2çcCdW†7D76WDW†6ÇW6–öç3Ôö&¦V7Bæg&VW¦R…°¢ââäö&¦V7Bæ¶W—2‡cCdÆövôf–ÆW2’æÖ†f–ÆSÓâs¢†W†6ÇVFR’r¶f–ÆR’À¢s¢†W†6ÇVFR–76WG2öÖ&¶WGÆ6RöÆ—7F–ærÖgVÆÇ67&VVâæ772rÀ¢s¢†W†6ÇVFR–76WG2÷fV†–6ÆR÷6VÆV7F÷"æ§2p¥Ò“°¦W‡÷'G2çcCtW†7D76WDW†6ÇW6–öç3Ôö&¦V7Bæg&VW¦R…°¢s¢†W†6ÇVFR’æv—F‡V"÷v÷&¶fÆ÷w2÷cCrÖ†öÖWvR×f—7VÂç–ÖÂrÀ¢s¢†W†6ÇVFR’æv—F‡V"÷v÷&¶fÆ÷w2÷cC‚Öf—'7B×–çBç–ÖÂrÀ¢s¢†W†6ÇVFR’æv—F‡V"÷v÷&¶fÆ÷w2÷cC’Ö6FVv÷'’×æVÂç–ÖÂrÀ¢s¢†W†6ÇVFR–76WG2öW7FÖ†öÖR÷cCrÖ6ö×æ–W2çvV'rÀ¢s¢†W†6ÇVFR–76WG2öW7FÖ†öÖR÷cCrÖF–væ÷7F–72çvV'rÀ¢s¢†W†6ÇVFR–76WG2öW7FÖ†öÖR÷cCr×&W6W'fF–öç2çvV'rÀ¢s¢†W†6ÇVFR–76WG2öW7FÖ†öÖR÷cCr×7FF–öç2çvV'rÀ¢s¢†W†6ÇVFR–76WG2ö†öÖWvRö×7F÷&R×cCræ§rrÀ¢s¢†W†6ÇVFR–76WG2ö†öÖWvRövöövÆR×Æ’×cCræ§rrÀ¢s¢†W†6ÇVFR–76WG2ö†öÖWvRövöövÆR×Æ’×cC’çvV'rÀ¢s¢†W†6ÇVFR–76WG2ö†öÖWvR÷&VÖ—VÒÖ†öÖWvRæ772rÀ¢s¢†W†6ÇVFR–76WG2ö†öÖWvR÷&VÖ—VÒÖ†öÖWvRæ§2p¥Ò“°¦f–ÆW5²'7W&6RöÖ–w&F–öç2ó##cƒ÷c3eöÆ—7F–æuöFWF–ÅöÖWG&–72ç7Â%ÓÒ&VS&&SCCvV&6C–f##V6C6S“#F3““cs3S&3ƒ#†cS6CC“ƒvFF6cƒ3f32#°¦W‡÷'G2æ—5&Wf–WvVDf–ÆS×Óç¶–b‚ö&¦V7Bæ†4÷vâ†f–ÆW2Ç’—&WGW&âfÇ6S¶76W'BæWVÂ†F–vW7B†g2ç&VDf–ÆU7–æ2‡F‚æ¦ö–â‡&ö÷BÇ’’’Æf–ÆW5·ÒÂvW†7B&Wf–WvVBc2ãBf–ÆS¢r·“·&WGW&âG'VS·Ó°¦W‡÷'G2çfW&–g“Ò‚“Óç¶f÷"†6öç7Böbö&¦V7Bæ¶W—2†f–ÆW2’–W‡÷'G2æ—5&Wf–WvVDf–ÆR‡“·Ó° ¦6öç7B6×–väg&öÓÒ"òòW†—7F–ær6FVv÷'’6ÆÆW'2&WF–â6–FRÖöæÇ’Æ6VÖVçC²†öÖRW‡Æ–6—FÇ’÷G2–çFòDõåÆâ–b†÷F–öç2çÆ6VÖVçG2Ó×VæFVf–æVBbb'&’æ—4'&’†÷F–öç2çÆ6VÖVçG2’—F‡&÷ræWrW'&÷"‚u&V¶ÆÒ–W&ÅÇS#S•ÇSVf–Ö’EÇSf7¦uÇSf6âFW––Ââr“µÆâ6öç7BÆ6VÖVçE6Æ÷G3Ö÷F–öç2çÆ6VÖVçG3ÓÓ×VæFVf–æVC÷6Æ÷G2æf–ÇFW"‡6Æ÷CÓç6Æ÷BÓÒvÖ&¶WGÆ6U÷F÷r“¥²ââææWr6WB†÷F–öç2çÆ6VÖVçG2•Òæf–ÇFW"‡6Æ÷CÓç6Æ÷G2æ–æ6ÇVFW2‡6Æ÷B’“µÆâf÷"†6öç7B6Æ÷BöbÆ6VÖVçE6Æ÷G2—²"Æ6×–våFóÒ"òò6FVv÷'’vW27W'&VçFÇ’Ö÷VçBöæÇ’6–FRÆ6VÖVçG3²¶VWDõ6×–vâ7W÷'Bf÷"gWGW&RÆ6VÖVçBåÆâf÷"†6öç7B6Æ÷Böb6Æ÷G2æf–ÇFW"‡6Æ÷CÓç6Æ÷BÓÒvÖ&¶WGÆ6U÷F÷r’—²#°¦W‡÷'G2ææ÷&ÖÆ—¦T6×–vç3×FW‡CÓç¶–b‚FW‡Bæ–æ6ÇVFW2†6×–väg&öÒ’—&WGW&âFW‡C¶76W'BæWVÂ‡FW‡Bç7Æ—B†6×–väg&öÒ’æÆVæwF‚Ã"Â&W†7B&Wf–WvVBÆ6VÖVçB÷BÖ–â"“·&WGW&âFW‡Bç&WÆ6R†6×–väg&öÒÂ‚“Óæ6×–våFò“·Ó° 
+// Exact reviewed V3.4 and V3.7 file fingerprints. All older regression boundaries remain authoritative.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
+const root=path.resolve(__dirname,'../..'),digest=s=>createHash('sha256').update(s).digest('hex');
+const suffix="\n<!-- V3.4 Home presentation; existing application contracts remain authoritative. -->\n<link rel=\"stylesheet\" href=\"assets/homepage/homepage.css\">\n<script src=\"assets/homepage/mobile-links.js\"></script>\n<script src=\"assets/homepage/company-contact.js\"></script>\n<script src=\"assets/homepage/homepage.js\"></script>\n";
+const footer="<footer class=\"footer\" id=\"austaProfessionalFooter\"><div class=\"v34-footer-inner\"><strong>A-USTA</strong><p>Avtomobil d\u00fcnyas\u0131. Bir \u00fcnvanda.</p><nav aria-label=\"M\u0259lumat v\u0259 d\u0259st\u0259k\"><a href=\"info/index.html#about\">Haqq\u0131m\u0131zda</a><a href=\"info/index.html#contact\">\u018flaq\u0259</a><a href=\"info/index.html#services\">Xidm\u0259tl\u0259rimiz</a><a href=\"info/index.html#advertising\">Reklam yerl\u0259\u015fdirm\u0259</a><a href=\"info/index.html#agreement\">\u0130stifad\u0259\u00e7i raz\u0131la\u015fmas\u0131</a><a href=\"info/index.html#privacy\">M\u0259xfilik siyas\u0259ti</a><a href=\"info/index.html#rules\">Qaydalar</a><a href=\"info/index.html#listing-rules\">Elan yerl\u0259\u015fdirm\u0259 qaydalar\u0131</a><a href=\"info/index.html#help\">Yard\u0131m m\u0259rk\u0259zi</a><a href=\"info/index.html#faq\">Tez-tez veril\u0259n suallar</a><a href=\"info/index.html#technical-support\">Texniki d\u0259st\u0259k</a><a href=\"info/index.html#complaints\">\u015eikay\u0259t v\u0259 m\u00fcraci\u0259tl\u0259r</a><a href=\"info/index.html#brands\">Avtomobil markalar\u0131</a><a href=\"info/index.html#categories\">Avtomobil kateqoriyalar\u0131</a><a href=\"info/index.html#parts\">Ehtiyat hiss\u0259l\u0259ri</a><a href=\"info/index.html#service\">Avtoservisl\u0259r</a></nav></div></footer>",oldFooter="<footer class=\"footer\"><div class=\"footer-grid\"><div><div class=\"brand\"><span class=\"brand-logo brand-logo-full\">A-USTA</span><span class=\"brand-text\"><strong>A-USTA</strong><small>Avtomobiliniz \u00fc\u00e7\u00fcn h\u0259r \u015fey</small></span></div><p>A-USTA \u2014 avtomobil xidm\u0259tl\u0259ri, ehtiyat hiss\u0259l\u0259ri, elan v\u0259 n\u0259qliyyat xidm\u0259tl\u0259rini bir platformada birl\u0259\u015fdir\u0259n sistem.</p></div><div><h4>\u018fsas b\u00f6lm\u0259l\u0259r</h4><a href=\"#services\">Xidm\u0259tl\u0259r</a><a href=\"#austaAllFunctions\">Avtomobil bazar\u0131</a><a href=\"#austaAllFunctions\">Ehtiyat hiss\u0259l\u0259ri</a><a href=\"#austaAllFunctions\">Xaricd\u0259n sifari\u015f</a><a href=\"#austaAllFunctions\">Logistika</a></div><div><h4>M\u0259lumat</h4><a href=\"#austaAllFunctions\">Haqq\u0131m\u0131zda</a><a href=\"#austaAllFunctions\">\u0130stifad\u0259 \u015f\u0259rtl\u0259ri</a><a href=\"#austaAllFunctions\">M\u0259xfilik siyas\u0259ti</a><a href=\"#austaAllFunctions\">T\u0259r\u0259fda\u015fl\u0131q</a></div><div><h4>D\u0259st\u0259k</h4><a href=\"#austaAllFunctions\">FAQ</a><a href=\"#austaAllFunctions\">Canl\u0131 d\u0259st\u0259k</a><a href=\"tel:+994501234567\">+994 50 123 45 67</a><a href=\"mailto:support@a-usta.az\">support@a-usta.az</a></div><div><h4>T\u0259tbiql\u0259rimiz</h4><div class=\"apps\"><span class=\"app-badge\">\u25b6 Google Play</span><span class=\"app-badge\">\uf8ff App Store</span></div><p>\ud83c\udde6\ud83c\uddff Az\u0259rbaycan dili\u2304</p></div></div><div class=\"copyright\"><span>\u00a9 2026 A-USTA. B\u00fct\u00fcn h\u00fcquqlar qorunur.</span><span>Premium platform UI \u2022 Az\u0259rbaycan</span></div></footer>";
+const v35suffix="<!-- V3.5 compact Home composition; original loaders and contracts retained. -->\n<link rel=\"stylesheet\" href=\"assets/homepage/premium-homepage.css\">\n<script src=\"assets/homepage/premium-homepage.js\"></script>\n";
+const v351suffix="<!-- V3.5.1 header and Home advertising only. -->\n<link rel=\"stylesheet\" href=\"assets/homepage/header-ads.css\">\n<script src=\"assets/homepage/header-ads.js\"></script>\n";
+const v352suffix="<!-- V3.5.2 header/search presentation; existing contracts retained. -->\n<link rel=\"stylesheet\" href=\"assets/homepage/header-search-polish.css\">\n<script src=\"assets/homepage/header-search-polish.js\"></script>\n";
+const v353suffix="<!-- V3.5.3 service presentation and Home cleanup only. -->\n<link rel=\"stylesheet\" href=\"assets/homepage/service-experience.css\">\n<script src=\"assets/homepage/service-experience.js\"></script>\n";
+const serviceExports=[["window.AUSTA_V54={openService,addCategoryImages};", "window.AUSTA_V54={openService,addCategoryImages,categories:Object.freeze(Object.keys(Q))};"], ["window.AUSTA_V55_PROTECTED={openProtected,lockOldUstaUI};", "window.AUSTA_V55_PROTECTED={openProtected,lockOldUstaUI,categories:Object.freeze(Object.keys(FORMS))};"]];
+function normalizeServiceCardIdentitySelectors(html){
+ const selectors=[['button[data-v22-top-title="Evakuator"]','button:first-child'],['button[data-v22-top-title*="YÃ¼k"]','button:last-child']];
+ for(const [current,baseline] of selectors){
+  const count=html.split(current).length-1;
+  assert(count===0||count===4,'exact four service-card image selector boundaries: '+current);
+  if(count)html=html.replaceAll(current,baseline);
+ }
+ const imageStyle="<style id=\"austa-v497-service-card-images\">#home #austaTopUrgentV24 [data-v22-top-title=\"Evakuator\"]::before{background-image:url(\"assets/austa-home/evakuator.webp\")!important}#home #austaTopUrgentV24 [data-v22-top-title*=\"YÃ¼k\"]::before{background-image:url(\"assets/austa-home/yukdasima.webp\")!important}#home #austaTopUrgentV24>article[data-austa-charging-open=\"true\"]>.service-icon{background:#fff1f1 url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0ibm9uZSI+CiAgPHJlY3QgeD0iMTkiIHk9IjkiIHdpZHRoPSI0MyIgaGVpZ2h0PSI3MiIgcng9IjgiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHJlY3QgeD0iMjciIHk9IjE4IiB3aWR0aD0iMjciIGhlaWdodD0iMTAiIHJ4PSIzIiBmaWxsPSIjZmYwMDAwIi8+CiAgPHBhdGggZD0ibTQzIDM0LTEwIDE1aDlsLTQgMTQgMTQtMTloLTlsNS0xMFoiIGZpbGw9IiNmZjAwMDAiLz4KICA8cGF0aCBkPSJNNjIgMjhoOGE3IDcgMCAwIDEgNyA3djE3YTkgOSAwIDAgMS05IDloLTUiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNjMgNThoLTV2MTFoOFY1OCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMjAyMDIwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMTMgODJoNTgiIHN0cm9rZT0iIzIwMjAyMCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTQgNzZoMTBsNi03aDI1bDggN2g5djdIMTR2LTdaIiBmaWxsPSIjZmYwMDAwIiBzdHJva2U9IiMyMDIwMjAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjI3IiBjeT0iODMiIHI9IjQiIGZpbGw9IiMyMDIwMjAiLz48Y2lyY2xlIGN4PSI1NyIgY3k9IjgzIiByPSI0IiBmaWxsPSIjMjAyMDIwIi8+Cjwvc3ZnPgo=') center/contain no-repeat!important;font-size:0!important}</style>";
+ if(html.includes('id="austa-v497-service-card-images"')){
+  assert.equal(html.split(imageStyle).length,2,'exact WEB charging card image style');
+  html=html.replace('\n'+imageStyle,'');
+ }
+ return html;
+}
+function normalizeV414OwnerAwareListingProjections(html){
+ const changed=".select('id,owner_id,status')";
+ const mappings=[
+  ['async function saveVehicle(','async function saveMarketplace(',".select('id,status')"],
+  ['async function saveMarketplace(','async function saveProvider(','.select()'],
+  ['async function saveProvider(','async function updateListing(','.select()'],
+  ['async function updateListing(','/* ============================================================\n   MASTER SAVE ROUTER',".select(table==='vehicle_listings'?'id,status':'*')"],
+  ['async function updateDealer(','async function saveDealer(','.select()'],
+  ['async function saveDealer(','/* =========================================================\n   PATCH V153 SAVE','.select()']
+ ];
+ for(const [start,end,baseline] of mappings){
+  const from=html.indexOf(start),to=html.indexOf(end,from+start.length);
+  if(from<0||to<=from)continue;
+  const section=html.slice(from,to),count=section.split(changed).length-1;
+  assert(count===0||count===1,'exact V4.14 owner-aware listing response boundary: '+start);
+  if(count)html=html.slice(0,from)+section.replace(changed,baseline)+html.slice(to);
+ }
+ return html;
+}
+exports.normalizeV414OwnerAwareListingProjections=normalizeV414OwnerAwareListingProjections;
+function normalizeV412ListingPublish(html){
+ const exact=(from,to,label)=>{
+  const count=html.split(from).length-1;
+  assert(count===0||count===1,'exact V4.12 '+label);
+  if(count)html=html.replace(from,to);
+ };
+ exact('    const editGeneration=++formGeneration;','    ++formGeneration;','edit generation boundary');
+ exact("        if(editGeneration!==formGeneration || currentEdit?.id!==item.id)return;\n        item={...item,vin:typeof privateVin==='string'?privateVin:null};","        item={...item,vin:typeof privateVin==='string'?privateVin:null};",'post-RPC stale edit guard');
+ exact('    if(editGeneration!==formGeneration || currentEdit?.id!==item.id)return;\n\n\n    buildModal();','    buildModal();','pre-render stale edit guard');
+ exact('            ÅÉ™killÉ™ri bir-bir seÃ§in; hÉ™r seÃ§im É™vvÉ™lkilÉ™rÉ™ É™lavÉ™ olunur. Maksimum 10 ÅŸÉ™kil.','            Bir neÃ§É™ real ÅŸÉ™kil É™lavÉ™ edÉ™ bilÉ™rsiniz.','media selection help');
+ exact('                    id="austaV153DImages"\n                    type="file"\n                    accept="image/*"\n                >','                    id="austaV153DImages"\n                    type="file"\n                    accept="image/*"\n                    multiple\n                >','single-selection input');
+ return html;
+}
+exports.normalizeV461Runtime=html=>{
+ html=normalizeV412ListingPublish(html);
+ const runtimeTag='<script src="assets/runtime/environment.js"></script>\n';
+ if(html.includes(runtimeTag)){assert.equal(html.split(runtimeTag).length,2,'one exact V4.6 runtime module import');html=html.replace(runtimeTag,'');}
+ const from="const austaRuntime = window.AUSTA_ENVIRONMENT.resolve(SUPABASE_URL,SUPABASE_ANON_KEY);\nconst supabaseClient = austaRuntime ? window.supabase.createClient(austaRuntime.url,austaRuntime.key) : null;\nwindow.AUSTA_RUNTIME_ENV = austaRuntime?.environment || 'unavailable';\nwindow.AUSTA_API_BASE = window.AUSTA_ENVIRONMENT.apiBase();\nwindow.AUSTA_SUPABASE = supabaseClient;\nif(!austaRuntime && window.AUSTA_ENVIRONMENT.mode()==='test'){\n  window.dispatchEvent(new CustomEvent('austa:runtime:blocked',{detail:{environment:'test'}}));\n}";
+ const to="const supabaseClient = window.supabase.createClient(\n  SUPABASE_URL,\n  SUPABASE_ANON_KEY\n);\n\nwindow.AUSTA_SUPABASE = supabaseClient;";
+ if(html.includes(from)){assert.equal(html.split(from).length,2,'exact fail-closed TEST runtime bootstrap');html=html.replace(from,()=>to);}
+ const createTemplate="`${window.AUSTA_ENVIRONMENT.apiBase()}/service-orders`";
+ if(html.includes(createTemplate)){assert.equal(html.split(createTemplate).length,2,'exact V4.6 service-order create API base');html=html.replace(createTemplate,"'https://a-usta-webside.onrender.com/service-orders'");}
+ const dispatchTemplate="`${window.AUSTA_ENVIRONMENT.apiBase()}/service-orders/${";
+ if(html.includes(dispatchTemplate)){assert.equal(html.split(dispatchTemplate).length,2,'exact V4.6 service-order dispatch API base');html=html.replace(dispatchTemplate,'`https://a-usta-webside.onrender.com/service-orders/${');}
+ const api='window.AUSTA_ENVIRONMENT.apiBase();';
+ const replacements=[
+  ["const AUSTA_LISTING_MEDIA_API =\n  "+api,"const AUSTA_LISTING_MEDIA_API =\n  'https://a-usta-webside.onrender.com';",1],
+  ["const AUSTA_API_BASE =\n  "+api,"const AUSTA_API_BASE =\n  'https://a-usta-webside.onrender.com';",1],
+  ["const API_BASE =\n    "+api,'const API_BASE =\n    "https://a-usta-webside.onrender.com";',2],
+  ["const BACKEND=\n  "+api,"const BACKEND=\n  'https://a-usta-webside.onrender.com';",1]
+ ];
+ for(const [from,to,count] of replacements){if(html.includes(from)){assert.equal(html.split(from).length,count+1,'exact V4.6 backend endpoint boundary');html=html.split(from).join(to);}}
+ const vehicleProjection='id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details';
+ const doubleProjection=`.select(\"${vehicleProjection}\")`,singleProjection=`.select(\'${vehicleProjection}\')`;
+ if(html.includes(doubleProjection)){assert.equal(html.split(doubleProjection).length,3,'exact two V4.6 Vehicle detail column allowlists');html=html.replaceAll(doubleProjection,'.select(\"*\")');}
+ if(html.includes(singleProjection)){assert.equal(html.split(singleProjection).length,3,'exact two V4.6 Vehicle detail click column allowlists');html=html.replaceAll(singleProjection,".select('*')");}
+ const queryGuards=[
+  [".select('id,status')",'.select()',1,'owner status guard'],
+  [".select(table==='vehicle_listings'?'id,status':'*')",'.select()',1,'table-specific status guard'],
+  [`.select(\"${vehicleProjection}\", {`,'.select("*", {',2,'table detail projection'],
+  [` .select(config.table==='vehicle_listings'?'${vehicleProjection}':'*')`,' .select("*")',1,'lifecycle detail projection']
+ ];
+ for(const [from,to,count,label] of queryGuards){if(html.includes(from)){assert.equal(html.split(from).length,count+1,'exact V4.6 '+label);html=html.split(from).join(to);}}
+ const v461VinFormatting="\n\n\n\n    delete details['VIN-kod']; // VIN authority is the dedicated production column only.";
+ if(html.includes(v461VinFormatting)){assert.equal(html.split(v461VinFormatting).length,2,'exact V4.6.1 VIN cleanup formatting');html=html.replace(v461VinFormatting,"\n\n\n    delete details['VIN-kod']; // VIN authority is the dedicated production column only.");}
+ const ownerVehicleSelect="price,daily_price,region,district,has_video,barter_available,credit_available,promotion_type,";
+ if(html.includes(ownerVehicleSelect)){assert.equal(html.split(ownerVehicleSelect).length,2,'exact V4.6 owner-only Account vehicle projection');html=html.replace(ownerVehicleSelect,"price,daily_price,region,district,vin,has_video,barter_available,credit_available,promotion_type,");}
+ const consentMarkup=`.join('') + (type==='cars' ? '<div class=\"austa-v153c-field full austa-vin-consent\"><label><input type=\"checkbox\" data-austa-vin-public> VIN kodunu ictimai elanda paylaÅŸ</label><small>AlÄ±cÄ±lar VIN-i yalnÄ±z aktiv elanda gÃ¶rÉ™ bilÉ™r. MÃ¶vcud VIN-lÉ™r razÄ±lÄ±q verilmÉ™dÉ™n ictimai gÃ¶stÉ™rilmir.</small></div>' : '');`;
+ if(html.includes(consentMarkup)){assert.equal(html.split(consentMarkup).length,2,'exact owner VIN consent control');html=html.replace(consentMarkup,".join('');");}
+ const consentPayload="    if(type==='cars')values.vin_public=Boolean(document.querySelector('#austaV153CFields [data-austa-vin-public]')?.checked);";
+ if(html.includes(consentPayload)){assert.equal(html.split(consentPayload).length,2,'exact owner VIN consent payload');html=html.replace(consentPayload,'');}
+ const privateVin=`    if(item.__austa_table==='vehicle_listings'){
+        const client=window.AUSTA_SUPABASE;
+        if(!client)throw new Error('Elan VIN-i Ã¼Ã§Ã¼n sessiya mÃ¶vcud deyil.');
+        const {data:privateVin,error}=await client.rpc('austa_get_owned_vehicle_listing_vin',{p_listing_id:item.id});
+        if(error)throw new Error('VIN yalnÄ±z elan sahibinin sessiyasÄ± ilÉ™ oxuna bilÉ™r.');
+        item={...item,vin:typeof privateVin==='string'?privateVin:null};
+    }
+
+`;
+ if(html.includes(privateVin)){assert.equal(html.split(privateVin).length,2,'exact owner-only private VIN hydration');html=html.replace(privateVin,'');}
+ const videoEdits=[
+  ['let activeIndex=-1,closed=false,scrollFrame=0,viewerMuted=true;try{viewerMuted=localStorage.getItem(\"austa:video:muted:v1\")!==\"false\";}catch{}','let activeIndex=-1,closed=false,scrollFrame=0,viewerMuted=true;',1,'persistent video mute restore'],
+  ['video.controls=true;video.muted=viewerMuted;video.loop=true;video.playsInline=true;','video.controls=true;video.muted=true;video.playsInline=true;',1,'video loop and mute state'],
+  ['const pauseWhenHidden=()=>{if(document.hidden)videos.forEach(video=>video.pause());};document.addEventListener(\'visibilitychange\',pauseWhenHidden);root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();document.removeEventListener(\'visibilitychange\',pauseWhenHidden);videos.forEach(video=>video.pause());};', 'root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();videos.forEach(video=>video.pause());};',1,'video background cleanup'],
+  ["if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});try{localStorage.setItem('austa:video:muted:v1',String(viewerMuted));}catch{}return;}","if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});return;}",1,'persistent video mute write'],
+ ];
+ for(const [from,to,count,label] of videoEdits){if(html.includes(from)){assert.equal(html.split(from).length,count+1,'exact V4.6 '+label);html=html.replace(from,to);}}
+ return normalizeServiceCardIdentitySelectors(html);
+};
+exports.withoutServiceCatalog=html=>{html=exports.normalizeV461Runtime(html);for(const [old,next]of serviceExports){if(html.includes(next)){assert.equal(html.split(next).length,2,"exact V3.5.3 catalog export");html=html.replace(next,()=>old);}else assert.equal(html.split(old).length,2,"exact V3.5.3 baseline catalog export");}return html;};
+const v354suffix="<!-- V3.5.4 listing presentation; existing publication controller retained. -->\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-experience.css\">\n<script src=\"assets/marketplace/listing-experience.js\"></script>\n";
+function normalizeV416ListingStyles(html){const line='<link rel="stylesheet" href="assets/marketplace/listing-fullscreen.css?v=20261205-1">\n';const count=html.split(line).length-1;if(!count)return html;assert(count===1||count===2,'only the exact V4.16 listing stylesheet imports are present');return html.split(line).join('');}
+const v355suffix="<!-- V3.5.5 opt-in automotive map; existing service and listing controllers retained. -->\n<link rel=\"stylesheet\" href=\"assets/map/map.css\">\n<script src=\"assets/map/config.js\"></script>\n<script src=\"assets/map/data.js\"></script>\n<script src=\"assets/map/publication.js\"></script>\n<script src=\"assets/map/map.js\"></script>\n";
+function reverseV36Equipment(html){
+  const oldDetailKeys="// P1.1B: only existing category/form keys may patch details. No deep merge.\nconst LISTING_DETAIL_KEYS = Object.freeze({\n    parts: ['name','part_name','oem','compatibility','stock'],\n    accessories: ['name','accessory_name','stock'],\n    moto: ['name','moto_type','mileage'],\n    special: ['name','special_type','work_hours','sale_rent'],\n    bus: ['name','capacity','sale_rent'],\n    water: ['name','water_type','engine'],\n    caravan: ['name','caravan_type','beds','sale_rent'],\n    trailer: ['name','trailer_type','load_capacity'],\n    plate: ['name','plate_number','plate_series','document_status'],\n    service: ['owner_name','brands','price_policy'],\n    usta: [],\n    dealer: ['contact_name','message_contact','working_hours','brands','vehicle_condition',\n        'credit_available','leasing_available','barter_available','delivery_available']\n});\n";
+  const keysStart='// P1.1B: only existing category/form keys may patch details.';
+  if(html.includes(keysStart)){const begin=html.indexOf(keysStart),finish=html.indexOf('function detailControls(type)',begin);assert(begin>=0&&finish>begin,'exact V3.6 equipment data allowlist boundary');const active=html.slice(begin,finish);if(active.includes("cars: ['equipment']")){html=html.slice(0,begin)+oldDetailKeys+html.slice(finish);}}
+  const equipmentStart='\nfunction equipmentValues(item){',equipmentEnd='\n\nfunction maskedPhone(phone)';
+  if(html.includes(equipmentStart)){assert.equal(html.split(equipmentStart).length,2,'exact V3.6 equipment detail helpers');assert.equal(html.split(equipmentEnd).length,2,'exact V3.6 equipment insertion point');html=html.slice(0,html.indexOf(equipmentStart))+html.slice(html.indexOf(equipmentEnd));}
+  const validateEquipmentExport='\n    validateEquipment,';
+  if(html.includes(validateEquipmentExport)){assert.equal(html.split(validateEquipmentExport).length,2,'exact V3.6 equipment API export boundary');html=html.replace(validateEquipmentExport,'');}
+  const vehicleUpdateDetails='\n            details: {},\n';
+  if(html.includes(vehicleUpdateDetails)){assert.equal(html.split(vehicleUpdateDetails).length,2,'exact V3.6 vehicle edit payload boundary');html=html.replace(vehicleUpdateDetails,'');}
+  const vehicleCreateDetails='\n        details: vehicleOnlyDetails(type,input),\n';
+  if(html.includes(vehicleCreateDetails)){assert.equal(html.split(vehicleCreateDetails).length,2,'exact V3.6 vehicle create payload boundary');html=html.replace(vehicleCreateDetails,'');}
+  const vehicleDetailTable="        usta:'service_provider_listings',cars:'vehicle_listings',rent:'vehicle_listings'};";
+  if(html.includes(vehicleDetailTable)){assert.equal(html.split(vehicleDetailTable).length,2,'exact V3.6 vehicle details owner table boundary');html=html.replace(vehicleDetailTable,"        usta:'service_provider_listings'};");}
+  const equipmentValidation=".filter(([key,value]) => controls.has(key) && value !== undefined).map(([key,value])=>[key,key==='equipment'?validateEquipment(type,value):value]);";
+  if(html.includes(equipmentValidation)){assert.equal(html.split(equipmentValidation).length,2,'exact V3.6 equipment value validation boundary');html=html.replace(equipmentValidation,".filter(([key,value]) => controls.has(key) && value !== undefined);");}
+  const validation="    if(result.details && typeof result.details==='object' && !Array.isArray(result.details) && Object.prototype.hasOwnProperty.call(result.details,'equipment')){\n        result.details={...result.details,equipment:validateEquipment(type,result.details.equipment)};\n    }\n";
+  if(html.includes(validation)){assert.equal(html.split(validation).length,2,'exact V3.6 equipment validation boundary');html=html.replace(validation,'');}
+  const locationPoint='\n  const phone=\n    phoneOf(item);';
+  if(!html.includes('const detailLocation=isVehicle ? vehicleExtraLocation(item)')){assert.equal(html.split(locationPoint).length,2,'exact V3.6 metadata location calculation boundary');html=html.replace(locationPoint,"\n  const detailLocation=isVehicle ? vehicleExtraLocation(item) : ['parts','accessories','special','moto','plate','bus','water','caravan','trailer'].includes(category)?vehicleText(item.address):[item.region,item.district,item.address].map(vehicleText).filter(Boolean).filter((value,index,all)=>all.indexOf(value)===index).join(', ');\n"+locationPoint);}
+  const back='          â† Geri\n        </button>\n\n      </header>';
+  if(html.includes(back)){assert.equal(html.split(back).length,2,'exact V3.6 public ID removal boundary');html=html.replace(back,"          â† Geri\n        </button>\n\n        ${!isVehicle ? `<div class=\"austa-final-id\">\n          Elan â„– ${escapeHtml(item.id)}\n        </div>` : ''}\n\n      </header>");}
+  const equipment='          ${equipmentSection(item)}\n\n          ${similarHtml(item)}';
+  if(html.includes(equipment)){assert.equal(html.split(equipment).length,2,'exact V3.6 detail section boundary');html=html.replace(equipment,"          ${detailLocation?`<section class=\"austa-final-info-section\"><h3 class=\"austa-final-section-title\">YERLÆÅMÆ</h3><p>${escapeHtml(detailLocation)}</p></section>`:''}\n          ${detailInformation(item)}\n          ${similarHtml(item)}");}
+  const added=[];
+  added.push(["\n    window.AUSTA_LISTING_EQUIPMENT_V36?.mount(container,type);\n",'form mount',1,'\n']);
+  added.push(["\n    if(window.AUSTA_LISTING_EQUIPMENT_V36?.categories.includes(type)){\n        details.equipment=JSON.stringify(window.AUSTA_LISTING_EQUIPMENT_V36.selected(document.getElementById('austaV153CFields')));\n        values.equipment=details.equipment;\n    }",'form read']);
+  added.push(["\n    window.AUSTA_LISTING_EQUIPMENT_V36?.restore(document.getElementById('austaV153CFields'),details.equipment);\n",'form restore']);
+  added.push([",\n\n            rental_type:data.rental_type,\n\n            details:data.details",'rental details routing',1,",\n\n            rental_type:data.rental_type"]);
+  added.push(["\n        window.AUSTA_LISTING_EQUIPMENT_V36?.restore(document.getElementById('austaV153CFields'),item.details?.equipment);",'dealer edit restore']);
+  added.push([",\n\n        equipment: window.AUSTA_V153.validateEquipment('dealer',values.equipment || '[]')",'dealer equipment persistence',2]);
+  for(const [addition,label,count=1,replacement=''] of added){if(html.includes(addition)){assert.equal(html.split(addition).length,count+1,'exact V3.6 '+label+' boundary');html=html.split(addition).join(replacement);}}
+  return html;
+}
+exports.reverseV36Equipment=reverseV36Equipment;
+function reverseV37(html){
+  const edits=[
+    ['service_provider_listings:item.details?.service_category || item.provider_type','service_provider_listings:item.provider_type','provider subtype projection'],
+    ["    usta:'ğŸ§‘â€ğŸ”§ Usta profili',\n    leasing:'Lizinq ÅŸirkÉ™tlÉ™ri',insurance:'Avtomobil sÄ±ÄŸorta ÅŸirkÉ™tlÉ™ri',sober_driver:'AyÄ±q sÃ¼rÃ¼cÃ¼ ÅŸirkÉ™tlÉ™ri'","    usta:'ğŸ§‘â€ğŸ”§ Usta profili'",'detail category labels'],
+    ['        "dealer",\n        "leasing",\n        "insurance",\n        "sober_driver"','        "dealer"','primary market category routes'],
+    ['const SERVICE_COMPANY_TYPES=new Set(["leasing","insurance","sober_driver"]);\nconst PROVIDER_TYPES=new Set(["service","usta",...SERVICE_COMPANY_TYPES]);\nconst providerTypeForCategory=type=>SERVICE_COMPANY_TYPES.has(type)?"service":type;','const PROVIDER_TYPES = new Set([\n    "service",\n    "usta"\n]);','service provider eligibility mapping'],
+    ['    usta: "Usta profillÉ™ri",\n    leasing: "Lizinq ÅŸirkÉ™tlÉ™ri",\n    insurance: "Avtomobil sÄ±ÄŸorta ÅŸirkÉ™tlÉ™ri",\n    sober_driver: "AyÄ±q sÃ¼rÃ¼cÃ¼ ÅŸirkÉ™tlÉ™ri"','    usta: "Usta profillÉ™ri"','V154 category labels'],
+    ['    if(raw==="leasing"||raw.includes("lizinq"))return "leasing";\n    if(raw==="insurance"||raw.includes("avtomobil sigorta")||raw.includes("avto sigorta"))return "insurance";\n    if(raw==="sober_driver"||raw.includes("ayiq surucu"))return "sober_driver";\n','','V153 category aliases'],
+    ['    if (type === "service" || SERVICE_COMPANY_TYPES.has(type)) {\n        return str(input.name) || str(input.service_name) || CATEGORY_NAMES[type];\n    }','    if (type === "service") {\n\n        return (\n            str(input.name) ||\n            str(input.service_name)\n        );\n    }','V153 company title handling'],
+    ["if(supplied(result,'provider_type')&&result.provider_type!==providerTypeForCategory(type))throw new Error('XidmÉ™t tÉ™minatÃ§Ä±sÄ±nÄ±n nÃ¶vÃ¼ dÃ¼zgÃ¼n deyil.');","if(supplied(result,'provider_type') && result.provider_type !== type)throw new Error('XidmÉ™t tÉ™minatÃ§Ä±sÄ±nÄ±n nÃ¶vÃ¼ dÃ¼zgÃ¼n deyil.');",'provider type validation'],
+    ["        if(SERVICE_COMPANY_TYPES.has(type)){\n            if(!editing){textRequired(['phone'],'Telefon');textRequired(['company_name','name','title'],'ÅirkÉ™tin adÄ±');}\n            for(const key of ['minimum_down_payment','minimum_financing','maximum_financing','minimum_order_price','rate','rate_value','rate_per_km','rate_per_hour','night_rate','waiting_fee','minimum_term','maximum_term','contract_months']){\n                if(supplied(result,key)&&!listingBlank(result[key]))result[key]=listingNumber(result[key],key,{min:0,max:100000000});\n            }\n            if(supplied(result,'interest_type')&&!listingBlank(result.interest_type)&&!['annual','monthly'].includes(result.interest_type))throw new Error('Faiz dÃ¶vrÃ¼nÃ¼ seÃ§in.');\n        }else if(!editing){",'        // CREATE follows the required form contract. Sparse API edits retain the\n        // existing nullable-column clear semantics; full edit forms still validate required fields.\n        if(!editing){','service company validation block'],
+    ['provider_type: providerTypeForCategory(type)','provider_type: type','provider persistence subtype mapping'],
+    ['if (!SERVICE_COMPANY_TYPES.has(type)&&!Object.prototype.hasOwnProperty.call(LISTING_DETAIL_KEYS,type)) return new Map();','if (!Object.prototype.hasOwnProperty.call(LISTING_DETAIL_KEYS, type)) return new Map();','category detail control guard'],
+    ["const controlType=SERVICE_COMPANY_TYPES.has(type)?'service':type;\n    const controls=new Map(LISTING_DETAIL_KEYS[controlType].map(key =>",'const controls = new Map(LISTING_DETAIL_KEYS[type].map(key =>','category detail control mapping'],
+    ["    if(SERVICE_COMPANY_TYPES.has(type))entries.push(['service_category',type]);\n",'', 'V3.7 subtype details persistence'],
+    ["const tables = {dealer:'auto_dealer_listings',service:'service_provider_listings',usta:'service_provider_listings',leasing:'service_provider_listings',insurance:'service_provider_listings',sober_driver:'service_provider_listings',cars:'vehicle_listings',rent:'vehicle_listings'};","const tables = {dealer:'auto_dealer_listings', service:'service_provider_listings',\n        usta:'service_provider_listings'};",'service detail owner table routing'],
+    ['provider_type:\n                providerTypeForCategory(type),','provider_type:\n                type,','update provider type mapping'],
+    ['if(current.data.provider_type===providerTypeForCategory(type))delete row.provider_type;','if(current.data.provider_type===type)delete row.provider_type;','owner edit category authorization'],
+    ['} else if(SERVICE_COMPANY_TYPES.has(type)){\n        query=sb().from("public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type","service").contains("details",{service_category:type});\n    } else {\n        query=sb().from("public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type",type);\n    }','} else {\n\n        query = sb()\n            .from(\n                "service_provider_listings"\n            )\n            .select("*", {\n                count: "exact"\n            })\n            .eq("status", "active")\n            .eq(\n                "provider_type",\n                type\n            );\n    }','V153 service listing query subtype mapping'],
+    ['                if(fieldType===\'checklist\')return `<fieldset class="austa-v153c-field austa-v37-checklist"><legend>${esc(label)}</legend><div>${options.map(option=>`<label><input type="checkbox" data-v37-choice="${esc(key)}" value="${esc(Array.isArray(option)?option[0]:option)}"><span>${esc(Array.isArray(option)?option[1]:option)}</span></label>`).join(\'\')}</div><input type="hidden" data-v153c-key="${esc(key)}" data-v153c-label="${esc(label)}" value="[]"></fieldset>`;\n','', 'V3.7 checklist control renderer'],
+    ['details[window.AUSTA_SERVICE_COMPANY_V37?.isType(type)?key:label]=value;','details[label]=value;','V153 provider form detail keys'],
+    ['    if(window.AUSTA_SERVICE_COMPANY_V37?.isType(type))document.querySelectorAll(\'#austaV153CFields [data-v37-choice]\').forEach(input=>{const group=input.dataset.v37Choice,hidden=document.querySelector(\'#austaV153CFields [data-v153c-key="\'+group+\'"]\');if(hidden){hidden.value=JSON.stringify([...document.querySelectorAll(\'#austaV153CFields [data-v37-choice="\'+group+\'\']:checked\')].map(node=>node.value));details[group]=hidden.value;values[group]=hidden.value;}});\n','','V153 checklist value synchronization'],
+    ["    if(window.AUSTA_SERVICE_COMPANY_V37?.isType(type))document.querySelectorAll('#austaV153CFields [data-v37-choice]').forEach(input=>{const group=input.dataset.v37Choice,hidden=document.querySelector('#austaV153CFields [data-v153c-key=\"'+group+'\"]');if(hidden){hidden.value=JSON.stringify([...document.querySelectorAll('#austaV153CFields [data-v37-choice=\"'+group+'\"]:checked')].map(node=>node.value));details[group]=hidden.value;values[group]=hidden.value;}});\n",'', 'V153 checklist value synchronization'],
+    ["        usta:['phone','name','specialty'],\n        leasing:['phone','company_name','city','service_area'],\n        insurance:['phone','company_name','city','service_area'],\n        sober_driver:['phone','company_name','city','service_area']","        usta:[\n            'phone',\n            'name',\n            'specialty'\n        ]",'V153 service provider required fields'],
+    ["    if(window.AUSTA_SERVICE_COMPANY_V37?.isType(type))return {provider_type:'service',phone:data.phone,name:data.company_name,title:data.company_name,specialty:type,services:CATEGORY_NAMES[type],working_hours:data.working_hours||'',region:location.region,district:location.district,address:location.address,about:data.description||'',details:{...data.details,service_category:type}};\n",'', 'V153 service-company profile adapter'],
+    ["/* ---------------- PROVIDERS ---------------- */\n\n\n    if(type==='service'){","/* ---------------- PROVIDERS ---------------- */\n\n    if(type==='service'){",'V153 provider adapter spacing'],
+    ['type=item.details?.service_category || item.provider_type;','type=\n        item.provider_type;','V153 provider edit subtype hydration'],
+    ["const PROVIDER_TYPES =\n    new Set([\n        'service',\n        'usta',\n        'leasing',\n        'insurance',\n        'sober_driver'\n    ]);","const PROVIDER_TYPES =\n    new Set([\n        'service',\n        'usta'\n    ]);",'V153 edit provider categories'],
+    ['service:"AvtoservislÉ™r",usta:"Usta profillÉ™ri",dealer:"Avtosalonlar",\n        leasing:"Lizinq ÅŸirkÉ™tlÉ™ri",insurance:"Avtomobil sÄ±ÄŸorta ÅŸirkÉ™tlÉ™ri",sober_driver:"AyÄ±q sÃ¼rÃ¼cÃ¼ ÅŸirkÉ™tlÉ™ri"','service:\n            "AvtoservislÉ™r",\n\n        usta:\n            "Usta profillÉ™ri",\n\n        dealer:\n            "Avtosalonlar"','V154 listing edit category labels'],
+    ['}else if(["leasing","insurance","sober_driver"].includes(type)){\n            query=supabase.from("public_service_provider_listings").select("*").eq("status","active").eq("provider_type","service").contains("details",{service_category:type});\n        }else if(\n            type === "service" ||\n            type === "usta"\n        ){','}else if(\n            type === "service" ||\n            type === "usta"\n        ){','V154 provider query subtype branch'],
+    ['}else if(["leasing","insurance","sober_driver"].includes(type)){\n            query=supabase.from("service_provider_listings").select("*").eq("status","active").eq("provider_type","service").contains("details",{service_category:type});\n        }else if(\n            type === "service" ||\n            type === "usta"\n        ){','}else if(\n            type === "service" ||\n            type === "usta"\n        ){','V154 normalized provider query subtype branch'],
+    ['} else if(SERVICE_COMPANY_TYPES.has(type)){\n        query=sb().from("public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type","service").contains("details",{service_category:type});\n    } else {\n        query=sb().from("public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type",type);\n    }','} else {\n\n        query = sb()\n            .from(\n                "service_provider_listings"\n            )\n            .select("*", {\n                count: "exact"\n            })\n            .eq("status", "active")\n            .eq(\n                "provider_type",\n                type\n            );\n    }','V3.7 public provider search query'],
+    ['} else if(SERVICE_COMPANY_TYPES.has(type)){\n        query=sb().from("service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type","service").contains("details",{service_category:type});\n    } else {\n        query=sb().from("service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type",type);\n    }','} else {\n\n        query = sb()\n            .from(\n                "service_provider_listings"\n            )\n            .select("*", {\n                count: "exact"\n            })\n            .eq("status", "active")\n            .eq(\n                "provider_type",\n                type\n            );\n    }','V3.7 normalized provider search query'],
+  ];
+  for(const [from,to,label] of edits){if(html.includes(from)){assert.equal(html.split(from).length,2,'exact V3.7 '+label);html=html.replace(from,to);}}
+  return html;
+}
+exports.reverseV37=reverseV37;
+
+function reverseV39Discovery(html){
+ const exact=(from,to,label)=>{if(!html.includes(from))return;assert.equal(html.split(from).length,2,'exact V3.9 '+label);html=html.replace(from,()=>to);};
+ exact('        const categoryKey =\n            category.dataset.austaV107Category;\n\n        if(\n            categoryKey &&\n            !["cars", "rent"].includes(categoryKey)\n        ){\n            return;\n        }\n\n','', 'category key routing guard');
+ exact('    },\n\n    {\n        key:"leasing",\n        icon:"ğŸ’³",\n        title:"Lizinq ÅŸirkÉ™tlÉ™ri"\n    },\n\n    {\n        key:"insurance",\n        icon:"ğŸ›¡ï¸",\n        title:"SÄ±ÄŸorta ÅŸirkÉ™tlÉ™ri"\n    },\n\n    {\n        key:"sober_driver",\n        icon:"ğŸš˜",\n        title:"AyÄ±q sÃ¼rÃ¼cÃ¼"\n    }\n\n];','    }\n\n];','category panel entries');
+ for(const [key,file] of [['leasing','lizinq-sirketleri.webp'],['insurance','sigorta-sirketleri.webp'],['sober_driver','ayiq-surucu.webp']]){
+  exact('#austaV107ListingCategories [data-austa-v107-category="'+key+'"]{\n    background-image:url("assets/austa-home/'+file+'") !important;\n}\n\n','','category image '+key);
+ }
+ const currentStart=html.indexOf('function ensureDealerOption(){'),currentEnd=html.indexOf('\n\n\n/* =========================================================\n   BOOL',currentStart);
+ assert(currentStart>=0&&currentEnd>currentStart,'exact V3.9 dealer option function boundary');
+ const current=html.slice(currentStart,currentEnd);
+ const base=require('node:child_process').execFileSync('git',['show','449c37e9cece02cdf35de49eb806f90434ea3bd2:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+ const baseStart=base.indexOf('function ensureDealerOption(){'),baseEnd=base.indexOf('\n\n\n/* =========================================================\n   BOOL',baseStart);
+ assert(baseStart>=0&&baseEnd>baseStart,'pinned base dealer option function boundary');
+ exact(current,base.slice(baseStart,baseEnd),'duplicate dealer option cleanup');
+ return html;
+}
+
+function reverseCarCareKiosk(html){
+ const protectedClickException="if(b.matches('.austa-carcarekiosk-link'))return;";
+ if(html.includes(protectedClickException)){assert.equal(html.split(protectedClickException).length,2,'one CarCareKiosk routing exemption');html=html.replace(protectedClickException,'');}
+ const styleOpen='<style id="austa-carcarekiosk-link-style">',styleClose='</style>';
+ const styleCount=(html.match(/<style id="austa-carcarekiosk-link-style">/g)||[]).length;
+ const hasLink=html.includes('class="austa-carcarekiosk-link"');
+ if(styleCount===0&&!hasLink)return html;
+ assert.equal(styleCount,1,'one CarCareKiosk link style block');
+ const styleStart=html.indexOf(styleOpen),styleEnd=html.indexOf(styleClose,styleStart)+styleClose.length;
+ assert(styleEnd>=styleClose.length,'closed CarCareKiosk link style block');
+ const style=html.slice(styleStart,styleEnd);
+ assert(style.includes('.austa-carcarekiosk-link{')&&style.includes('#176244'),'reviewed CarCareKiosk link styles');
+ const removeStart=styleStart>0&&html[styleStart-1]==='\n'?styleStart-1:styleStart;
+ const removeEnd=styleEnd;
+ html=html.slice(0,removeStart)+html.slice(removeEnd);
+ const links=html.match(/<a class="austa-carcarekiosk-link"[\s\S]*?<\/a>/g)||[];
+ assert.equal(links.length,1,'exactly one CarCareKiosk external link');
+ const link=links[0];
+ for(const expected of ['href="https://www.carcarekiosk.com/"','target="_blank"','rel="noopener noreferrer"','AvtomobilinizdÉ™ki problemlÉ™ri axtarÄ±n','AvtomobilinizÉ™ aid tÉ™mir videolarÄ±nÄ± vÉ™ tÉ™limatlarÄ± CarCareKiosk saytÄ±nda araÅŸdÄ±rÄ±n.'])assert(link.includes(expected),'reviewed CarCareKiosk link contract: '+expected);
+ assert.equal(html.split(link).length,2,'unique CarCareKiosk link placement');
+ const wrapper='<div class="austa-carcarekiosk-link-wrap">'+link+'</div>';
+ const placement='\n'+wrapper+'\n';
+ assert.equal(html.split(placement).length,2,'unique visible CarCareKiosk service placement');
+ return html.replace(placement,'\n');
+}
+function reverseV39DealerCompletion(html){
+ const marker="['sale', 'Adi satÄ±ÅŸ'],\n                    ['order', 'SifariÅŸlÉ™']";
+ if(!html.includes(marker))return html;
+ const base=require('node:child_process').execFileSync('git',['show','449c37e9cece02cdf35de49eb806f90434ea3bd2:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+ const restore=(start,end,label,after='')=>{
+  const a=html.indexOf(start,after?html.indexOf(after):0),b=html.indexOf(end,a);
+  const ba=base.indexOf(start,after?base.indexOf(after):0),bb=base.indexOf(end,ba);
+  assert(a>=0&&b>a&&ba>=0&&bb>ba,'exact V3.9 '+label+' boundary');
+  html=html.slice(0,a)+base.slice(ba,bb)+html.slice(b);
+ };
+ restore('const categories = [','function openCategory(key)','homepage category order');
+ restore('const finalCategories = [','function findExistingImage(','final homepage categories');
+ assert(html.includes('let homeDealerOffset = 0;'),'dealer premium independent pagination offset');
+ html=html.replace('let homeDealerOffset = 0;\n','');
+ restore('async function signedImageUrl(','/* =========================================================\n   FIRST IMAGE FOR LISTINGS','dealer signed media bucket');
+ restore('async function attachImages(','/* =========================================================\n   CARD','dealer home media mapping');
+ const cardStart=html.indexOf('function cardHtml(item){',html.indexOf('function homePromotionType('));
+ const cardEnd=html.indexOf('function appendHomeItems(',cardStart);
+ const baseCardStart=base.indexOf('function cardHtml(item){',base.indexOf('function homePromotionType('));
+ const baseCardEnd=base.indexOf('function appendHomeItems(',baseCardStart);
+ assert(cardStart>=0&&cardEnd>cardStart&&baseCardStart>=0&&baseCardEnd>baseCardStart,'exact V3.9 home card boundary');
+ html=html.slice(0,cardStart)+base.slice(baseCardStart,baseCardEnd)+html.slice(cardEnd);
+ restore('async function loadNextHomeBatch(){','function checkHomeScroll(){','active Premium Dealer source');
+ const click='if(card.dataset.austaV151ListingType === "dealer" && typeof window.AUSTA_OPEN_FULL_LISTING === "function"){\n                void window.AUSTA_OPEN_FULL_LISTING(id,"auto_dealer","dealer");\n            }else{\n                openRealListing(id);\n            }';
+ assert.equal(html.split(click).length,2,'one V3.9 homepage Dealer detail route');
+ html=html.replace(click,'openRealListing(\n                id\n            );');
+ restore('function installDealerCategory(){','let dealerEditItem=','order type form field');
+ restore('async function editDealer(item){','window.AUSTA_EDIT_DEALER_V156','stored order type hydration');
+ restore('async function updateDealer(item,sellerIntent){','function ensureDealerOption(){','order type edit persistence');
+ restore('async function saveDealer(publishAttempt,sellerIntent,createValues){','/* =========================================================\n   MEDIA CONFIG','order type create persistence');
+ const allow='dealer: [\'order_type\',\'contact_name\',\'message_contact\',\'working_hours\',\'brands\',\'vehicle_condition\',';
+ if(html.includes(allow)){
+  const baseAllow='dealer: [\'contact_name\',\'message_contact\',\'working_hours\',\'brands\',\'vehicle_condition\',';
+  assert.equal(html.split(allow).length,2,'one V3.9 dealer JSON allowlist');
+  html=html.replace(allow,baseAllow);
+ }
+ const condition='!item?.id || (item._austaHomeType !== "dealer" && item.listing_type !== "sale") || item.status !== "active" ||';
+ assert.equal(html.split(condition).length,2,'one V3.9 homepage Premium Dealer eligibility condition');
+ html=html.replace(condition,'!item?.id || item.listing_type !== "sale" || item.status !== "active" ||');
+ assert(html.includes('homeDealerOffset')===false,'all V3.9 dealer pagination references normalized');
+ return html;
+}
+
+function reverseV48CreateClickBinding(html){
+ const match=html.match(/<script id="austa-v48-master">[\s\S]*?<\/script>/);
+ if(!match)return html;
+ const current=match[0];
+ if(current.includes('function bindUstaCreate(){'))return html;
+ const currentReady='document.addEventListener("DOMContentLoaded",()=>{addUstaListingType();renderUstaListings();setTimeout(addUstaListingType,500);setTimeout(renderUstaListings,900)});';
+ const historicalReady='document.addEventListener("DOMContentLoaded",()=>{addUstaListingType();bindUstaCreate();renderUstaListings();setTimeout(addUstaListingType,500);setTimeout(renderUstaListings,900)});';
+ assert.equal(current.split(currentReady).length,2,'exact V48 ready hook after removing legacy click association');
+ const binding='function bindUstaCreate(){\n  document.addEventListener("click",e=>{\n    const t=norm(e.target.textContent||"");\n    if(t.includes("usta profili elani")||t.includes("usta elani")){e.preventDefault();e.stopImmediatePropagation();openUstaListing()}\n  },true);\n}\n';
+ return html.replace(current,current.replace(currentReady,binding+historicalReady));
+}
+exports.reverseV48CreateClickBinding=reverseV48CreateClickBinding;
+function normalizeV48EscapedMarkupSeparators(html){
+ const pairs=[
+  ['\\n\\n<script id="austa-v18-market-logistics-patch">','\n\n<script id="austa-v18-market-logistics-patch">','exact V4.8 legacy separator before V18 script'],
+  ['</script>\\n<script src="assets/marketplace/listing-detail-v36.js"></script>\\n<script src="assets/marketplace/seller-messaging.js"></script>','</script>\n<script src="assets/marketplace/listing-detail-v36.js"></script>\n<script src="assets/marketplace/seller-messaging.js"></script>','exact V4.8 marketplace script separators']
+ ];
+ for(const [legacy,clean,label] of pairs){const legacyCount=html.split(legacy).length-1,cleanCount=html.split(clean).length-1;assert(legacyCount+cleanCount<=1,label+' must be unique when present');if(cleanCount)html=html.replace(clean,legacy);}
+ return html;
+}
+exports.normalizeV48EscapedMarkupSeparators=normalizeV48EscapedMarkupSeparators;
+const normalizeLegacyHtml=html=>{html=normalizeV48EscapedMarkupSeparators(html);html=exports.normalizeV461Runtime(html);html=normalizeV414OwnerAwareListingProjections(html);const chargingCss='<link rel="stylesheet" href="assets/charging/charging.css">\n',chargingJs='<script src="assets/charging/charging.js" defer></script>\n';if(html.includes(chargingCss)){assert.equal(html.split(chargingCss).length,2,'one V4.4.1 charging stylesheet import');const head=html.indexOf('</head>');assert(html.indexOf(chargingCss)<head,'charging stylesheet stays in document head');html=html.replace(chargingCss,'');}if(html.includes(chargingJs)){assert.equal(html.split(chargingJs).length,2,'one V4.4.1 charging script import');assert(html.indexOf(chargingJs)>html.indexOf('</head>'),'charging script stays after document head');html=html.replace(chargingJs,'');}html=require('./v4322-feed-contract.cjs').normalizeHistoricalV154(html);html=require('./account-polish-baseline.cjs').normalizeToV4315(html);const earlyCss='<!-- V3.9 first-paint styles: versioned and loaded before the page body. The ordered tail imports below remain to preserve the existing cascade. -->';if(html.includes(earlyCss)){assert.equal(html.split(earlyCss).length,2,'one first-paint stylesheet block');const start=html.indexOf(earlyCss),end=html.indexOf('</head>',start);assert(end>start,'first-paint styles stay in document head');html=html.slice(0,start)+html.slice(end);}html=normalizeV416ListingStyles(html);html=html.replaceAll('?v=20261120-1','');html=reverseV48CreateClickBinding(html);html=reverseCarCareKiosk(html);html=reverseV39Discovery(html);html=reverseV39DealerCompletion(html);html=reverseV37(html);html=reverseV36Equipment(html);const v37DetailStart="\n  if(['leasing','insurance','sober_driver'].includes(categoryOf(item))){",v37DetailEnd="\n  if(['cars','rent'].includes(categoryOf(item))){";if(html.includes(v37DetailStart)){assert.equal(html.split(v37DetailStart).length,2,'one V3.7 service detail branch');assert.equal(html.split(v37DetailEnd).length,2,'V3.7 detail branch insertion point');html=html.slice(0,html.indexOf(v37DetailStart))+html.slice(html.indexOf(v37DetailEnd));}const v37css='<link rel="stylesheet" href="assets/marketplace/service-company-v37.css">',v37js='<script src="assets/marketplace/service-company-v37.js"></script>';if(html.includes(v37css)){assert.equal(html.split(v37css).length,2,'one V3.7 stylesheet import');html=html.replace(v37css+'\n','');}if(html.includes(v37js)){assert.equal(html.split(v37js).length,2,'one V3.7 script import');html=html.replace(v37js+'\n','');}const equipmentStart='\nfunction equipmentValues(item){',equipmentEnd='\n\nfunction maskedPhone(phone)';if(html.includes(equipmentStart)){assert.equal(html.split(equipmentStart).length,2,'exact V3.6 equipment detail helpers');assert.equal(html.split(equipmentEnd).length,2,'exact V3.6 equipment insertion point');html=html.slice(0,html.indexOf(equipmentStart))+html.slice(html.indexOf(equipmentEnd));}const v38css='<link rel="stylesheet" href="assets/marketplace/listing-detail-v38.css">',v38js='<script src="assets/marketplace/seller-messaging.js"></script>';if(html.includes(v38css)){assert.equal(html.split(v38css).length,2,"exact V3.8 stylesheet import");const line="\n"+v38css+"\n";assert.equal(html.split(line).length,2,"exact V3.8 stylesheet placement");html=html.replace(line,"\n");}if(html.includes(v38js)){assert.equal(html.split(v38js).length,2,"exact V3.8 seller-messaging script import");const escaped="\\n";if(html.split(v38js+escaped).length===2)html=html.replace(v38js+escaped,"");else{assert.equal(html.split(v38js+"\n").length,2,"exact V3.8 script placement");html=html.replace(v38js+"\n","");}}const v36css='<link rel="stylesheet" href="assets/marketplace/listing-detail-v36.css">',v36js='<script src="assets/marketplace/listing-detail-v36.js"></script>';if(html.includes(v36css)){assert.equal(html.split(v36css).length,2,"exact V3.6 listing-detail stylesheet import");const line="\n"+v36css+"\n";assert.equal(html.split(line).length,2,"exact V3.6 stylesheet placement");html=html.replace(line,"\n");}if(html.includes(v36js)){assert.equal(html.split(v36js).length,2,"exact V3.6 listing-detail script import");const escaped="\\n";if(html.split(v36js+escaped).length===2)html=html.replace(v36js+escaped,"");else{assert.equal(html.split(v36js+"\n").length,2,"exact V3.6 script placement");html=html.replace(v36js+"\n","");}}if(html.includes('\"public_service_provider_listings\"')){assert.equal(html.split('\"public_service_provider_listings\"').length,2,'exact provider detail privacy projection boundary after V3.7 normalization');html=html.replaceAll('\"public_service_provider_listings\"','\"service_provider_listings\"');}if(html.includes("<!-- V3.5.5 opt-in automotive map")){assert(html.endsWith(v355suffix),"final suffix: exact V3.5.5 suffix");assert.equal(html.split(v355suffix).length,2);html=html.slice(0,-v355suffix.length);}if(html.includes("<!-- V3.5.4 listing presentation")){assert(html.endsWith(v354suffix),"final suffix: exact final V3.5.4 suffix");assert.equal(html.split(v354suffix).length,2);html=html.slice(0,-v354suffix.length);}if(html.includes("<!-- V3.5.3 service")){assert(html.endsWith(v353suffix),"final suffix: exact V3.5.3 suffix");assert.equal(html.split(v353suffix).length,2);html=exports.withoutServiceCatalog(html.slice(0,-v353suffix.length));}if(html.includes("<!-- V3.5.2 header/search")){assert(html.endsWith(v352suffix),"final suffix: exact V3.5.2 suffix");assert.equal(html.split(v352suffix).length,2);html=html.slice(0,-v352suffix.length);}if(html.includes('<!-- V3.5.1 header')){assert(html.endsWith(v351suffix),'final suffix: exact V3.5.1 suffix');assert.equal(html.split(v351suffix).length,2);html=html.slice(0,-v351suffix.length);}if(html.includes('<!-- V3.5 compact Home')){assert(html.endsWith(v35suffix),'final suffix: exact V3.5 suffix');assert.equal(html.split(v35suffix).length,2);html=html.slice(0,-v35suffix.length);}if(!html.includes('<!-- V3.4 Home presentation;'))return html;assert.equal(html.split(suffix).length,2,'exact unique V3.4 bootstrap');assert(html.endsWith(suffix),'V3.4 bootstrap is final suffix');assert.equal(html.split(footer).length,2,'exact unique V3.4 fallback footer');return html.slice(0,-suffix.length).replace(footer,()=>oldFooter);};
+function normalizeV419ImmediateHomeInit(html){
+ const open='<script id="austa-v107-final-home-js">',start=html.indexOf(open);if(start<0)return html;
+ const end=html.indexOf('</script>',start+open.length);assert(end>start,'closed V107 home script for V4.19 baseline normalization');
+ const script=html.slice(start,end);
+ const immediate='\n\n    initV107Home();\n\n';
+ const historical='\n\n    if(\n        document.readyState ===\n        "loading"\n    ){\n\n        document.addEventListener(\n            "DOMContentLoaded",\n            initV107Home,\n            {\n                once:true\n            }\n        );\n\n    }else{\n\n        initV107Home();\n    }\n\n';
+ const immediateCount=script.split(immediate).length-1,historicalCount=script.split(historical).length-1;
+ assert(immediateCount+historicalCount<=1,'at most one exact V4.19 V107 initialization block');
+ if(immediateCount)html=html.slice(0,start)+script.replace(immediate,historical)+html.slice(end);
+ return html;
+}
+exports.normalizeV419ImmediateHomeInit=normalizeV419ImmediateHomeInit;
+function normalizeV418FirstPaint(html){
+ const theme='<html lang="az" data-v35-home="true">';if(!html.includes(theme))return html;assert.equal(html.split(theme).length-1,1,'one exact V4.18 theme bootstrap');html=html.replace(theme,'<html lang="az">');
+ const css='<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">\n';const cssCount=html.split(css).length-1;assert(cssCount<=1,'at most one exact V4.18 critical stylesheet');if(cssCount)html=html.replace(css,'');
+ const scripts=['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js','assets/homepage/premium-homepage.js','assets/homepage/header-ads.js','assets/homepage/header-search-polish.js','assets/homepage/service-experience.js','assets/marketplace/listing-experience.js'].map(src=>`<script defer blocking="render" src="${src}"></script>\n`);
+ const restoredScripts=new Set();
+ for(const script of scripts){const count=html.split(script).length-1;assert(count<=1,'at most one exact V4.18 render-blocking script: '+script);if(count){html=html.replace(script,'');restoredScripts.add(script.match(/src="([^"]+)"/)[1]);}}
+ const legacyScript=src=>restoredScripts.has(src)?`<script src="${src}"></script>\n`:'';
+ const atTail=(href,tags)=>{const marker=`<link rel="stylesheet" href="${href}">\n`,index=html.lastIndexOf(marker);assert(index>=0,'exact V4.18 legacy tail slot: '+href);const end=index+marker.length;html=html.slice(0,end)+tags+html.slice(end);};
+ atTail('assets/homepage/homepage.css?v=20261120-1',['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js'].map(legacyScript).join(''));
+ atTail('assets/homepage/premium-homepage.css?v=20261120-1',legacyScript('assets/homepage/premium-homepage.js'));
+ atTail('assets/homepage/header-ads.css?v=20261120-1',legacyScript('assets/homepage/header-ads.js'));
+ atTail('assets/homepage/header-search-polish.css?v=20261120-1',legacyScript('assets/homepage/header-search-polish.js'));
+ atTail('assets/homepage/service-experience.css?v=20261120-1',legacyScript('assets/homepage/service-experience.js'));
+ atTail('assets/marketplace/listing-experience.css?v=20261120-1',legacyScript('assets/marketplace/listing-experience.js'));
+ const prepare='\n\n    window.AUSTA_LISTING_EXPERIENCE?.prepare(overlay);\n\n';const prepareCount=html.split(prepare).length-1;assert(prepareCount<=1,'at most one exact V4.18 pre-attach preparation');if(prepareCount)html=html.replace(prepare,'\n\n');
+ const currentLegacyAddListing="if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){";const historicalLegacyAddListing="if(top&&!document.getElementById('v32HeaderAddListing')){";const guardCount=html.split(currentLegacyAddListing).length-1;assert(guardCount<=1,'at most one exact V4.18 legacy listing fallback guard');if(guardCount)html=html.replace(currentLegacyAddListing,historicalLegacyAddListing);
+ return html;
+}
+exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(html)));
+const files={
+ "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
+ "assets/homepage/v48-homepage.css": "bb10ad56f5a72aca8e8f779f800c6a82af544a1c93a5ee3a2be535cf2256327a",
+ "assets/runtime/environment.js": "444e59d772240d2318b09c67d5a3bf9b5aa999ff12b5868c0c9bd73080043851",
+ "assets/marketplace/listing-publish.js": "a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f",
+ ".github/workflows/v356-cloudflare-test.yml": "77cbcefae544d721b6da36e341f21896052c74531c69fe8ac941b395b81325c5",
+ "tools/geoapify/cloudflare/.gitignore": "2f21d2245886c2ee7c64b5b515976d29bad0baed47b5fb9e23ff8779179a4393",
+ "tools/geoapify/cloudflare/README.md": "3befe6f44a8023a8ca1a4fb7fdd7c5ad1f03f0c1b5a14b354d710d1c87a4dc64",
+ "tools/geoapify/cloudflare/build.py": "da718022b30c6f2001c6790581a75a32b7e22a474d9da21f8816002cb67efb55",
+ "tools/geoapify/cloudflare/live-qa.cjs": "3765f8de500b4f5bc53c0a6e55a805c9cbc16e2e3557d9bb8cd3f430c0327751",
+ "tools/geoapify/cloudflare/package-lock.json": "5f7e7394010ba4d91de44f5f07d0e571e02812bfc266773d1565ffc21ce67681",
+ "tools/geoapify/cloudflare/package.json": "87806f4ff58f064988e93a4192a385b40a414144d16bcc8752685b4ad3368cf9",
+ "tools/geoapify/cloudflare/policy.mjs": "9ea15cfd7c5ae600c835308caf45147b09bf6fbdc5d5eddbcbf6c030d477ef5a",
+ "tools/geoapify/cloudflare/test/policy.test.mjs": "b0897362d8e59d748ed7b1129d43342617ca1394b75a7fd7f5eb668a00da0093",
+ "tools/geoapify/cloudflare/test/runtime.test.mjs": "592a3e86154ce643f331e79128abad0777551e624dad9453ddfde4fd0c322f3d",
+ "tools/geoapify/cloudflare/test-providers.js": "83641ae7c08f87711839b720a87285edac67b363edf68e3a70f6dc55763dd1f9",
+ "tools/geoapify/cloudflare/test/hosted-provider-rollback.sql": "87a26bfeddbeefef53496f0868c38294ab38c7365d80fcca799d73d002af6a81",
+ "tools/geoapify/cloudflare/PAGES-RELEASE.md": "c54b1bf15269327450c2025038d9d90d95d5542ef461997e7f65d5a6118db76d",
+ "tools/geoapify/cloudflare/worker.mjs": "b9c816fb0d4657241af057461afc7c32b624eb511a2d85ed7f54606611126ea0",
+
+ "tools/geoapify/proxy/requirements-test-host.txt": "61faa20900c365a53e5bc060644b5c1b9a278a1058a5615ef11ea752648c2c0a",
+ "tools/geoapify/proxy/prepare_preview.py": "a0362214e2883a6b6e791c76b5dc1cf3b01d61a84f2a46f6178d05a6fe60ab78",
+ "tools/geoapify/proxy/gunicorn_config.py": "b1d2c6fa12d7d80562906b3b2845e38c75c977a90a88151b31d01010e6fde42e",
+ "tools/geoapify/proxy/wsgi.py": "5dbd1e9d14bec1547db4ae7b999e086cdbcc1eb607d6e309133b661c896ca274",
+ "tools/geoapify/proxy/test-config.example.json": "5d17fb5da3f61d1561f59d9d8b8967863450cbac6596ad22bf9db1b3eff2444d",
+ "tools/geoapify/proxy/TEST-HOST.md": "4378b278ad76950046f6179e77bca7f6bce5c5c37283c5de8f7cb2f98782cb28",
+ "tools/geoapify/proxy/BOUNDARY.md": "6d031adbe6c544e9c251e9fe0189b2d26534f4d170d9396a62019d1525dbb2b2",
+ "tools/geoapify/proxy/aze-adm0.geojson": "8578487282384781be5bf87fb4d4fe0635c1323a2bec08cd331f67f8122266fc",
+ "tools/geoapify/proxy/test_app.py": "334ff8e80d8814359b6dfee6b08324f17904ba5d149a3314b1030cb2d0c03cfc",
+ "tools/geoapify/proxy/sessions.py": "9483792dc420e7a45b7de120165fc564117d206289716ff882e0f717f0a95aa3",
+ "tools/geoapify/proxy/__init__.py": "cda1b46582b300b220b48ce656e27192badd257705b0c3999497279db5c772de",
+ "tools/geoapify/proxy/core.py": "6c113c7c47b4ec9292907dd539657089aad48cdaa683a4dfb2324cb2c5732f75",
+ "tools/geoapify/proxy/app.py": "b77cf7186662f805b1227650546210201561066e6b39bae58d13e2a365a0118f",
+ "tools/geoapify/proxy/README.md": "a45376ddf3fe58a6bfbba068728fbc33bfa259d0e27c4282c161a033d8dc5d9c",
+ "tools/geoapify/live.cjs": "010e5c7371950ad2833fe3fc376324dee974a1947aa75fa47bdd400ad8c7a541",
+ "tools/geoapify/preview.cjs": "777d113a18b2062f06e9756f4e5a4188cda3e73c038b0de5e248e7a7a368774b",
+ "assets/map/runtime-config.example.json": "90712b980f316c47221df67ab69172cdcad97c6cea05813211da9694c78753d6",
+ "tools/build-map-runtime-config.cjs": "bf8fb6e2d5a25b377ecccee47acf4eedb083d5193eeb5f6b83f9ad383f1867e0",
+ "tests/hosted/check_environment.py": "fbc390ab9878ddede023bf17aeb9b0758cf0bfb0132c6cff36998fb2dec944c1",
+ "tests/hosted/run_cas.py": "38eebec02934622928cf968711adb2be4d99dc9f5c215a42483dbf54024d242a",
+ ".github/workflows/v355-hosted-cas.yml": "73c6e3db27701f445aae8f41a2c991b38eb0b46f79b2a35b784384e31378cab4",
+ ".github/workflows/v355-security.yml": "130e581506372ac50ed4fb4787bca3c7d92a3bf37dce1e7cdfcfd08d0b6e8966",
+ "supabase/migrations/20261117090000_v355_map_publication_cas.sql": "560222a53a0840a82b98f7ca4327d37e08f00757a784bcbbf9bbbd58f1c3320d",
+ "supabase/migrations/20261114132329_v355_provider_location_privacy.sql": "6819d31972685dd601cb8ada708748c75b99896c458ee543bd766a0e7dd4982a",
+ "assets/marketplace/listing-detail.js": "5a53b3563bd7cc866c683fbc3b685911a6ae5bf02556b39269a51b9992b4f888",
+ "supabase/migrations/20261114072012_v355_public_provider_discovery.sql": "e654873b2ede0f4c393eda28a9e178fc26dcec7afbb8e3cfba9682eb593ebfd7",
+ "assets/vendor/leaflet-1.9.4/leaflet.js": "4f1ac3296897403e0a84881c974dbdf36d9a8488f0ef4b5626a952b1b6190d80",
+ "assets/vendor/leaflet-1.9.4/leaflet.css": "4362440f28a49a41de5b1f52f98a5d503f50ac19ffef89de3bc21178c5c6633a",
+ "assets/vendor/leaflet-1.9.4/README.md": "1b9db23e599d52adcb72245fef3e942e1abe6443c3ecf8f141546278c101f14c",
+ "assets/vendor/leaflet-1.9.4/LICENSE": "bbc959aaef7488b38942e7f05cfd1244351f8bce54261951ea17dd7cf60f894b",
+ "assets/map/publication.js": "275f252764e1e7b9538252be0eac7bb7935b0962b9b758da49ad1613982c537e",
+ "assets/map/map.js": "6f0941970c8758720ac5eb8688482594257aedc15d15d511d53f1261586a0553",
+ "assets/map/map.css": "cc9d5ca39488fbf619881b36b27cad4ea5292df4a5d9d758a209edcfc8c3ab35",
+ "assets/map/data.js": "273ef6a47cf544d99ec8567b06d61f40e2854a864424071b679ffb1f4b1d3d0e",
+ "assets/map/config.js": "09f8c9393a4222bffb59df07bfe54aa0135b8358353d6c6e97c77ad5238d8d91",
+  // V4.14 listing presentation changes are pinned byte-for-byte; these are not wildcard scope exemptions.
+  // V4.14.4 local TEST runner files are pinned; exact paths are allowed only at these reviewed hashes.
+  "backend/a-usta56/tools/v414-listing-e2e.ps1": "60158e073021941755af941b1e7e2a107efa9fa58715cd9afeef7b35071fce5a",
+  "backend/a-usta56/tools/v414-listing-e2e.mjs": "4d30abd211ded300032c75e76cd7d2b8bf0489d2eb83223bae41f81784c18a41",
+  "tests/v414-listing-e2e-runner.test.cjs": "c8f1375e9304eb0e5bc01a9a9dc12761d5aea3dd10104063786aa00ee3793a6e",
+  "assets/marketplace/listing-experience.css": "017b7e9476ca065ff0df18c209bea4994fef72e7924d40cc0efca10e3f8de17d",
+  "assets/marketplace/listing-experience.js": "d8f98fb543a274a7c8798b291f8555493893e2877d0b2247e6eb5114def431f8",
+  "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
+  "assets/marketplace/media-manager.js": "ce19d854d351e20421a18703f02124f17a83e6d93e0da56c6eb8dc2764bb61cd",
+  "assets/homepage/service-experience.css": "4a697881b864fa54ac0238df69a8f258b2a8392ed2298e0aa258de6b29e82be4",
+  "assets/homepage/service-experience.js": "56f2acd569a377539b08c1d6d6114200f53ab271fddf3f630b014a9f4afd74ac",
+  "assets/homepage/header-search-polish.js": "778b23a2e8c0c8d4532079b9b98d870acb3ac69ac84ce5bfac4fab58baaeb855",
+  "assets/homepage/austa-usa-order.gif": "d1283362d9ce843768163f3fb96383205d132af7e40723e02fc8524abaa6e25a",
+  "assets/homepage/austa-usa-order-wide.gif": "cc3192578f539dbb499dd1850d2fda6184dbf6918fc3d583dd83e3c685b9e19a",
+  "assets/homepage/austa-usa-order-slow.webp": "45837f66ffcdc417e9d41049a46b13ae2298168413431070b3182297932278a8",
+  "assets/homepage/austa-usa-order-poster.webp": "f62d608700ea12d103bf695b310fa1fb6580fee864c468d12d5906b4378d9aff",
+  "assets/homepage/austa-usa-order-wide.webp": "be0b79fac1ef8328bf3312efbe75d506e3e39d8dd2c0a004f38e51b15beb4fb3",
+  "assets/homepage/austa-usa-order-wide-poster.webp": "0dad595741e16701cb09aa25e8bbee898095941d91ac22e0ae413cc34f12a1aa",
+  "assets/homepage/header-search-polish.css": "bd1358304fe39dd6c5b3225875a3cb6e6e3bbb475f64ede88adeb80f37360b67",
+  "assets/homepage/header-ads.css": "76e1663ec9a5cd49968f2468298e26fa7b353df2b306d484fee711b0df8cef45",
+  "assets/homepage/austa-top-static-banner.webp": "7cc48cb6ae8dc30787b104fe4dfe8c742de6ac962f8a296568da995f25a3479e",
+  "assets/homepage/austa-usa-order-source.mp4": "dc5476455e4eee8f821f71d1a008645187d009f238a49a36b792a7da873faea7",
+  "assets/homepage/austa-usa-order-wide.mp4": "7fb742a440cc7b5be5a89ee775896ba895629f555087c02fbcb7693ce02fc69c",
+  "assets/homepage/header-ads.js": "91f966c98cb10d260ad0fa2696f9f21f6b1acc2a27ae9649f2c524cac395afe3",
+  "assets/marketplace/category-campaigns.js": "48e9c3ebc6d67f4be494bfe0c49c417e38d33b76428898ff9ae770c9faea5df3",
+
+  "assets/homepage/premium-homepage.css": "551ffc2c820f9594ea3350410c716049b3eb09702913a32e71c87985f2d3e474",
+  "assets/homepage/premium-homepage.js": "bce8e47294c4f02cfba7f948d4ac7037746736b673887aa71fd9a7bcc729a218",
+
+  "assets/homepage/company-contact.js": "5a052ff00b5af1a54c133e0a84382a3506b7690856f431eabea378fc916a1939",
+  "assets/homepage/homepage.css": "9ff68bee734b2fb769d176f944e252119d2c2893684c5629cb7f7e4358eba4fd",
+  "assets/homepage/homepage.js": "e21116ee0375536064986ba91e6acb895f632749b5096a6f950dc857d5fb4598",
+ "assets/vehicle/brand-catalog.js": "7e4893a349f8a2a050545989407c0c98fd8acb7e721005e3f6deb61689e527e3",
+  "assets/homepage/mobile-links.js": "7cc65b44b999d06f70825a914e81e24d0d14d326eedc57b558a5e09abe485af6",
+  "assets/homepage/mobile-preview.webp": "65ddacf11241fcfe0ed32cf21e1872e3b15cbd32a4ca3fe8b1246220d476c231",
+  "assets/homepage/website-qr.png": "35cd532af33dfccaad80fa7fcf5374e7df6db50c0a0604b16c698b5bc270124f",
+  "assets/marketplace/listing-detail-v36.css": "c3c12083f5eae77144089a097ff859db76b76a196046f8442fc3db9c2534def8",
+ "assets/marketplace/listing-detail-v36.js": "d4e891de7bd9cf426dc5ba326585f0cb81ed8921f089f582b82ffa17e2931947",
+ "assets/marketplace/listing-cards.css": "4f55d14a6bbc21cb2a3eec56f90acb2e0a7e9ce4cf202bb71b67ad426a28a988",
+ // V3.7 category integration is exact-file reviewed and separately exercised by tests/v37-service-company-listings.test.cjs.
+ "assets/marketplace/card-data.js": "2bff7c81f2983542efd93f1554e2e40fea05d772a3369ff32680ee89f4f0f720",
+ "assets/marketplace/category-filters.js": "4b1a5604acbdbd9b398836901a580c6220daea276bdc06202964209e2aa0ab7f",
+ "assets/marketplace/listing-cards.js": "340073630c7a125f3cc1b7f032f66ba37840d3bba081dacd4c396294820d46be",
+ "assets/marketplace/listing-detail.js": "5a53b3563bd7cc866c683fbc3b685911a6ae5bf02556b39269a51b9992b4f888",
+ "assets/marketplace/listing-lifecycle.js": "d0957f30e8fcc823d9e36c072ac8f8ea669c5ed806ca1da2adda6544891df5e9",
+ "assets/marketplace/seller-intent.js": "043f8ef855069f7e70fbe57da992f24728c3b6c842ca9c1cd24d92856147a7c9",
+ "assets/marketplace/seller-page.js": "54a2c4eac176ff96dc8a89eda2ffccb289f0eedcb6110d0c02d53fb326b4b20a",
+ "assets/vehicle/vin.js": "84bc7d7e214fd8ae776c1680ca5bcac0209839375d2b622b6a577c7312c3f242",
+ "assets/vehicle/brand-catalog.css": "d6aabad7e6cd865afd348bd9d34396ab00bff2cbf70b1f74f7bcfaf31eb7e4a1",
+ "assets/marketplace/service-company-v37.css": "9564c7ae0d889cf7d2d99e3324d888f64400ebd94c4e9516932c6df58aeeecf0",
+ "assets/marketplace/service-company-v37.js": "f2f6efffa58d3fc59f9e78c40bf0762ee621dfbbf898eccd242bcbd57297a4a6",
+ // V3.8 reviewed assets: hashes are pinned and revalidated on every legacy protected-asset gate.
+ "assets/marketplace/listing-detail-v38.css": "393023a1d60985947870cd282167c4e6face011ea2fa99eda6078f5d728d4814",
+ "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
+ "assets/account/my-vehicles.js": "33f0c0ab98602465924b27f779501b16bee90c8cbe84c26943a95bf967858409",
+ "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
+ "assets/account/account-page-v415.css": "06eb80ea005503a16505c46c8e3cc507632ce06b7a223758f51783287dedb24b",
+  "assets/marketplace/listing-fullscreen.css": "90b7be1df560be653061582359ef3b8034b74f6ca831ad04f1c6bd3fc59dd284",
+ "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
+ "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",
+ "assets/austa-home/sigorta-sirketleri.webp": "3d1f3e45ba2dbd2db960bd22e6751563ee4dae572f3748208084990820b21c44",
+ "assets/austa-home/ayiq-surucu.webp": "c92664ba7a51469d8c7571d3b0396aa46e956f458ef748ad020f24e79eebac66",
+ "assets/austa-home/v417-companies.webp": "7bb49845d2f7d8913289ab413be353819aaaa7f9ff5a296bb0d9fb5683af3a0b",
+ "assets/austa-home/v417-diagnostics.webp": "5b62b6ecb38214b6070f654c3ab19ac322c7aeba98aaec276a18a3097750d86d",
+ "assets/austa-home/v417-reservations.webp": "accb8c17850bd8e76d4b6fd8124931d6f9a758e0d5c834e46eeeffe1f05fed13",
+ "assets/austa-home/v417-stations.webp": "3f33956416dabb30263c0aac7c0cbf0a084cad5ea7acd483795d70cd6db96b98",
+ "assets/homepage/app-store-v417.jpg": "c0b789a6e98027a51ef13bd5f76b0416f0510cf37a8309141747e63ed81f9bc8",
+ "assets/homepage/google-play-v417.jpg": "d38e2224fb519380492b7c1966ec797f449b133a20fc9f3c7975de8304b68b1e",
+ // V4.4.1 charging module: exact reviewed paths and byte fingerprints; not a wildcard scope exemption.
+ "assets/charging/charging.css": "00ddf4ca041482ef2877ff8e54ac406008c57002c7241ead6f3b7ba007ad56ec",
+ "assets/charging/charging.js": "7f807243c02dccbc0d44b26265b0e36c92d22d7034ad52a0096d97410675c83b",
+ "backend/a-usta56/src/payments/charging-subscription-provider.ts": "ff37cad5cb2c342d7ef6cb33562df3839b2a72ffc867dd988444ee13695e668b",
+ "backend/a-usta56/tests/charging-subscription-provider.test.ts": "681965c7fef30f10c2d61eaae15006cb83fc92946a40a3d41759c6868f3676d0",
+ "supabase/migrations/20261129103000_v441_ev_charging_subscriptions.sql": "c27dc8a9c543caa1ff951bda9fba07269c81c855335e7d2d620a4b3153affa33",
+ "supabase/migrations/20261129110000_v441_charging_admin_media_review.sql": "9b800e1768c986e0e295284eb8b35aeefc0f452d38b41f8fd7ecdf4cdef2ff1b",
+ "supabase/migrations/20261129111500_v441_charging_trial_tier_enforcement.sql": "3f5ff3d71b1ff05016cb15909738c6cb56b46d145799c347490f6abfc0ec3306",
+ "supabase/migrations/20261129113000_v441_charging_admin_settings_read.sql": "1d062a310bec2416c78a1cdc193727e3f4afa9e0affe10a7f38f01471d3e5c13",
+ "supabase/migrations/20261129114500_v441_charging_stats_media_privacy.sql": "74e1991127eef92c0dd2efe8bff6fa488e65fd5329c9cd7042155eddeb2d4c6c",
+ "supabase/migrations/20261129120000_v441_charging_rls_policy_consolidation.sql": "e0bcd7965d77ee93355636871b95386602deb141bd2937ebcbaba0d6a089549f",
+ "supabase/migrations/20261129121500_v441_charging_company_profile_logo.sql": "2c37ff7e3810fdd4ac2e359aa0ed95416e8e74f10b7b8e8b44bb4d3861ccace8",
+ "supabase/migrations/20261130135800_v461_vehicle_vin_public_consent.sql": "914010b67f6b78fee89d1cfc02c5952b7586688078e6a40048c060a13ec224d1",
+ "supabase/migrations/20261130140414_v461_owner_private_vin_rpc.sql": "6ce3959b32b35e51394363fa65ecf4fd8169091ffafaef7b1383ec02c095760a",
+ "supabase/migrations/20261202120000_v49_dealer_order_type_filter.sql": "d65f4102f89ee34841a1f72545fe7d3a0c8091357c07a228e8bd50359aa4b2e5",
+ "supabase/migrations/20261203113154_v410_charging_station_management.sql": "ed3f96eed278bc60efba9c741083874e86823d148b9e65cbd69bd643e8698160",
+ "assets/vehicle/assets.js": "b29ee54e37f5c7230037965e535922885cb4f755c860ee0b37f6915724f0037f",
+ "assets/vehicle/brands/acura-logo.svg": "e4226fa8377fcf4aa9c3aca75e2f475a7db4959a1c6ccd3ec329105cfdf53d8c",
+ "assets/vehicle/brands/aito-logo.svg": "a705a1191846c2cec755590f9aa507a0967cc7b08c3ebbb8ae6cf0f025f364dd",
+ "assets/vehicle/brands/alfa-romeo-logo.svg": "6b5c8119431c56d6bce2bf19ac264ee6856ff8efb326514b849f6c47e0e3395a",
+ "assets/vehicle/brands/audi-logo.svg": "9076b14ed426ac9cdcd29a4060e1ad2251b0193db9c092b3091eb55642f3acb5",
+ "assets/vehicle/brands/baic-logo.svg": "61573d54e2131c1916c1e35c21ab0aabdef6b3a4da0742c365d23e1e7df4fc41",
+ "assets/vehicle/brands/bentley-logo.svg": "bc1622d53e30cc62b6efd12cfdc04ca863e17803d9a09dd2f16773e2f5ac3111",
+ "assets/vehicle/brands/bmw-logo.svg": "aafad991a0aa01e08253062560f7dfbb2c5cc18c152c006cfa512547b849aba6",
+ "assets/vehicle/brands/byd-logo.svg": "532ce729e2ecf9cfeddbc020262a99391079479613799c92c30ea36da5dad9fb",
+ "assets/vehicle/brands/cadillac-logo.svg": "fb049fdbe98d894bd3bbe78f5a37394e3ecf4110d7c6fe6afe2c204f12d44325",
+ "assets/vehicle/brands/changan-logo.svg": "3a49a4030296420a48f6a75b7de1736e83af548b7c186990004e066bb8c98059",
+ "assets/vehicle/brands/chery-logo.svg": "d016d22aa815ec6b27e68dc141907e47005f1a798d12d4b665bfa4f62f04b1f4",
+ "assets/vehicle/brands/chevrolet-logo.svg": "ee81bf20a3b3cbd2bd235e5ca54786f82b6835c295f3fe26bce04a6172b100e9",
+ "assets/vehicle/brands/chrysler-logo.svg": "afaa011d7cdc683d9d13519d43652549b17cf947c905841028051db79e86d6f0",
+ "assets/vehicle/brands/citroen-logo.svg": "83cc9d20a175437759c02296f003c57dd238e1a9596736904440b5461b7e4a79",
+ "assets/vehicle/brands/cupra-logo.svg": "27ff4f603e847c8e1594cc59489a67625bdfbecc9e1e8e64a1b23c1d0c2a3a77",
+ "assets/vehicle/brands/daewoo-logo.svg": "980c50fbdd3786433c7601462b67ec9fefae33af52a87f170033cb79a1b30cb8",
+ "assets/vehicle/brands/dodge-logo.svg": "627874f1e79918341bfaf4a67f05fe697c2367a0731ac37a93e8cb6888381598",
+ "assets/vehicle/brands/dongfeng-logo.svg": "57ea87101be6c51a4227816306ae5d979477f1856dcaf81b7e0a5e132e6c13fb",
+ "assets/vehicle/brands/faw-logo.svg": "b41b4c61d659181203ef871243bd9d4a25a966ca0f7c8272f762bee8b395349d",
+ "assets/vehicle/brands/ferrari-logo.svg": "0acaebf66371d4fdd0efd798568b98679942a07a1b453753676aec59ea39a44a",
+ "assets/vehicle/brands/fiat-logo.svg": "920b8e10ea4f0421155f251371bc3a1f88f4e8558e172662b623d66d76d4c4bc",
+ "assets/vehicle/brands/ford-logo.svg": "fdaae6e3dfcf5955f5ce7d9e0923117dbfffb4e088b1d809df1368487106128c",
+ "assets/vehicle/brands/gaz-logo.svg": "96d224256cb48f9e1edd36e233e835ce9a78b68a888733337e0477d5f1ad119e",
+ "assets/vehicle/brands/geely-logo.svg": "12c94accf6dc02dc3d96780c447b68d6a9b7f33f775206f6497a55455a51aafa",
+ "assets/vehicle/brands/genesis-logo.svg": "8e8d52dfd1d85550df4f637b87b1c9386911c6f571bc9760a6279934244c19c7",
+ "assets/vehicle/brands/haval-logo.svg": "b570db82611880fdde53c0b15be8d85e020da8617e27f1a8c86faff509613d8e",
+ "assets/vehicle/brands/honda-logo.svg": "24f87fd8bf54dd9525340b2ec735ad5417fd2787abab538d567608bedb2a537e",
+ "assets/vehicle/brands/hongqi-logo.svg": "d71ed0476511b86b076bc5fbd3408433fbe3d39921f36e8ceb39037f8ef46fad",
+ "assets/vehicle/brands/hyundai-logo.svg": "a5da4c0375eb9a03875c5258e955e5b9a4cdcd7b7fad620ada471eff8f0f758e",
+ "assets/vehicle/brands/infiniti-logo.svg": "dde0441e56c80f69972109409ee4cf40a9cc0007b35c252318872cf880b624fa",
+ "assets/vehicle/brands/isuzu-logo.svg": "67140058dfbb66b2224e37a117659dd9b9a143fe0e812670687cff158a90fa93",
+ "assets/vehicle/brands/jac-logo.svg": "ad8492da3b9131e78c135ae5f918c45765f5260fc43563af703aa94445d98de5",
+ "assets/vehicle/brands/jaguar-logo.svg": "5c13bd0a29250954e0a07d35760e1bdaf6f8522a766f38cde270f57b17ac300d",
+ "assets/vehicle/brands/jeep-logo.svg": "c94d49833d8f03d799b246d661380c33362faacaaad68691301e837ad942dc45",
+ "assets/vehicle/brands/jetour-logo.svg": "eabd1a1e885553e8db17bc6e78340e5fa1918ddc1814e6f4de6d9f2470c4d9b5",
+ "assets/vehicle/brands/kia-logo.svg": "2117b4092f24549328505028a54ed9b8ca95a160834ed16069aac3ad0a39065d",
+ "assets/vehicle/brands/lada-logo.svg": "cb28532da3efbbc08790303235d2e28c9949875ff7f8cca5479b22922aafc6d0",
+ "assets/vehicle/brands/lamborghini-logo.svg": "e52a6819916b48cb7931b1dd41b356c42fba8472290e5394ee99c6bb588e43f3",
+ "assets/vehicle/brands/land-rover-logo.svg": "84ab01ac40493bc5bbcf6796e9fab757c8cac438f67605a1485bf129c5de128c",
+ "assets/vehicle/brands/lexus-logo.svg": "365e58960be00486135f0d848273a913c366613938e926bd61a701ce4faddb0b",
+ "assets/vehicle/brands/lucid-logo.svg": "ebb85ba526d8c90c8c044c78ec12d6a2bd8a101f87811c3a4527ece157988fd3",
+ "assets/vehicle/brands/maserati-logo.svg": "0b263a49075b5007fb9065677c0f877effb719c610daa358f1c554752989ae33",
+ "assets/vehicle/brands/mazda-logo.svg": "097c79bff478dcbebb17e0b23c957997829ae8376830054162c81e1f33a029f5",
+ "assets/vehicle/brands/mercedes-benz-logo.svg": "24912128b7f9b461abb0a20da3429ddea36d11256e490067772a284450827b90",
+ "assets/vehicle/brands/mg-logo.svg": "333a3f3decabbad8dad6637010f664ffd992f6a82f1cecb641efc88cff381bd7",
+ "assets/vehicle/brands/mini-logo.svg": "099c069d0491dcd51fc8bd6feaac26af61b1efe4e8d73f42f0e7e0cf21533b68",
+ "assets/vehicle/brands/mitsubishi-logo.svg": "fe854795b344c5e2c74648d3f2f0d4b1ebe09b9330820fe49ded27e6870ae970",
+ "assets/vehicle/brands/nio-logo.svg": "5f6fe52da7ebd0fd44b4465bf89ca821a5b3d116e09fe9a98a5c65fd1dc6fe1a",
+ "assets/vehicle/brands/nissan-logo.svg": "0f572d61f6660d3f9908ce9e5254622d933e0ed7990ddf84bfcffda089cb8163",
+ "assets/vehicle/brands/opel-logo.svg": "294cdeba24877cf2de5174fa02f955413f56e175a8c2be0d61ddf87dc62bfef2",
+ "assets/vehicle/brands/peugeot-logo.svg": "6f321d0b0c167bb616342971e0db82fb50e33b2e99e9fd07f8700f2ccfa532dc",
+ "assets/vehicle/brands/porsche-logo.svg": "33711d46f201668455814182f01f8961fd8f7c7ddd74a053c2ad1c22bae2e9b7",
+ "assets/vehicle/brands/renault-logo.svg": "61ec247f977a5c1a6167dd6c794daae4804b73a1298b6bd5d797e099dc174207",
+ "assets/vehicle/brands/rivian-logo.svg": "f02d4d3bbcc0afef4b8ab1aa46237ba09c09a45db4f45fb25a8e451e276dacfa",
+ "assets/vehicle/brands/rolls-royce-logo.svg": "c19991123ed39797f07845261c5e539d3ad9d8f388f5ffbd0d7d76bf0a488e78",
+ "assets/vehicle/brands/seat-logo.svg": "1d148c244cb479c89a9a30f4480a6b2019f32a89327153fdc2076cf9b01c0bf2",
+ "assets/vehicle/brands/skoda-logo.svg": "ebb59b84fe4a5fd69c6672ecb281b5e0eeba918fdb21e446eec038322742fdc6",
+ "assets/vehicle/brands/subaru-logo.svg": "56786a7c3fb96b59d0e5cccb9eaa72fda039da4edf5abb52c408866508685274",
+ "assets/vehicle/brands/suzuki-logo.svg": "4ef079e6f73300b7ff35d4b6e9a67d0cad46bb5fdc49cdf35889bb1472e9f5be",
+ "assets/vehicle/brands/tesla-logo.svg": "25f3965ffd5ee72ff2c9ddf95175711d469dfcdbff895fe20463e1c6a50aecca",
+ "assets/vehicle/brands/toyota-logo.svg": "f2766a58ee9095a6a101797ccfc39333935463a1ba06f2eae1a15386b26808aa",
+ "assets/vehicle/brands/uaz-logo.svg": "a835518e545892ba01b3ce711ca8b047785c8e0a8531c65c80c9315a82e8fc38",
+ "assets/vehicle/brands/volkswagen-logo.svg": "870b1e89ead551c13bb6747602d0fb62ac4666f878e1eb037d5eb4b7871849f3",
+ "assets/vehicle/brands/volvo-logo.svg": "c7f91fe2525d2e52aa56c3d7581f219e26bc215c972e07a036e85e18545066f2",
+ "assets/vehicle/brands/xpeng-logo.svg": "789ef11cad5b6461e7270b27bc2628e6019b5a7992cea8787a5948944748f059",
+ "assets/vehicle/brands/zeekr-logo.svg": "7252e40bf2728fb850f1a3ebb7d505395cbf754d71d78b2c19f3a8838daff1cd",
+ "assets/vehicle/brands/bmw-alpina-logo.svg": "7741e2726db784a4f88a5bdc372bc2cce354282030b45a72f549373e5a4b2702",
+ "assets/vehicle/brands/mercedes-maybach-logo.png": "6622c49858fbf3d813dc4262d281a7cd3be7619500c05ada9938e648dce45888",
+ "assets/vehicle/brands/exeed-logo.svg": "c45a54f48979cb91b5d2984798326ebb1e49065bfd78ad52873cc4ace392eae2",
+ "assets/vehicle/brands/gac-logo.svg": "75cbd9ac8ae78e17557a22bc5e905e9efb30eb79c0d83c5db63ee4943ef4f663",
+ "assets/vehicle/brands/gwm-logo.svg": "87b8eff56f2b42496700f00403adf41e7d8139db2f6e2d3e2d74176bf7942a24",
+ "assets/vehicle/brands/li-auto-logo.svg": "b5ef959bc88251c819d3a1592a5a8c9c8fc9f869b7328d21daf53c3b345b766b",
+ "assets/vehicle/brands/lynk-and-co-logo.svg": "be988471033e6b627c58efcc4c60801473121f96ab79500dc0e434f05dffdee8",
+ "assets/vehicle/brands/ravon-logo.svg": "1453dfce71554558e2e03aea2d117d2093f5559978be496f99d108fc0844d46c",
+ "assets/vehicle/brands/SOURCES.md": "d7ca6ae4748dfe7991dffb119692eb3da078d6ec13098985107f966e7a68b28c",
+};
+const v416LogoFiles={
+ "assets/vehicle/assets.js": "724184cb0e7d1be3fc40604a37f70ef4b077975503f1d8dbade52474ff294996",
+ "assets/vehicle/brands/SOURCES.md": "d7ca6ae4748dfe7991dffb119692eb3da078d6ec13098985107f966e7a68b28c",
+ "assets/vehicle/brands/arctic-cat.svg": "da913a2a9278b31c385c9b7b4cbe2dac4e8cb4a0a3cb54a01c478e456ecb9872",
+ "assets/vehicle/brands/cfmoto.webp": "c6c6da8213248cae9aa4cea7765fd0eff6334d74d8e89649b94153f0e4182e4b",
+ "assets/vehicle/brands/jonway.webp": "bbad764eaa135bf3486cfc4a016c5fe2b11ceb4b1c4e778d4c8ba912bb99b348",
+ "assets/vehicle/brands/qjmotor.webp": "0e4866588f608a65b334a2c8fdc13afa487d8ba346750b97d91c91cc67219c88",
+ "assets/vehicle/brands/royal-enfield.webp": "0fc5ead06f7d6356e972d5f51da4c10d938620a704d8c61237c2432d950e02f6",
+ "assets/vehicle/brands/sym.webp": "75bf8bf41ff1efa560871ff845479396fc097ef5e2edbe45fb73b2fa66281c68",
+ "assets/vehicle/brands/ural.webp": "4f79f043c26ceef737b192a11f7f9c75ab5d4772ee8f67c2b5cd544f7792b9a6",
+ "assets/vehicle/brands/victory.webp": "11e208ba6fe8a877771681b01979c19900a89649d0a0dc7a7e8dd1cdb0d03f0d",
+ "assets/vehicle/brands/zx-auto.webp": "1d782e0a2fddce84699ac33fae26a5b1464920d0aaecb147b48bd7f92d498fa5",
+ "assets/vehicle/brands/zil.svg": "416b12dd041e315ead95649cf77d2ed32ecfe51ea4f6800cb54ce0aa100c1518",
+ "assets/vehicle/brands/CAR-LOGOS-DATASET-LICENSE.txt": "52e33d401a66cd69a83a8498244bcad85db3d3e01626eb0d8851e75232617595",
+ "assets/vehicle/brands/MOTORCYCLE-LOGOS-LICENSE.txt": "0d268c4501ae03d1a24ab5fc780f406489cc9362fd4de9e535c2e2b433abe911",
+ "assets/vehicle/brands/SOURCES.md": "d7ca6ae4748dfe7991dffb119692eb3da078d6ec13098985107f966e7a68b28c",
+ "assets/vehicle/brands/THESVG-LICENSE.txt": "6939154278390624ff407100daf95fc9e437c20a5ee975e59dc2fb97bda72225",
+ "assets/vehicle/brands/VEHICLESPECS-BRAND-LOGOS-LICENSE.txt": "1c413310fe3cb67efcf2c712dbe686a21dc4f3a0c76a8e330cb96e72eb4be85d",
+ "assets/vehicle/brands/abarth-logo.svg": "02c73b67f0b3123061dd3546b9eae87f0b4ebe5537960059cb666e49941c2e9b",
+ "assets/vehicle/brands/acura-logo.svg": "e4226fa8377fcf4aa9c3aca75e2f475a7db4959a1c6ccd3ec329105cfdf53d8c",
+ "assets/vehicle/brands/aito-logo.svg": "a705a1191846c2cec755590f9aa507a0967cc7b08c3ebbb8ae6cf0f025f364dd",
+ "assets/vehicle/brands/alfa-romeo-logo.svg": "6b5c8119431c56d6bce2bf19ac264ee6856ff8efb326514b849f6c47e0e3395a",
+ "assets/vehicle/brands/aprilia.png": "b23231da889a51c41d46021fb37134a4375e9c52f9570cc6aca0a47ab54e2481",
+ "assets/vehicle/brands/aston-martin-logo.svg": "99b00743a6b723ea887c8d26a4768964c1be844f4c00061230286a2fbc4de445",
+ "assets/vehicle/brands/audi-logo.svg": "9076b14ed426ac9cdcd29a4060e1ad2251b0193db9c092b3091eb55642f3acb5",
+ "assets/vehicle/brands/avatr-logo.svg": "1c852080aeb2e472bb5b3fbc0e9b60f74ab71f58e5b8836e883ba8ef2cb007cc",
+ "assets/vehicle/brands/baic-logo.svg": "61573d54e2131c1916c1e35c21ab0aabdef6b3a4da0742c365d23e1e7df4fc41",
+ "assets/vehicle/brands/bajaj-auto.svg": "e671f99251c01784fbf2f80df8b8f387134bb4d8f2c0790365ccfa770a55efed",
+ "assets/vehicle/brands/baw-logo.svg": "bf091100b38073f3bda6e514ccf8f3a59ad2912cf44e6cb8e69c07a68ac63ca1",
+ "assets/vehicle/brands/bentley-logo.svg": "bc1622d53e30cc62b6efd12cfdc04ca863e17803d9a09dd2f16773e2f5ac3111",
+ "assets/vehicle/brands/bmw-logo.svg": "aafad991a0aa01e08253062560f7dfbb2c5cc18c152c006cfa512547b849aba6",
+ "assets/vehicle/brands/buick-logo.png": "7f8652f3017f2b7a0fac58a4b9a7066eb2f62886dadc0c1e747a907f59e802cb",
+ "assets/vehicle/brands/byd-logo.svg": "532ce729e2ecf9cfeddbc020262a99391079479613799c92c30ea36da5dad9fb",
+ "assets/vehicle/brands/cadillac-logo.svg": "fb049fdbe98d894bd3bbe78f5a37394e3ecf4110d7c6fe6afe2c204f12d44325",
+ "assets/vehicle/brands/carset-bestune.png": "070039f960e59d4b5bbba46c9715f6b23d29457af249b157dd25ff0b47f00fab",
+ "assets/vehicle/brands/carset-daf.png": "a3aa0fa5b9bae49c3309314c4f1cb0699803e03b6bfde6c8144528eaa10dfa2a",
+ "assets/vehicle/brands/carset-dayun.png": "8270773359f25a135abe7cb5afc7e3ad81e0dda574d6819938abe9866b27ccb2",
+ "assets/vehicle/brands/carset-foton.png": "fafb3c8d7ad8830f530efaec58f70f97cfb86cf0940d78752f74e9cb00c652ce",
+ "assets/vehicle/brands/carset-haima.png": "245768f2e09734e98d02840c0eb2de615ecc70a444e506d088bfbb78dcc79bf3",
+ "assets/vehicle/brands/carset-im.png": "c5347009695199db3bb27f90b096bae91643fe33ac6a0ee75d24bf4deb323feb",
+ "assets/vehicle/brands/carset-jawa.png": "6951741a8cd96cd631fe1ff290512f0c5ac7d9520cd3373f18b782a0d6176a83",
+ "assets/vehicle/brands/carset-jmc.png": "0e1c4d946a42d9ca958af9197afb16eb9ba3f0562e03ed334d52ab5eb407e207",
+ "assets/vehicle/brands/carset-kaiyi.png": "2b95a36a4b99cf25a59c044218c926a9b1dde74a5f8b13463be74ede9e9c037c",
+ "assets/vehicle/brands/carset-kamaz.png": "39c2ab621387c1b5600ead6aa89b473d534df3813f24e33dbf60fd8155e55e80",
+ "assets/vehicle/brands/carset-lifan.png": "bfbaf6f5813f40937af4353bb35142e15b9dc357f7605f21273eb0f76b6bf6c4",
+ "assets/vehicle/brands/carset-mack.png": "e4e55e7725fa9be9d578da59f0068aa7db08c274d8785d4c69612146df8dac88",
+ "assets/vehicle/brands/carset-maextro.png": "f3af080315be7fbf92061a5a5da88dd005cd1ac8a608e89516b477e873d99f3c",
+ "assets/vehicle/brands/carset-maz.png": "9a2f4784ee447bfc3ec5568e4ffa1093288b2b61188964031fd00e8a2bd57b41",
+ "assets/vehicle/brands/carset-mhero.png": "ea65cde34c9299b7c74d81cd12614067b59fa653fffd6222bf2b79b231148723",
+ "assets/vehicle/brands/carset-renault-samsung.png": "c0c85e2b91b47205a8ee52d1f179756e4912eb3100fb505cc6725b0e2c7d5ad8",
+ "assets/vehicle/brands/carset-saipa.png": "ced8b0b780f16c89d1692c86087075ba23bf47a30c49265d67c67b046e9e8dba",
+ "assets/vehicle/brands/carset-scania.png": "7503c28ee3a5f8236d1eaf0166ab02e29d224f4bcd42641f307ec376fbed0b26",
+ "assets/vehicle/brands/carset-shacman.png": "a575fba0a4d117fee5c9130822a8624da857a67030680563a3b3e00ff1b3780a",
+ "assets/vehicle/brands/carset-soueast.png": "fb395d8034b3740533ea3c9e9ba81c087a06180b158cc3e84c95473bd7e147a0",
+ "assets/vehicle/brands/carset-voyah.png": "2cec615c0762a3e6ad16748afbce0451a2847300d1128d6d18b4166ed19b7a8a",
+ "assets/vehicle/brands/carset-wuling.png": "4e1ae4b10aa8cee412e88e1cdc79b5cceaebda482c371a91974fb6f9cc053fab",
+ "assets/vehicle/brands/carset-yutong.png": "079033f02b4685f4f08eaa03bf9a3eba2bed798aea754a103dac7fe7b48bac9f",
+ "assets/vehicle/brands/carset-zhongtong.png": "246ade3302165b678e041d9400f130d11a4cde389ddb193f15c71f1450b3cc64",
+ "assets/vehicle/brands/changan-logo.svg": "3a49a4030296420a48f6a75b7de1736e83af548b7c186990004e066bb8c98059",
+ "assets/vehicle/brands/chery-logo.svg": "d016d22aa815ec6b27e68dc141907e47005f1a798d12d4b665bfa4f62f04b1f4",
+ "assets/vehicle/brands/chevrolet-logo.svg": "ee81bf20a3b3cbd2bd235e5ca54786f82b6835c295f3fe26bce04a6172b100e9",
+ "assets/vehicle/brands/chrysler-logo.svg": "afaa011d7cdc683d9d13519d43652549b17cf947c905841028051db79e86d6f0",
+ "assets/vehicle/brands/citroen-logo.svg": "83cc9d20a175437759c02296f003c57dd238e1a9596736904440b5461b7e4a79",
+ "assets/vehicle/brands/cupra-logo.svg": "27ff4f603e847c8e1594cc59489a67625bdfbecc9e1e8e64a1b23c1d0c2a3a77",
+ "assets/vehicle/brands/dacia-logo.svg": "43e1f87b07825c356f89f3c9785a4c8ce9f35fa75e51b64fca20a20e8fd24ea3",
+ "assets/vehicle/brands/daewoo-logo.svg": "980c50fbdd3786433c7601462b67ec9fefae33af52a87f170033cb79a1b30cb8",
+ "assets/vehicle/brands/daihatsu-logo.svg": "4e10f5fceb9b50a86cfc255262acdf952cd1f1f83188f80d46749def453728d5",
+ "assets/vehicle/brands/denza-logo.svg": "4d5eda8fff7699a40996183e257ee7d7169a18814d17f13304ceaa4fc5afc26d",
+ "assets/vehicle/brands/dfsk-logo.svg": "80c283f2874f3a30aeb2d0f61774faff5df8859fbaad2bc8613bbb25f200e130",
+ "assets/vehicle/brands/dodge-logo.svg": "627874f1e79918341bfaf4a67f05fe697c2367a0731ac37a93e8cb6888381598",
+ "assets/vehicle/brands/dongfeng-logo.svg": "57ea87101be6c51a4227816306ae5d979477f1856dcaf81b7e0a5e132e6c13fb",
+ "assets/vehicle/brands/ducati.png": "8c92a3836336e4f73970ad115259cfac3a8659d3c8c1f734251e9badf96a5f90",
+ "assets/vehicle/brands/exeed-logo.svg": "c45a54f48979cb91b5d2984798326ebb1e49065bfd78ad52873cc4ace392eae2",
+ "assets/vehicle/brands/faw-logo.svg": "b41b4c61d659181203ef871243bd9d4a25a966ca0f7c8272f762bee8b395349d",
+ "assets/vehicle/brands/ferrari-logo.svg": "0acaebf66371d4fdd0efd798568b98679942a07a1b453753676aec59ea39a44a",
+ "assets/vehicle/brands/fiat-logo.svg": "920b8e10ea4f0421155f251371bc3a1f88f4e8558e172662b623d66d76d4c4bc",
+ "assets/vehicle/brands/ford-logo.svg": "fdaae6e3dfcf5955f5ce7d9e0923117dbfffb4e088b1d809df1368487106128c",
+ "assets/vehicle/brands/gac-logo.svg": "75cbd9ac8ae78e17557a22bc5e905e9efb30eb79c0d83c5db63ee4943ef4f663",
+ "assets/vehicle/brands/gaz-logo.svg": "96d224256cb48f9e1edd36e233e835ce9a78b68a888733337e0477d5f1ad119e",
+ "assets/vehicle/brands/geely-logo.svg": "12c94accf6dc02dc3d96780c447b68d6a9b7f33f775206f6497a55455a51aafa",
+ "assets/vehicle/brands/genesis-logo.svg": "8e8d52dfd1d85550df4f637b87b1c9386911c6f571bc9760a6279934244c19c7",
+ "assets/vehicle/brands/gmc-logo.png": "f9e18c32ece1f2974c837a1174d61b614912f2023f4e6cb66e0202df4a7e4e83",
+ "assets/vehicle/brands/gwm-logo.svg": "87b8eff56f2b42496700f00403adf41e7d8139db2f6e2d3e2d74176bf7942a24",
+ "assets/vehicle/brands/harley-davidson.png": "3fbccfc5b61d9d10eca5068d5bf70921afde76f05620315bad1d502025ebac94",
+ "assets/vehicle/brands/haval-logo.svg": "b570db82611880fdde53c0b15be8d85e020da8617e27f1a8c86faff509613d8e",
+ "assets/vehicle/brands/honda-logo.svg": "24f87fd8bf54dd9525340b2ec735ad5417fd2787abab538d567608bedb2a537e",
+ "assets/vehicle/brands/hongqi-logo.svg": "d71ed0476511b86b076bc5fbd3408433fbe3d39921f36e8ceb39037f8ef46fad",
+ "assets/vehicle/brands/hummer-logo.svg": "fd5eff58aa57f82c813a518f11cf0e9c1110600bd89bd4f963d1151d70519a2d",
+ "assets/vehicle/brands/hyundai-logo.svg": "a5da4c0375eb9a03875c5258e955e5b9a4cdcd7b7fad620ada471eff8f0f758e",
+ "assets/vehicle/brands/icar-logo.svg": "f530501ed1c0225abf3e09d2d5ba563693b9774d98a7c8c7404486a6c5356ee1",
+ "assets/vehicle/brands/indian-motorcycle.png": "1958abd924f4fa2cd2a29eca84087193d76c332e951f7fa07bb4393270fa9dd0",
+ "assets/vehicle/brands/infiniti-logo.svg": "dde0441e56c80f69972109409ee4cf40a9cc0007b35c252318872cf880b624fa",
+ "assets/vehicle/brands/isuzu-logo.svg": "67140058dfbb66b2224e37a117659dd9b9a143fe0e812670687cff158a90fa93",
+ "assets/vehicle/brands/jac-logo.svg": "ad8492da3b9131e78c135ae5f918c45765f5260fc43563af703aa94445d98de5",
+ "assets/vehicle/brands/jaecoo-logo.svg": "edd5029346aeb1f699c9f86ddc1402e63faba797d1f7610d1107123e0cd62365",
+ "assets/vehicle/brands/jaguar-logo.svg": "5c13bd0a29250954e0a07d35760e1bdaf6f8522a766f38cde270f57b17ac300d",
+ "assets/vehicle/brands/jeep-logo.svg": "c94d49833d8f03d799b246d661380c33362faacaaad68691301e837ad942dc45",
+ "assets/vehicle/brands/jetour-logo.svg": "eabd1a1e885553e8db17bc6e78340e5fa1918ddc1814e6f4de6d9f2470c4d9b5",
+ "assets/vehicle/brands/kawasaki.png": "386fe1ca5122e0c5536a3223ae5acdc280af9972c15104ddafc867e88f24c0c8",
+ "assets/vehicle/brands/kia-logo.svg": "2117b4092f24549328505028a54ed9b8ca95a160834ed16069aac3ad0a39065d",
+ "assets/vehicle/brands/lada-logo.svg": "cb28532da3efbbc08790303235d2e28c9949875ff7f8cca5479b22922aafc6d0",
+ "assets/vehicle/brands/lamborghini-logo.svg": "e52a6819916b48cb7931b1dd41b356c42fba8472290e5394ee99c6bb588e43f3",
+ "assets/vehicle/brands/land-rover-logo.svg": "84ab01ac40493bc5bbcf6796e9fab757c8cac438f67605a1485bf129c5de128c",
+ "assets/vehicle/brands/leapmotor-logo.png": "2cae4e5fbe444fb4db5004cbf8732436737b0b4005ad5f85ccefadc1d77468c4",
+ "assets/vehicle/brands/lexus-logo.svg": "365e58960be00486135f0d848273a913c366613938e926bd61a701ce4faddb0b",
+ "assets/vehicle/brands/li-auto-logo.svg": "b5ef959bc88251c819d3a1592a5a8c9c8fc9f869b7328d21daf53c3b345b766b",
+ "assets/vehicle/brands/lincoln-logo.svg": "3d849dba3715836a5fc9a9aa2a579b2cb499a23f3b27e1dc84ad04b26e912aa6",
+ "assets/vehicle/brands/lotus-logo.svg": "b87732b96913f141487191b1be257970623537ad9c00d021be9537793823e5cf",
+ "assets/vehicle/brands/lucid-logo.svg": "ebb85ba526d8c90c8c044c78ec12d6a2bd8a101f87811c3a4527ece157988fd3",
+ "assets/vehicle/brands/lynk-and-co-logo.svg": "be988471033e6b627c58efcc4c60801473121f96ab79500dc0e434f05dffdee8",
+ "assets/vehicle/brands/maserati-logo.svg": "0b263a49075b5007fb9065677c0f877effb719c610daa358f1c554752989ae33",
+ "assets/vehicle/brands/mazda-logo.svg": "097c79bff478dcbebb17e0b23c957997829ae8376830054162c81e1f33a029f5",
+ "assets/vehicle/brands/mercedes-benz-logo.svg": "24912128b7f9b461abb0a20da3429ddea36d11256e490067772a284450827b90",
+ "assets/vehicle/brands/mercury-logo.png": "cf52f8f497d7c95993c7d8c7f163b262c00cd95384f4853f388343a625dd08df",
+ "assets/vehicle/brands/mg-logo.svg": "333a3f3decabbad8dad6637010f664ffd992f6a82f1cecb641efc88cff381bd7",
+ "assets/vehicle/brands/mini-logo.svg": "099c069d0491dcd51fc8bd6feaac26af61b1efe4e8d73f42f0e7e0cf21533b68",
+ "assets/vehicle/brands/mitsubishi-logo.svg": "fe854795b344c5e2c74648d3f2f0d4b1ebe09b9330820fe49ded27e6870ae970",
+ "assets/vehicle/brands/mv-agusta.png": "f669bd0c14be5deea655a8851da7c5a5e3f0b6133573207371f3bd7e3bdac9c6",
+ "assets/vehicle/brands/nio-logo.svg": "5f6fe52da7ebd0fd44b4465bf89ca821a5b3d116e09fe9a98a5c65fd1dc6fe1a",
+ "assets/vehicle/brands/nissan-logo.svg": "0f572d61f6660d3f9908ce9e5254622d933e0ed7990ddf84bfcffda089cb8163",
+ "assets/vehicle/brands/opel-logo.svg": "294cdeba24877cf2de5174fa02f955413f56e175a8c2be0d61ddf87dc62bfef2",
+ "assets/vehicle/brands/peugeot-logo.svg": "6f321d0b0c167bb616342971e0db82fb50e33b2e99e9fd07f8700f2ccfa532dc",
+ "assets/vehicle/brands/polaris-logo.png": "b42d7757d11f952173201689f8c9fd39acc76166598c9ec0437d5cdd96604da7",
+ "assets/vehicle/brands/polestar-logo.png": "6c6de26a464483096d4214d96a5198eb94bf453118c085de987c66cfed406b69",
+ "assets/vehicle/brands/pontiac-logo.png": "918c4f7ebab849f3662481d120a63cfddcf91baba032c71c38a6f9439de30953",
+ "assets/vehicle/brands/porsche-logo.svg": "33711d46f201668455814182f01f8961fd8f7c7ddd74a053c2ad1c22bae2e9b7",
+ "assets/vehicle/brands/ravon-logo.svg": "1453dfce71554558e2e03aea2d117d2093f5559978be496f99d108fc0844d46c",
+ "assets/vehicle/brands/renault-logo.svg": "61ec247f977a5c1a6167dd6c794daae4804b73a1298b6bd5d797e099dc174207",
+ "assets/vehicle/brands/rivian-logo.svg": "f02d4d3bbcc0afef4b8ab1aa46237ba09c09a45db4f45fb25a8e451e276dacfa",
+ "assets/vehicle/brands/rolls-royce-logo.svg": "c19991123ed39797f07845261c5e539d3ad9d8f388f5ffbd0d7d76bf0a488e78",
+ "assets/vehicle/brands/rover-logo.png": "5a7d522121715aadec4452658d88c84e14396f7443cda0ac2cfbbd6ecefa0d09",
+ "assets/vehicle/brands/saab-logo.png": "9186c4338c711c43bb50027f64726c52c5a593c4034cacd586bccec7996f1eb1",
+ "assets/vehicle/brands/saturn-logo.png": "332996ad5fb3805e5ef69f9e9e5905019abf84f2f53173f33a7c57990c03d451",
+ "assets/vehicle/brands/seat-logo.svg": "1d148c244cb479c89a9a30f4480a6b2019f32a89327153fdc2076cf9b01c0bf2",
+ "assets/vehicle/brands/skoda-logo.svg": "ebb59b84fe4a5fd69c6672ecb281b5e0eeba918fdb21e446eec038322742fdc6",
+ "assets/vehicle/brands/smart-logo.png": "87fcdbf2825d7c31c9cbc2ebcf90b07a56f813832b42597569465d044cfcaf54",
+ "assets/vehicle/brands/ssangyong-logo.png": "a177de49afd0707ca1b0ccfddc69ab36272f5e6e777cf2f6664b9beb05dcf588",
+ "assets/vehicle/brands/subaru-logo.svg": "56786a7c3fb96b59d0e5cccb9eaa72fda039da4edf5abb52c408866508685274",
+ "assets/vehicle/brands/suzuki-logo.svg": "4ef079e6f73300b7ff35d4b6e9a67d0cad46bb5fdc49cdf35889bb1472e9f5be",
+ "assets/vehicle/brands/tesla-logo.svg": "25f3965ffd5ee72ff2c9ddf95175711d469dfcdbff895fe20463e1c6a50aecca",
+ "assets/vehicle/brands/toyota-logo.svg": "f2766a58ee9095a6a101797ccfc39333935463a1ba06f2eae1a15386b26808aa",
+ "assets/vehicle/brands/triumph.png": "3c9cf6d38cd84a3e0faa43d6c7b7e5c0c4833370c15e14abe2ab9349907e1fbb",
+ "assets/vehicle/brands/uaz-logo.svg": "a835518e545892ba01b3ce711ca8b047785c8e0a8531c65c80c9315a82e8fc38",
+ "assets/vehicle/brands/vehicle-can-am.svg": "418494f8e990f00912c0db0280e3653da9468216eb3abb99af8a43063d0be81c",
+ "assets/vehicle/brands/vehicle-iveco.svg": "c914e1e2ac5f4c9ac6f550af0e30232713fe3997c699c69181602c5cfd50fa11",
+ "assets/vehicle/brands/vehicle-man.svg": "121bc826b7c6d19f0813f2e19bcbb694ea7980b958069be975d7d56c7430d159",
+ "assets/vehicle/brands/vespa.svg": "30a70de0c8dcc15e9b5320eb48de5f992b29e60b8f37987b66e4f23c31fce1da",
+ "assets/vehicle/brands/volkswagen-logo.svg": "870b1e89ead551c13bb6747602d0fb62ac4666f878e1eb037d5eb4b7871849f3",
+ "assets/vehicle/brands/volvo-logo.svg": "c7f91fe2525d2e52aa56c3d7581f219e26bc215c972e07a036e85e18545066f2",
+ "assets/vehicle/brands/xiaomi-logo.svg": "35ed09461b4581515321fabcf17044c3e02ee22c9f3e0579dd706aacdbae487b",
+ "assets/vehicle/brands/xpeng-logo.svg": "789ef11cad5b6461e7270b27bc2628e6019b5a7992cea8787a5948944748f059",
+ "assets/vehicle/brands/yamaha.png": "3997d88ad63d0c6c2f963d9c0d263cf9dda612e93296c97c5c945a65e171fec4",
+ "assets/vehicle/brands/zaz-logo.png": "fd2f1aea25594d708f553dfc44cfa6edd2221bb1b570d7369aaeb0234973fd43",
+ "assets/vehicle/brands/zeekr-logo.svg": "7252e40bf2728fb850f1a3ebb7d505395cbf754d71d78b2c19f3a8838daff1cd",
+ "assets/vehicle/brands/bmw-alpina-logo.svg": "7741e2726db784a4f88a5bdc372bc2cce354282030b45a72f549373e5a4b2702",
+ "assets/vehicle/brands/mercedes-maybach-logo.png": "6622c49858fbf3d813dc4262d281a7cd3be7619500c05ada9938e648dce45888",
+};
+Object.assign(files,v416LogoFiles);
+exports.reviewed=files;
+exports.v416ExactAssetExclusions=Object.freeze([
+ ...Object.keys(v416LogoFiles).map(file=>':(exclude)'+file),
+ ':(exclude)assets/marketplace/listing-fullscreen.css',
+ ':(exclude)assets/vehicle/selector.js'
+]);
+exports.v417ExactAssetExclusions=Object.freeze([
+ ':(exclude).github/workflows/v417-homepage-visual.yml',
+ ':(exclude).github/workflows/v418-first-paint.yml',
+ ':(exclude).github/workflows/v419-category-panel.yml',
+ ':(exclude)assets/austa-home/v417-companies.webp',
+ ':(exclude)assets/austa-home/v417-diagnostics.webp',
+ ':(exclude)assets/austa-home/v417-reservations.webp',
+ ':(exclude)assets/austa-home/v417-stations.webp',
+ ':(exclude)assets/homepage/app-store-v417.jpg',
+ ':(exclude)assets/homepage/google-play-v417.jpg',
+ ':(exclude)assets/homepage/google-play-v419.webp',
+ ':(exclude)assets/homepage/premium-homepage.css',
+ ':(exclude)assets/homepage/premium-homepage.js'
+]);
+files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
+exports.isReviewedFile=p=>{if(!Object.hasOwn(files,p))return false;assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;};
+exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);};
+
+const campaignFrom=" // Existing category callers retain side-only placement; Home explicitly opts into TOP.\n if(options.placements!==undefined&&!Array.isArray(options.placements))throw new Error('Reklam yerl\u0259\u015fimi d\u00fczg\u00fcn deyil.');\n const placementSlots=options.placements===undefined?slots.filter(slot=>slot!=='marketplace_top'):[...new Set(options.placements)].filter(slot=>slots.includes(slot));\n for(const slot of placementSlots){",campaignTo=" // Category pages currently mount only side placements; keep TOP campaign support for future placement.\n for(const slot of slots.filter(slot=>slot!=='marketplace_top')){";
+exports.normalizeCampaigns=text=>{if(!text.includes(campaignFrom))return text;assert.equal(text.split(campaignFrom).length,2,"exact reviewed placement opt-in");return text.replace(campaignFrom,()=>campaignTo);};
