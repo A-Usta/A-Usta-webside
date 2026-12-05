@@ -6,6 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
 const os=require('node:os');
+const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright');
 
 const root=path.resolve(__dirname,'..');
@@ -40,8 +41,24 @@ test('V4.19 restores the original 17 homepage categories and equalizes store-bad
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>server.close());
  const origin='http://127.0.0.1:'+server.address().port;
+ const beforeDir=fs.mkdtempSync(path.join(os.tmpdir(),'austa-v419-before-'));
+ execFileSync('git',['worktree','add','--detach',beforeDir,'1de14fd0f0eef5bb1937d16f124eeb81cf25a7f6'],{cwd:root,stdio:'ignore'});
+ const beforeServer=http.createServer((req,res)=>{const url=new URL(req.url,'http://127.0.0.1');const file=path.resolve(beforeDir,url.pathname==='/'?'index.html':decodeURIComponent(url.pathname.slice(1)));if(!file.startsWith(beforeDir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end('not found');return;}res.writeHead(200,{'content-type':contentType(file),'cache-control':'no-store'});fs.createReadStream(file).pipe(res);});
+ await new Promise(resolve=>beforeServer.listen(0,'127.0.0.1',resolve));
+ const beforeOrigin='http://127.0.0.1:'+beforeServer.address().port;
+ t.after(()=>{beforeServer.close();execFileSync('git',['worktree','remove','--force',beforeDir],{cwd:root,stdio:'ignore'});});
  const browser=await chromium.launch();t.after(()=>browser.close());
  const context=await browser.newContext({viewport:{width:1920,height:1080},deviceScaleFactor:1,serviceWorkers:'block'});t.after(()=>context.close());
+ const beforePage=await context.newPage();
+ await beforePage.route('**/*',route=>{const url=route.request().url();if(url.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js@2'))return route.fulfill({status:200,contentType:'application/javascript',body:"window.supabase={createClient(){return {auth:{getUser:async()=>({data:{user:null},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from(){return {select(){return this},eq(){return this},in(){return this},order(){return this},range:async()=>({data:[],error:null}),maybeSingle:async()=>({data:null,error:null})}},rpc:async()=>({data:[],error:null})}}}"});return url.startsWith(beforeOrigin+'/')?route.continue():route.abort();});
+ await beforePage.goto(beforeOrigin+'/?v419=before-base',{waitUntil:'load',timeout:90000});
+ await beforePage.waitForFunction(()=>document.querySelectorAll('#austaV107ListingCategories [data-austa-v107-category]').length===17,undefined,{timeout:15000});
+ await beforePage.locator('#austaMobilePromotion .v34-store img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+ assert.equal(await beforePage.locator('#austaV107ListingCategories [data-austa-v107-category]').count(),17,'baseline has the original 17 categories');
+ assert.equal(await beforePage.locator('#austaV107ListingCategories').isVisible(),false,'baseline screenshot reproduces the missing category panel');
+ await beforePage.screenshot({path:path.join(artifactDir,'before-main-1920.png'),fullPage:true,animations:'disabled'});
+ await beforePage.locator('#austaMobilePromotion').screenshot({path:path.join(artifactDir,'before-store-badges-1920.png'),animations:'disabled'});
+ await beforePage.close();
  const page=await context.newPage();
  const pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.stack||error.message));
  await page.addInitScript(()=>{
@@ -74,7 +91,7 @@ test('V4.19 restores the original 17 homepage categories and equalizes store-bad
  assert.equal(await page.locator('#austaV169DBrandCatalog .austa-v169d-brand').count(),213,'all 213 vehicle brands remain');
  await page.evaluate(()=>{
   window.__v419CategoryClicks=[];
-  window.AUSTA_MARKET_V106={category:()=>{}};
+  window.AUSTA_MARKET_V106={category:key=>window.__v419CategoryClicks.push(key)};
   window.AUSTA_V151_MARKETPLACE.openCategory=key=>window.__v419CategoryClicks.push(key);
  });
  for(const key of keys)await page.locator('#austaV107ListingCategories [data-austa-v107-category="'+key+'"]').click();
