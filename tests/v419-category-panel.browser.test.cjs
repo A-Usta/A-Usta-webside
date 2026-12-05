@@ -91,16 +91,16 @@ test('V4.19 restores the original 17 homepage categories and equalizes store-bad
  assert.equal(await page.locator('#austaV169DBrandCatalog .austa-v169d-brand').count(),213,'all 213 vehicle brands remain');
  await page.evaluate(()=>{
   window.__v419CategoryClicks=[];
-  window.openCategory=key=>window.__v419CategoryClicks.push(key);
   window.AUSTA_MARKET_V106={category:key=>window.__v419CategoryClicks.push(key)};
   window.AUSTA_V151_MARKETPLACE.openCategory=key=>window.__v419CategoryClicks.push(key);
+  window.AUSTA_V153.fetchCategory=async(type)=>{window.__v419CategoryClicks.push(type);return {items:[],total:0};};
  });
  for(const key of keys){
   await page.evaluate(()=>{window.__v419CategoryClicks.length=0;});
   await page.locator('#austaV107ListingCategories [data-austa-v107-category="'+key+'"]').click();
-  const state=await page.evaluate(()=>({routes:window.__v419CategoryClicks,type:typeof categoryState!=='undefined'?categoryState.type:null}));
+  const dispatch=await page.evaluate(()=>window.__v419CategoryClicks);
   const expected=key==='mechanic'?'usta':key;
-  assert(state.routes.includes(expected)||state.type===expected,'category '+key+' calls its existing marketplace route: '+JSON.stringify(state));
+  assert(dispatch.includes(expected),'category '+key+' calls its existing marketplace route: '+JSON.stringify(dispatch));
  }
 
  const imageLocators=await page.locator('#austaMobilePromotion .v34-store img').all();assert.equal(imageLocators.length,2,'the two existing store images remain');
