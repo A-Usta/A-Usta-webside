@@ -104,7 +104,7 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
         const image=card.querySelector('img');
         const background=before.backgroundImage;
         const source=background.match(/url\(["']?(.*?)["']?\)/)?.[1]||'';
-        const cardRect=card.getBoundingClientRect(),iconRect=icon?.getBoundingClientRect();return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',diagnostic:card.dataset.v417Diagnostic||'',href:card.getAttribute('href')||'',tagName:card.tagName,chargingOpen:card.getAttribute('data-austa-charging-open'),cardPosition:getComputedStyle(card).position,iconOffsetParentIsCard:!!icon&&icon.offsetParent===card,cardRect:{left:cardRect.left,top:cardRect.top,right:cardRect.right,bottom:cardRect.bottom},iconRect:iconRect?{left:iconRect.left,top:iconRect.top,right:iconRect.right,bottom:iconRect.bottom}:null,background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
+        const cardRect=card.getBoundingClientRect(),iconRect=icon?.getBoundingClientRect();return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',diagnostic:card.dataset.v417Diagnostic||'',href:card.getAttribute('href')||'',tagName:card.tagName,chargingOpen:card.getAttribute('data-austa-charging-open'),cardPosition:getComputedStyle(card).position,iconOffsetParentIsCard:!!icon&&icon.offsetParent===card,cardRect:{left:cardRect.left,top:cardRect.top,right:cardRect.right,bottom:cardRect.bottom},iconDisplay:icon?getComputedStyle(icon).display:'none',iconRect:iconRect?{left:iconRect.left,top:iconRect.top,right:iconRect.right,bottom:iconRect.bottom}:null,background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
       });
       const loaded=await Promise.all(result.filter(item=>item.source.startsWith('http')).map(item=>loadImage(item.source)));
       return {cards:result,loaded};
@@ -120,8 +120,13 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
     assert.equal(charging.tagName,'ARTICLE');
     assert.equal(charging.chargingOpen,'true');
     assert.equal(charging.cardPosition,'relative','charging card establishes the icon containing block');
-    assert.equal(charging.iconOffsetParentIsCard,true,'charging icon offsetParent is its own card');
-    assert(charging.iconRect.left>=charging.cardRect.left&&charging.iconRect.top>=charging.cardRect.top&&charging.iconRect.right<=charging.cardRect.right&&charging.iconRect.bottom<=charging.cardRect.bottom,'charging icon stays within its card bounds');
+    if(charging.iconRect.width>0&&charging.iconRect.height>0){
+      assert.equal(charging.iconOffsetParentIsCard,true,'visible charging icon offsetParent is its own card');
+      assert(charging.iconRect.left>=charging.cardRect.left&&charging.iconRect.top>=charging.cardRect.top&&charging.iconRect.right<=charging.cardRect.right&&charging.iconRect.bottom<=charging.cardRect.bottom,'visible charging icon stays within its card bounds');
+    }else{
+      assert.equal(charging.iconDisplay,'none','the photo-card presentation intentionally hides the legacy icon');
+      assert.match(charging.background,/v417-stations\.webp/,'photo-card presentation shows the station photo');
+    }
     assert.match(mechanic.background,/usta-profilleri\.webp/);
     assert.doesNotMatch(mechanic.background,/charg|elektr|yukdasima|evakuator/i);
     assert.match(tow.background,/evakuator\.webp/);
