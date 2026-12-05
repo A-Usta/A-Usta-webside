@@ -677,6 +677,17 @@ exports.v416ExactAssetExclusions=Object.freeze([
  ':(exclude)assets/marketplace/listing-fullscreen.css',
  ':(exclude)assets/vehicle/selector.js'
 ]);
+exports.v417ExactAssetExclusions=Object.freeze([
+ ':(exclude).github/workflows/v417-homepage-visual.yml',
+ ':(exclude)assets/austa-home/v417-companies.webp',
+ ':(exclude)assets/austa-home/v417-diagnostics.webp',
+ ':(exclude)assets/austa-home/v417-reservations.webp',
+ ':(exclude)assets/austa-home/v417-stations.webp',
+ ':(exclude)assets/homepage/app-store-v417.jpg',
+ ':(exclude)assets/homepage/google-play-v417.jpg',
+ ':(exclude)assets/homepage/premium-homepage.css',
+ ':(exclude)assets/homepage/premium-homepage.js'
+]);
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
 exports.isReviewedFile=p=>{if(!Object.hasOwn(files,p))return false;assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;};
 exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);};
