@@ -1,0 +1,51 @@
+name: V4.19 category restoration and badge pixels
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'assets/homepage/homepage.js'
+      - 'assets/homepage/premium-homepage.css'
+      - 'assets/homepage/premium-homepage.js'
+      - 'assets/homepage/service-experience.css'
+      - 'assets/homepage/google-play-v419.webp'
+      - 'tests/v419-category-panel.browser.test.cjs'
+      - '.github/workflows/v419-category-panel.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    name: First paint, 17 categories and screenshot-pixel badge check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.2
+      - name: Install pinned Chromium
+        run: |
+          npm ci --prefix tests --ignore-scripts --no-audit --no-fund
+          npm run browser:install --prefix tests
+      - name: Capture V4.19 Chromium evidence
+        env:
+          AUSTA_V419_ARTIFACT_DIR: ${{ runner.temp }}/austa-v419-chromium
+        run: node --test --test-reporter=tap tests/v419-category-panel.browser.test.cjs
+      - name: Upload responsive screenshots and pixel measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v419-category-panel-chromium-evidence
+          path: ${{ runner.temp }}/austa-v419-chromium
+          if-no-files-found: ignore
+          retention-days: 14

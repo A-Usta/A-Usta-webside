@@ -33,7 +33,7 @@ function removeBrandSearch(){
 }
 function useStoreArtwork(){
  const root=document.getElementById('austaMobilePromotion');if(!root)return;
- const items=[['App Store','assets/homepage/app-store-v417.jpg'],['Google Play','assets/homepage/google-play-v417.jpg']];
+ const items=[['App Store','assets/homepage/app-store-v417.jpg'],['Google Play','assets/homepage/google-play-v419.webp']];
  const badges=[...root.querySelectorAll('.v34-store')];
  if(badges.length!==items.length)return;
  badges.forEach((badge,index)=>{
