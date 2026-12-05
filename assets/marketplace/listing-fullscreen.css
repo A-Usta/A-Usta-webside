@@ -1,5 +1,5 @@
 /* V4.16: full viewport for the canonical create/edit form on every page. */
-#austaV153COverlay[hidden]{display:none!important}
+html body #austaV153COverlay[hidden],html body #austaV153COverlay[data-v354][hidden]{display:none!important}
 #austaV153COverlay,
 #austaV153COverlay[data-v354]{
   position:fixed!important;
