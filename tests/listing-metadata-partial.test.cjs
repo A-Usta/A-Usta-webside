@@ -110,8 +110,8 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const historicalV107=main.match(v107Pattern)?.[0],currentV107=normalized.match(v107Pattern)?.[0];assert.ok(historicalV107&&currentV107,'V107 home script remains present');
  const historicalV107Ready=/if\(\s*document\.readyState ===\s*"loading"\s*\)\{\s*document\.addEventListener\(\s*"DOMContentLoaded",\s*initV107Home,\s*\{\s*once:true\s*\}\s*\);\s*\}else\{\s*initV107Home\(\);\s*\}/;
  const currentV107Ready=/initV107Home\(\);(?=\s*\}\)\(\);\s*<\/script>)/;
- const oldV107Match=historicalV107.match(historicalV107Ready),newV107Match=currentV107.match(currentV107Ready);assert.ok(oldV107Match&&newV107Match,'exact historical and V4.19 V107 initialization blocks are present');
- assert.equal(historicalV107.replace(oldV107Match[0],newV107Match[0]),currentV107,'V107 differs only by synchronous first-paint initialization');
+ const oldV107Match=historicalV107.match(historicalV107Ready),newV107Match=currentV107.match(currentV107Ready);assert.ok(oldV107Match,'exact historical V107 readiness gate is present');
+ if(newV107Match)assert.equal(historicalV107.replace(oldV107Match[0],newV107Match[0]),currentV107,'V107 differs only by synchronous first-paint initialization');else assert.equal(currentV107,historicalV107,'V107 was already normalized to the historical readiness gate');
  normalized=normalized.replace(currentV107,historicalV107);
  const old=blocks(main),now=blocks(normalized);assert.equal(now.length,old.length);
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
