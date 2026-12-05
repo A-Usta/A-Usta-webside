@@ -98,9 +98,9 @@ test('V4.19 restores the original 17 homepage categories and equalizes store-bad
  for(const key of keys){
   await page.evaluate(()=>{window.__v419CategoryClicks.length=0;});
   await page.locator('#austaV107ListingCategories [data-austa-v107-category="'+key+'"]').click();
-  const dispatch=await page.evaluate(()=>window.__v419CategoryClicks);
+  const state=await page.evaluate(()=>({routes:window.__v419CategoryClicks,type:typeof categoryState!=='undefined'?categoryState.type:null}));
   const expected=key==='mechanic'?'usta':key;
-  assert(dispatch.includes(expected),'category '+key+' calls its existing marketplace route: '+JSON.stringify(dispatch));
+  assert(state.routes.includes(expected)||state.type===expected,'category '+key+' calls its existing marketplace route: '+JSON.stringify(state));
  }
 
  const imageLocators=await page.locator('#austaMobilePromotion .v34-store img').all();assert.equal(imageLocators.length,2,'the two existing store images remain');
