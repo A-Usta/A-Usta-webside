@@ -55,11 +55,11 @@ function mount(){
   const feed=document.getElementById('austaV151Marketplace'),footerBottom=document.querySelector('.v34-footer-bottom'),support=document.querySelector('footer.footer');if((!feed&&!footerBottom&&!support)||!catalog)return;
   if(!root){
     root=node('section');root.id='austaV169DBrandCatalog';root.setAttribute('aria-labelledby','austaV169DBrandHeading');
-    const heading=node('h2','Avtomobil markaları');heading.id='austaV169DBrandHeading';
     const status=node('p');status.setAttribute('role','status');
     const grid=node('div');grid.className='austa-v169d-grid';
     const retry=node('button','Yenidən cəhd et');retry.type='button';retry.className='austa-v169d-retry';retry.hidden=true;retry.addEventListener('click',()=>load(true));
-    root.append(heading,status,retry,grid);
+    root.setAttribute('aria-label','Avtomobil markaları');
+    root.append(status,retry,grid);
     root.hidden=false;
   }
   // Home composition and the catalog script can mount on the same DOM-ready
