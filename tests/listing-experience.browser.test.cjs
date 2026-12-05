@@ -75,6 +75,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
    assert(start>=0&&end>start&&oldStart>=0&&oldEnd>oldStart,'one exact new-listing controller boundary in each baseline');
    return current.slice(0,start)+reference.slice(oldStart,oldEnd)+current.slice(end);
   };
+  source=require('./helpers/homepage-baseline.cjs').normalizeV419ImmediateHomeInit(source);
   return replaceNewListing(source,baseline);
  };
  assert.equal(normalizeV416UiDeltas(assertListingProjectionParity(html,baselineHtml),baselineHtml),baselineHtml,'only exact V4.16 account/listing UI changes may differ from V4.15.2 main');

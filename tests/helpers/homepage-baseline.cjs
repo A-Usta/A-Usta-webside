@@ -308,6 +308,7 @@ function normalizeV419ImmediateHomeInit(html){
  if(immediateCount)html=html.slice(0,start)+script.replace(immediate,historical)+html.slice(end);
  return html;
 }
+exports.normalizeV419ImmediateHomeInit=normalizeV419ImmediateHomeInit;
 function normalizeV418FirstPaint(html){
  const theme='<html lang="az" data-v35-home="true">';if(!html.includes(theme))return html;assert.equal(html.split(theme).length-1,1,'one exact V4.18 theme bootstrap');html=html.replace(theme,'<html lang="az">');
  const css='<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">\n';const cssCount=html.split(css).length-1;assert(cssCount<=1,'at most one exact V4.18 critical stylesheet');if(cssCount)html=html.replace(css,'');
