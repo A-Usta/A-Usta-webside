@@ -83,7 +83,7 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
       const response=await page.goto('http://austa.test/A-Usta-webside/',{waitUntil:'domcontentloaded'});
       assert.equal(response.status(),200);
       await page.locator('#austaTopUrgentV24').waitFor();
-      await page.waitForFunction(expected=>document.querySelectorAll('#austaTopUrgentV24 > *').length===expected,which==='before'?5:6);
+      await page.waitForFunction(()=>document.querySelectorAll('#austaTopUrgentV24 > *').length===6);
       await page.waitForFunction(()=>['/assets/homepage/homepage.css','/assets/homepage/premium-homepage.css','/assets/homepage/service-experience.css','/assets/homepage/v48-homepage.css','/assets/charging/charging.css'].every(path=>[...document.styleSheets].some(sheet=>sheet.href?.includes(path)&&sheet.cssRules.length>0)));
       await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
       return page;
