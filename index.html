@@ -17868,7 +17868,7 @@ function bind(){
  },true);
  const acc=document.getElementById('headerAccountLink');if(acc)acc.setAttribute('href','#account');
  // Add a real + Elan button next to the account if header has none.
- const top=document.querySelector('.header-top');if(top&&!document.getElementById('v32HeaderAddListing')){const b=document.createElement('button');b.id='v32HeaderAddListing';b.className='account-link';b.type='button';b.textContent='＋ Elan yerləşdir';b.setAttribute('data-v32-add-listing','1');top.insertBefore(b,acc||null);}
+ const top=document.querySelector('.header-top');if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){const b=document.createElement('button');b.id='v32HeaderAddListing';b.className='account-link';b.type='button';b.textContent='＋ Elan yerləşdir';b.setAttribute('data-v32-add-listing','1');top.insertBefore(b,acc||null);}
  // Make cart icon functional.
  const carts=[...document.querySelectorAll('.header-icon')].filter(x=>x.textContent.includes('🛒'));carts.forEach(c=>{if(c.dataset.v32Cart)return;c.dataset.v32Cart='1';c.style.cursor='pointer';c.onclick=()=>{let x=document.getElementById('v32CartBox');if(x){x.remove();return;}x=document.createElement('div');x.id='v32CartBox';x.innerHTML='<div class="v32-cart-box"><button class="v32-x">×</button><h3>🛒 Səbət</h3><p>Səbətiniz hazırda boşdur.</p><small>Ehtiyat hissəsi, aksesuar və digər məhsullar əlavə etdikdə burada görünəcək.</small></div>';document.body.appendChild(x);x.querySelector('.v32-x').onclick=()=>x.remove();};});
  // Force video grid layout after every late render.

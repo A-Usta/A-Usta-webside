@@ -310,6 +310,7 @@ function normalizeV418FirstPaint(html){
  atTail('assets/homepage/service-experience.css?v=20261120-1','<script src="assets/homepage/service-experience.js"></script>\n');
  atTail('assets/marketplace/listing-experience.css?v=20261120-1','<script src="assets/marketplace/listing-experience.js"></script>\n');
  const prepare='\n\n    window.AUSTA_LISTING_EXPERIENCE?.prepare(overlay);\n\n';assert.equal(html.split(prepare).length-1,1,'one exact V4.18 pre-attach preparation');html=html.replace(prepare,'\n\n');
+ const currentLegacyAddListing="if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){";const historicalLegacyAddListing="if(top&&!document.getElementById('v32HeaderAddListing')){";assert.equal(html.split(currentLegacyAddListing).length-1,1,'one exact V4.18 legacy listing fallback guard');html=html.replace(currentLegacyAddListing,historicalLegacyAddListing);
  return html;
 }
 exports.normalize=html=>normalizeLegacyHtml(normalizeV418FirstPaint(html));

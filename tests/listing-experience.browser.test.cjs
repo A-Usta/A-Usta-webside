@@ -58,6 +58,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
   restoreTailScript('<link rel="stylesheet" href="assets/homepage/service-experience.css?v=20261120-1">\n','<script src="assets/homepage/service-experience.js"></script>\n');
   restoreTailScript('<link rel="stylesheet" href="assets/marketplace/listing-experience.css?v=20261120-1">\n','<script src="assets/marketplace/listing-experience.js"></script>\n');
   const prepare='\n\n    window.AUSTA_LISTING_EXPERIENCE?.prepare(overlay);\n\n';assert.equal(source.split(prepare).length-1,1,'one exact V4.18 pre-attach listing preparation');source=source.replace(prepare,'\n\n');
+  const currentLegacyAddListing="if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){";const historicalLegacyAddListing="if(top&&!document.getElementById('v32HeaderAddListing')){";assert.equal(source.split(currentLegacyAddListing).length-1,1,'one exact V4.18 legacy listing fallback guard');source=source.replace(currentLegacyAddListing,historicalLegacyAddListing);
   const stylesheet='<link rel="stylesheet" href="assets/marketplace/listing-fullscreen.css?v=20261205-1">\n';
   assert.equal(source.split(stylesheet).length-1,2,'two exact global listing stylesheet imports');
   source=source.split(stylesheet).join('');
