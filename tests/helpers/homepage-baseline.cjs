@@ -705,6 +705,7 @@ exports.v417ExactAssetExclusions=Object.freeze([
  ':(exclude)assets/austa-home/v417-stations.webp',
  ':(exclude)assets/homepage/app-store-v417.jpg',
  ':(exclude)assets/homepage/google-play-v417.jpg',
+ ':(exclude)assets/homepage/google-play-v419.webp',
  ':(exclude)assets/homepage/premium-homepage.css',
  ':(exclude)assets/homepage/premium-homepage.js'
 ]);
