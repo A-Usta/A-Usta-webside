@@ -16,6 +16,7 @@ test('V4.17 actual index: six service cards, badges, brand directory and price f
  const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});
+ await page.addInitScript(()=>{window.__v417ClickProbe=[];window.addEventListener('click',event=>{const card=event.target?.closest?.('#austaTopUrgentV24 > *');if(card)window.__v417ClickProbe.push(card.id||card.dataset.v22TopTitle||card.dataset.austaChargingOpen||card.className);},true);});
  const v417Errors=[];page.on('pageerror',error=>{if(/assetBase|v417|arrangeHomeCards|useStoreArtwork|removeBrandSearch/i.test(error.message))v417Errors.push(error.message);});
  await page.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
  await page.goto(origin+'/index.html',{waitUntil:'domcontentloaded',timeout:60000});
@@ -39,6 +40,6 @@ test('V4.17 actual index: six service cards, badges, brand directory and price f
  const bg=await page.locator('#austaTopUrgentV24 > .austa-carcarekiosk-link').evaluate(node=>getComputedStyle(node,'::before').backgroundImage);assert.match(bg,/v417-diagnostics\.webp/);
  for(const width of widths){await page.setViewportSize({width,height:1000});await page.waitForTimeout(100);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow at '+width+'px');assert.equal(await cards.count(),6,'six service cards remain at '+width+'px');const dir=process.env.AUSTA_V417_SCREENSHOTS||path.join(os.tmpdir(),'austa-v417-homepage');fs.mkdirSync(dir,{recursive:true});await page.screenshot({path:path.join(dir,'homepage-'+width+'.png'),fullPage:true,animations:'disabled'});}
  for(const id of ['v34MechanicEntry','austaMapEntry']){const node=page.locator('#'+id);assert.equal(await node.count(),1,id+' remains mounted');}
- const clickTargets=await page.evaluate(()=>{const grid=document.getElementById('austaTopUrgentV24'),seen=[];const cards=[...grid.children];window.addEventListener('click',event=>{if(cards.includes(event.target))seen.push(event.target.id||event.target.dataset.v22TopTitle||event.target.dataset.austaChargingOpen||'carcare');event.preventDefault();},{capture:true});for(const node of cards)node.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));return seen;});assert.equal(clickTargets.length,6,'all six retained service cards receive real DOM click events before delegated handlers');
+ const clickTargets=await page.evaluate(()=>{const grid=document.getElementById('austaTopUrgentV24');for(const node of [...grid.children])node.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));return window.__v417ClickProbe;});assert.equal(clickTargets.length,6,'all six retained service cards receive real DOM click events before delegated handlers');
  assert.deepEqual(v417Errors,[],'V4.17 homepage presentation has no uncaught JavaScript errors');
 });
