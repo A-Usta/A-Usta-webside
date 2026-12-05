@@ -55,7 +55,7 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
   const screenshotDir=process.env.AUSTA_V498_SCREENSHOTS||path.join(require('node:os').tmpdir(),'austa-v498-service-cards');
   fs.mkdirSync(screenshotDir,{recursive:true});
   const baselineSha=execFileSync('git',['merge-base','HEAD','origin/main'],{cwd:root,encoding:'utf8'}).trim();
-  const changedFiles=['index.html','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/homepage/premium-homepage.js','assets/homepage/v48-homepage.css','assets/charging/charging.js'];
+  const changedFiles=['index.html','assets/homepage/homepage.js','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/homepage/premium-homepage.js','assets/homepage/v48-homepage.css','assets/charging/charging.js'];
   const parentFiles=new Map(changedFiles.map(file=>[file,execFileSync('git',['show',baselineSha+':'+file],{cwd:root,encoding:'utf8',maxBuffer:10_000_000})]));
   const browser=await chromium.launch({args:['--no-sandbox']});
   try{
