@@ -68,7 +68,7 @@ export function HomeDirectoryCards({ todayCount, countLoading }: { todayCount: n
 
 const SERVICE_CARDS = [
   { title: 'Usta çağır', route: '/service/mechanic_service', image: require('../../assets/service-cards/mechanic.webp') },
-  { title: 'Elektrik doldurma', route: '/charging', icon: 'zap' as const },
+  { title: 'Elektrik doldurma', route: '/charging', icon: 'zap' as const, image: require('../../assets/service-cards/charging.webp') },
   { title: 'Evakuator', route: '/service/tow_service', image: require('../../assets/service-cards/tow.webp') },
   { title: 'Yükdaşıma', route: '/service/cargo_service', image: require('../../assets/service-cards/cargo.webp') },
   { title: 'Yaxın məntəqələr', route: '/locations', image: require('../../assets/service-cards/nearby.webp') },
@@ -82,7 +82,7 @@ export function HomeServiceCards() {
       if (card.route === 'carcare') void Linking.openURL('https://www.carcarekiosk.com/').catch(() => Alert.alert('Keçid açılmadı', 'CarCareKiosk hazırda açıla bilmir.'));
       else router.push(card.route as never);
     }} style={{ width: 145, overflow: 'hidden', borderRadius: 13, backgroundColor: '#fff', borderColor: LINE, borderWidth: 1 }}>
-      {'image' in card ? <Image source={card.image} resizeMode="cover" style={{ width: '100%', height: 82 }}/> : <View style={{ width: '100%', height: 82, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EAF2ED' }}><Feather name={card.icon} size={34} color={GREEN}/></View>}
+      <View style={{width:'100%',height:82,position:'relative'}}><Image source={card.image} resizeMode="cover" style={{ width: '100%', height: 82 }}/>{'icon' in card&&<View style={{position:'absolute',left:8,top:8,width:30,height:30,borderRadius:15,backgroundColor:'#FFFFFFE8',alignItems:'center',justifyContent:'center'}}><Feather name={card.icon} size={17} color={GREEN}/></View>}</View>
       <Text style={[styles.text, { fontSize: 12, fontWeight: '800', padding: 9 }]}>{card.title}</Text>
     </Pressable>)}
   </ScrollView>;
