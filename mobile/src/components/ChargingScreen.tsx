@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Image, Linking, StyleSheet } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import * as DocumentPicker from 'expo-document-picker';
@@ -77,7 +78,7 @@ export function ChargingScreen() {
     }catch(e){setError(e instanceof Error?e.message:'Məntəqələri yükləmək mümkün olmadı.');}
     finally{setLoading(false);}
   },[client]);
-  useEffect(()=>{void refresh();const subscription=client?.auth.onAuthStateChange(()=>void refresh()).data.subscription;return()=>subscription?.unsubscribe();},[client,refresh]);
+  useFocusEffect(useCallback(()=>{void refresh();let timer:ReturnType<typeof setTimeout>|undefined;const subscription=client?.auth.onAuthStateChange(event=>{if(event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED')return;clearTimeout(timer);timer=setTimeout(()=>void refresh(),0);}).data.subscription;return()=>{clearTimeout(timer);subscription?.unsubscribe();};},[client,refresh]));
 
   const uploadDocument=async()=>{
     if(!client||!userId)throw new Error('Əvvəl hesabınıza daxil olun.');

@@ -331,6 +331,7 @@ export async function createPromotionPaymentIntent(client: SupabaseClient, listi
 export async function getListing(client: SupabaseClient, category: Category, id: string) {
   // Authentication is optional for public detail. A missing, expired, or
   // temporarily unreadable session must not block the consent-aware public DTO.
+  const publicRead=readPublicListing(client,category,id).then(value=>({value,error:null}),error=>({value:null,error}));
   let auth: { user: { id: string } | null } = { user: null };
   try {
     const result=await client.auth.getUser();
@@ -340,7 +341,8 @@ export async function getListing(client: SupabaseClient, category: Category, id:
   }
   // Public reads use the consent-aware DTO. Only a missing/private row is
   // followed by an owner-scoped projection; raw VIN comes from the owner RPC.
-  let listing:Listing|null=await readPublicListing(client,category,id);
+  const publicResult=await publicRead;if(publicResult.error)throw publicResult.error;
+  let listing:Listing|null=publicResult.value;
   if(auth.user&&(!listing||listing.owner_id===auth.user.id)){
     const owned:any=await client.from(SOURCE_TABLE[category.source]).select(OWNER_LISTING_SELECT[category.source] as any).eq('id',id).eq('owner_id',auth.user.id).maybeSingle();
     if(owned.error)throw owned.error;

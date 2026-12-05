@@ -55,3 +55,30 @@ test('reminder screen schedules date alerts, saves owner-scoped records, and rou
   assert.match(account,/clearMaintenanceNotifications\(\);await unregisterPushDevice/);
   assert.doesNotMatch(account,/mileage_km:String\(vehicle\.mileage\|\|0\)/);
 });
+
+test('device-local dotted and slash dates normalize without accepting impossible dates', () => {
+  const {normalizeServiceDate,nextServiceFromInterval}=maintenance.exports;
+  for(const date of ['2027.01.06','06.01.2027','2027-01-06','2027/1/6'])assert.equal(normalizeServiceDate(date),'2027-01-06');
+  for(const date of ['2027.02.29','2027-04-31','2027.01-06','not a date',''])assert.equal(normalizeServiceDate(date),null);
+  assert.equal(normalizeServiceDate('29.02.2028'),'2028-02-29');
+  assert.equal(nextServiceFromInterval(null,'2026.12.06',null,5).next_service_date,'2026-12-11');
+  assert.equal(nextServiceFromInterval(null,'invalid',null,5).next_service_date,null);
+});
+test('both native forms normalize dates and render save errors inside modal',()=>{
+ const record=fs.readFileSync(path.join(__dirname,'../src/components/AccountScreens.tsx'),'utf8');
+ const reminder=fs.readFileSync(path.join(__dirname,'../src/components/MaintenanceRemindersScreen.tsx'),'utf8');
+ assert.match(record,/serviceDate=normalizeServiceDate/);
+ assert.match(reminder,/explicitDue=normalizeServiceDate/);
+ assert.match(reminder,/formError&&<Text accessibilityRole="alert"/);
+ assert.match(reminder,/insert\(\{\.\.\.payload,vehicle_id:vehicle.id\}\)/);
+ assert.doesNotMatch(reminder,/const payload=\{vehicle_id:/);
+});
+
+test('native secure storage keys use supported symbols, not colon separators',()=>{
+ const record=fs.readFileSync(path.join(__dirname,'../src/components/AccountScreens.tsx'),'utf8');
+ const reminder=fs.readFileSync(path.join(__dirname,'../src/components/MaintenanceRemindersScreen.tsx'),'utf8');
+ assert.doesNotMatch(record,/austa:vehicle-record-request/);
+ assert.doesNotMatch(reminder,/austa:maintenance:/);
+ assert.match(record,/austa\.vehicle-record-request\.v1\./);
+ assert.match(reminder,/austa\.maintenance\.scheduled\./);
+});

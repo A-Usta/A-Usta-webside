@@ -76,6 +76,8 @@ function AppNavigation() {
       <Stack.Screen name="charging" options={{ title: 'Elektrik doldurma' }} />
       <Stack.Screen name="category/[key]" options={{ headerShown: false }} />
       <Stack.Screen name="listing/[id]" options={{ title: 'Elan məlumatı' }} />
+      <Stack.Screen name="listing/price-history" options={{ title: "Qiymət tarixçəsi" }} />
+      <Stack.Screen name="maintenance" options={{ title: "Servis xatırlatmaları" }} />
       <Stack.Screen name="seller/[id]" options={{ title: 'Satıcı profili' }} />
       <Stack.Screen name="tools/customs" options={{ title: 'Gömrük kalkulyatoru' }} />
       <Stack.Screen name="tools/catalog" options={{ title: 'Avtokataloq' }} />

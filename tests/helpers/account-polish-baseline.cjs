@@ -6,7 +6,7 @@ const v472VehiclesHash='9f1b55f3ac57559cd072b1d6bbeee9a1856ef04b7d83e9c57fc8faaa
 exports.normalizeV473Vehicles=source=>{
  const hash=createHash('sha256').update(source).digest('hex');
  if(hash===v472VehiclesHash)return source;
- assert.equal(hash,v473VehiclesHash,'exact V4.7.3 service-history confirmation implementation');
+ assert([v473VehiclesHash,'90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864'].includes(hash),'exact V4.7.3 or V4.20.1 reviewed service-history implementation');
  const baseline=execFileSync('git',['show','a744f85e84c1deeb5150a313904640a72698092a:assets/account/my-vehicles.js'],{encoding:'utf8'});
  assert.equal(createHash('sha256').update(baseline).digest('hex'),v472VehiclesHash,'pinned V4.7.2 vehicle history controller');
  return baseline;

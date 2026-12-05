@@ -105,9 +105,26 @@ export function remainingDistance(nextKm:number|null|undefined,currentKm:number|
   return Math.max(0,Number(nextKm)-Number(currentKm));
 }
 
+// Accept local date entry without passing ambiguous strings to Date.parse or PostgreSQL.
+export function normalizeServiceDate(value:string|null|undefined):string|null {
+  const input=value?.trim()||'';
+  const iso=input.match(/^(\d{4})([-./])(\d{1,2})\2(\d{1,2})$/);
+  const local=input.match(/^(\d{1,2})([./-])(\d{1,2})\2(\d{4})$/);
+  if(!iso&&!local)return null;
+  const year=iso?iso[1]:local![4],month=(iso?iso[3]:local![3]).padStart(2,'0'),day=(iso?iso[4]:local![1]).padStart(2,'0');
+  const canonical=year+'-'+month+'-'+day;
+  const time=Date.parse(canonical+'T00:00:00Z');
+  return Number(year)>0&&Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===canonical?canonical:null;
+}
+export function todayBaku():string {
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baku',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(part=>[part.type,part.value]));
+  return parts.year+'-'+parts.month+'-'+parts.day;
+}
+
 export function nextServiceFromInterval(lastKm:number|null,lastDate:string|null,intervalKm:number|null,intervalDays:number|null) {
   const validKm=Number.isInteger(lastKm)&&Number.isInteger(intervalKm)&&Number(intervalKm)>0?Number(lastKm)+Number(intervalKm):null;
   let validDate:string|null=null;
-  if(lastDate&&Number.isInteger(intervalDays)&&Number(intervalDays)>0){const parsed=new Date(`${lastDate}T00:00:00Z`);parsed.setUTCDate(parsed.getUTCDate()+Number(intervalDays));validDate=parsed.toISOString().slice(0,10);}
+  const normalized=normalizeServiceDate(lastDate);
+  if(normalized&&Number.isInteger(intervalDays)&&Number(intervalDays)>0){const parsed=new Date(`${normalized}T00:00:00Z`);parsed.setUTCDate(parsed.getUTCDate()+Number(intervalDays));if(Number.isFinite(parsed.getTime()))validDate=normalizeServiceDate(parsed.toISOString().slice(0,10));}
   return {next_service_mileage_km:validKm,next_service_date:validDate};
 }
