@@ -378,7 +378,7 @@ const files={
   "assets/homepage/header-ads.js": "39a668e2f491fedbe7ae33b6bbf367fcb910857574e1f5d2f6fd240175e0bd34",
   "assets/marketplace/category-campaigns.js": "48e9c3ebc6d67f4be494bfe0c49c417e38d33b76428898ff9ae770c9faea5df3",
 
-  "assets/homepage/premium-homepage.css": "a87c8d170c17ef9601c7da08f54fdef09bff524d655ff056f8886d0f8738d12a",
+  "assets/homepage/premium-homepage.css": "954d87d748e1a22d308f095122906d920bca087863d5471dbec1cfb8d276059a",
   "assets/homepage/premium-homepage.js": "12c8dead7fd5a29b32245d4ba5dc786a2940022ff758e54a1fc0730ba65015e0",
 
   "assets/homepage/company-contact.js": "5a052ff00b5af1a54c133e0a84382a3506b7690856f431eabea378fc916a1939",
