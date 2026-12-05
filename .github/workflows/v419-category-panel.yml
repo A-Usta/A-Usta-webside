@@ -1,4 +1,4 @@
-name: V4.19 category restoration and badge pixels
+name: V4.19.1 duplicate category removal
 
 on:
   pull_request:
@@ -9,6 +9,8 @@ on:
       - 'assets/homepage/premium-homepage.css'
       - 'assets/homepage/premium-homepage.js'
       - 'assets/homepage/service-experience.css'
+      - 'assets/homepage/header-ads.js'
+      - 'assets/homepage/header-search-polish.js'
       - 'assets/homepage/google-play-v419.webp'
       - 'tests/v419-category-panel.browser.test.cjs'
       - '.github/workflows/v419-category-panel.yml'
@@ -19,7 +21,7 @@ permissions:
 
 jobs:
   chromium:
-    name: First paint, 17 categories and screenshot-pixel badge check
+    name: 17 top categories, duplicate removal and badge check
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -37,7 +39,7 @@ jobs:
         run: |
           npm ci --prefix tests --ignore-scripts --no-audit --no-fund
           npm run browser:install --prefix tests
-      - name: Capture V4.19 Chromium evidence
+      - name: Capture V4.19.1 Chromium evidence
         env:
           AUSTA_V419_ARTIFACT_DIR: ${{ runner.temp }}/austa-v419-chromium
         run: node --test --test-reporter=tap tests/v419-category-panel.browser.test.cjs
@@ -45,7 +47,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: v419-category-panel-chromium-evidence
+          name: v4191-duplicate-category-chromium-evidence
           path: ${{ runner.temp }}/austa-v419-chromium
           if-no-files-found: ignore
           retention-days: 14
