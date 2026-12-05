@@ -55,7 +55,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
   const screenshotDir=process.env.AUSTA_V498_SCREENSHOTS||path.join(require('node:os').tmpdir(),'austa-v498-service-cards');
   fs.mkdirSync(screenshotDir,{recursive:true});
   const baselineSha=execFileSync('git',['merge-base','HEAD','origin/main'],{cwd:root,encoding:'utf8'}).trim();
-  const changedFiles=['index.html','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/homepage/v48-homepage.css','assets/charging/charging.js'];
+  const changedFiles=['index.html','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/homepage/premium-homepage.js','assets/homepage/v48-homepage.css','assets/charging/charging.js'];
   const parentFiles=new Map(changedFiles.map(file=>[file,execFileSync('git',['show',baselineSha+':'+file],{cwd:root,encoding:'utf8',maxBuffer:10_000_000})]));
   const browser=await chromium.launch({args:['--no-sandbox']});
   try{
@@ -83,7 +83,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
       const response=await page.goto('http://austa.test/A-Usta-webside/',{waitUntil:'domcontentloaded'});
       assert.equal(response.status(),200);
       await page.locator('#austaTopUrgentV24').waitFor();
-      await page.waitForFunction(()=>document.querySelectorAll('#austaTopUrgentV24 > *').length===5);
+      await page.waitForFunction(expected=>document.querySelectorAll('#austaTopUrgentV24 > *').length===expected,which==='before'?5:6);
       await page.waitForFunction(()=>['/assets/homepage/homepage.css','/assets/homepage/premium-homepage.css','/assets/homepage/service-experience.css','/assets/homepage/v48-homepage.css','/assets/charging/charging.css'].every(path=>[...document.styleSheets].some(sheet=>sheet.href?.includes(path)&&sheet.cssRules.length>0)));
       await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
       return page;
@@ -109,10 +109,11 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
       const loaded=await Promise.all(result.filter(item=>item.source.startsWith('http')).map(item=>loadImage(item.source)));
       return {cards:result,loaded};
     });
-    assert.equal(details.cards.length,5,'ana səhifədə beş xidmət kartı olmalıdır');
+    assert.equal(details.cards.length,6,'ana səhifədə altı xidmət kartı olmalıdır');
     const find=part=>details.cards.find(card=>card.text.toLocaleLowerCase('az-AZ').includes(part.toLocaleLowerCase('az-AZ')));
-    const mechanic=find('Usta çağır'),tow=find('Evakuator'),cargo=find('Yük daşıma'),map=find('Yaxın xidmətlər'),charging=find('Elektrik');
-    for(const item of [mechanic,tow,cargo,map,charging])assert(item,'xidmət kartı tapılmadı');
+    const mechanic=find('Usta çağır'),tow=find('Evakuator'),cargo=find('Yükdaşıma'),map=find('Yaxın xidmətlər'),charging=find('Elektrik'),diagnostic=find('Avtomobilinizdəki');
+    for(const item of [mechanic,tow,cargo,map,charging,diagnostic])assert(item,'xidmət kartı tapılmadı');
+    assert.equal(diagnostic.tagName,'A');assert.equal(diagnostic.href,'https://www.carcarekiosk.com/');assert.match(diagnostic.background,/v417-diagnostics\.webp/);
     assert.equal(mechanic.tagName,'BUTTON');
     assert.equal(mechanic.chargingOpen,null);
     assert.doesNotMatch(mechanic.iconBackground,/data:image\/svg\+xml/,'şarj ikonu usta kartına tətbiq edilməməlidir');
@@ -135,7 +136,7 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
       assert.equal(item.beforeDisplay,'block');
       assert(item.source.includes('/A-Usta-webside/assets/austa-home/'),'şəkil GitHub Pages baza yolundan yüklənməlidir');
     }
-    assert.equal(details.loaded.length,3);
+    assert.equal(details.loaded.length,5);assert(details.loaded.some(image=>image.src.includes('v417-stations.webp')));assert(details.loaded.some(image=>image.src.includes('v417-diagnostics.webp')));
     for(const image of details.loaded)assert.equal(image.loaded,true,'xidmət kartının background şəkli yüklənməlidir: '+image.src);
     assert.deepEqual(failedLocalAssets,[]);
     await page.locator(cardSelector).screenshot({path:path.join(screenshotDir,'service-cards-after.png')});
