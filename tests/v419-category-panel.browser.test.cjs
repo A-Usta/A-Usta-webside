@@ -90,16 +90,14 @@ test('V4.19 restores the original 17 homepage categories and equalizes store-bad
  const serviceCards=page.locator('#austaTopUrgentV24[data-map-cards="six"]>*');assert.equal(await serviceCards.count(),6,'all six service cards are preserved');
  assert.equal(await page.locator('#austaV169DBrandCatalog .austa-v169d-brand').count(),213,'all 213 vehicle brands remain');
  await page.evaluate(()=>{
-  window.__v419CategoryClicks=[];window.__v419V22Tabs=[];
-  document.addEventListener('click',event=>{const tab=event.target.closest('#austaV22Tabs [data-v22-cat]');if(tab)window.__v419V22Tabs.push(tab.dataset.v22Cat);},true);
+  window.__v419CategoryClicks=[];
+  window.openCategory=key=>window.__v419CategoryClicks.push(key);
   window.AUSTA_MARKET_V106={category:key=>window.__v419CategoryClicks.push(key)};
   window.AUSTA_V151_MARKETPLACE.openCategory=key=>window.__v419CategoryClicks.push(key);
  });
  for(const key of keys){
-  await page.evaluate(()=>{window.__v419CategoryClicks.length=0;window.__v419V22Tabs.length=0;});
-  if(key==='cars'||key==='rent'){const other=key==='cars'?'rent':'cars';await page.evaluate(value=>document.querySelector('#austaV22Tabs [data-v22-cat="'+value+'"]').click(),other);}
+  await page.evaluate(()=>{window.__v419CategoryClicks.length=0;});
   await page.locator('#austaV107ListingCategories [data-austa-v107-category="'+key+'"]').click();
-  if(key==='cars'||key==='rent'){assert(await page.locator('#austaV22Tabs [data-v22-cat="'+key+'"]').evaluate(node=>node.classList.contains('active')),'category '+key+' switches the existing marketplace tab');continue;}
   const dispatch=await page.evaluate(()=>window.__v419CategoryClicks);
   const expected=key==='mechanic'?'usta':key;
   assert(dispatch.includes(expected),'category '+key+' calls its existing marketplace route: '+JSON.stringify(dispatch));
