@@ -709,6 +709,8 @@ exports.v416ExactAssetExclusions=Object.freeze([
  ':(exclude)assets/vehicle/selector.js'
 ]);
 exports.v417ExactAssetExclusions=Object.freeze([
+ ':(exclude)supabase/migrations/20261205150000_v420_vehicle_maintenance_reminders.sql',
+ ':(exclude)supabase/migrations/20261205160000_v420_maintenance_completion_push_order.sql',
  ':(exclude).github/workflows/v417-homepage-visual.yml',
  ':(exclude).github/workflows/v418-first-paint.yml',
  ':(exclude).github/workflows/v419-category-panel.yml',
@@ -723,6 +725,8 @@ exports.v417ExactAssetExclusions=Object.freeze([
  ':(exclude)assets/homepage/premium-homepage.js'
 ]);
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
+files["supabase/migrations/20261205150000_v420_vehicle_maintenance_reminders.sql"]="cbbc862ba6ab65d8a8c9b7090a6bfdc050586f35baf90d3fb3132da3c05b5b31";
+files["supabase/migrations/20261205160000_v420_maintenance_completion_push_order.sql"]="f4262d5c6d08f93d2fab0ab1ba3af69dadb14526098b67e8cfbe10d8a697c2ed";
 exports.isReviewedFile=p=>{if(!Object.hasOwn(files,p))return false;assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;};
 exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);};
 
