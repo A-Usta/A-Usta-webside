@@ -51,7 +51,7 @@ test('web charging CTA renders company-wide monthly packages and an empty real d
 
 const {execFileSync}=require('node:child_process');
 
-test('real homepage loads all five service-card images with GitHub Pages base path and opens the charging panel',async()=>{
+test('real homepage loads all six service cards with GitHub Pages base path and opens the charging panel',async()=>{
   const screenshotDir=process.env.AUSTA_V498_SCREENSHOTS||path.join(require('node:os').tmpdir(),'austa-v498-service-cards');
   fs.mkdirSync(screenshotDir,{recursive:true});
   const baselineSha=execFileSync('git',['merge-base','HEAD','origin/main'],{cwd:root,encoding:'utf8'}).trim();
@@ -104,16 +104,16 @@ test('real homepage loads all five service-card images with GitHub Pages base pa
         const image=card.querySelector('img');
         const background=before.backgroundImage;
         const source=background.match(/url\(["']?(.*?)["']?\)/)?.[1]||'';
-        const cardRect=card.getBoundingClientRect(),iconRect=icon?.getBoundingClientRect();return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',tagName:card.tagName,chargingOpen:card.getAttribute('data-austa-charging-open'),cardPosition:getComputedStyle(card).position,iconOffsetParentIsCard:!!icon&&icon.offsetParent===card,cardRect:{left:cardRect.left,top:cardRect.top,right:cardRect.right,bottom:cardRect.bottom},iconRect:iconRect?{left:iconRect.left,top:iconRect.top,right:iconRect.right,bottom:iconRect.bottom}:null,background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
+        const cardRect=card.getBoundingClientRect(),iconRect=icon?.getBoundingClientRect();return {text:card.innerText||'',id:card.id||'',service:card.getAttribute('data-v22-top-title')||'',diagnostic:card.dataset.v417Diagnostic||'',href:card.getAttribute('href')||'',tagName:card.tagName,chargingOpen:card.getAttribute('data-austa-charging-open'),cardPosition:getComputedStyle(card).position,iconOffsetParentIsCard:!!icon&&icon.offsetParent===card,cardRect:{left:cardRect.left,top:cardRect.top,right:cardRect.right,bottom:cardRect.bottom},iconRect:iconRect?{left:iconRect.left,top:iconRect.top,right:iconRect.right,bottom:iconRect.bottom}:null,background,source,beforeWidth:before.width,beforeHeight:before.height,beforeTop:before.top,beforeBottom:before.bottom,beforeDisplay:before.display,iconBackground,imageSrc:image?.currentSrc||'',imageLoaded:!!image?.complete&&image.naturalWidth>0};
       });
       const loaded=await Promise.all(result.filter(item=>item.source.startsWith('http')).map(item=>loadImage(item.source)));
       return {cards:result,loaded};
     });
     assert.equal(details.cards.length,6,'ana səhifədə altı xidmət kartı olmalıdır');
-    const find=part=>details.cards.find(card=>card.text.toLocaleLowerCase('az-AZ').includes(part.toLocaleLowerCase('az-AZ')));
-    const mechanic=find('Usta çağır'),tow=find('Evakuator'),cargo=find('Yükdaşıma'),map=find('Yaxın xidmətlər'),charging=find('Elektrik'),diagnostic=find('Avtomobilinizdəki');
-    for(const item of [mechanic,tow,cargo,map,charging,diagnostic])assert(item,'xidmət kartı tapılmadı');
-    assert.equal(diagnostic.tagName,'A');assert.equal(diagnostic.href,'https://www.carcarekiosk.com/');assert.match(diagnostic.background,/v417-diagnostics\.webp/);
+    const mechanic=details.cards.find(card=>card.id==='v34MechanicEntry'),tow=details.cards.find(card=>card.service.toLocaleLowerCase('az-AZ').includes('evakuator')),cargo=details.cards.find(card=>card.service.toLocaleLowerCase('az-AZ').includes('yük')),map=details.cards.find(card=>card.id==='austaMapEntry'),charging=details.cards.find(card=>card.chargingOpen==='true'),diagnostic=details.cards.find(card=>card.diagnostic==='true');
+    const missing=[['Usta çağır',mechanic],['Evakuator',tow],['Yükdaşıma',cargo],['Yaxın xidmətlər',map],['Elektrik şarj',charging],['Diaqnostika',diagnostic]].filter(([,item])=>!item).map(([name])=>name);
+    assert.deepEqual(missing,[],'çatışmayan xidmət kartları: '+missing.join(', '));
+    assert.equal(diagnostic.tagName,'A');assert.equal(diagnostic.href,'https://www.carcarekiosk.com/');assert.match(diagnostic.text,/Avtomobilinizdəki/i);assert.match(diagnostic.background,/v417-diagnostics\.webp/);
     assert.equal(mechanic.tagName,'BUTTON');
     assert.equal(mechanic.chargingOpen,null);
     assert.doesNotMatch(mechanic.iconBackground,/data:image\/svg\+xml/,'şarj ikonu usta kartına tətbiq edilməməlidir');
