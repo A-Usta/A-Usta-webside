@@ -11,7 +11,14 @@ const root=path.resolve(__dirname,'..');
 const widths=[1920,1536,1366,1024,768,412,390,360,320];
 const artifactDir=process.env.AUSTA_V418_ARTIFACT_DIR||path.join(os.tmpdir(),'austa-v418-first-paint');
 function contentType(file){return file.endsWith('.html')?'text/html':file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.webp')?'image/webp':file.endsWith('.jpg')?'image/jpeg':file.endsWith('.png')?'image/png':'application/octet-stream';}
-async function markFrame(page,name){await page.screenshot({path:path.join(artifactDir,name),fullPage:false,animations:'disabled'});}
+async function markFrame(page,name){
+ const file=path.join(artifactDir,name);let lastError;
+ for(let attempt=0;attempt<6;attempt++){
+  try{await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.screenshot({path:file,fullPage:false,animations:'disabled',timeout:15000});return;}
+  catch(error){lastError=error;await new Promise(resolve=>setTimeout(resolve,100));}
+ }
+ throw lastError;
+}
 
 test('V4.18 first paint, legacy-free listing picker, brand directory and nine responsive widths',async t=>{
  fs.mkdirSync(artifactDir,{recursive:true});
