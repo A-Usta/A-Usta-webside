@@ -134,10 +134,12 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
     assert.match(map.imageSrc,/avtoservisler\.webp/);
     assert.equal(map.imageLoaded,true,'xəritə kartının orijinal şəkli yüklənməlidir');
     assert.match(charging.iconBackground,/data:image\/svg\+xml/,'şarj kartı yalnız mövcud şarj təsvirindən istifadə etməlidir');
-    for(const item of [mechanic,tow,cargo]){
-      assert.equal(item.beforeWidth,'76px');
-      assert(Number.parseFloat(item.beforeHeight)>=56&&Number.parseFloat(item.beforeHeight)<=78,'şəkil kartda ikon ölçüsünə kiçilməməlidir: '+item.service);
-      assert.equal(Number.parseFloat(item.beforeTop),Number.parseFloat(item.beforeBottom),'şəkil şaquli mərkəzdə qalmalıdır: '+item.service);
+    for(const item of [mechanic,tow,cargo,charging,diagnostic]){
+      const cardWidth=item.cardRect.right-item.cardRect.left,cardHeight=item.cardRect.bottom-item.cardRect.top;
+      assert(Math.abs(Number.parseFloat(item.beforeWidth)-cardWidth)<3,'fon şəkli kartın enini doldurmalıdır: '+item.service);
+      assert(Math.abs(Number.parseFloat(item.beforeHeight)-cardHeight)<3,'fon şəkli kartın hündürlüyünü doldurmalıdır: '+item.service);
+      assert.equal(Number.parseFloat(item.beforeTop),0,'fon kartın yuxarı kənarından başlamalıdır: '+item.service);
+      assert.equal(Number.parseFloat(item.beforeBottom),0,'fon kartın aşağı kənarına çatmalıdır: '+item.service);
       assert.equal(item.beforeDisplay,'block');
       assert(item.source.includes('/A-Usta-webside/assets/austa-home/'),'şəkil GitHub Pages baza yolundan yüklənməlidir');
     }
