@@ -36,8 +36,8 @@ test('V4.16 Account route keeps the full page and footer while hiding homepage c
   assert.match(account,/if\(location\.hash===ACCOUNT_HASH\)setTimeout\(\(\)=>open\(false\),180\)/);
   assert.match(account,/closeButton&&document\.body\.classList\.contains\('austa-account-page'\).*close\(\)/s);
   assert.match(accountCss,/\.pa-v415-summary \.pa-v415-card\{background:#d9efdd\}/);
-  assert.match(accountCss,/\.pa-v415-category-nav button\{[^}]*color:#e00000/s);
-  assert.match(accountCss,/\.pa-brand-logo\{filter:brightness\(0\) saturate\(100%\)/);
+  assert.match(accountCss,/\.pa-v415-category-nav button\{[^}]*background:#ff0000;color:#fff/s);
+  assert.match(accountCss,/\.pa-brand-logo\{filter:none/);
 });
 
 test('V4.16 card UI is visibly prepared but accepts and stores no card credentials',()=>{
@@ -79,4 +79,13 @@ test('V4.16 audits the complete selector catalog and resolves every mapped asset
   assert.match(selector,/const assetRoot=selectorScript\?new URL\('\.\.\/\.\.\/',selectorScript\):new URL\('\.\/',document\.baseURI\|\|location\.href\)/);
   assert.match(selector,/img\.src=new URL\(path,assetRoot\)\.href/);
   assert.match(accountCss,/\.austa-v169d-brand:hover,[\s\S]*?transition:none!important/);
+});
+
+test('V4.21 account uses verified KYC status and retains actual customer/provider panel nodes',()=>{
+ assert.match(account,/from\('provider_profiles'\)\.select\('kyc_status,auto_check_status,updated_at,rejection_reason'\)\.eq\('user_id',actor.id\)/);
+ assert.match(account,/AUSTA_RESTORE_ORDER_PANELS/);
+ assert.match(html,/data-order-view="customer"/);
+ assert.match(html,/data-order-view="provider"/);
+ assert.match(html,/host\.replaceChildren\(panel\)/);
+ assert.match(html,/AUSTA_PROVIDER_SERVICE:window\.AUSTA_CUSTOMER_SERVICE/);
 });

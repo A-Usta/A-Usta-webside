@@ -19325,6 +19325,8 @@ localStorage.removeItem(
  let currentRole=personal.normalizeRole(localStorage.getItem('austa-account-role-v39'));
  function showRole(role){role=personal.normalizeRole(role);currentRole=role;localStorage.setItem('austa-account-role-v39',role);buildNav(role);showPage('home',role)}
  window.AUSTA_V39_SHOW_ROLE=showRole;
+ window.AUSTA_V39_SYNC_ROLE=role=>{const verified=personal.normalizeRole(role);if(verified===currentRole)return;currentRole=verified;localStorage.setItem('austa-account-role-v39',verified);const active=nav.querySelector('[aria-current="page"]')?.dataset.page;buildNav(verified);if(active==='orders'||active==='admin-kyc')showPage(active==='admin-kyc'&&verified!=='admin'?'home':active,verified);else{const selected=nav.querySelector('[data-page="'+(active||'home')+'"]');selected?.classList.add('active');selected?.setAttribute('aria-current','page');}};
+
   /*
  * ============================================================
  * ADMIN KYC PANEL
@@ -19970,8 +19972,7 @@ async function loadAdminKyc() {
     }
   }
 }
- function showPage(page,role=currentRole){
-   role=personal.normalizeRole(role);
+ function restoreOrderPanels(){
     [
     'austaRealCustomerOrders',
     'austaRealProviderOrders'
@@ -19985,7 +19986,8 @@ async function loadAdminKyc() {
     if (
       panel &&
       marker &&
-      marker.parentNode
+      marker.parentNode &&
+      marker.nextSibling !== panel
     ) {
       marker.parentNode.insertBefore(
         panel,
@@ -19994,6 +19996,11 @@ async function loadAdminKyc() {
     }
   });
    
+ }
+ window.AUSTA_RESTORE_ORDER_PANELS=restoreOrderPanels;
+ function showPage(page,role=currentRole){
+   role=personal.normalizeRole(role);
+   restoreOrderPanels();
    currentRole=role; nav.querySelectorAll('[data-page]').forEach(button=>{button.classList.toggle('active',button.dataset.page===page);if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
    const base=rolePages[role]||rolePages.customer;
    if(page==='home') main.innerHTML=homePage(role,base);
@@ -20086,13 +20093,14 @@ function ordersPage(role) {
       <p>
         ${
           isProvider
-            ? 'Sizə göndərilən real xidmət sifarişləri.'
+            ? 'Gələn sifarişlər və şəxsi xidmət sifarişləriniz.'
             : 'Real xidmət sifarişləriniz, qiymət və status məlumatları.'
         }
       </p>
 
       <nav class="pa-order-module-links" aria-label="Sifariş və rezervasiya bölmələri">
-        <span aria-current="page">Xidmət sifarişləri</span>
+        <button type="button" data-order-view="customer">Sifarişlərim</button>
+        ${isProvider?'<button type="button" data-order-view="provider">Gələn sifarişlər</button>':''}
         <button type="button" data-page-open="charging-reservations">Elektrik şarj rezervasiyaları</button>
         <button type="button" data-page-open="rental-reservations">İcarə rezervasiyaları</button>
       </nav>
@@ -20139,62 +20147,27 @@ function bindPage(page, role) {
     },0);
   }
  if (page === 'orders') {
-  setTimeout(() => {
-    const host =
-      document.getElementById('austaV39RealOrdersHost');
-
-    if (!host) return;
-
-    const isProvider =
-      role === 'provider' ||
-      role === 'mechanic';
-
-    const panelId =
-      isProvider
-        ? 'austaRealProviderOrders'
-        : 'austaRealCustomerOrders';
-
-    const realPanel =
-      document.getElementById(panelId);
-
-    if (!realPanel) {
-      host.innerHTML = `
-        <div class="austa-v39-empty">
-          Sifariş məlumatları tapılmadı.
-        </div>
-      `;
-      return;
-    }
-
-    // Panelin orijinal yerini ilk dəfə yadda saxla
-    if (!realPanel.__austaHomeMarker) {
-      const marker =
-        document.createComment(
-          'AUSTA_REAL_ORDERS_HOME_' + panelId
-        );
-
-      realPanel.parentNode.insertBefore(
-        marker,
-        realPanel
-      );
-
-      realPanel.__austaHomeMarker = marker;
-    }
-
-    host.innerHTML = '';
-    host.appendChild(realPanel);
-
-    realPanel.style.display = 'block';
-    realPanel.style.margin = '0';
-
-    if (isProvider) {
-      window.AUSTA_PROVIDER_SERVICE
-        ?.refresh?.();
-    } else {
-      window.AUSTA_CUSTOMER_SERVICE
-        ?.refresh?.();
-    }
-  }, 0);
+  const host=document.getElementById('austaV39RealOrdersHost');
+  if(host){
+    const isProvider=role==='provider'||role==='mechanic';
+    const selectOrders=kind=>{
+      if(!host.isConnected)return;
+      const incoming=kind==='provider'&&isProvider;
+      const panelId=incoming?'austaRealProviderOrders':'austaRealCustomerOrders';
+      const panel=document.getElementById(panelId);
+      if(!panel){host.textContent='Sifariş məlumatları tapılmadı.';return;}
+      restoreOrderPanels();
+      if(!panel.__austaHomeMarker){const marker=document.createComment('AUSTA_REAL_ORDERS_HOME_'+panelId);panel.before(marker);panel.__austaHomeMarker=marker;}
+      host.replaceChildren(panel);
+      panel.style.display='block';panel.style.margin='0';
+      main.querySelectorAll('[data-order-view]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.orderView===kind));});
+      const service=incoming?window.AUSTA_PROVIDER_SERVICE:window.AUSTA_CUSTOMER_SERVICE;
+      // Existing authenticated server operations retain authority.
+      setTimeout(()=>{if(host.isConnected&&host.contains(panel))void service?.refresh?.();},0);
+    };
+    main.querySelectorAll('[data-order-view]').forEach(button=>button.onclick=()=>selectOrders(button.dataset.orderView));
+    selectOrders(isProvider?'provider':'customer');
+  }
 }
 
     $$('[data-role-switch]',modal).forEach((b) => {
@@ -48947,8 +48920,8 @@ const MEDIA_BUCKET =
     "listing-media";
 
 
-let homeOffset = 0;
-let homeDealerOffset = 0;
+const homeStreams = new Map([["cars",{cursor:null,more:true}],["dealer",{cursor:null,more:true}]]);
+const homeItems = new Map();
 
 let homeLoading = false;
 
@@ -49409,6 +49382,14 @@ function ensureHome(){
         </section>
 
 
+        <section class="austa-v151-section" id="austaV151VipSection">
+          <div class="austa-v151-section-title"><h2>VIP elanlar</h2><span class="austa-v151-section-count" id="austaV151VipCount"></span></div>
+          <div class="austa-v151-grid" id="austaV151VipGrid"></div>
+        </section>
+        <section class="austa-v151-section" id="austaV151NormalSection">
+          <div class="austa-v151-section-title"><h2>Adi elanlar</h2><span class="austa-v151-section-count" id="austaV151NormalCount"></span></div>
+          <div class="austa-v151-grid" id="austaV151NormalGrid"></div>
+        </section>
         <div id="austaV169ESentinel" aria-hidden="true" style="height:1px"></div>
         <div
             id="austaV151Loader"
@@ -49420,7 +49401,7 @@ function ensureHome(){
         <div
             id="austaV151End"
         >
-            Bütün Premium elanlar göstərildi.
+            Bütün elanlar göstərildi.
         </div>
 
         <div class="austa-v169c-controls">
@@ -49799,6 +49780,9 @@ function sortHomeListings(items){
         return {item, rank:ranks[type], time};
     });
     return entries.sort((a,b) => {
+        if(Number.isFinite(a.item._feedBucket)&&Number.isFinite(b.item._feedBucket)){
+            return a.item._feedBucket-b.item._feedBucket || dateValue(b.item._feedAt)-dateValue(a.item._feedAt) || String(a.item._feedSource).localeCompare(String(b.item._feedSource)) || String(b.item.id).localeCompare(String(a.item.id));
+        }
         const difference = b.rank - a.rank || b.time - a.time;
         if(difference) return difference;
         const aId = String(a.item.id ?? "");
@@ -49885,79 +49869,26 @@ function cardHtml(item){
 
 
 function appendHomeItems(items){
-
-    const premiumGrid =
-        document.getElementById(
-            "austaV151PremiumGrid"
-        );
-
-
-
-
-
-    const premium = [];
-
-
-
-
-
-
-    for(
-        const item of
-        sortHomeListings(items)
-    ){
-
-        if(
-            !item?.id || (item._austaHomeType !== "dealer" && item.listing_type !== "sale") || item.status !== "active" ||
-            homeSeenIds.has(
-                item.id
-            )
-        ){
-            continue;
-        }
-
-
-        homeSeenIds.add(
-            item.id
-        );
-
-
-        const type =
-            homePromotionType(
-                item
-            );
-
-
-        if(
-            type === "premium"
-        ){
-
-            premium.push(
-                item
-            );
-
-        }
-
+    for(const item of items){
+        if(!item?.id || (item._austaHomeType!=="dealer" && item.listing_type!=="sale") || item.status!=="active")continue;
+        const key=(item._austaHomeType||"cars")+":"+item.id;
+        if(homeSeenIds.has(key))continue;
+        homeSeenIds.add(key);
+        const holder=document.createElement("template");
+        holder.innerHTML=cardHtml(item);
+        homeItems.set(key,{item,node:holder.content.firstElementChild});
     }
-
-
-    if(
-        premium.length &&
-        premiumGrid
-    ){
-
-        premiumGrid.insertAdjacentHTML(
-            "beforeend",
-            premium
-                .map(cardHtml)
-                .join("")
-        );
-
+    const grouped={premium:[],vip:[],normal:[]};
+    for(const item of sortHomeListings([...homeItems.values()].map(entry=>entry.item))){
+        const type=homePromotionType(item),key=(item._austaHomeType||"cars")+":"+item.id;
+        const node=homeItems.get(key)?.node;
+        if(node)grouped[type==="premium"?"premium":type==="vip"?"vip":"normal"].push(node);
     }
-
-
+    for(const [group,id] of [["premium","Premium"],["vip","Vip"],["normal","Normal"]]){
+        const grid=document.getElementById("austaV151"+id+"Grid");
+        if(grid)for(const node of grouped[group])grid.append(node);
+    }
     updateSectionVisibility();
-
 }
 
 
@@ -50079,57 +50010,32 @@ async function loadNextHomeBatch(){
     loader?.classList.add("show");
     updateHomeControls();
     try{
-        const requestTime = new Date().toISOString();
-        let query = supabase.from("vehicle_listings")
-            .select(`id,listing_type,status,brand,model,year,mileage,body_type,
-                fuel_type,transmission,engine,engine_volume,horsepower,color,
-                price,daily_price,region,district,has_video,barter_available,credit_available,promotion_type,
-                promotion_started_at,promotion_until,last_boosted_at,published_at,created_at,seller_profile_id`)
-            .eq("status", "active")
-            .eq("listing_type", "sale")
-            .ilike("promotion_type", "premium")
-            .not("promotion_started_at", "is", null)
-            .not("promotion_until", "is", null)
-            .lte("promotion_started_at", requestTime)
-            .gt("promotion_until", requestTime)
-            .order("created_at", {ascending:false})
-            .order("id", {ascending:false})
-            .range(homeOffset, homeOffset + HOME_BATCH_SIZE);
-        if(typeof query.abortSignal === "function") query = query.abortSignal(controller.signal);
-        let dealerQuery = supabase.from("auto_dealer_listings")
-            .select("*")
-            .eq("status", "active")
-            .ilike("promotion_type", "premium")
-            .not("promotion_started_at", "is", null)
-            .not("promotion_until", "is", null)
-            .lte("promotion_started_at", requestTime)
-            .gt("promotion_until", requestTime)
-            .order("created_at", {ascending:false})
-            .order("id", {ascending:false})
-            .range(homeDealerOffset, homeDealerOffset + HOME_BATCH_SIZE);
-        if(typeof dealerQuery.abortSignal === "function") dealerQuery = dealerQuery.abortSignal(controller.signal);
-        const [{data,error},{data:dealerData,error:dealerError}] = await Promise.all([query,dealerQuery]);
-        if(generation !== homeGeneration) return;
-        if(error) throw error;
-        if(dealerError) throw dealerError;
-        if(!Array.isArray(data) || !Array.isArray(dealerData)) throw new Error("Premium nəticəsi etibarsızdır.");
-        const consumed = data.slice(0, HOME_BATCH_SIZE);
-        const consumedDealers = dealerData.slice(0, HOME_BATCH_SIZE).map(item => ({...item,_austaHomeType:"dealer"}));
-        const eligible = [...consumed,...consumedDealers].filter(item => !homeSeenIds.has(item.id) && homePromotionType(item) === "premium");
+        const pages=await Promise.all([...homeStreams].filter(([,stream])=>stream.more).map(async ([category,stream])=>{
+            const cursor=stream.cursor;
+            let query=supabase.rpc("austa_public_listing_page",{
+                p_category:category,p_after_bucket:cursor?.sort_bucket??null,p_after_at:cursor?.sort_at??null,p_after_source:cursor?.source??null,p_after_id:cursor?.id??null,
+                p_page_size:HOME_BATCH_SIZE,p_search:null,p_filters:{},p_price_field:"price",p_price_bounds:{},p_promotions_only:false
+            });
+            if(typeof query.abortSignal==="function")query=query.abortSignal(controller.signal);
+            const {data,error}=await query;
+            if(error)throw error;
+            if(!Array.isArray(data))throw new Error("Elan nəticəsi etibarsızdır.");
+            const visible=data.slice(0,HOME_BATCH_SIZE);
+            return {category,stream,more:data.length>HOME_BATCH_SIZE,last:visible.at(-1),items:visible.map(row=>({...row.payload,id:row.id,status:row.status,published_at:row.published_at,expires_at:row.expires_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,last_boosted_at:row.last_boosted_at,_austaHomeType:category,_feedBucket:row.sort_bucket,_feedAt:row.sort_at,_feedSource:row.source}))};
+        }));
+        if(generation!==homeGeneration)return;
+        const eligible=pages.flatMap(page=>page.items).filter(item=>!homeSeenIds.has(item._austaHomeType+":"+item.id));
         void window.AUSTA_SELLER_IDENTITY?.hydrate(eligible);
-        await attachImages(supabase, eligible.filter(item => item._austaHomeType !== "dealer"));
-        await attachImages(supabase, eligible.filter(item => item._austaHomeType === "dealer"), "dealer");
-        if(generation !== homeGeneration) return;
-        // Promotion may expire while media URLs are being resolved.
+        await Promise.all([attachImages(supabase,eligible.filter(item=>item._austaHomeType!=="dealer")),attachImages(supabase,eligible.filter(item=>item._austaHomeType==="dealer"),"dealer")]);
+        if(generation!==homeGeneration)return;
         appendHomeItems(eligible);
-        homeOffset += consumed.length;
-        homeDealerOffset += consumedDealers.length;
-        homeHasMore = data.length > HOME_BATCH_SIZE || dealerData.length > HOME_BATCH_SIZE;
+        for(const page of pages){page.stream.more=page.more;page.stream.cursor=page.last;}
+        homeHasMore=[...homeStreams.values()].some(stream=>stream.more);
         if(!homeHasMore) homeObserver?.disconnect();
     }catch(error){
         if(generation !== homeGeneration) return;
         homeError = true;
-        console.error("A-USTA V169E Home Premium:", error);
+        console.error("A-USTA V421 Home feed:", error);
     }finally{
         if(generation === homeGeneration){
             homeLoading = false;
@@ -51535,6 +51441,19 @@ window.addEventListener(
 );
 
 
+let homeRefreshedAt=Date.now();
+function refreshHomeFeed(){
+    const home=document.getElementById("austaV151Marketplace");
+    if(!home||home.style.display==="none"||document.body.classList.contains("austa-account-page"))return;
+    ++homeGeneration;
+    homeAbort?.abort();homeObserver?.disconnect();homeLoading=false;homeError=false;homeHasMore=true;
+    homeSeenIds.clear();homeItems.clear();
+    for(const stream of homeStreams.values()){stream.cursor=null;stream.more=true;}
+    for(const id of ["Premium","Vip","Normal"])document.getElementById("austaV151"+id+"Grid")?.replaceChildren();
+    homeRefreshedAt=Date.now();updateSectionVisibility();observeHomePremium();void loadNextHomeBatch();
+}
+document.addEventListener("austa:v153-listing-created",()=>{homeRefreshedAt=0;refreshHomeFeed();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-homeRefreshedAt>30000)refreshHomeFeed();});
 window.addEventListener("pagehide", () => {
     ++homeGeneration;
     homeObserver?.disconnect();
@@ -57281,7 +57200,7 @@ function buildMediaBox(){
 
         <div class="austa-v153d-media-help">
 
-            Şəkilləri bir-bir seçin; hər seçim əvvəlkilərə əlavə olunur. Maksimum 10 şəkil.
+            Bir dəfəyə bir neçə şəkil seçin; hər seçim əvvəlkilərə əlavə olunur.
 
             ${
                 allowVideo
@@ -57306,6 +57225,7 @@ function buildMediaBox(){
                     id="austaV153DImages"
                     type="file"
                     accept="image/*"
+                    multiple
                 >
 
             </div>

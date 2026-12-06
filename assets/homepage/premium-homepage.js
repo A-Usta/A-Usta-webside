@@ -9,8 +9,8 @@ function mount(){
  function arrange(){
   const market=document.getElementById('austaV151Marketplace');if(!market)return false;
   search.after(market);market.setAttribute('aria-labelledby','v35PremiumTitle');
-  if(!document.getElementById('v35PremiumTitle')){const h=document.createElement('h2');h.id='v35PremiumTitle';h.textContent='Premium elanlar';market.prepend(h);const state=document.createElement('p');state.className='v35-premium-state';state.setAttribute('role','status');h.after(state);
-   const update=()=>{const grid=document.getElementById('austaV151PremiumGrid'),loader=document.getElementById('austaV151Loader'),retry=document.getElementById('austaV169ERetry'),end=document.getElementById('austaV151End');const loading=loader?.classList.contains('show'),failed=retry&&!retry.hidden,finished=end?.classList.contains('show');const text=grid?.children.length||loading?'':failed?'Premium elanlar yüklənə bilmədi. Yenidən cəhd edin.':finished?'Hazırda göstəriləcək Premium elan yoxdur.':'';if(state.textContent!==text)state.textContent=text;if(state.hidden!==!text)state.hidden=!text;};
+  if(!document.getElementById('v35PremiumTitle')){const h=document.createElement('h2');h.id='v35PremiumTitle';h.textContent='Avtomobil elanları';market.prepend(h);const state=document.createElement('p');state.className='v35-premium-state';state.setAttribute('role','status');h.after(state);
+   const update=()=>{const grids=market.querySelectorAll('.austa-v151-grid'),loader=document.getElementById('austaV151Loader'),retry=document.getElementById('austaV169ERetry'),end=document.getElementById('austaV151End');const loading=loader?.classList.contains('show'),failed=retry&&!retry.hidden,finished=end?.classList.contains('show');const text=[...grids].some(grid=>grid.children.length)||loading?'':failed?'Elanlar yüklənə bilmədi. Yenidən cəhd edin.':finished?'Hazırda göstəriləcək elan yoxdur.':'';if(state.textContent!==text)state.textContent=text;if(state.hidden!==!text)state.hidden=!text;};
    new MutationObserver(update).observe(market,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class','hidden']});update();
   }return true;
  }
