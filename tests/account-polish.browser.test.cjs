@@ -79,7 +79,7 @@ test('V4.15.2 real repository account page stays before the footer in Chromium',
    const customer=page.locator('#austaV39RealOrdersHost #austaRealCustomerOrders');
    await customer.waitFor({state:'visible',timeout:5000}).catch(async error=>{const state=await page.evaluate(()=>{const h=document.getElementById('austaV39RealOrdersHost'),p=document.getElementById('austaRealCustomerOrders');return {host:!!h,hostText:h?.textContent?.slice(0,180),panel:!!p,panelParent:p?.parentElement?.id,display:p&&getComputedStyle(p).display,inline:p?.getAttribute('style'),active:document.querySelector('#austaV39Nav [aria-current=page]')?.dataset.page,main:document.getElementById('austaV39Main')?.textContent?.slice(0,180)};});throw new Error('Order panel diagnostic '+JSON.stringify(state),{cause:error});});
    await customer.locator('#austaCustomerRefresh').click({timeout:5000});
-   await page.locator('#austaV39Main [data-page-open=home]').click({timeout:5000});
+   await page.locator('.pa-primary-navigation [data-page=home]').click({timeout:5000});
    await page.locator('.pa-v415-summary').waitFor();
    // The provider UI role fixture does not grant auth or perform a write.
    await page.evaluate(()=>window.AUSTA_V39_SHOW_ROLE('provider'));
