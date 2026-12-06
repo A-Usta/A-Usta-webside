@@ -59,7 +59,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 test('auth header reads only its profile and falls back safely',async()=>{
  const f=fixture();let selected;
  f.window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:{id:'a',email:'a@test.invalid'}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:table=>{assert.equal(table,'profiles');return {select:fields=>{selected=fields;return {eq:(key,id)=>{assert.equal(key,'id');assert.equal(id,'a');return {maybeSingle:async()=>({data:{full_name:'A user',avatar_url:'javascript:alert(1)'}})};}};}};},rpc:async()=>({data:0})};
- f.api.bindAuth();await tick();assert.equal(selected,'full_name,avatar_url');assert.equal(f.name.textContent,'A user');assert.equal(f.email.textContent,'a@test.invalid');assert.equal(f.entry.hidden,true);
+ f.api.bindAuth();await tick();assert.equal(selected,'full_name,avatar_url,role,is_active');assert.equal(f.name.textContent,'A user');assert.equal(f.email.textContent,'a@test.invalid');assert.equal(f.entry.hidden,true);
 });
 test('slow profile response from account A cannot overwrite account B',async()=>{
  const f=fixture();let listener,resolveA,current={id:'a',email:'a@test.invalid'};
