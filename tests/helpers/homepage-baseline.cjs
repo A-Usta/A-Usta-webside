@@ -331,7 +331,7 @@ exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(norma
 const files={
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
  "assets/homepage/v48-homepage.css": "bb10ad56f5a72aca8e8f779f800c6a82af544a1c93a5ee3a2be535cf2256327a",
- "assets/runtime/environment.js": "444e59d772240d2318b09c67d5a3bf9b5aa999ff12b5868c0c9bd73080043851",
+ "assets/runtime/environment.js": "44c719cdf9cab0a7a328d4149e025dad1abcc0a2dd55dc47700684368fcd53f4",
  "assets/marketplace/listing-publish.js": "a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f",
  ".github/workflows/v356-cloudflare-test.yml": "77cbcefae544d721b6da36e341f21896052c74531c69fe8ac941b395b81325c5",
  "tools/geoapify/cloudflare/.gitignore": "2f21d2245886c2ee7c64b5b515976d29bad0baed47b5fb9e23ff8779179a4393",

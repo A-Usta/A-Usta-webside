@@ -155,8 +155,8 @@ export async function listPublicFeedPage(client:SupabaseClient,category:Category
   return {items,nextCursor:hasMore&&last?{sort_bucket:last.sort_bucket,sort_at:last.sort_at,source:last.source,id:last.id}:null,hasMore};
 }
 
-export async function listHome(client: SupabaseClient, search = ''): Promise<Listing[]> {
-  return (await listPublicFeedPage(client,null,{pageSize:100,search})).items;
+export async function listHome(client: SupabaseClient, search = '', promotionsOnly = false): Promise<Listing[]> {
+  return (await listPublicFeedPage(client,null,{pageSize:100,search,promotionsOnly})).items;
 }
 
 /** Public video feed, sourced only from active listings and their already-published video media. */
@@ -244,7 +244,7 @@ export async function listCategory(client: SupabaseClient, category: Category, o
   const normalized={...filters};if(brand)normalized.brand=brand;if(model)normalized.model=model;if(region)normalized.region=region;
   if(minPrice)normalized[category.key==='rent'?'daily_price':'price']=minPrice;if(maxPrice)normalized[category.key==='rent'?'daily_price_max':'price_max']=maxPrice;
   if(yearMin)normalized.year_min=yearMin;if(yearMax)normalized.year_max=yearMax;
-  const start=Math.max(0,Math.trunc(from)),end=Math.max(start,Math.trunc(to)),pageSize=100;
+  const start=Math.max(0,Math.trunc(from)),end=Math.max(start,Math.trunc(to)),pageSize=Math.min(100,end+1);
   let cursor:PublicFeedCursor|null=null;const rows:Listing[]=[];let passed=0,hasMore=true;
   while(passed<=end&&hasMore){
     const page=await listPublicFeedPage(client,category.key,{cursor,pageSize,search,filters:normalized,displayCurrency:options.displayCurrency,minPrice,maxPrice,promotionsOnly});

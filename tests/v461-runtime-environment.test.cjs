@@ -9,7 +9,7 @@ function jwt(ref,role='anon'){const b64=value=>Buffer.from(JSON.stringify(value)
 function run(search,key=''){
   let mounted,banner;
   const values=new Map(key?[["austa:test:anon-key:v1",key]]:[]);
-  const document={addEventListener(_name,fn){mounted=fn;},createElement(){return {dataset:{},style:{},append(){},set textContent(value){this._text=value;},get textContent(){return this._text;}};},body:{append(node){banner=node;}}};
+  const document={addEventListener(_name,fn){mounted=fn;},createElement(){return {dataset:{},style:{},children:[],append(child){this.children.push(child);},set textContent(value){this._text=value;},get textContent(){return this._text;}};},body:{append(node){banner=node;}}};
   const context={window:{},location:{search,href:`https://a-usta.test/${search}`},document,URL,URLSearchParams,
     sessionStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
     prompt(){return null;},alert(){},atob:value=>Buffer.from(value,'base64').toString('binary')};
@@ -48,4 +48,13 @@ test('video behavior preserves one active, looping viewer and persisted mute acr
   assert.match(mobile,/AppState\.addEventListener\('change'/);
   assert.match(mobile,/active&&appActive&&video\?\.url/);
   assert.doesNotMatch(mobile,/stopAfterFirstFrame\/>/);
+});
+
+test('a direct TEST link without a valid key exposes a TEST-only connection button',()=>{
+  const missing=run('?austa_env=test');missing.mount();
+  assert.equal(missing.getBanner().children[0].textContent,'TEST-ə qoşul');
+  assert.equal(missing.getBanner().children[0].onclick,missing.api.enterTest);
+  const ready=run('?austa_env=test',jwt('xnhxneziasqthkhhntkv'));ready.mount();
+  assert.equal(ready.getBanner().children.length,1);
+  const prod=run('');prod.mount();assert.equal(prod.getBanner().children.length,0);
 });

@@ -132,3 +132,11 @@ test('message inbox refreshes over private Realtime and keeps a bounded polling 
   assert.match(screen, /austa_list_listing_conversations/);
   assert.match(screen, /austa_mark_listing_messages_read/);
 });
+
+test('Android service-record IDs use native Expo secure randomness rather than missing Hermes crypto', () => {
+  assert.match(account, /import \* as Crypto from 'expo-crypto'/);
+  assert.match(account, /const uuid=\(\)=>Crypto\.randomUUID\(\)/);
+  assert.doesNotMatch(account, /globalThis\.crypto/);
+  assert.match(account, /key=key\|\|uuid\(\);await SecureStore\.setItemAsync/);
+  assert.match(account, /rpc\('create_vehicle_service_record',\{p_request_id:key,p_vehicle_id:vehicle.id,p_record:input\}/);
+});
