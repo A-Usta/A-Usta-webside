@@ -15,13 +15,13 @@ for(const [name,fn] of [['Home','fetchListings'],['legacy video feed','loadSupab
   if(name==='Home sale cards'){
    const routeStart=html.indexOf('async function openRealListing(id){',start);
    assert.ok(routeStart>start,'Home sale click handler exists');
-   assert.match(html.slice(routeStart,routeStart+200),/return window\\.AUSTA_LISTING_DETAIL\\.open\\(id,'vehicle'\\);/,'Home sale click uses the guarded canonical listing detail');
+   assert.match(html.slice(routeStart,routeStart+200),/return window\.AUSTA_LISTING_DETAIL\.open\(id,'vehicle'\);/,'Home sale click uses the guarded canonical listing detail');
    const detail=require('./helpers/listing-detail-fixture.cjs').fixture();
    assert.equal(await detail.open('vehicle',{id:'draft',status:'draft',listing_type:'sale'}),false);
    assert.equal(detail.state.ops.length,1,'draft is rejected before private media access');
    return;
   }
-  const rest=html.slice(start),match=rest.match(/(?:supabase|sb)\\s*\\.from\\(['\"]vehicle_listings['\"]\\)[\\s\\S]*?;/);
+  const rest=html.slice(start),match=rest.match(/(?:supabase|sb)\s*\.from\(['"]vehicle_listings['"]\)[\s\S]*?;/);
   assert.ok(match,'Vehicle query chain: '+fn);
   const ops=[],sb=client(rows,ops),c=vm.createContext({sb,supabase:sb,offset:0,PAGE_SIZE:20,requestTime:'2026-11-01',homeOffset:0,HOME_BATCH_SIZE:20});
   const result=await vm.runInContext('(async()=>await '+match[0].slice(0,-1)+')()',c);
