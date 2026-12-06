@@ -14,7 +14,7 @@ for(const [name,fn] of [['Home','fetchListings'],['legacy video feed','loadSupab
   assert.ok(start>=0,'production function exists: '+fn);
   const rest=html.slice(start),match=rest.match(/(?:supabase|sb)\s*\.from\(['"]vehicle_listings['"]\)[\s\S]*?;/);
   assert.ok(match,'Vehicle query chain: '+fn);
-  const ops=[],sb=client(rows,ops),c=vm.createContext({sb,supabase:sb,offset:0,PAGE_SIZE:20,requestTime:'2026-11-01',homeOffset:0,HOME_BATCH_SIZE:20});
+  const ops=[],sb=client(rows,ops),c=vm.createContext({sb,supabase:sb,id:'active',offset:0,PAGE_SIZE:20,requestTime:'2026-11-01',homeOffset:0,HOME_BATCH_SIZE:20});
   const result=await vm.runInContext('(async()=>await '+match[0].slice(0,-1)+')()',c);
   assert.deepEqual(result.data.map(row=>row.id),['active']);
   assert.ok(ops[0].filters.some(([k,v])=>k==='status'&&v==='active'));
