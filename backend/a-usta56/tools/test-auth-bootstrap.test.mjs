@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
+  ACTORS,
   bootstrapTestUsers,
   TEST_PROJECT_REF,
   TEST_PROJECT_URL,
@@ -81,7 +82,7 @@ test("requires protected TEST variables before constructing a Supabase client", 
   assert.equal(factoryCalled, false);
 });
 
-test("creates two labeled users without assigning app roles and stores credentials privately", async () => {
+test("creates four labeled TEST actors without assigning app roles and stores credentials privately", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "austa-m76-test-"));
   const calls = [];
   const factory = (url, key, options) => {
@@ -95,6 +96,7 @@ test("creates two labeled users without assigning app roles and stores credentia
             calls.push(attributes);
             return { data: { user: { id: `created-${calls.length}` } }, error: null };
           },
+          async getUserById(id) { const user=calls.find((_,i)=>`created-${i+1}`===id);return {data:{user:{id,user_metadata:user?.user_metadata}},error:null}; },
           async deleteUser() { assert.fail("Successful bootstrap must not delete users."); },
         },
       },
@@ -107,9 +109,7 @@ test("creates two labeled users without assigning app roles and stores credentia
       protectTestRoot(root);
     }
     const result = await bootstrapTestUsers({ env: { ...safeEnv(), ...(process.platform === 'win32' ? { AUSTA_TEST_CREDENTIAL_ROOT: root } : {}) }, createClientFactory: factory, credentialRoot: root });
-    assert.deepEqual(calls.map(x => x.user_metadata.austa_m7_6_test_actor), [
-      "customer_a", "customer_b",
-    ]);
+    assert.deepEqual(calls.map(x => x.user_metadata.austa_v4222_test_actor), ACTORS);
     for (const attributes of calls) {
       assert.equal(attributes.email_confirm, true);
       assert.match(attributes.email, /@example\.invalid$/);
@@ -121,7 +121,7 @@ test("creates two labeled users without assigning app roles and stores credentia
 
     const document = JSON.parse(await readFile(result.credentialsFile, "utf8"));
     assert.equal(document.project_ref, TEST_PROJECT_REF);
-    assert.equal(document.users.length, 2);
+    assert.equal(document.users.length, 4);
     assert.ok(document.users.every(user => typeof user.password === "string"));
     assert.ok(document.users.every(user => !Object.hasOwn(user, "access_token")));
     if (process.platform !== 'win32') {
@@ -133,9 +133,9 @@ test("creates two labeled users without assigning app roles and stores credentia
         assert.ok(acl.includes(item), 'ACL inspection must identify the expected file');
       }
     }
-    assert.deepEqual(result.users.map(user => user.actor), [
-      "customer_a", "customer_b",
-    ]);
+    assert.deepEqual(result.users.map(user => user.actor), ACTORS);
+    const rerun = await bootstrapTestUsers({ env: { ...safeEnv(), ...(process.platform === 'win32' ? { AUSTA_TEST_CREDENTIAL_ROOT: root } : {}) }, createClientFactory: () => ({ auth: { admin: { async createUser(){ assert.fail('repeat run must not create duplicate actors'); }, async deleteUser(){}, async getUserById(id){const user=document.users.find(x=>x.id===id);return {data:{user:{id,user_metadata:{austa_v4222_test_actor:user?.actor,austa_v4222_run_id:document.run_id}}},error:null};} } } }), credentialRoot: root });
+    assert.deepEqual(rerun.users.map(user=>user.actor), ACTORS);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -446,3 +446,13 @@ jobs:
           if ($PSVersionTable.PSVersion.Major -lt 7) { throw "Expected PowerShell 7+; found $($PSVersionTable.PSVersion)" }
           Write-Host "PowerShell runtime: $($PSVersionTable.PSVersion)"
           & .\backend\a-usta56\tools\v453-final-e2e.ps1 -SelfTest
+      - name: Run V4.22.3 secure TEST runner self-test with PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\backend\a-usta56\tools\v4222-test-runner.ps1 -SelfTest
+      - name: Run V4.22.3 secure TEST runner self-test with PowerShell 7
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\backend\a-usta56\tools\v4222-test-runner.ps1 -SelfTest

@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { chmod, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 export const TEST_PROJECT_REF = "xnhxneziasqthkhhntkv";
 export const TEST_PROJECT_URL = `https://${TEST_PROJECT_REF}.supabase.co`;
 const TEST_EMAIL_DOMAIN = "example.invalid";
-const ACTORS = ["customer_a", "customer_b"];
+export const ACTORS = ["customer", "mechanic", "renter", "rental_owner"];
 
 function checkWindowsAcl(target) {
   const command = [
@@ -121,9 +121,11 @@ export async function bootstrapTestUsers({
     throw new Error("Supabase Auth Admin API is unavailable.");
   }
 
+  const directory = path.join(credentialRoot, `austa-v4222-${TEST_PROJECT_REF}`);
+  const credentialsFile = path.join(directory, "actors.json");
   const runId = randomUUID();
   const created = [];
-  let directory;
+  let wroteCredentials = false;
 
   try {
     if (process.platform === 'win32') {
@@ -132,12 +134,31 @@ export async function bootstrapTestUsers({
       }
       checkWindowsAcl(credentialRoot);
     }
-    directory = await mkdtemp(path.join(credentialRoot, 'austa-m76-auth-'));
+    await mkdir(directory, { recursive: true, mode: 0o700 });
     if (process.platform === 'win32') protectWindowsAcl(directory);
-    else await chmod(directory, 0o700);
+    else {
+      await chmod(directory, 0o700);
+      if ((await stat(directory)).mode & 0o077) throw new Error('Private TEST credential directory permissions are too broad.');
+    }
+
+    // Reuse only this runner's privately stored actor set on repeat invocations.
+    try {
+      const saved = JSON.parse(await readFile(credentialsFile, 'utf8'));
+      if (saved.project_ref !== TEST_PROJECT_REF || !Array.isArray(saved.users) || saved.users.length !== ACTORS.length || ACTORS.some(actor => !saved.users.some(user => user.actor === actor && typeof user.password === 'string' && user.id))) throw new Error('Existing TEST actor manifest is invalid.');
+      if (typeof admin.getUserById !== 'function') throw new Error('Supabase Auth Admin getUserById API is unavailable.');
+      for (const user of saved.users) {
+        const lookup = await admin.getUserById(user.id);
+        if (lookup.error || lookup.data?.user?.user_metadata?.austa_v4222_test_actor !== user.actor || lookup.data?.user?.user_metadata?.austa_v4222_run_id !== saved.run_id) throw new Error('Existing TEST actor ownership could not be verified.');
+      }
+      if (process.platform === 'win32') checkWindowsAcl(credentialsFile);
+      else if ((await stat(credentialsFile)).mode & 0o077) throw new Error('TEST credential file permissions are too broad.');
+      return { runId: saved.run_id, credentialsFile, users: saved.users.map(({ id, actor }) => ({ id, actor })) };
+    } catch (error) {
+      if (error?.code !== 'ENOENT') throw error;
+    }
 
     for (const actor of ACTORS) {
-      const email = `m76.${runId}.${actor}@${TEST_EMAIL_DOMAIN}`;
+      const email = `v4222.${runId}.${actor}@${TEST_EMAIL_DOMAIN}`;
       const password = randomBytes(32).toString("base64url");
       const { data, error } = await admin.createUser({
         email,
@@ -145,8 +166,8 @@ export async function bootstrapTestUsers({
         email_confirm: true,
         // User metadata is only a test label. No app_metadata or role claim is set.
         user_metadata: {
-          austa_m7_6_run_id: runId,
-          austa_m7_6_test_actor: actor,
+          austa_v4222_run_id: runId,
+          austa_v4222_test_actor: actor,
         },
       });
 
@@ -157,9 +178,8 @@ export async function bootstrapTestUsers({
       created.push({ id: data.user.id, email, password, actor });
     }
 
-    const credentialsFile = path.join(directory, "users.json");
     const credentialDocument = {
-      version: 1,
+      version: 2,
       project_ref: TEST_PROJECT_REF,
       run_id: runId,
       users: created,
@@ -170,6 +190,7 @@ export async function bootstrapTestUsers({
       flag: "wx",
       mode: 0o600,
     });
+    wroteCredentials = true;
     if (process.platform === 'win32') {
       // The file must inherit ONLY the protected directory's owner ACE.
       checkWindowsAcl(directory);
@@ -191,7 +212,7 @@ export async function bootstrapTestUsers({
     };
   } catch {
     const allRemoved = await removeCreatedUsers(admin, created);
-    if (directory) await rm(directory, { recursive: true, force: true }).catch(() => {});
+    if (wroteCredentials) await rm(credentialsFile, { force: true }).catch(() => {});
     throw new Error(
       allRemoved
         ? "TEST Auth bootstrap failed; newly created users were removed."
@@ -210,7 +231,7 @@ async function main() {
     }
     const result = await bootstrapTestUsers(options);
     console.log(
-      `M7.7 created two disposable TEST customer accounts without assigning application roles. Credentials are in a private temporary file: ${result.credentialsFile}`,
+      `V4.22 TEST actors are ready (created or reused); no application roles were assigned. Private local credential file: ${result.credentialsFile}`,
     );
   } catch (error) {
     const message =
@@ -219,7 +240,7 @@ async function main() {
       error instanceof Error &&
       error.message.startsWith("TEST service-role key")
         ? error.message
-        : "M7.6 TEST Auth bootstrap failed. No credentials, tokens, or keys were logged.";
+        : "V4.22 TEST Auth bootstrap failed. No credentials, tokens, or keys were logged.";
     console.error(message);
     process.exitCode = 1;
   }
