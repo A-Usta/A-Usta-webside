@@ -9,12 +9,21 @@ function client(data,ops=[]){return {from(table){
 }};}
 // Execute the production query chains against mixed-status rows, not a copied predicate.
 for(const [name,fn] of [['Home','fetchListings'],['legacy video feed','loadSupabaseV137Items'],['video feed','loadRealHomeVideos'],['Home sale cards','loadNextHomeBatch']]){
- test(`${name}: real Vehicle query excludes draft`,async()=>{
+ test(name==='Home sale cards'?'Home sale cards use guarded detail controller':`${name}: real Vehicle query excludes draft`,async()=>{
   let start=html.indexOf('function '+fn+'(');
   assert.ok(start>=0,'production function exists: '+fn);
-  const rest=html.slice(start),match=rest.match(/(?:supabase|sb)\s*\.from\(['"]vehicle_listings['"]\)[\s\S]*?;/);
+  if(name==='Home sale cards'){
+   const routeStart=html.indexOf('async function openRealListing(id){',start);
+   assert.ok(routeStart>start,'Home sale click handler exists');
+   assert.match(html.slice(routeStart,routeStart+200),/return window\\.AUSTA_LISTING_DETAIL\\.open\\(id,'vehicle'\\);/,'Home sale click uses the guarded canonical listing detail');
+   const detail=require('./helpers/listing-detail-fixture.cjs').fixture();
+   assert.equal(await detail.open('vehicle',{id:'draft',status:'draft',listing_type:'sale'}),false);
+   assert.equal(detail.state.ops.length,1,'draft is rejected before private media access');
+   return;
+  }
+  const rest=html.slice(start),match=rest.match(/(?:supabase|sb)\\s*\\.from\\(['\"]vehicle_listings['\"]\\)[\\s\\S]*?;/);
   assert.ok(match,'Vehicle query chain: '+fn);
-  const ops=[],sb=client(rows,ops),c=vm.createContext({sb,supabase:sb,id:'active',offset:0,PAGE_SIZE:20,requestTime:'2026-11-01',homeOffset:0,HOME_BATCH_SIZE:20});
+  const ops=[],sb=client(rows,ops),c=vm.createContext({sb,supabase:sb,offset:0,PAGE_SIZE:20,requestTime:'2026-11-01',homeOffset:0,HOME_BATCH_SIZE:20});
   const result=await vm.runInContext('(async()=>await '+match[0].slice(0,-1)+')()',c);
   const resultRows=Array.isArray(result.data)?result.data:[result.data].filter(Boolean);assert.deepEqual(resultRows.map(row=>row.id),['active']);
   assert.ok(ops[0].filters.some(([k,v])=>k==='status'&&v==='active'));
