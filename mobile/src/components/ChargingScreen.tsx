@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Image, Linking, StyleSheet } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import * as DocumentPicker from 'expo-document-picker';
@@ -62,7 +63,7 @@ export function ChargingScreen() {
     if(!client){setError('TEST Supabase public konfiqurasiyası tapılmadı.');setLoading(false);return;}
     setLoading(true);setError('');
     try {
-      const nextPlans=await loadChargingPlans(client); const nextStations=await loadPublicChargingStations(client); setPlans(nextPlans);setStations(nextStations);setPlanDrafts(Object.fromEntries(nextPlans.map(p=>[p.plan_code,{display_name:p.display_name,monthly_price:(p.monthly_price_minor/100).toFixed(2),min_stations:String(p.min_stations),max_stations:p.max_stations===null?'':String(p.max_stations),trial_days:String(p.trial_days),reservation_commission_bps:String(p.reservation_commission_bps),is_active:String(p.is_active)}])));
+      const [nextPlans,nextStations]=await Promise.all([loadChargingPlans(client),loadPublicChargingStations(client)]); setPlans(nextPlans);setStations(nextStations);setPlanDrafts(Object.fromEntries(nextPlans.map(p=>[p.plan_code,{display_name:p.display_name,monthly_price:(p.monthly_price_minor/100).toFixed(2),min_stations:String(p.min_stations),max_stations:p.max_stations===null?'':String(p.max_stations),trial_days:String(p.trial_days),reservation_commission_bps:String(p.reservation_commission_bps),is_active:String(p.is_active)}])));
       const {data:{user}}=await client.auth.getUser();setUserId(user?.id||'');
       if(user){
         const [{data:co,error:coError},{data:profile},{data:mine,error:mineError}]=await Promise.all([
@@ -77,7 +78,7 @@ export function ChargingScreen() {
     }catch(e){setError(e instanceof Error?e.message:'Məntəqələri yükləmək mümkün olmadı.');}
     finally{setLoading(false);}
   },[client]);
-  useEffect(()=>{void refresh();const subscription=client?.auth.onAuthStateChange(()=>void refresh()).data.subscription;return()=>subscription?.unsubscribe();},[client,refresh]);
+  useFocusEffect(useCallback(()=>{void refresh();let timer:ReturnType<typeof setTimeout>|undefined;const subscription=client?.auth.onAuthStateChange(event=>{if(event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED')return;clearTimeout(timer);timer=setTimeout(()=>void refresh(),0);}).data.subscription;return()=>{clearTimeout(timer);subscription?.unsubscribe();};},[client,refresh]));
 
   const uploadDocument=async()=>{
     if(!client||!userId)throw new Error('Əvvəl hesabınıza daxil olun.');

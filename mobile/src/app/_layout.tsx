@@ -53,8 +53,10 @@ function AppNavigation() {
       const target = String(event.notification.request.content.data?.target_path || '');
       const message = target.match(/^\/messages\/([0-9a-f-]{36})$/i);
       const order = target.match(/^\/orders\/([0-9a-f-]{36})$/i);
+      const maintenance = target.match(/^\/maintenance\?vehicle_id=([0-9a-f-]{36})&reminder_id=([0-9a-f-]{36})$/i);
       if (message) router.push({ pathname: '/(drawer)/(tabs)/messages', params: { conversation_id: message[1] } });
       else if (order) router.push({ pathname: '/(drawer)/(tabs)/account', params: { order_id: order[1] } });
+      else if (maintenance) router.push({ pathname: '/maintenance', params: { vehicle_id: maintenance[1], reminder_id: maintenance[2] } });
       else if (target === '/account') router.push('/(drawer)/(tabs)/account');
     });
     return () => response.remove();
@@ -74,6 +76,8 @@ function AppNavigation() {
       <Stack.Screen name="charging" options={{ title: 'Elektrik doldurma' }} />
       <Stack.Screen name="category/[key]" options={{ headerShown: false }} />
       <Stack.Screen name="listing/[id]" options={{ title: 'Elan məlumatı' }} />
+      <Stack.Screen name="listing/price-history" options={{ title: "Qiymət tarixçəsi" }} />
+      <Stack.Screen name="maintenance" options={{ title: "Servis xatırlatmaları" }} />
       <Stack.Screen name="seller/[id]" options={{ title: 'Satıcı profili' }} />
       <Stack.Screen name="tools/customs" options={{ title: 'Gömrük kalkulyatoru' }} />
       <Stack.Screen name="tools/catalog" options={{ title: 'Avtokataloq' }} />

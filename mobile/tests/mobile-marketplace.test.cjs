@@ -17,7 +17,7 @@ vm.runInNewContext(`(function(exports,module){${currencyJs}\n})(module.exports,m
 const tsModule = { exports: {} };
 const js = ts.transpile(marketplaceSource, { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
 vm.runInNewContext(`(function(exports,module,require){${js}\n})(module.exports,module,require)`, { module: tsModule, require: name => name === './currency' ? currencyModule.exports : require(name) });
-const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, attachMedia, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
+const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, listHome, attachMedia, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
 const formOptionsModule = { exports: {} };
 const formOptionsJs = ts.transpile(read('src/lib/listing-form-options.ts'), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
 vm.runInNewContext(`(function(exports,module){${formOptionsJs}\n})(module.exports,module)`, { module: formOptionsModule });
@@ -101,7 +101,7 @@ test('each category filter is passed to the canonical server feed before paginat
     assert.equal(calls[0][0],'austa_public_listing_page',category.key+' uses one feed RPC');
     assert.equal(calls[0][1].p_category,category.key);
     assert.equal(calls[0][1].p_filters[field.key],value,category.key+' filter reaches the server');
-    assert.equal(calls[0][1].p_page_size,100);
+    assert.equal(calls[0][1].p_page_size,20);
   }
 });
 
@@ -272,7 +272,8 @@ test('mobile equipment choices and detail values match the website category cata
 test('category listings fetch the first 40 rows only and fetch later pages on demand', () => {
   assert.match(appSource, /listCategory\(sb,category,\{from:0,to:39,search:querySearch/);
   assert.match(appSource, /setPageOffset\(40\)/);
-  assert.match(appSource, /recent\.length===40\|\|promoted\.length===40/);
+  assert.match(appSource, /setHasMore\(recent\.length===40\)/);
+  assert.doesNotMatch(appSource, /promotion\?listCategory/);
   assert.match(appSource, /from:pageOffset,to:pageOffset\+99/);
 });
 
@@ -296,4 +297,12 @@ test('17 category filter headers keep search and one red trigger inline at suppo
   assert.match(categoryScreen, /categoryFilterError\(category\.key,filterDraft\)/);
   assert.match(categoryScreen, /categoryFilterValues\(category\.key,filterDraft\)/);
   assert.match(rootLayoutSource, /Stack\.Screen name="category\/\[key\]" options=\{\{ headerShown: false \}\}/);
+});
+
+test('home promotions and early category pages request only needed server rows', async()=>{
+  const calls=[];const client={rpc:async(_name,args)=>{calls.push(args);return {data:[],error:null};}};
+  await listCategory(client,categoryConfig('cars'),{from:0,to:39});
+  assert.equal(calls[0].p_page_size,40);
+  await listHome(client,'',true);
+  assert.equal(calls[1].p_promotions_only,true);
 });

@@ -52,7 +52,7 @@ const dependencies = {
   'react-native': { Alert: { alert() {} }, Linking: {}, Platform: { OS: 'web' }, Share: {}, StyleSheet: { ...RNW.StyleSheet, create: value => value, absoluteFill: {} }, useWindowDimensions: () => ({ width: viewportWidth, height: 844 }) },
   '../lib/themed-native': themedNative,
   '../lib/vin': actualVin,
-  'expo-router': { useIsFocused: () => homeFocused, useLocalSearchParams: () => ({ key: routeKey, title: categoryIndex.get(routeKey)?.title }), useRouter: () => ({ push() {}, back() {} }) },
+  'expo-router': { useFocusEffect: callback => React.useEffect(callback, [callback]), useIsFocused: () => homeFocused, useLocalSearchParams: () => ({ key: routeKey, title: categoryIndex.get(routeKey)?.title }), useRouter: () => ({ push() {}, back() {} }) },
   'expo-image': { Image: RNW.Image },
   'expo-image-picker': {},
   'expo-clipboard': { setStringAsync: async () => {}, getStringAsync: async () => '' },

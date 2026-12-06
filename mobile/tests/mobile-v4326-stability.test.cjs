@@ -33,7 +33,7 @@ test('marketplace renders feed rows before optional cards/media finish and ignor
   const screens=source('src/components/MarketplaceScreens.tsx');
   assert.match(screens,/const sequence=\+\+loadSequence\.current/);
   assert.match(screens,/setRows\(selected\.slice\(0,12\)\);setLoading\(false\)/);
-  assert.match(screens,/attachMediaForCard/);
+  assert.match(screens,/const cardMedia=Promise\.all[\s\S]*?then\(items=>\{if\(current\(\)\)setRows\(items\);\}\);[\s\S]*?const videosTask=listHomeVideos/);
   assert.match(screens,/const sequence=\+\+categoryLoadSequence\.current/);
   assert.match(screens,/setRows\(sorted\);setLimit\(Math\.min\(20,sorted\.length\)\);[\s\S]*?setLoading\(false\);void getFavoriteKeys\(sb\)\.then\(favorites=>\{if\(current\(\)\)setFavoriteKeys\(favorites\);\}\)\.catch\(\(\)=>\{\}\);const visibleMedia/);
 });
@@ -41,7 +41,8 @@ test('marketplace renders feed rows before optional cards/media finish and ignor
 
 test('category and detail screens reveal primary listing data before optional reads finish',()=>{
   const screens=source('src/components/MarketplaceScreens.tsx');
-  assert.match(screens,/const \[recent,promoted\]=await Promise\.all/);
+  assert.match(screens,/const recent=await listCategory\(sb,category,\{from:0,to:39,[^}]*promotionsOnly:Boolean\(promotion\)/);
+  assert.doesNotMatch(screens,/promotion\?listCategory/);
   assert.match(screens,/setRows\(sorted\);setLimit\(Math\.min\(20,sorted\.length\)\);[\s\S]*?setLoading\(false\);void getFavoriteKeys\(sb\)\.then\(favorites=>\{if\(current\(\)\)setFavoriteKeys\(favorites\);\}\)\.catch\(\(\)=>\{\}\);const visibleMedia/);
   assert.match(screens,/setItem\(found\);listingReady=true;setLoading\(false\);setSellerProfile\(null\)/);
 });

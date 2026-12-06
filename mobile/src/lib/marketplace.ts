@@ -155,8 +155,8 @@ export async function listPublicFeedPage(client:SupabaseClient,category:Category
   return {items,nextCursor:hasMore&&last?{sort_bucket:last.sort_bucket,sort_at:last.sort_at,source:last.source,id:last.id}:null,hasMore};
 }
 
-export async function listHome(client: SupabaseClient, search = ''): Promise<Listing[]> {
-  return (await listPublicFeedPage(client,null,{pageSize:100,search})).items;
+export async function listHome(client: SupabaseClient, search = '', promotionsOnly = false): Promise<Listing[]> {
+  return (await listPublicFeedPage(client,null,{pageSize:100,search,promotionsOnly})).items;
 }
 
 /** Public video feed, sourced only from active listings and their already-published video media. */
@@ -244,7 +244,7 @@ export async function listCategory(client: SupabaseClient, category: Category, o
   const normalized={...filters};if(brand)normalized.brand=brand;if(model)normalized.model=model;if(region)normalized.region=region;
   if(minPrice)normalized[category.key==='rent'?'daily_price':'price']=minPrice;if(maxPrice)normalized[category.key==='rent'?'daily_price_max':'price_max']=maxPrice;
   if(yearMin)normalized.year_min=yearMin;if(yearMax)normalized.year_max=yearMax;
-  const start=Math.max(0,Math.trunc(from)),end=Math.max(start,Math.trunc(to)),pageSize=100;
+  const start=Math.max(0,Math.trunc(from)),end=Math.max(start,Math.trunc(to)),pageSize=Math.min(100,end+1);
   let cursor:PublicFeedCursor|null=null;const rows:Listing[]=[];let passed=0,hasMore=true;
   while(passed<=end&&hasMore){
     const page=await listPublicFeedPage(client,category.key,{cursor,pageSize,search,filters:normalized,displayCurrency:options.displayCurrency,minPrice,maxPrice,promotionsOnly});
@@ -331,6 +331,7 @@ export async function createPromotionPaymentIntent(client: SupabaseClient, listi
 export async function getListing(client: SupabaseClient, category: Category, id: string) {
   // Authentication is optional for public detail. A missing, expired, or
   // temporarily unreadable session must not block the consent-aware public DTO.
+  const publicRead=readPublicListing(client,category,id).then(value=>({value,error:null}),error=>({value:null,error}));
   let auth: { user: { id: string } | null } = { user: null };
   try {
     const result=await client.auth.getUser();
@@ -340,7 +341,8 @@ export async function getListing(client: SupabaseClient, category: Category, id:
   }
   // Public reads use the consent-aware DTO. Only a missing/private row is
   // followed by an owner-scoped projection; raw VIN comes from the owner RPC.
-  let listing:Listing|null=await readPublicListing(client,category,id);
+  const publicResult=await publicRead;if(publicResult.error)throw publicResult.error;
+  let listing:Listing|null=publicResult.value;
   if(auth.user&&(!listing||listing.owner_id===auth.user.id)){
     const owned:any=await client.from(SOURCE_TABLE[category.source]).select(OWNER_LISTING_SELECT[category.source] as any).eq('id',id).eq('owner_id',auth.user.id).maybeSingle();
     if(owned.error)throw owned.error;

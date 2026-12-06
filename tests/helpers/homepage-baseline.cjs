@@ -331,7 +331,7 @@ exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(norma
 const files={
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
  "assets/homepage/v48-homepage.css": "bb10ad56f5a72aca8e8f779f800c6a82af544a1c93a5ee3a2be535cf2256327a",
- "assets/runtime/environment.js": "444e59d772240d2318b09c67d5a3bf9b5aa999ff12b5868c0c9bd73080043851",
+ "assets/runtime/environment.js": "44c719cdf9cab0a7a328d4149e025dad1abcc0a2dd55dc47700684368fcd53f4",
  "assets/marketplace/listing-publish.js": "a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f",
  ".github/workflows/v356-cloudflare-test.yml": "77cbcefae544d721b6da36e341f21896052c74531c69fe8ac941b395b81325c5",
  "tools/geoapify/cloudflare/.gitignore": "2f21d2245886c2ee7c64b5b515976d29bad0baed47b5fb9e23ff8779179a4393",
@@ -437,7 +437,7 @@ const files={
  // V3.8 reviewed assets: hashes are pinned and revalidated on every legacy protected-asset gate.
  "assets/marketplace/listing-detail-v38.css": "393023a1d60985947870cd282167c4e6face011ea2fa99eda6078f5d728d4814",
  "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
- "assets/account/my-vehicles.js": "33f0c0ab98602465924b27f779501b16bee90c8cbe84c26943a95bf967858409",
+ "assets/account/my-vehicles.js": "90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864",
  "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
  "assets/account/account-page-v415.css": "06eb80ea005503a16505c46c8e3cc507632ce06b7a223758f51783287dedb24b",
   "assets/marketplace/listing-fullscreen.css": "90b7be1df560be653061582359ef3b8034b74f6ca831ad04f1c6bd3fc59dd284",
@@ -709,6 +709,8 @@ exports.v416ExactAssetExclusions=Object.freeze([
  ':(exclude)assets/vehicle/selector.js'
 ]);
 exports.v417ExactAssetExclusions=Object.freeze([
+ ':(exclude)supabase/migrations/20261205150000_v420_vehicle_maintenance_reminders.sql',
+ ':(exclude)supabase/migrations/20261205160000_v420_maintenance_completion_push_order.sql',
  ':(exclude).github/workflows/v417-homepage-visual.yml',
  ':(exclude).github/workflows/v418-first-paint.yml',
  ':(exclude).github/workflows/v419-category-panel.yml',
@@ -723,6 +725,8 @@ exports.v417ExactAssetExclusions=Object.freeze([
  ':(exclude)assets/homepage/premium-homepage.js'
 ]);
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
+files["supabase/migrations/20261205150000_v420_vehicle_maintenance_reminders.sql"]="cbbc862ba6ab65d8a8c9b7090a6bfdc050586f35baf90d3fb3132da3c05b5b31";
+files["supabase/migrations/20261205160000_v420_maintenance_completion_push_order.sql"]="f4262d5c6d08f93d2fab0ab1ba3af69dadb14526098b67e8cfbe10d8a697c2ed";
 exports.isReviewedFile=p=>{if(!Object.hasOwn(files,p))return false;assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;};
 exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);};
 
