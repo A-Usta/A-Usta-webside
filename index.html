@@ -19993,6 +19993,7 @@ async function loadAdminKyc() {
         panel,
         marker.nextSibling
       );
+      panel.style.setProperty('display','none','important');
     }
   });
    
@@ -20159,7 +20160,8 @@ function bindPage(page, role) {
       restoreOrderPanels();
       if(!panel.__austaHomeMarker){const marker=document.createComment('AUSTA_REAL_ORDERS_HOME_'+panelId);panel.before(marker);panel.__austaHomeMarker=marker;}
       host.replaceChildren(panel);
-      panel.style.display='block';panel.style.margin='0';
+      // The legacy home cleanup marks these exact panels display:none!important.
+      panel.style.setProperty('display','block','important');panel.style.margin='0';
       main.querySelectorAll('[data-order-view]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.orderView===kind));});
       const service=incoming?window.AUSTA_PROVIDER_SERVICE:window.AUSTA_CUSTOMER_SERVICE;
       // Existing authenticated server operations retain authority.
