@@ -9,9 +9,9 @@ body.austa-account-page #austaMainHeader .austa-header-logo{margin-right:auto!im
 body.austa-account-page #austaMainHeader .austa-header-actions{display:flex!important;align-items:center;gap:6px;margin-left:auto}
 body.austa-account-page #austaMainHeader .austa-header-mini,body.austa-account-page #austaMainHeader .austa-header-add,body.austa-account-page #austaMainHeader .austa-header-account{min-height:36px;padding:7px 10px!important;border:1px solid #e1e3e6!important;border-radius:3px!important;background:#fff!important;color:#24262b!important;font-size:13px!important;white-space:nowrap}
 body.austa-account-page #austaMainHeader #austaHeaderAddListing{border-color:#ff0000!important;background:#ff0000!important;color:#fff!important}
-body.austa-account-page .pa-v415-category-nav{box-sizing:border-box;display:flex;align-items:center;gap:0;width:100%;min-height:40px;padding:0 max(20px,calc((100% - 1200px)/2));overflow-x:auto;overscroll-behavior-x:contain;border-bottom:1px solid #e7e8ea;background:#fff;scrollbar-width:thin}
-body.austa-account-page .pa-v415-category-nav button{flex:0 0 auto;min-height:40px;padding:8px 12px;border:0;border-right:1px solid #eceef0;background:#fff;color:#e00000;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
-body.austa-account-page .pa-v415-category-nav button:hover{background:#fff;color:#e00000}
+body.austa-account-page .pa-v415-category-nav{box-sizing:border-box;display:flex;align-items:center;gap:0;width:100%;min-height:40px;padding:0 max(20px,calc((100% - 1200px)/2));overflow-x:auto;overscroll-behavior-x:contain;border-bottom:1px solid #e7e8ea;background:#ff0000;scrollbar-width:thin}
+body.austa-account-page .pa-v415-category-nav button{flex:0 0 auto;min-height:40px;padding:8px 12px;border:0;border-right:1px solid #ffffff35;background:#ff0000;color:#fff;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
+body.austa-account-page .pa-v415-category-nav button:hover{background:#ff0000;color:#fff}
 body.austa-account-page .pa-v415-category-nav button:focus-visible{outline:2px solid #202124;outline-offset:-3px}
 body.austa-account-page #austaAccountModal{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;align-items:stretch!important;justify-content:stretch!important;width:100%!important;min-height:0;padding:0!important;overflow:visible!important;background:#fff!important;backdrop-filter:none!important}
 body.austa-account-page #austaAccountModal:not(.open){display:none!important}
@@ -24,7 +24,7 @@ body.austa-account-page #austaAccountModal .austa-v39-nav{display:block!importan
 body.austa-account-page #austaAccountModal .pa-topline{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;max-width:none;margin:0!important;padding:0 0 10px;border:0}
 body.austa-account-page #austaAccountModal .pa-brand{display:flex;align-items:center;gap:8px;color:#202124!important;font-weight:700}
 body.austa-account-page #austaAccountModal .pa-brand-logo{width:34px;height:34px;object-fit:contain}
-body.austa-account-page #austaAccountModal .pa-brand-logo{filter:brightness(0) saturate(100%) invert(11%) sepia(99%) saturate(7471%) hue-rotate(3deg) brightness(102%) contrast(118%)}
+body.austa-account-page #austaAccountModal .pa-brand-logo{filter:none}
 body.austa-account-page #austaAccountModal .pa-user{margin-left:auto!important;min-width:0}
 body.austa-account-page #austaAccountModal .pa-primary-navigation{display:flex!important;order:3;flex:1 0 100%;min-width:0!important;gap:0;overflow:auto;border:1px solid #e1e3e6;border-radius:3px;background:#fff}
 body.austa-account-page #austaAccountModal .pa-primary-navigation button{flex:0 0 auto;min-height:48px;padding:10px 18px!important;border:0!important;border-radius:0!important;border-right:1px solid #eceef0!important;background:#fff!important;color:#303238!important;font-size:15px!important;white-space:nowrap}
@@ -95,3 +95,8 @@ body.austa-account-page #austaV169DBrandCatalog .austa-v169d-brand,body.austa-ac
 #austaV153CModal #austaV153CClose{background:#fff!important;color:#151515!important;border:1px solid #d4d4d4!important;border-radius:4px!important}
 #austaV153CModal #austaV153CFields{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 @media(max-width:700px){#austaV153CModal .austa-v153c-head{padding:14px 16px!important}#austaV153CModal #austaV153CFields{grid-template-columns:1fr!important}#austaV153CModal .austa-v153c-field.full{grid-column:auto!important}#austaV153CModal .austa-v153c-actions{flex-direction:column!important}#austaV153CModal .austa-v153c-actions button{width:100%!important}}
+
+/* V4.21: one category strip and original brand artwork. */
+body.austa-account-page #austaMainHeader .v351-category-nav{display:none!important}
+body.austa-account-page #austaAccountModal .pa-brand-logo{width:56px;height:56px;filter:none!important}
+body.austa-account-page #austaAccountModal .pa-auth-logo{filter:none!important}

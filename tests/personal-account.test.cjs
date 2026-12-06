@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'assets/account/personal-account.js'),'utf8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 function fixture(){
- const name={},email={},entry={},avatar={replaceChildren(){},append(){}};
+ const name={},email={},entry={},avatar={dataset:{},replaceChildren(){},append(){}};
  const elements={'[data-pa-name]':name,'[data-pa-email]':email,'[data-pa-avatar]':avatar};
  const document={getElementById:id=>id==='austaAccountModal'?({querySelector:s=>elements[s],querySelectorAll:()=>[entry]}):null,querySelector:()=>null,createElement:()=>({})};
  const window={AUSTA_MY_VEHICLES:{shell:()=>'<div data-my-vehicles></div>',mount(){}}},timers=[];const context={window,document,URL,setTimeout:fn=>timers.push(fn)};
@@ -16,7 +16,7 @@ test('role normalization handles server roles and rejects unknown/prototype keys
  assert.equal(api.normalizeRole('__proto__'),'customer');assert.equal(api.normalizeRole(null),'customer');
 });
 test('Account dashboard keeps four primary tabs and all existing modules in the compact Other menu',()=>{
- const {api}=fixture();const expected=['orders','vehicles','reminders','charging-reservations','rental-reservations','favorites','messages','ratings','registration','business','wallet','notifications','security','app-settings'];
+ const {api}=fixture();const expected=['orders','vehicles','reminders','charging-reservations','rental-reservations','favorites','messages','ratings','registration','kyc','business','wallet','notifications','security','app-settings'];
  assert.deepEqual([...api.items].map(([id])=>id),expected);
  assert.match(source,/const accountCategories=\[\['cars','Avtomobillər'\],[\s\S]*?\['sober_driver','Ayıq sürücü'\]\]/);assert.match(source,/accountCategoryNav\.append\(button\)/);assert.match(source,/window\.AUSTA_V151_MARKETPLACE\?\.openCategory\?\.\(key\)/);assert.match(source,/previousHelpLabel/);
  assert.match(source,/if\(window\.AUSTA_SELLER_MESSAGING\?\.mountInbox\)window\.AUSTA_SELLER_MESSAGING\.mountInbox\(host\)/);const messageHandler=source.split('function bindMessages(root){')[1].split('\nfunction notificationsPage')[0];assert.doesNotMatch(messageHandler,/openInboxDialog/);
@@ -59,7 +59,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 test('auth header reads only its profile and falls back safely',async()=>{
  const f=fixture();let selected;
  f.window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:{id:'a',email:'a@test.invalid'}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:table=>{assert.equal(table,'profiles');return {select:fields=>{selected=fields;return {eq:(key,id)=>{assert.equal(key,'id');assert.equal(id,'a');return {maybeSingle:async()=>({data:{full_name:'A user',avatar_url:'javascript:alert(1)'}})};}};}};},rpc:async()=>({data:0})};
- f.api.bindAuth();await tick();assert.equal(selected,'full_name,avatar_url');assert.equal(f.name.textContent,'A user');assert.equal(f.email.textContent,'a@test.invalid');assert.equal(f.entry.hidden,true);
+ f.api.bindAuth();await tick();assert.equal(selected,'full_name,avatar_url,role,is_active');assert.equal(f.name.textContent,'A user');assert.equal(f.email.textContent,'a@test.invalid');assert.equal(f.entry.hidden,true);
 });
 test('slow profile response from account A cannot overwrite account B',async()=>{
  const f=fixture();let listener,resolveA,current={id:'a',email:'a@test.invalid'};

@@ -68,21 +68,21 @@ test('creation media accumulates repeat selections, avoids duplicates, and suppo
   await page.waitForFunction(()=>document.querySelector('#austaV153DImages')?.dataset.v354SelectionBound==='true');
   await page.locator('#austaV153CMediaBox').scrollIntoViewIfNeeded();await page.waitForFunction(()=>document.querySelector('#austaV153CMediaBox')?.getClientRects().length>0);assert.equal(await page.locator('.v354-steps button').count(),0,'media controls remain on the same scrollable form');
   const make=(name)=>({name,mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jra8AAAAASUVORK5CYII=','base64'),lastModified:1700000000000});
-  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.multiple),false,'one-at-a-time native selection avoids Ctrl/Shift');
-  for(let i=1;i<=5;i++){await page.locator('#austaV153DImages').setInputFiles(make(`image-${i}.png`));await page.waitForFunction(n=>document.getElementById('austaV153DImages').files.length===n,i);}
-  assert.equal(await page.locator('#austaV153DImagesCount').innerText(),'5 / 10 şəkil seçilib');
+  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.multiple),true,'native multi-selection');
+  await page.locator('#austaV153DImages').setInputFiles(Array.from({length:5},(_,i)=>make(`image-${i+1}.png`)));await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===5);
+  assert.equal(await page.locator('#austaV153DImagesCount').innerText(),'5 şəkil seçilib');
   for(let i=6;i<=10;i++){await page.locator('#austaV153DImages').setInputFiles(make(`image-${i}.png`));await page.waitForFunction(n=>document.getElementById('austaV153DImages').files.length===n,i);}
   await page.waitForFunction(()=>document.querySelectorAll('.austa-v153d-preview-item').length===10);await page.waitForFunction(()=>{const card=document.querySelectorAll('.austa-v153d-preview-item')[9];return [...(card?.querySelectorAll('button')||[])].some(button=>button.textContent==='Əsas et'&&button.getClientRects().length>0&&!button.disabled);});
-  assert.equal(await page.locator('#austaV153DImagesCount').innerText(),'10 / 10 şəkil seçilib');
+  assert.equal(await page.locator('#austaV153DImagesCount').innerText(),'10 şəkil seçilib');
   if(process.env.AUSTA_V412_SCREENSHOTS){fs.mkdirSync(process.env.AUSTA_V412_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.AUSTA_V412_SCREENSHOTS,'v412-listing-images-mobile.png'),fullPage:true});await page.setViewportSize({width:1536,height:1000});await page.screenshot({path:path.join(process.env.AUSTA_V412_SCREENSHOTS,'v412-listing-images-desktop.png'),fullPage:true});await page.setViewportSize({width:390,height:844});}
-  await page.locator('#austaV153DImages').setInputFiles(make('image-11.png'));await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===10);assert.match(await page.locator('#austaV153CStatus').innerText(),/Maksimum 10 şəkil/);
+  await page.locator('#austaV153DImages').setInputFiles(make('image-11.png'));await page.waitForFunction(()=>document.getElementById('austaV153DImages').files.length===11);
   await page.evaluate(()=>{const input=document.getElementById('austaV153DImages'),same=input.files[9],transfer=new DataTransfer();transfer.items.add(same);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));});
-  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),10);
+  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),11);
   await page.locator('.austa-v153d-preview-item').nth(9).getByRole('button',{name:'Əsas et'}).click();
   assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files[0].name),'image-10.png');
   await page.locator('.austa-v153d-preview-item').first().getByRole('button',{name:'Sil'}).click();
-  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),9);assert.equal(await page.locator('#austaV153DImagesCount').innerText(),'9 / 10 şəkil seçilib');
+  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),10);assert.equal(await page.locator('#austaV153DImagesCount').innerText(),'10 şəkil seçilib');
   await page.evaluate(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['dropped'], 'dropped.png',{type:'image/png'}));const box=document.getElementById('austaV153CMediaBox');box.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));});
-  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),10);
+  assert.equal(await page.locator('#austaV153DImages').evaluate(el=>el.files.length),11);
  }finally{await browser.close();}
 });

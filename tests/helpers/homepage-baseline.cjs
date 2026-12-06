@@ -55,7 +55,38 @@ function normalizeV412ListingPublish(html){
  exact('                    id="austaV153DImages"\n                    type="file"\n                    accept="image/*"\n                >','                    id="austaV153DImages"\n                    type="file"\n                    accept="image/*"\n                    multiple\n                >','single-selection input');
  return html;
 }
+// V4.21 exact reviewed script regions only; any mutated region remains visible to historical guards.
+const v421Scripts={
+  "austa-v39-account-js": [
+    "4e2146acd7a0d15a59996679d833952e99b276759b280f7d7b5035de2d1074a7",
+    "ebc5d96c603918a8edf27d04c08167f58710dc220106ffc84f4697779d693c73"
+  ],
+  "austa-v151-marketplace-js": [
+    "017171abdaff4b48f473d4808bba3363a9df72372ed9895344506db0d5696a9d",
+    "dfa868cbb638f42e3b806b8bec6807174f0fd4681330b2a0a5028c0695209e35"
+  ],
+  "austa-v153d-14-category-media-js": [
+    "c03923ec58ab88231cd50efe6c32763f70d8bbe18db361e4c9fb376515bf9900",
+    "a7477b580fc87db0d417a79914d97daee415bbd4138c564bcf22729eab1a1861"
+  ]
+};
+function normalizeV421Html(html){
+ let base;
+ for(const [id,[current,previous]] of Object.entries(v421Scripts)){
+  const tag='<script id="'+id+'">',start=html.indexOf(tag);if(start<0)continue;
+  const end=html.indexOf('</script>',start)+9;if(end<=start)continue;
+  const value=html.slice(start,end);if(digest(value)!==current)continue;
+  base??=require('node:child_process').execFileSync('git',['show','17580ac0549cff37abc877560feb21dbe412819a:index.html'],{encoding:'utf8',maxBuffer:10000000});
+  const a=base.indexOf(tag),b=base.indexOf('</script>',a)+9,original=base.slice(a,b);
+  assert.equal(digest(original),previous,'exact V4.21 predecessor: '+id);
+  html=html.slice(0,start)+original+html.slice(end);
+ }
+ return html;
+}
+exports.normalizeV421Html=normalizeV421Html;
+
 exports.normalizeV461Runtime=html=>{
+ html=normalizeV421Html(html);
  html=normalizeV412ListingPublish(html);
  const runtimeTag='<script src="assets/runtime/environment.js"></script>\n';
  if(html.includes(runtimeTag)){assert.equal(html.split(runtimeTag).length,2,'one exact V4.6 runtime module import');html=html.replace(runtimeTag,'');}
@@ -298,6 +329,7 @@ function normalizeV48EscapedMarkupSeparators(html){
 exports.normalizeV48EscapedMarkupSeparators=normalizeV48EscapedMarkupSeparators;
 const normalizeLegacyHtml=html=>{html=normalizeV48EscapedMarkupSeparators(html);html=exports.normalizeV461Runtime(html);html=normalizeV414OwnerAwareListingProjections(html);const chargingCss='<link rel="stylesheet" href="assets/charging/charging.css">\n',chargingJs='<script src="assets/charging/charging.js" defer></script>\n';if(html.includes(chargingCss)){assert.equal(html.split(chargingCss).length,2,'one V4.4.1 charging stylesheet import');const head=html.indexOf('</head>');assert(html.indexOf(chargingCss)<head,'charging stylesheet stays in document head');html=html.replace(chargingCss,'');}if(html.includes(chargingJs)){assert.equal(html.split(chargingJs).length,2,'one V4.4.1 charging script import');assert(html.indexOf(chargingJs)>html.indexOf('</head>'),'charging script stays after document head');html=html.replace(chargingJs,'');}html=require('./v4322-feed-contract.cjs').normalizeHistoricalV154(html);html=require('./account-polish-baseline.cjs').normalizeToV4315(html);const earlyCss='<!-- V3.9 first-paint styles: versioned and loaded before the page body. The ordered tail imports below remain to preserve the existing cascade. -->';if(html.includes(earlyCss)){assert.equal(html.split(earlyCss).length,2,'one first-paint stylesheet block');const start=html.indexOf(earlyCss),end=html.indexOf('</head>',start);assert(end>start,'first-paint styles stay in document head');html=html.slice(0,start)+html.slice(end);}html=normalizeV416ListingStyles(html);html=html.replaceAll('?v=20261120-1','');html=reverseV48CreateClickBinding(html);html=reverseCarCareKiosk(html);html=reverseV39Discovery(html);html=reverseV39DealerCompletion(html);html=reverseV37(html);html=reverseV36Equipment(html);const v37DetailStart="\n  if(['leasing','insurance','sober_driver'].includes(categoryOf(item))){",v37DetailEnd="\n  if(['cars','rent'].includes(categoryOf(item))){";if(html.includes(v37DetailStart)){assert.equal(html.split(v37DetailStart).length,2,'one V3.7 service detail branch');assert.equal(html.split(v37DetailEnd).length,2,'V3.7 detail branch insertion point');html=html.slice(0,html.indexOf(v37DetailStart))+html.slice(html.indexOf(v37DetailEnd));}const v37css='<link rel="stylesheet" href="assets/marketplace/service-company-v37.css">',v37js='<script src="assets/marketplace/service-company-v37.js"></script>';if(html.includes(v37css)){assert.equal(html.split(v37css).length,2,'one V3.7 stylesheet import');html=html.replace(v37css+'\n','');}if(html.includes(v37js)){assert.equal(html.split(v37js).length,2,'one V3.7 script import');html=html.replace(v37js+'\n','');}const equipmentStart='\nfunction equipmentValues(item){',equipmentEnd='\n\nfunction maskedPhone(phone)';if(html.includes(equipmentStart)){assert.equal(html.split(equipmentStart).length,2,'exact V3.6 equipment detail helpers');assert.equal(html.split(equipmentEnd).length,2,'exact V3.6 equipment insertion point');html=html.slice(0,html.indexOf(equipmentStart))+html.slice(html.indexOf(equipmentEnd));}const v38css='<link rel="stylesheet" href="assets/marketplace/listing-detail-v38.css">',v38js='<script src="assets/marketplace/seller-messaging.js"></script>';if(html.includes(v38css)){assert.equal(html.split(v38css).length,2,"exact V3.8 stylesheet import");const line="\n"+v38css+"\n";assert.equal(html.split(line).length,2,"exact V3.8 stylesheet placement");html=html.replace(line,"\n");}if(html.includes(v38js)){assert.equal(html.split(v38js).length,2,"exact V3.8 seller-messaging script import");const escaped="\\n";if(html.split(v38js+escaped).length===2)html=html.replace(v38js+escaped,"");else{assert.equal(html.split(v38js+"\n").length,2,"exact V3.8 script placement");html=html.replace(v38js+"\n","");}}const v36css='<link rel="stylesheet" href="assets/marketplace/listing-detail-v36.css">',v36js='<script src="assets/marketplace/listing-detail-v36.js"></script>';if(html.includes(v36css)){assert.equal(html.split(v36css).length,2,"exact V3.6 listing-detail stylesheet import");const line="\n"+v36css+"\n";assert.equal(html.split(line).length,2,"exact V3.6 stylesheet placement");html=html.replace(line,"\n");}if(html.includes(v36js)){assert.equal(html.split(v36js).length,2,"exact V3.6 listing-detail script import");const escaped="\\n";if(html.split(v36js+escaped).length===2)html=html.replace(v36js+escaped,"");else{assert.equal(html.split(v36js+"\n").length,2,"exact V3.6 script placement");html=html.replace(v36js+"\n","");}}if(html.includes('\"public_service_provider_listings\"')){assert.equal(html.split('\"public_service_provider_listings\"').length,2,'exact provider detail privacy projection boundary after V3.7 normalization');html=html.replaceAll('\"public_service_provider_listings\"','\"service_provider_listings\"');}if(html.includes("<!-- V3.5.5 opt-in automotive map")){assert(html.endsWith(v355suffix),"final suffix: exact V3.5.5 suffix");assert.equal(html.split(v355suffix).length,2);html=html.slice(0,-v355suffix.length);}if(html.includes("<!-- V3.5.4 listing presentation")){assert(html.endsWith(v354suffix),"final suffix: exact final V3.5.4 suffix");assert.equal(html.split(v354suffix).length,2);html=html.slice(0,-v354suffix.length);}if(html.includes("<!-- V3.5.3 service")){assert(html.endsWith(v353suffix),"final suffix: exact V3.5.3 suffix");assert.equal(html.split(v353suffix).length,2);html=exports.withoutServiceCatalog(html.slice(0,-v353suffix.length));}if(html.includes("<!-- V3.5.2 header/search")){assert(html.endsWith(v352suffix),"final suffix: exact V3.5.2 suffix");assert.equal(html.split(v352suffix).length,2);html=html.slice(0,-v352suffix.length);}if(html.includes('<!-- V3.5.1 header')){assert(html.endsWith(v351suffix),'final suffix: exact V3.5.1 suffix');assert.equal(html.split(v351suffix).length,2);html=html.slice(0,-v351suffix.length);}if(html.includes('<!-- V3.5 compact Home')){assert(html.endsWith(v35suffix),'final suffix: exact V3.5 suffix');assert.equal(html.split(v35suffix).length,2);html=html.slice(0,-v35suffix.length);}if(!html.includes('<!-- V3.4 Home presentation;'))return html;assert.equal(html.split(suffix).length,2,'exact unique V3.4 bootstrap');assert(html.endsWith(suffix),'V3.4 bootstrap is final suffix');assert.equal(html.split(footer).length,2,'exact unique V3.4 fallback footer');return html.slice(0,-suffix.length).replace(footer,()=>oldFooter);};
 function normalizeV419ImmediateHomeInit(html){
+ html=normalizeV421Html(html);
  const open='<script id="austa-v107-final-home-js">',start=html.indexOf(open);if(start<0)return html;
  const end=html.indexOf('</script>',start+open.length);assert(end>start,'closed V107 home script for V4.19 baseline normalization');
  const script=html.slice(start,end);
@@ -389,12 +421,12 @@ const files={
   "backend/a-usta56/tools/v414-listing-e2e.mjs": "4d30abd211ded300032c75e76cd7d2b8bf0489d2eb83223bae41f81784c18a41",
   "tests/v414-listing-e2e-runner.test.cjs": "c8f1375e9304eb0e5bc01a9a9dc12761d5aea3dd10104063786aa00ee3793a6e",
   "assets/marketplace/listing-experience.css": "017b7e9476ca065ff0df18c209bea4994fef72e7924d40cc0efca10e3f8de17d",
-  "assets/marketplace/listing-experience.js": "d8f98fb543a274a7c8798b291f8555493893e2877d0b2247e6eb5114def431f8",
+  "assets/marketplace/listing-experience.js": "270d2f924f65c3a3cfc2ae0cc1d41fc1c322c268b6e1556e7e4270ac50392afd",
   "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
   "assets/marketplace/media-manager.js": "ce19d854d351e20421a18703f02124f17a83e6d93e0da56c6eb8dc2764bb61cd",
   "assets/homepage/service-experience.css": "4a697881b864fa54ac0238df69a8f258b2a8392ed2298e0aa258de6b29e82be4",
   "assets/homepage/service-experience.js": "56f2acd569a377539b08c1d6d6114200f53ab271fddf3f630b014a9f4afd74ac",
-  "assets/homepage/header-search-polish.js": "778b23a2e8c0c8d4532079b9b98d870acb3ac69ac84ce5bfac4fab58baaeb855",
+  "assets/homepage/header-search-polish.js": "f9eff8eaaad5afbf14e7d8516648c5dd1ac2a01068491f3f19a73698d090e329",
   "assets/homepage/austa-usa-order.gif": "d1283362d9ce843768163f3fb96383205d132af7e40723e02fc8524abaa6e25a",
   "assets/homepage/austa-usa-order-wide.gif": "cc3192578f539dbb499dd1850d2fda6184dbf6918fc3d583dd83e3c685b9e19a",
   "assets/homepage/austa-usa-order-slow.webp": "45837f66ffcdc417e9d41049a46b13ae2298168413431070b3182297932278a8",
@@ -409,8 +441,8 @@ const files={
   "assets/homepage/header-ads.js": "91f966c98cb10d260ad0fa2696f9f21f6b1acc2a27ae9649f2c524cac395afe3",
   "assets/marketplace/category-campaigns.js": "48e9c3ebc6d67f4be494bfe0c49c417e38d33b76428898ff9ae770c9faea5df3",
 
-  "assets/homepage/premium-homepage.css": "551ffc2c820f9594ea3350410c716049b3eb09702913a32e71c87985f2d3e474",
-  "assets/homepage/premium-homepage.js": "bce8e47294c4f02cfba7f948d4ac7037746736b673887aa71fd9a7bcc729a218",
+  "assets/homepage/premium-homepage.css": "6a8e412fe9b83ef1e365e1c6b0577becf37b6b026aa26aefdeceb97ea403716e",
+  "assets/homepage/premium-homepage.js": "cc60a5e16470d4e74a9b1b0be217123ca5f0c481ed65c87733e3a5b866aaefa4",
 
   "assets/homepage/company-contact.js": "5a052ff00b5af1a54c133e0a84382a3506b7690856f431eabea378fc916a1939",
   "assets/homepage/homepage.css": "9ff68bee734b2fb769d176f944e252119d2c2893684c5629cb7f7e4358eba4fd",
@@ -439,7 +471,7 @@ const files={
  "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
  "assets/account/my-vehicles.js": "90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864",
  "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
- "assets/account/account-page-v415.css": "06eb80ea005503a16505c46c8e3cc507632ce06b7a223758f51783287dedb24b",
+ "assets/account/account-page-v415.css": "9fb08a874cfe4437cbbda7ce0d7afe2a61f1ec1f0b2d1a8242713f43dd0f4ba9",
   "assets/marketplace/listing-fullscreen.css": "90b7be1df560be653061582359ef3b8034b74f6ca831ad04f1c6bd3fc59dd284",
  "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",
@@ -453,7 +485,7 @@ const files={
  "assets/homepage/google-play-v417.jpg": "d38e2224fb519380492b7c1966ec797f449b133a20fc9f3c7975de8304b68b1e",
  // V4.4.1 charging module: exact reviewed paths and byte fingerprints; not a wildcard scope exemption.
  "assets/charging/charging.css": "00ddf4ca041482ef2877ff8e54ac406008c57002c7241ead6f3b7ba007ad56ec",
- "assets/charging/charging.js": "7f807243c02dccbc0d44b26265b0e36c92d22d7034ad52a0096d97410675c83b",
+ "assets/charging/charging.js": "b045aa0af4cc3281b2644180a5ea8db83f21e8f6a05a3828d0cd434389be40a1",
  "backend/a-usta56/src/payments/charging-subscription-provider.ts": "ff37cad5cb2c342d7ef6cb33562df3839b2a72ffc867dd988444ee13695e668b",
  "backend/a-usta56/tests/charging-subscription-provider.test.ts": "681965c7fef30f10c2d61eaae15006cb83fc92946a40a3d41759c6868f3676d0",
  "supabase/migrations/20261129103000_v441_ev_charging_subscriptions.sql": "c27dc8a9c543caa1ff951bda9fba07269c81c855335e7d2d620a4b3153affa33",

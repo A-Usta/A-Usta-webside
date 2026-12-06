@@ -71,3 +71,49 @@ function mount(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
+
+/* V4.21: one global search, using the current service routes and public listing RPC. */
+(function(){
+'use strict';
+const norm=value=>String(value||'').toLocaleLowerCase('az-AZ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ə/g,'e').replace(/ı/g,'i').trim();
+let generation=0;
+function run(remote){
+ const input=document.getElementById('globalSearch'),panel=document.getElementById('austaSearchPanel');
+ if(!input||!panel)return;
+ const query=input.value.trim(),key=norm(query),revision=++generation;panel.replaceChildren();
+ if(!key){panel.classList.remove('open');return;}
+ panel.classList.add('open');
+ const add=(title,subtitle,action)=>{const button=document.createElement('button'),small=document.createElement('small');button.type='button';button.className='austa-search-result';button.textContent=title;small.textContent=subtitle;button.append(small);button.onclick=()=>{++generation;panel.classList.remove('open');action();};panel.append(button);};
+ const services=[
+  ['Usta çağır','usta mexanik servis təmir',()=>document.getElementById('v34MechanicEntry')?.click()],
+  ['Evakuator','evakuator daşıma',()=>document.querySelector('#austaTopUrgentV24 [data-v22-top-title*="Evakuator"]')?.click()],
+  ['Yükdaşıma','yük daşıma logistika',()=>document.querySelector('#austaTopUrgentV24 [data-v22-top-title*="Yük"]')?.click()],
+  ['Yaxın xidmətlər','yaxın məntəqələr xəritə stansiyalar şirkətlər',()=>document.getElementById('austaMapEntry')?.click()],
+  ['Elektrik doldurma','elektrik şarj stansiya rezervasiya ev',()=>document.querySelector('#austaTopUrgentV24 [data-austa-charging-open]')?.click()],
+  ['Avtomobilinizdəki problemi axtarın','diaqnostika problem carcarekiosk',()=>document.querySelector('.austa-carcarekiosk-link')?.click()]
+ ];
+ const protectedApi=window.AUSTA_V55_PROTECTED,legacyApi=window.AUSTA_V54;
+ for(const name of new Set([...(protectedApi?.categories||[]),...(legacyApi?.categories||[])])){
+  if(services.some(([label])=>norm(label)===norm(name)))continue;
+  services.push([name,name,()=>protectedApi?.categories.includes(name)?protectedApi.openProtected(name):legacyApi?.openService(name)]);
+ }
+ for(const [title,aliases,action] of services.filter(([title,aliases])=>norm(title+' '+aliases).includes(key)))add(title,'Xidmət',action);
+ for(const button of document.querySelectorAll('[data-v351-category]'))if(norm(button.textContent).includes(key))add(button.textContent.trim(),'Elan kateqoriyası',()=>window.AUSTA_V151_MARKETPLACE?.openCategory(button.dataset.v351Category));
+ if(!remote){if(!panel.children.length)add('Elanları axtar','Marka, model və ya elan adı',()=>run(true));return;}
+ const status=document.createElement('div');status.className='austa-search-result';status.setAttribute('role','status');status.textContent='Elanlar axtarılır…';panel.append(status);
+ (async()=>{try{
+  const client=window.AUSTA_SUPABASE;if(!client?.rpc)throw Error('Bağlantı yoxdur');
+  const {data,error}=await client.rpc('austa_public_listing_page',{p_category:null,p_after_bucket:null,p_after_at:null,p_after_source:null,p_after_id:null,p_page_size:20,p_search:query,p_filters:{},p_price_field:'price',p_price_bounds:{},p_promotions_only:false});
+  if(revision!==generation)return;if(error)throw error;status.remove();
+  for(const row of (data||[]).slice(0,20)){const item=row.payload||{},title=item.title||item.dealer_name||item.name||[item.brand,item.model,item.year].filter(Boolean).join(' ')||'Elan';add(title,'Real elan',()=>window.AUSTA_LISTING_DETAIL?.open(row.id,row.source,row.category));}
+  if(!panel.children.length){status.textContent='Nəticə tapılmadı.';panel.append(status);}
+ }catch{if(revision===generation)status.textContent='Elan axtarışı hazırda əlçatan deyil. Yenidən cəhd edin.';}})();
+}
+function intercept(event){
+ const input=document.getElementById('globalSearch');
+ if((event.type==='click'&&event.target.closest?.('#globalSearchBtn'))||(event.type==='keydown'&&event.target===input&&event.key==='Enter')||(event.type==='input'&&event.target===input)||(event.type==='focus'&&event.target===input)){
+  event.preventDefault();event.stopImmediatePropagation();run(event.type==='click'||event.type==='keydown');
+ }else if(event.type==='click'&&!event.target.closest?.('.austa-header-search')){++generation;document.getElementById('austaSearchPanel')?.classList.remove('open');}
+}
+for(const name of ['click','keydown','input','focus'])window.addEventListener(name,intercept,true);
+})();
