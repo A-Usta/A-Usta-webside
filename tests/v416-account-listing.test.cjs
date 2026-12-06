@@ -120,7 +120,8 @@ test('Account navigation cannot be captured by old service text routing',()=>{
   const b={closest:()=>({}),matches:()=>false,textContent:'Sifarişlərim · Usta çağır, evakuator'};
   c.handle({target:{closest:()=>b},preventDefault:()=>prevented++,stopImmediatePropagation:()=>{}});
   assert.equal(routed,0);assert.equal(prevented,0);
-  b.closest=()=>null;c.handle({target:{closest:()=>b},preventDefault:()=>prevented++,stopImmediatePropagation:()=>{}});
+  b.textContent='Usta çağır';c.handle({target:{closest:()=>b},preventDefault:()=>prevented++,stopImmediatePropagation:()=>{}});
   assert.equal(routed,1);assert.equal(prevented,1);
-  for(const id of ['austa-v26-final-fix','austa-v31-final-repair'])assert.match(html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'))[1],/if\(el\.closest\('#austaAccountModal'\)\)return;/);
+  const serviceGuard="if(el.closest('#austaAccountModal')&&(el.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(el.innerText||el.textContent||'')))return;";
+  for(const id of ['austa-v26-final-fix','austa-v31-final-repair'])assert.equal(html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'))[1].split(serviceGuard).length,2,'exact account order-only route guard: '+id);
 });
