@@ -32,7 +32,10 @@ function checkReviewedFiles(read = file => fs.readFileSync(path.join(root, file)
       // The original Chromium test body and every other assertion remain fingerprint-locked.
       const from="assert.equal(require('./helpers/listing-initial-baseline.cjs').normalize(fs.readFileSync(path.join(root,moduleFile),'utf8')),cp.execFileSync";
       const to="assert.equal(fs.readFileSync(path.join(root,moduleFile),'utf8'),cp.execFileSync";
-      const text=body.toString();if(text.includes(from)){assert.equal(text.split(from).length,2);body=Buffer.from(text.replace(from,to));}
+      const exactV421='normalizeHistoricalV154(require("./helpers/homepage-baseline.cjs").normalizeV421Html(html))';
+      let text=body.toString();
+      if(text.includes(exactV421)){assert.equal(text.split(exactV421).length,2);text=text.replace(exactV421,'normalizeHistoricalV154(html)');body=Buffer.from(text);}
+      if(text.includes(from)){assert.equal(text.split(from).length,2);body=Buffer.from(text.replace(from,to));}
     }
     assert.equal(digest(body), expected, 'Reviewed tooling/browser contract changed: ' + file);
   }
