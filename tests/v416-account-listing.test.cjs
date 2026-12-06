@@ -111,3 +111,16 @@ for(const [id,loader] of [['austa-real-customer-service-orders','loadOrders'],['
     assert.match(script,/if \(generation !== orderReadGeneration\) return;/);
   });
 }
+
+test('Account navigation cannot be captured by old service text routing',()=>{
+  const source=html.match(/<script id="austa-v55-protected-service-forms">([\s\S]*?)<\/script>/)[1];
+  const handler=source.match(/function protectedClick\(e\)\{[^\n]+\}/)[0];
+  let routed=0,prevented=0;const c={route:()=>{routed++;return 'Usta çağır';},N:s=>s,openProtected:()=>{}};
+  vm.createContext(c);vm.runInContext(handler+';globalThis.handle=protectedClick;',c);
+  const b={closest:()=>({}),matches:()=>false,textContent:'Sifarişlərim · Usta çağır, evakuator'};
+  c.handle({target:{closest:()=>b},preventDefault:()=>prevented++,stopImmediatePropagation:()=>{}});
+  assert.equal(routed,0);assert.equal(prevented,0);
+  b.closest=()=>null;c.handle({target:{closest:()=>b},preventDefault:()=>prevented++,stopImmediatePropagation:()=>{}});
+  assert.equal(routed,1);assert.equal(prevented,1);
+  for(const id of ['austa-v26-final-fix','austa-v31-final-repair'])assert.match(html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'))[1],/if\(el\.closest\('#austaAccountModal'\)\)return;/);
+});

@@ -57,6 +57,9 @@ function normalizeV412ListingPublish(html){
 }
 // V4.21 exact reviewed script regions only; any mutated region remains visible to historical guards.
 const v421Scripts={
+  "austa-v26-final-fix": ["f5e2fd6d053ac0ab4fd3944e72ebbfd27161fb3d75a17414b23b99fb294399c8","33ca571c27fa7faa442e2b906ac21732127c81504f1a95320ce788e069ae79c3"],
+  "austa-v31-final-repair": ["7c2a20a785c69d65aeb7401c55ad8ae19f2ea2da79fda829b589eb6875251f51","b60e84efcd4e6696800f368e3f6a485c5f0daaaacaec8af4d732aca7219c8515"],
+  "austa-v55-protected-service-forms": ["0d8eecadb550dfca24818c32c9035d4710b9513e96243ac11bcc8e5ed7084976","04bfc881c2c94f5425d1fd56484baacb78cc2b77bab053765986e2336399fc4b"],
   "austa-real-provider-service-flow": [
     "bc918ba35bc09a250740473741b642ce021ac7273c47871ba6e62104c7fdd4d0",
     "5e341ab386fdbb45ba547d880c77d55f65c2db735e40d5fdfa3962707f463235"

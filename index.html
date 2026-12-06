@@ -10992,6 +10992,7 @@ showCat('cars');
   function wireUrgent(){
     const all=[...document.querySelectorAll('button,a,.service-card,.logistics-card,[data-top-title]')];
     all.forEach(el=>{
+      if(el.closest('#austaAccountModal'))return;
       const t=(el.innerText||el.textContent||el.getAttribute('data-top-title')||'').replace(/\s+/g,' ').trim().toLowerCase();
       if(t.includes('evakuator') && !el.dataset.austaUrgentFixed){
         el.dataset.austaUrgentFixed='1';
@@ -11153,6 +11154,7 @@ window.AUSTA_V29={openEvac,openCargo,priceFor};
  }
  function wireCargo(){
    document.querySelectorAll('button,a,[role="button"],.service-card,.logistics-card,[data-top-title],[data-v22-top-title]').forEach(el=>{
+     if(el.closest('#austaAccountModal'))return;
      const t=norm((el.getAttribute('data-top-title')||el.getAttribute('data-v22-top-title')||el.innerText||el.textContent||''));
      if((t.includes('yuk dasima')||t.includes('damas'))&&!el.dataset.v31Cargo){
        el.dataset.v31Cargo='1';
@@ -26373,7 +26375,7 @@ function lockOldUstaUI(){
  // Usta panelini marketplace siyahısının sonuna keçir
  const tabs=document.getElementById('austaV22Tabs');if(tabs&&panel)tabs.parentNode.appendChild(panel);
 }
-function protectedClick(e){const b=e.target.closest?.('button,a,.austa-function-btn,.premium-chip,.austa-v36-service-btn,.austa-v36-service,.service-card,[data-service],[data-top-service],[data-top-flow]');if(!b)return;if(b.matches('.austa-carcarekiosk-link'))return;if(/elan yerlesdir/.test(N(b.textContent)))return;const name=route((b.dataset?.topService||'')+' '+(b.dataset?.service||'')+' '+(b.dataset?.topTitle||'')+' '+(b.textContent||''));if(!name)return;e.preventDefault();e.stopImmediatePropagation();openProtected(name)}
+function protectedClick(e){const b=e.target.closest?.('button,a,.austa-function-btn,.premium-chip,.austa-v36-service-btn,.austa-v36-service,.service-card,[data-service],[data-top-service],[data-top-flow]');if(!b||b.closest('#austaAccountModal'))return;if(b.matches('.austa-carcarekiosk-link'))return;if(/elan yerlesdir/.test(N(b.textContent)))return;const name=route((b.dataset?.topService||'')+' '+(b.dataset?.service||'')+' '+(b.dataset?.topTitle||'')+' '+(b.textContent||''));if(!name)return;e.preventDefault();e.stopImmediatePropagation();openProtected(name)}
 window.addEventListener('click',protectedClick,true);
 function boot(){lockOldUstaUI();setTimeout(lockOldUstaUI,100);setTimeout(lockOldUstaUI,500);setTimeout(lockOldUstaUI,1200)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();window.addEventListener('load',boot);
