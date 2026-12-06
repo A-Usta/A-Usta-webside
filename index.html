@@ -27669,7 +27669,33 @@ const estimateText =
   }
 
 
+  // Bound read-only order requests, including session restoration, without
+  // retrying or altering any order mutation.
+  let orderReadGeneration = 0;
+  let activeOrderRead = null;
+  async function readOrders(path) {
+    const controller = new AbortController();
+    activeOrderRead?.abort();
+    activeOrderRead = controller;
+    let timer;
+    try {
+      return await Promise.race([
+        apiRequest(path, {method: "GET", signal: controller.signal}),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error("Sifarişlər vaxtında yüklənmədi. Yenilə düyməsi ilə təkrar cəhd edin."));
+            controller.abort();
+          }, 12000);
+        })
+      ]);
+    } finally {
+      clearTimeout(timer);
+      if (activeOrderRead === controller) activeOrderRead = null;
+    }
+  }
+
   async function loadAssignments() {
+    const generation = ++orderReadGeneration;
 
     clearStatus();
 
@@ -27682,12 +27708,8 @@ const estimateText =
     try {
 
       const result =
-        await apiRequest(
-          "/service-order-assignments",
-          {
-            method: "GET"
-          }
-        );
+        await readOrders("/service-order-assignments");
+      if (generation !== orderReadGeneration) return;
 
       const assignments =
         Array.isArray(
@@ -27719,6 +27741,7 @@ const estimateText =
           .join("");
 
     } catch (error) {
+      if (generation !== orderReadGeneration) return;
 
       list.innerHTML = `
         <div class="austa-provider-empty">
@@ -28564,7 +28587,33 @@ const estimateText =
   }
 
 
+  // Bound read-only order requests, including session restoration, without
+  // retrying or altering any order mutation.
+  let orderReadGeneration = 0;
+  let activeOrderRead = null;
+  async function readOrders(path) {
+    const controller = new AbortController();
+    activeOrderRead?.abort();
+    activeOrderRead = controller;
+    let timer;
+    try {
+      return await Promise.race([
+        apiRequest(path, {method: "GET", signal: controller.signal}),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error("Sifarişlər vaxtında yüklənmədi. Yenilə düyməsi ilə təkrar cəhd edin."));
+            controller.abort();
+          }, 12000);
+        })
+      ]);
+    } finally {
+      clearTimeout(timer);
+      if (activeOrderRead === controller) activeOrderRead = null;
+    }
+  }
+
   async function loadOrders() {
+    const generation = ++orderReadGeneration;
 
     clearStatus();
 
@@ -28577,12 +28626,8 @@ const estimateText =
     try {
 
       const result =
-        await apiRequest(
-          "/service-orders",
-          {
-            method: "GET"
-          }
-        );
+        await readOrders("/service-orders");
+      if (generation !== orderReadGeneration) return;
 
       const orders =
         Array.isArray(result?.orders)
@@ -28614,6 +28659,7 @@ const estimateText =
 
 
     } catch (error) {
+      if (generation !== orderReadGeneration) return;
 
       list.innerHTML = `
         <div class="austa-customer-empty">

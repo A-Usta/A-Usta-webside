@@ -57,6 +57,14 @@ function normalizeV412ListingPublish(html){
 }
 // V4.21 exact reviewed script regions only; any mutated region remains visible to historical guards.
 const v421Scripts={
+  "austa-real-provider-service-flow": [
+    "bc918ba35bc09a250740473741b642ce021ac7273c47871ba6e62104c7fdd4d0",
+    "5e341ab386fdbb45ba547d880c77d55f65c2db735e40d5fdfa3962707f463235"
+  ],
+  "austa-real-customer-service-orders": [
+    "9dc1eefd6921bc8372316e629cdbfe1aed919c62dcdc84df410f056e8b8aa5d0",
+    "0864f9b616ee74b33457e6c3f544c464cec0182ee5f7e979dce43f27d2f005c6"
+  ],
   "austa-v39-account-js": [
     "4e2146acd7a0d15a59996679d833952e99b276759b280f7d7b5035de2d1074a7",
     "ebc5d96c603918a8edf27d04c08167f58710dc220106ffc84f4697779d693c73"
@@ -471,7 +479,7 @@ const files={
  "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
  "assets/account/my-vehicles.js": "90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864",
  "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
- "assets/account/account-page-v415.css": "9fb08a874cfe4437cbbda7ce0d7afe2a61f1ec1f0b2d1a8242713f43dd0f4ba9",
+ "assets/account/account-page-v415.css": "633f9468efafd6e1ef2682762dd2505888a9db668e9349b36d16192caaf86b62",
   "assets/marketplace/listing-fullscreen.css": "90b7be1df560be653061582359ef3b8034b74f6ca831ad04f1c6bd3fc59dd284",
  "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",

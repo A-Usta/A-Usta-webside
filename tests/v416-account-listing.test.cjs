@@ -89,3 +89,25 @@ test('V4.21 account uses verified KYC status and retains actual customer/provide
  assert.match(html,/host\.replaceChildren\(panel\)/);
  assert.match(html,/AUSTA_PROVIDER_SERVICE:window\.AUSTA_CUSTOMER_SERVICE/);
 });
+
+test('Account page does not hide native top-layer dialogs behind its sibling visibility rule',()=>{
+  const rule=accountCss.match(/body\.austa-account-page #austaAccountModal~[^{}]+\{display:none!important\}/)?.[0];
+  assert.ok(rule);
+  assert.match(rule,/:not\(dialog\)/);
+  assert.match(rule,/:not\(#austaProfessionalFooter\):not\(#austaMobilePromotion\)/);
+});
+
+for(const [id,loader] of [['austa-real-customer-service-orders','loadOrders'],['austa-real-provider-service-flow','loadAssignments']]){
+  test(loader+' read timeout aborts the request and permits a new read',async()=>{
+    const script=html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'))[1];
+    const code=script.slice(script.indexOf('  let orderReadGeneration = 0;'),script.indexOf('  async function '+loader+'()'));
+    let timer,queued,signal;
+    const c={AbortController,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},apiRequest:(_path,options)=>{signal=options.signal;assert.equal(options.method,'GET');return new Promise(resolve=>queued=resolve);}};
+    vm.createContext(c);vm.runInContext(code+';globalThis.readOrders=readOrders;',c);
+    const first=c.readOrders('/read');const firstSignal=signal;
+    const failed=assert.rejects(first,/Sifarişlər vaxtında yüklənmədi/);
+    timer();await failed;assert.equal(firstSignal.aborted,true);
+    const second=c.readOrders('/read');queued({orders:[]});assert.deepEqual(await second,{orders:[]});assert.equal(signal.aborted,false);
+    assert.match(script,/if \(generation !== orderReadGeneration\) return;/);
+  });
+}
