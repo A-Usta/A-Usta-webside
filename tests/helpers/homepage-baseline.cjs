@@ -82,6 +82,15 @@ const v421Scripts={
   ]
 };
 function normalizeV421Html(html){
+ const accountRoutingGuards=[
+  ["if(el.closest('#austaAccountModal')&&(el.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(el.innerText||el.textContent||'')))return;","if(el.closest('#austaAccountModal'))return;",2,"account urgent/cargo routing guards"],
+  ["if(!b)return;if(b.closest('#austaAccountModal')&&(b.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(b.innerText||b.textContent||'')))return;","if(!b||b.closest('#austaAccountModal'))return;",1,"account protected-click guard"]
+ ];
+ for(const [current,previous,expected,label] of accountRoutingGuards){
+  const count=html.split(current).length-1;
+  assert(count===0||count===expected,"exact reviewed V4.21 "+label);
+  if(count)html=html.split(current).join(previous);
+ }
  let base;
  for(const [id,[current,previous]] of Object.entries(v421Scripts)){
   const tag='<script id="'+id+'">',start=html.indexOf(tag);if(start<0)continue;
