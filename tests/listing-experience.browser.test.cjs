@@ -74,7 +74,24 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
   }
   return source;
  };
- const normalizeV416UiDeltas=(source,baseline)=>{
+ const normalizeListingParitySource=source=>{
+ const service=require('./helpers/v4224-service-flow-baseline.cjs'),home=require('./helpers/homepage-baseline.cjs');
+ const tag='<script id="austa-v55-protected-service-forms">';
+ const script=value=>{const start=value.indexOf(tag),end=value.indexOf('</script>',start)+9;assert(start>=0&&end>start,'protected listing form script boundary');return value.slice(start,end);};
+ const prepared=service.normalizeCurrentServiceUi(source,{keepProtectedForms:true});
+ const current=script(prepared);
+ let normalized=home.normalizeV421Html(prepared);
+ const rewound=script(normalized);
+ if(rewound!==current){
+  const hash=value=>require('node:crypto').createHash('sha256').update(value).digest('hex');
+  assert.equal(hash(current),'0d8eecadb550dfca24818c32c9035d4710b9513e96243ac11bcc8e5ed7084976','exact current protected listing form block');
+  assert.equal(hash(rewound),'04bfc881c2c94f5425d1fd56484baacb78cc2b77bab053765986e2336399fc4b','exact V4.21 listing-form predecessor restored by historical normalizer');
+  assert.equal(normalized.split(rewound).length-1,1,'one exact V4.21 protected form normalization');
+  normalized=normalized.replace(rewound,current);
+ }
+ return normalized;
+};
+const normalizeV416UiDeltas=(source,baseline)=>{
   const theme='<html lang="az" data-v35-home="true">';assert.equal(source.split(theme).length-1,1,'one exact V4.18 first-paint theme bootstrap');source=source.replace(theme,'<html lang="az">');
   const v418Css='<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">\n';assert.equal(source.split(v418Css).length-1,1,'one exact V4.18 critical homepage stylesheet');source=source.replace(v418Css,'');
   const v418HeadScripts=['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js','assets/homepage/premium-homepage.js','assets/homepage/header-ads.js','assets/homepage/header-search-polish.js','assets/homepage/service-experience.js','assets/marketplace/listing-experience.js'].map(file=>`<script defer blocking="render" src="${file}"></script>\n`);
@@ -107,7 +124,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
   source=require('./helpers/homepage-baseline.cjs').normalizeV419ImmediateHomeInit(source);
   return replaceNewListing(source,baseline);
  };
- assert.equal(normalizeV416UiDeltas(assertListingProjectionParity(require("./helpers/homepage-baseline.cjs").normalizeV421Html(require("./helpers/v4224-service-flow-baseline.cjs").normalizeCurrentServiceUi(html,{keepProtectedForms:true})),baselineHtml),baselineHtml),baselineHtml,'only exact V4.16 account/listing UI changes may differ from V4.15.2 main');
+ assert.equal(normalizeV416UiDeltas(assertListingProjectionParity(normalizeListingParitySource(html),baselineHtml),baselineHtml),baselineHtml,'only exact V4.16 account/listing UI changes may differ from V4.15.2 main');
  const browser=await chromium.launch({args:['--no-sandbox']});
  try{
   for(const width of widths){
