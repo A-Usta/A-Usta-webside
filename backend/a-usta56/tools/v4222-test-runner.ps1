@@ -35,7 +35,7 @@ if ($SelfTest) {
 }
 
 $credentialRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AUSTA-TEST-Credentials'
-$reportRoot = Join-Path ([Environment]::GetFolderPath('Desktop')) 'A-USTA-V4224-E2E-Reports'
+$reportRoot = Join-Path ([Environment]::GetFolderPath('Desktop')) 'A-USTA-V4225-E2E-Reports'
 New-Item -ItemType Directory -Path $credentialRoot -Force | Out-Null
 $env:AUSTA_TEST_CREDENTIAL_ROOT = $credentialRoot
 $env:AUSTA_TEST_SUPABASE_URL = 'https://xnhxneziasqthkhhntkv.supabase.co'

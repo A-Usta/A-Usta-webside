@@ -6,7 +6,7 @@ Owner-in Windows Android mühitində, repo `D:\A`-da olduqda:
 
 ```powershell
 cd D:\A
-.ackend\a-usta56\tools\v4222-test-runner.ps1 -LiveE2E
+.\backend\a-usta56\tools\v4222-test-runner.ps1 -LiveE2E
 ```
 
 Runner əvvəlcə yalnız allowlist edilmiş A-USTA-TEST Supabase və ayrıca TEST Render originini qəbul edir. Service-role JWT gizli prompt-dan yalnız Auth bootstrap/reuse üçün alınır və tətbiq sorğularına ötürülmür. Sonra anon JWT gizli prompt-la alınır. Parollar və tokenlər terminala, JSON hesabatına və Git-ə yazılmır.
