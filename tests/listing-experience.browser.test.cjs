@@ -66,7 +66,13 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
      if(count)value=value.replace(idLine,'');
      const dealerIdBlock='\n        id:\n            publishAttempt.listingId,\n',dealerCount=value.split(dealerIdBlock).length-1;
      assert(dealerCount===0||dealerCount===1,'one exact dealer attempt ID projection');
-     if(dealerCount)value=value.replace(dealerIdBlock,'\n');
+     if(dealerCount)value=value.replace(dealerIdBlock,'\\n');
+     if(start==='async function saveDealer(publishAttempt,sellerIntent,createValues){'){
+      const currentPayloadGap='    const payload = {\\n\\n\\n        owner_id:';
+      const baselinePayloadGap='    const payload = {\\n\\n        owner_id:';
+      assert.equal(value.split(currentPayloadGap).length-1,1,'one exact blank line left by normalizing dealer attempt ID');
+      value=value.replace(currentPayloadGap,baselinePayloadGap);
+     }
     }
     return value;
    };
