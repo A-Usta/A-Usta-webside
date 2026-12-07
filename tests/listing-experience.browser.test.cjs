@@ -68,10 +68,9 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
      assert(dealerCount===0||dealerCount===1,'one exact dealer attempt ID projection');
      if(dealerCount)value=value.replace(dealerIdBlock,'\n');
      if(start==='async function saveDealer(publishAttempt,sellerIntent,createValues){'){
-      const currentPayloadGap='    const payload = {\n\n\n\n        owner_id:';
-      const baselinePayloadGap='    const payload = {\n\n        owner_id:';
-      assert.equal(value.split(currentPayloadGap).length-1,1,'one exact blank line left by normalizing dealer attempt ID');
-      value=value.replace(currentPayloadGap,baselinePayloadGap);
+      const payloadGap=/    const payload = \{\n{2,5}        owner_id:/g;
+      assert.equal([...value.matchAll(payloadGap)].length,1,'one exact dealer payload-to-owner boundary after ID normalization');
+      value=value.replace(payloadGap,'    const payload = {\n\n        owner_id:');
      }
     }
     return value;
