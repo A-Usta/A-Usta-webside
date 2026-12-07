@@ -85,7 +85,10 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
     }
     return value;
    };
-   assert.equal(section(source,'branch'),section(baseline,'V4.15.2 main'),'listing persistence contract is unchanged: '+start);
+   const normalizedBranch=section(source,'branch');
+   assert.equal(normalizedBranch,section(baseline,'V4.15.2 main'),'listing persistence contract is unchanged: '+start);
+   const normalizedStart=source.indexOf(start),normalizedEnd=source.indexOf(finish,normalizedStart+start.length);
+   source=source.slice(0,normalizedStart)+normalizedBranch+source.slice(normalizedEnd);
   }
   return source;
  };
