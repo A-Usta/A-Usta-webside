@@ -78,7 +78,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
   source=require('./helpers/homepage-baseline.cjs').normalizeV419ImmediateHomeInit(source);
   return replaceNewListing(source,baseline);
  };
- assert.equal(normalizeV416UiDeltas(assertListingProjectionParity(require("./helpers/homepage-baseline.cjs").normalizeV421Html(html),baselineHtml),baselineHtml),baselineHtml,'only exact V4.16 account/listing UI changes may differ from V4.15.2 main');
+ assert.equal(normalizeV416UiDeltas(assertListingProjectionParity(require("./helpers/homepage-baseline.cjs").normalizeV421Html(require("./helpers/v4224-service-flow-baseline.cjs").normalizeCurrentServiceUi(html)),baselineHtml),baselineHtml),baselineHtml,'only exact V4.16 account/listing UI changes may differ from V4.15.2 main');
  const browser=await chromium.launch({args:['--no-sandbox']});
  try{
   for(const width of widths){
