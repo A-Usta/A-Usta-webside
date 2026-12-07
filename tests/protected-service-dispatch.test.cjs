@@ -5,9 +5,21 @@ const id='11111111-1111-4111-8111-111111111111';
 const normalizeReviewedServiceUi=require('./helpers/v4224-service-flow-baseline.cjs').normalizeReviewedServiceUi;
 function normalizeHistoricalServicePage(source){
   source=require('./helpers/p2f1-baseline.cjs').normalize(require('./helpers/personal-account-baseline.cjs').normalize(normalizeReviewedServiceUi(source)));
-  const routingGuard="if(!b||b.closest('#austaAccountModal'))return;";
-  assert.equal(source.split(routingGuard).length,2,'one exact V4.21 account click guard');
-  return source.replace(routingGuard,'if(!b)return;');
+  const legacyRoutingGuard="if(!b||b.closest('#austaAccountModal'))return;";
+  const reviewedOrdersGuard="if(b.closest('#austaAccountModal')&&(b.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(b.innerText||b.textContent||'')))return;";
+  if(source.includes(legacyRoutingGuard)){
+    assert.equal(source.split(legacyRoutingGuard).length,2,'one exact V4.21 account click guard');
+    source=source.replace(legacyRoutingGuard,'if(!b)return;');
+  }
+  if(source.includes(reviewedOrdersGuard)){
+    assert.equal(source.split(reviewedOrdersGuard).length,2,'one exact V4.22 account-orders routing guard');
+    source=source.replace(reviewedOrdersGuard,'');
+  }
+  const clickStart=source.indexOf('function protectedClick(e)'),clickEnd=source.indexOf("\nwindow.addEventListener('click',protectedClick",clickStart);
+  const clickBlock=source.slice(clickStart,clickEnd);
+  assert.ok(clickStart>=0&&clickEnd>clickStart,'normalized protected click handler');
+  assert.equal(clickBlock.split('if(!b)return;').length,2,'one normalized protected click target guard');
+  return source;
 }
 const reply=(body,status=200)=>({ok:status<400,status,json:async()=>body});
 const offered={order_id:id,discovered_count:1,offered_count:1,skipped_count:0,assignments:[{order_id:id,status:'offered'}]};
