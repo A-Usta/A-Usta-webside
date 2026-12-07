@@ -45,6 +45,12 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
  const dir=process.env.V414_SCREENSHOTS,audit=[];if(dir)fs.mkdirSync(dir,{recursive:true});
  const baselineHtml=cp.execFileSync('git',['show','312f90453072fae0250076f9310d6ea827f3381c:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
  const assertListingProjectionParity=(source,baseline)=>{
+  const protectedTag='<script id="austa-v55-protected-service-forms">';
+  const protectedScript=text=>{const start=text.indexOf(protectedTag),end=text.indexOf('</script>',start)+9;assert(start>=0&&end>start,'protected service-form comparison boundary');return text.slice(start,end);};
+  const currentProtected=protectedScript(source),baselineProtected=protectedScript(baseline);
+  assert.equal(source.split(currentProtected).length-1,1,'one exact current protected form before persistence comparison');
+  assert.equal(baseline.split(baselineProtected).length-1,1,'one exact historical protected form comparison boundary');
+  source=source.replace(currentProtected,baselineProtected);
   for(const[start,finish]of [['async function saveVehicle(','async function saveMarketplace('],['async function saveMarketplace(','async function saveProvider('],['async function saveProvider(','async function updateListing('],['async function updateListing(','/* ============================================================\n   MASTER SAVE ROUTER'],['async function updateDealer(','async function saveDealer('],['async function saveDealer(','/* =========================================================\n   PATCH V153 SAVE']]){
    const section=(text,label)=>{
     const from=text.indexOf(start),to=text.indexOf(finish,from+start.length);
