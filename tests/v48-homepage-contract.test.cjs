@@ -62,3 +62,11 @@ test('V4.9 dealer order filter validates choices and applies the shared public D
  assert.deepEqual(JSON.parse(JSON.stringify(calls)),[['details->>order_type','order']]);
  const polish=read('assets/homepage/header-search-polish.js');assert.match(polish,/quickGrid\.after\(actions,details\)/);
 });
+
+test('V4.22.7 homepage and account use the same green publish/category palette',()=>{
+ const home=read('assets/homepage/v48-homepage.css'),account=read('assets/account/account-page-v415.css');
+ assert.match(home,/body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\],body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\] \.v351-main-row\{background:var\(--austa-v48-green,#176244\)!important\}/);
+ assert.match(account,/#austaHeaderAddListing\{[^}]*background:var\(--austa-v48-green,#176244\)!important[^}]*border-radius:6px!important/);
+ assert.match(account,/\.pa-v415-category-nav\{[^}]*background:var\(--austa-v48-green,#176244\)/);
+ assert.match(account,/\.pa-v415-category-nav button\{[^}]*background:var\(--austa-v48-green,#176244\)/);
+});

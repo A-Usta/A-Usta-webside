@@ -90,3 +90,16 @@ test('owner can read own protected draft detail; anon and cross-user remain deni
   assert.equal(nonOwner.ownerScopes[0]?.owner_id,'other-user',category.key+' non-owner DB query remains owner-scoped');
  }
 });
+
+test('active public detail renders before a slow auth lookup; private owner data remains gated',async()=>{
+ const category=CATEGORIES.find(row=>row.key==='cars'),publicRow=feedRow(category);
+ const client=detailClient({publicRow});
+ let finishAuth;client.auth.getUser=()=>new Promise(resolve=>{finishAuth=resolve;});
+ let preview,finished=false;
+ const result=getListing(client,category,publicRow.id,row=>{preview=row;}).then(row=>{finished=true;return row;});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(preview?.id,publicRow.id);assert.equal(preview.status,'active');assert.equal(finished,false);
+ assert.equal(client.ownerScopes.length,0);assert.equal(preview.vin,undefined);
+ finishAuth({data:{user:null},error:null});
+ assert.equal((await result).id,publicRow.id);
+});

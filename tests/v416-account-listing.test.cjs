@@ -36,7 +36,7 @@ test('V4.16 Account route keeps the full page and footer while hiding homepage c
   assert.match(account,/if\(location\.hash===ACCOUNT_HASH\)setTimeout\(\(\)=>open\(false\),180\)/);
   assert.match(account,/closeButton&&document\.body\.classList\.contains\('austa-account-page'\).*close\(\)/s);
   assert.match(accountCss,/\.pa-v415-summary \.pa-v415-card\{background:#d9efdd\}/);
-  assert.match(accountCss,/\.pa-v415-category-nav button\{[^}]*background:#ff0000;color:#fff/s);
+  assert.match(accountCss,/\.pa-v415-category-nav button\{[^}]*background:var\(--austa-v48-green,#176244\);color:#fff/s);
   assert.match(accountCss,/\.pa-brand-logo\{filter:none/);
 });
 
@@ -88,4 +88,40 @@ test('V4.21 account uses verified KYC status and retains actual customer/provide
  assert.match(html,/data-order-view="provider"/);
  assert.match(html,/host\.replaceChildren\(panel\)/);
  assert.match(html,/AUSTA_PROVIDER_SERVICE:window\.AUSTA_CUSTOMER_SERVICE/);
+});
+
+test('Account page does not hide native top-layer dialogs behind its sibling visibility rule',()=>{
+  const rule=accountCss.match(/body\.austa-account-page #austaAccountModal~[^{}]+\{display:none!important\}/)?.[0];
+  assert.ok(rule);
+  assert.match(rule,/:not\(dialog\)/);
+  assert.match(rule,/:not\(#austaProfessionalFooter\):not\(#austaMobilePromotion\)/);
+});
+
+for(const [id,loader] of [['austa-real-customer-service-orders','loadOrders'],['austa-real-provider-service-flow','loadAssignments']]){
+  test(loader+' read timeout aborts the request and permits a new read',async()=>{
+    const script=html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'))[1];
+    const code=script.slice(script.indexOf('  let orderReadGeneration = 0;'),script.indexOf('  async function '+loader+'()'));
+    let timer,queued,signal;
+    const c={AbortController,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},apiRequest:(_path,options)=>{signal=options.signal;assert.equal(options.method,'GET');return new Promise(resolve=>queued=resolve);}};
+    vm.createContext(c);vm.runInContext(code+';globalThis.readOrders=readOrders;',c);
+    const first=c.readOrders('/read');const firstSignal=signal;
+    const failed=assert.rejects(first,/Sifarişlər vaxtında yüklənmədi/);
+    timer();await failed;assert.equal(firstSignal.aborted,true);
+    const second=c.readOrders('/read');queued({orders:[]});assert.deepEqual(await second,{orders:[]});assert.equal(signal.aborted,false);
+    assert.match(script,/if \(generation !== orderReadGeneration\) return;/);
+  });
+}
+
+test('Account navigation cannot be captured by old service text routing',()=>{
+  const source=html.match(/<script id="austa-v55-protected-service-forms">([\s\S]*?)<\/script>/)[1];
+  const handler=source.match(/function protectedClick\(e\)\{[^\n]+\}/)[0];
+  let routed=0,prevented=0;const c={route:()=>{routed++;return 'Usta çağır';},N:s=>s,openProtected:()=>{}};
+  vm.createContext(c);vm.runInContext(handler+';globalThis.handle=protectedClick;',c);
+  const b={closest:()=>({}),matches:()=>false,textContent:'Sifarişlərim · Usta çağır, evakuator'};
+  c.handle({target:{closest:()=>b},preventDefault:()=>prevented++,stopImmediatePropagation:()=>{}});
+  assert.equal(routed,0);assert.equal(prevented,0);
+  b.textContent='Usta çağır';c.handle({target:{closest:()=>b},preventDefault:()=>prevented++,stopImmediatePropagation:()=>{}});
+  assert.equal(routed,1);assert.equal(prevented,1);
+  const serviceGuard="if(el.closest('#austaAccountModal')&&(el.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(el.innerText||el.textContent||'')))return;";
+  for(const id of ['austa-v26-final-fix','austa-v31-final-repair'])assert.equal(html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'))[1].split(serviceGuard).length,2,'exact account order-only route guard: '+id);
 });

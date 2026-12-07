@@ -24,7 +24,7 @@ test('Account dashboard keeps four primary tabs and all existing modules in the 
  const navigation=api.sidebar();for(const label of ['Şəxsi kabinet','Elanlarım','Profilim','Kartlarım','Digər bölmələr','Usta çağır, evakuator, yükdaşıma və digər xidmətlər','Elektrik şarj rezervasiyaları','İcarə rezervasiyaları','Usta qeydiyyatı və kabineti','Biznes profili və satıcı təsdiqi'])assert(navigation.includes(label),label);
  assert.match(navigation,/data-page=\"home\"[^>]*aria-current=\"page\"/);assert.match(navigation,/data-page=\"cards\"/);assert.match(navigation,/data-page=\"cards\"><svg[\s\S]*?<span>Kartlarım<\/span>/);
  assert.match(source,/function cardsPage\(\)/);assert.match(source,/saved_payment_tokens'\)\.select\('id,provider,brand,last4,exp_month,exp_year,created_at'\)/);assert.doesNotMatch(source,/select\(['\"]\*['\"]\).*saved_payment_tokens/);
- assert.match(source,/from\('charging_reservations'\)\.select\('id,customer_id,station_id,starts_at,ends_at,status,customer_note,created_at'\)/);assert.match(source,/manage_charging_reservation/);assert.match(source,/icarə rezervasiyası üçün real API və məlumat cədvəli aşkarlanmadı/);
+ assert.match(source,/from\('charging_reservations'\)\.select\('id,customer_id,station_id,starts_at,ends_at,status,customer_note,created_at'\)/);assert.match(source,/manage_charging_reservation/);assert.match(source,/window\.AUSTA_RENTAL_ACCOUNT=Object\.freeze\(\{page,bind\}\)/);assert.match(source,/austa_rental_create_booking/);assert.match(source,/austa_rental_get_or_create_inspection/);assert.match(source,/austa_rental_register_evidence/);assert.match(source,/austa_rental_signoff/);assert.match(source,/rental-evidence/);
 });
 test('V4.15 full-page Account route preserves history, and cards stay separate from wallet',()=>{
  assert.match(source,/const ACCOUNT_HASH='#account'/);assert.match(source,/if\(document\.querySelector\('dialog\[open\]'\)\)return/);assert.match(source,/addEventListener\('popstate'/);assert.match(source,/if\(location\.hash===ACCOUNT_HASH\)setTimeout\(\(\)=>open\(false\),180\)/);
@@ -75,7 +75,7 @@ test('all CSS selectors are scoped to Account or its generated account dialogs',
  for(const match of css.matchAll(/([^{}]+)\{/g)){const selector=match[1].trim();if(selector.startsWith('@media'))continue;for(const part of selector.split(','))assert.match(part.trim(),/^(?:#austaAccountModal\b|#austa-v39-auth-modal\[data-account-auth\]|\.pa-auth-dialog\b|\.pa-confirm-dialog\b)/);}
 });
 test('index outside approved V39 controller and new asset references is byte-identical to approved baseline',()=>{
- const body=require('./helpers/vehicle-history-baseline.cjs').normalize(html).replace(/<script id="austa-v39-account-js">[\s\S]*?<\/script>/,'ACCOUNT_CONTROLLER').replace('<script src="assets/account/personal-account.js"></script>\n','').replace('<link rel="stylesheet" href="assets/account/personal-account.css">\n','').trim();
+ const body=require('./helpers/vehicle-history-baseline.cjs').normalize(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html)).replace(/<script id="austa-v39-account-js">[\s\S]*?<\/script>/,'ACCOUNT_CONTROLLER').replace('<script src="assets/account/personal-account.js"></script>\n','').replace('<link rel="stylesheet" href="assets/account/personal-account.css">\n','').trim();
  assert.equal(createHash('sha256').update(body).digest('hex'),'f1e504b83ca03415b92da25ad533097cf14e0ba9ab05358b5ec8dd18720fb0d9');
 });
 test('Seller Verification only changes Account mount target and exposes mount lifecycle',()=>{

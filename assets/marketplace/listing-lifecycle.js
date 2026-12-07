@@ -77,10 +77,13 @@ function render(items=view.items,state=view){
   if(!filtered.length)return filters+note+warning+retry+(items.length?'<p>Bu statusda elan yoxdur.</p>':state.failed?.length||state.kind==='error'?'':'<p>Hələ elanınız yoxdur.</p>');
   return filters+note+warning+retry+filtered.map(item=>{
     const button=(attribute,text)=>'<button type="button" '+attribute+'>'+esc(text)+'</button>';
+    const promoActive=item.status==='active'&&Date.parse(item.promotion_started_at)<=Date.now()&&Date.parse(item.promotion_until)>Date.now();
+    const promoLabel=promoActive?({premium:'Premium',vip:'VIP',top:'İrəli çəkilib'}[item.promotion_type]||''):'';
+    const promotion=promoLabel?'<p>'+esc(promoLabel)+' · '+esc(new Date(item.promotion_until).toLocaleString('az-AZ'))+'</p>':'';
     const expiry=item.expires_at?'<p>Bitmə tarixi: '+esc(new Date(item.expires_at).toLocaleDateString('az-AZ'))+'</p>':'';
     return '<article class="austa-listing-card austa-p15-listing" data-austa-my-id="'+esc(item.id)+'" data-austa-my-table="'+esc(item.__austa_table)+'">'+
       '<div><b>'+esc(item.__austa_title)+'</b><p>'+esc(item.__austa_label)+' · '+esc([item.region,item.district].filter(Boolean).join(' / '))+'</p>'+
-      (item.__austa_price?'<strong>'+esc(item.__austa_price)+'</strong>':'')+'<p><strong class="austa-p15-status">'+esc(statusLabel(item.status))+'</strong></p>'+expiry+'</div>'+
+      (item.__austa_price?'<strong>'+esc(item.__austa_price)+'</strong>':'')+'<p><strong class="austa-p15-status">'+esc(statusLabel(item.status))+'</strong></p>'+promotion+expiry+'</div>'+
       '<div class="austa-p15-actions"><div class="austa-listing-actions" role="group" aria-label="Elana baxış və redaktə">'+button('data-austa-my-view','Bax')+button('data-austa-my-edit','Düzəlt')+'</div>'+
       (item.status==='expired'?'<div class="austa-listing-actions" role="group" aria-label="Vaxtı bitmiş elan">'+button('data-austa-my-renew','30 gün yenilə')+'</div>':'')+
       '<div class="austa-listing-actions" role="group" aria-label="Elanın vəziyyəti">'+actions(item).map(action=>button('data-austa-my-transition="'+action+'"',actionLabels[action])).join('')+'</div>'+

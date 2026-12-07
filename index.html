@@ -9995,7 +9995,7 @@ function create(){
    const unknown=current.data.problemMode==='Problemi bilmirəm — usta diaqnostika etsin'||current.data.problemMode==='Avtomobil işə düşmür / yolda qalıb';
    const ref=window.AUSTA_USTA_PRICE_ENGINE?.(current.title,current.data)?.reference||null;
    const preQuote=(!unknown&&ref)?Math.round(((ref[0]+ref[1])/2)*100)/100:null;
-   const r=window.AUSTA_SERVICE_REQUEST_CORE.createRequest({description:description||current.title,problem:current.data.problem||current.data.serviceRequest||current.title,category:'automotive_service',level:'quote',customerPhone:current.data.contactPhone||'',vehicleBrand:current.data.vehicleBrand||'',vehicleModel:current.data.vehicleModel||'',vehicleYear:current.data.vehicleYear||'',address:current.location?.service||'',location:loc,appointmentDate:current.data.appointmentDate||'',appointmentTime:current.data.appointmentTime||'',price:preQuote,arrivalFee:unknown?10:0,priceApprovalRequired:true,photoEvidenceRequired:current.data.beforeAfterPhotos||''});current.requestId=r?.requestId||null;window.AUSTA_ACTIVE_REQUEST_ID=current.requestId;window.__AUSTA_LAST_REQUEST_ID=current.requestId;$("austaFlowFinal").innerHTML=`<div class="austa-flow-success">✅ Sifariş yaradıldı: <strong>${esc(current.requestId||'-')}</strong><br>💬 Qiymət: <strong>${preQuote?preQuote.toLocaleString('az-AZ')+' AZN ilkin təklif':(unknown?'10 AZN gəliş/diaqnostika + yekun təmir qiyməti':'Usta / tərəfdaş təklifi gözlənilir')}</strong><br>🗓️ Rezervasiya: <strong>${esc(current.data.appointmentDate||'-')} ${esc(current.data.appointmentTime||'')}</strong><br>📸 İşdən əvvəl/sonra foto: <strong>${esc(current.data.beforeAfterPhotos||'Tələb olunmur')}</strong><br>📍 ${esc(current.location?.service||'-')}</div>`;return;}
+   const r=window.AUSTA_SERVICE_REQUEST_CORE.createRequest({description:description||current.title,problem:current.data.problem||current.data.serviceRequest||current.title,category:'automotive_service',level:'quote',customerPhone:current.data.contactPhone||'',vehicleBrand:current.data.vehicleBrand||'',vehicleModel:current.data.vehicleModel||'',vehicleYear:current.data.vehicleYear||'',address:current.location?.service||'',location:loc,appointmentDate:current.data.appointmentDate||'',appointmentTime:current.data.appointmentTime||'',price:preQuote,arrivalFee:0,priceApprovalRequired:true,photoEvidenceRequired:current.data.beforeAfterPhotos||''});current.requestId=r?.requestId||null;window.AUSTA_ACTIVE_REQUEST_ID=current.requestId;window.__AUSTA_LAST_REQUEST_ID=current.requestId;$("austaFlowFinal").innerHTML=`<div class="austa-flow-success">✅ Sifariş yaradıldı: <strong>${esc(current.requestId||'-')}</strong><br>💬 Qiymət: <strong>${preQuote?preQuote.toLocaleString('az-AZ')+' AZN ilkin təklif':'təsdiqlənmiş tarif yoxdur — usta təklifi gözlənilir'}</strong><br>🗓️ Rezervasiya: <strong>${esc(current.data.appointmentDate||'-')} ${esc(current.data.appointmentTime||'')}</strong><br>📸 İşdən əvvəl/sonra foto: <strong>${esc(current.data.beforeAfterPhotos||'Tələb olunmur')}</strong><br>📍 ${esc(current.location?.service||'-')}</div>`;return;}
   const orderCore=window.AUSTA_ORDER_CORE;if(orderCore?.createOrder){const order=orderCore.createOrder({serviceCategory:mode==='transport'?'vehicle_transport':mode==='parts'?'automotive_parts':mode,serviceTitle:current.title,description,customerPhone:current.data.contactPhone||'',vehicleBrand:current.data.vehicleBrand||'',vehicleYear:current.data.vehicleYear||'',location:{...loc,form:current.location},price:null,payment:{method:'direct-agreement',status:'not-in-app',quoteRequired:true}});$("austaFlowFinal").innerHTML=`<div class="austa-flow-success">✅ Sorğu yaradıldı: <strong>${esc(order.orderId||'-')}</strong><br>💬 Qiymət: <strong>təklif / təsdiq gözlənilir</strong><br>🤝 Qiymət və ödəniş tərəflər arasında razılaşdırılır.</div>`;return;}
   throw new Error('A-USTA sifariş Core hazır deyil.');
  }catch(e){$("austaFlowFinal").innerHTML=`<div class="austa-flow-danger">❌ Sorğu yaradıla bilmədi: ${esc(e.message)}</div>`}
@@ -10992,6 +10992,7 @@ showCat('cars');
   function wireUrgent(){
     const all=[...document.querySelectorAll('button,a,.service-card,.logistics-card,[data-top-title]')];
     all.forEach(el=>{
+      if(el.closest('#austaAccountModal')&&(el.matches('[data-page="orders"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(el.innerText||el.textContent||'')))return;
       const t=(el.innerText||el.textContent||el.getAttribute('data-top-title')||'').replace(/\s+/g,' ').trim().toLowerCase();
       if(t.includes('evakuator') && !el.dataset.austaUrgentFixed){
         el.dataset.austaUrgentFixed='1';
@@ -11153,6 +11154,7 @@ window.AUSTA_V29={openEvac,openCargo,priceFor};
  }
  function wireCargo(){
    document.querySelectorAll('button,a,[role="button"],.service-card,.logistics-card,[data-top-title],[data-v22-top-title]').forEach(el=>{
+     if(el.closest('#austaAccountModal')&&(el.matches('[data-page="orders"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(el.innerText||el.textContent||'')))return;
      const t=norm((el.getAttribute('data-top-title')||el.getAttribute('data-v22-top-title')||el.innerText||el.textContent||''));
      if((t.includes('yuk dasima')||t.includes('damas'))&&!el.dataset.v31Cargo){
        el.dataset.v31Cargo='1';
@@ -11902,6 +11904,8 @@ async function austaV157Open(item, initialPackageType = 'boost') {
 
 
   let selectedPlanCode = null;
+  let promotionIntentBusy = false;
+  const promotionRequestIds = new Map();
 
 
   const overlay =
@@ -12808,7 +12812,7 @@ async function austaV157Open(item, initialPackageType = 'boost') {
     overlay.querySelector(
       '#austaV157Checkout'
     ).disabled =
-      !plan;
+      !plan || promotionIntentBusy;
   }
 
 
@@ -12928,95 +12932,37 @@ async function austaV157Open(item, initialPackageType = 'boost') {
 
 
   overlay
-    .querySelector(
-      '#austaV157Checkout'
-    )
-    .addEventListener(
-      'click',
-      () => {
-
-        const pack =
-          selectedPackage();
-
-        const plan =
-          selectedPlan();
-
-
-        if (!pack || !plan) {
-          return;
-        }
-
-
-        const orderDraft = {
-
-          listingId:
-            item.id,
-
-          listingTable:
-            item.__austa_table,
-
-          listingSource:
-            item.__austa_source || null,
-
-          packageType:
-            selectedPackageType,
-
-          planCode:
-            plan.code,
-
-          displayAmount:
-            plan.price,
-
-          currency:
-            'AZN',
-
-          paymentStatus:
-            'not_started',
-
-          createdAt:
-            new Date()
-              .toISOString()
-
-        };
-
-
-        console.log(
-          'A-USTA V157 PROMOTION ORDER DRAFT:',
-          orderDraft
-        );
-
-
-        window.dispatchEvent(
-          new CustomEvent(
-            'austa:v157:checkout',
-            {
-              detail: {
-                ...orderDraft,
-                item
-              }
-            }
-          )
-        );
-
-
-        alert(
-          'Paket seçimi hazırdır.\n\n' +
-          pack.name +
-          ' — ' +
-          plan.label +
-          '\n' +
-          austaV157Money(
-            plan.price
-          ) +
-          '\n\n' +
-          'Real bank kartı ödənişi ' +
-          'backend/payment inteqrasiyası ' +
-          'qoşulduqdan sonra burada açılacaq.\n\n' +
-          'Hazırda paket aktivləşdirilmədi.'
-        );
+    .querySelector('#austaV157Checkout')
+    .addEventListener('click', async () => {
+      const pack = selectedPackage(), plan = selectedPlan();
+      if (!pack || !plan || promotionIntentBusy) return;
+      const source = ({provider:'service_provider',dealer:'auto_dealer'})[item.__austa_source] || item.__austa_source;
+      const client = window.AUSTA_SUPABASE;
+      if (!client || !window.crypto?.randomUUID || !['vehicle','marketplace','service_provider','auto_dealer'].includes(source)) {
+        alert('Ödəniş sorğusu hazırda əlçatan deyil.'); return;
       }
-    );
-
+      promotionIntentBusy = true;
+      renderSummary();
+      try {
+        const requestId = promotionRequestIds.get(plan.code) || window.crypto.randomUUID();
+        promotionRequestIds.set(plan.code, requestId);
+        const result = await client.rpc('austa_create_promotion_payment_intent', {
+          p_source: source, p_listing_id: item.id, p_plan_code: plan.code, p_request_id: requestId
+        });
+        if (result.error) throw result.error;
+        const row = Array.isArray(result.data) ? result.data[0] : result.data;
+        if (!row || row.status !== 'pending' || row.currency !== 'AZN' || Number(row.amount_minor) !== Math.round(plan.price * 100)) {
+          throw new Error('Server tarifi və ya ödəniş statusu təsdiqlənmədi.');
+        }
+        alert(pack.name + ' — ' + plan.label + '\n' + austaV157Money(plan.price) +
+          '\n\nÖdəniş provayderi qoşulmayıb. Sorğu ödəniş hazırlığı kimi saxlanılıb; pul tutulmadı və paket aktivləşdirilmədi.');
+      } catch (error) {
+        alert('Ödəniş sorğusu təsdiqlənmədi. Səhifəni yeniləyib yenidən yoxlayın.');
+      } finally {
+        promotionIntentBusy = false;
+        renderSummary();
+      }
+    });
 
   renderPackages();
 
@@ -15725,45 +15671,11 @@ const norm2=v=>String(v||"")
    1. A-USTA İSTİNAD QİYMƏTLƏRİ
    ========================================================= */
 
-const priceRef={
-    "yağ dəyişimi":[25,45],
-    "fren sistemi":[40,120],
-    "təkər təmiri":[10,50],
-    "razval":[20,40],
-    "balans":[15,35],
-    "akkumulyator":[10,40],
-    "katalizator təmiri":[50,250],
-    "press təmiri":[30,150],
-    "diaqnostika":[20,50],
-    "kondisioner":[30,120],
-    "mühərrik":[100,800],
-    "karopka":[100,900]
-};
-
-function benchmark(title,data){
-    const n=norm2(title||"");
-
-    for(const k of Object.keys(priceRef)){
-        if(n.includes(norm2(k))){
-            return priceRef[k];
-        }
-    }
-
-    if(data?.batteryService?.includes("Tok")){
-        return [10,40];
-    }
-
-    if(data?.fuelType){
-        return [15,60];
-    }
-
-    if(data?.wheelService?.includes("Təkər")){
-        return [10,60];
-    }
-
+// No approved mechanic tariff catalogue is configured. Keep estimates empty
+// until an authorized server-side rate source exists; do not display legacy sample amounts.
+function benchmark(){
     return null;
 }
-
 
 /* =========================================================
    2. UNIFIED FLOW AÇILIŞI
@@ -16094,7 +16006,7 @@ window.AUSTA_USTA_PRICE_ENGINE=function(
             "Avtomobil işə düşmür / yolda qalıb";
 
     const arrival=
-        unknown ? 10 : 0;
+        0;
 
     return {
 
@@ -16335,7 +16247,7 @@ if(overlay){
 
                         🔎
                         <strong>
-                            İlkin diaqnostika: 10 AZN
+                            İlkin diaqnostika qiyməti: tarif təsdiqlənməyib
                         </strong>
 
                         <br>
@@ -16370,7 +16282,7 @@ if(overlay){
 
                         📊
                         <strong>
-                            A-USTA ilkin qiymət aralığı:
+                            A-USTA ilkin qiyməti:
                         </strong>
 
                         ${
@@ -16378,7 +16290,7 @@ if(overlay){
                             ?
                             ref[0]+"–"+ref[1]+" AZN"
                             :
-                            "usta baxışından sonra qiymət"
+                            "təsdiqlənmiş tarif yoxdur — usta təklifi gözlənilir"
                         }
 
                         <br>
@@ -19993,6 +19905,7 @@ async function loadAdminKyc() {
         panel,
         marker.nextSibling
       );
+      panel.style.setProperty('display','none','important');
     }
   });
    
@@ -20159,7 +20072,8 @@ function bindPage(page, role) {
       restoreOrderPanels();
       if(!panel.__austaHomeMarker){const marker=document.createComment('AUSTA_REAL_ORDERS_HOME_'+panelId);panel.before(marker);panel.__austaHomeMarker=marker;}
       host.replaceChildren(panel);
-      panel.style.display='block';panel.style.margin='0';
+      // The legacy home cleanup marks these exact panels display:none!important.
+      panel.style.setProperty('display','block','important');panel.style.margin='0';
       main.querySelectorAll('[data-order-view]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.orderView===kind));});
       const service=incoming?window.AUSTA_PROVIDER_SERVICE:window.AUSTA_CUSTOMER_SERVICE;
       // Existing authenticated server operations retain authority.
@@ -26073,6 +25987,9 @@ function openProtected(name){const qs=FORMS[name];if(!qs)return;closeAll();const
     ){
       e.multiple=true;
       e.accept='image/*';
+    }else if(name==='Usta çağır'){
+      e.multiple=true;
+      e.accept='image/jpeg,image/png,image/webp';
     }else{
       e.accept='image/*,video/*';
     }
@@ -26121,8 +26038,15 @@ o.querySelector('form').onsubmit=async e=>{
       );
     }
 
+    if(name==='Usta çağır'){
+      const problemPhotos=[...(e.target.querySelectorAll?.('input[type="file"]')||[])].flatMap(input=>[...(input.files||[])]);
+      const totalBytes=problemPhotos.reduce((sum,file)=>sum+file.size,0);
+      if(problemPhotos.length>4||totalBytes>10*1024*1024||problemPhotos.some(file=>file.size<=0||file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type.toLowerCase())))
+        throw new Error('Maksimum 4 JPEG, PNG və ya WebP şəkli seçin; hər şəkil 5 MiB, ümumi həcm 10 MiB ilə məhdudlaşır.');
+    }
+
     const orderId=
-      'AU-V55-'+Date.now();
+      crypto.randomUUID();
 
     const uploadedFiles=[];
     const answers=[];
@@ -26371,7 +26295,7 @@ function lockOldUstaUI(){
  // Usta panelini marketplace siyahısının sonuna keçir
  const tabs=document.getElementById('austaV22Tabs');if(tabs&&panel)tabs.parentNode.appendChild(panel);
 }
-function protectedClick(e){const b=e.target.closest?.('button,a,.austa-function-btn,.premium-chip,.austa-v36-service-btn,.austa-v36-service,.service-card,[data-service],[data-top-service],[data-top-flow]');if(!b)return;if(b.matches('.austa-carcarekiosk-link'))return;if(/elan yerlesdir/.test(N(b.textContent)))return;const name=route((b.dataset?.topService||'')+' '+(b.dataset?.service||'')+' '+(b.dataset?.topTitle||'')+' '+(b.textContent||''));if(!name)return;e.preventDefault();e.stopImmediatePropagation();openProtected(name)}
+function protectedClick(e){const b=e.target.closest?.('button,a,.austa-function-btn,.premium-chip,.austa-v36-service-btn,.austa-v36-service,.service-card,[data-service],[data-top-service],[data-top-flow]');if(!b)return;if(b.closest('#austaAccountModal')&&(b.matches('[data-page="orders"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(b.innerText||b.textContent||'')))return;if(b.matches('.austa-carcarekiosk-link'))return;if(/elan yerlesdir/.test(N(b.textContent)))return;const name=route((b.dataset?.topService||'')+' '+(b.dataset?.service||'')+' '+(b.dataset?.topTitle||'')+' '+(b.textContent||''));if(!name)return;e.preventDefault();e.stopImmediatePropagation();openProtected(name)}
 window.addEventListener('click',protectedClick,true);
 function boot(){lockOldUstaUI();setTimeout(lockOldUstaUI,100);setTimeout(lockOldUstaUI,500);setTimeout(lockOldUstaUI,1200)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();window.addEventListener('load',boot);
@@ -27485,6 +27409,7 @@ const estimateText =
                     `
               }
 
+              ${priceStatus !== "confirmed" ? `<div class="austa-provider-stage-note">İş yalnız müştəri qiyməti təsdiqlədikdən sonra başlaya bilər.</div>` : ""}
               <div class="austa-provider-actions">
 
                 <button
@@ -27495,7 +27420,7 @@ const estimateText =
                     assignment.id
                   )}"
                   ${
-                    beforeUploaded
+                    beforeUploaded && priceStatus === "confirmed"
                       ? ""
                       : "disabled"
                   }
@@ -27522,6 +27447,16 @@ const estimateText =
 
       actionHtml = `
         <div class="austa-provider-stage">
+          ${order.service_category === "mechanic_service" ? `
+            <div class="austa-provider-stage-title">Servis hesabatı</div>
+            <label class="austa-provider-stage-note" for="work-parts-${escapeHtml(assignment.id)}">Dəyişdirilən hissələr (hər sətirdə bir hissə)</label>
+            <textarea class="austa-provider-file" rows="3" data-work-parts="${escapeHtml(assignment.id)}">${escapeHtml((order.work_report?.parts_replaced || []).join("\n"))}</textarea>
+            <label class="austa-provider-stage-note" for="work-done-${escapeHtml(assignment.id)}">Görülmüş işlər</label>
+            <textarea class="austa-provider-file" rows="4" data-work-done="${escapeHtml(assignment.id)}">${escapeHtml(order.work_report?.work_performed || "")}</textarea>
+            <button class="austa-provider-action" type="button" data-austa-provider-action="work-report" data-assignment-id="${escapeHtml(assignment.id)}">İş hesabatını saxla</button>
+            ${order.work_report?.assignment_id === assignment.id ? `<div class="austa-evidence-ok">✓ Hesabat serverdə saxlanıb.</div>` : `<div class="austa-provider-stage-note">İşi bitirməzdən əvvəl hissələri və görülmüş işi qeyd edib saxlayın.</div>`}
+          ` : ""}
+
 
           <div class="austa-provider-stage-title">
             📷 İşdən sonra — AFTER
@@ -27572,7 +27507,7 @@ const estimateText =
                 assignment.id
               )}"
               ${
-                afterUploaded
+                afterUploaded && (order.service_category !== "mechanic_service" || order.work_report?.assignment_id === assignment.id)
                   ? ""
                   : "disabled"
               }
@@ -27661,6 +27596,7 @@ const estimateText =
             : ""
         }
 
+        <div class="austa-provider-actions">${(order.evidence_files || []).filter(file => file.signed_url).map(file => `<img src="${escapeHtml(file.signed_url)}" alt="${escapeHtml(file.category === "before" ? "İşdən əvvəl foto" : file.category === "after" ? "İşdən sonra foto" : "Problem şəkli")}" loading="lazy" style="width:84px;height:84px;object-fit:cover;border-radius:8px" />`).join("")}</div>
         ${actionHtml}
 
       </article>
@@ -27669,7 +27605,33 @@ const estimateText =
   }
 
 
+  // Bound read-only order requests, including session restoration, without
+  // retrying or altering any order mutation.
+  let orderReadGeneration = 0;
+  let activeOrderRead = null;
+  async function readOrders(path) {
+    const controller = new AbortController();
+    activeOrderRead?.abort();
+    activeOrderRead = controller;
+    let timer;
+    try {
+      return await Promise.race([
+        apiRequest(path, {method: "GET", signal: controller.signal}),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error("Sifarişlər vaxtında yüklənmədi. Yenilə düyməsi ilə təkrar cəhd edin."));
+            controller.abort();
+          }, 12000);
+        })
+      ]);
+    } finally {
+      clearTimeout(timer);
+      if (activeOrderRead === controller) activeOrderRead = null;
+    }
+  }
+
   async function loadAssignments() {
+    const generation = ++orderReadGeneration;
 
     clearStatus();
 
@@ -27682,12 +27644,8 @@ const estimateText =
     try {
 
       const result =
-        await apiRequest(
-          "/service-order-assignments",
-          {
-            method: "GET"
-          }
-        );
+        await readOrders("/service-order-assignments");
+      if (generation !== orderReadGeneration) return;
 
       const assignments =
         Array.isArray(
@@ -27719,6 +27677,7 @@ const estimateText =
           .join("");
 
     } catch (error) {
+      if (generation !== orderReadGeneration) return;
 
       list.innerHTML = `
         <div class="austa-provider-empty">
@@ -27948,6 +27907,19 @@ const estimateText =
   );
 
 }
+  async function saveServiceWorkReport(assignmentId) {
+    const partsInput = document.querySelector(`[data-work-parts="${CSS.escape(assignmentId)}"]`);
+    const workInput = document.querySelector(`[data-work-done="${CSS.escape(assignmentId)}"]`);
+    const workPerformed = String(workInput?.value || "").trim();
+    if (workPerformed.length < 3) throw new Error("Görülmüş işləri qeyd edin.");
+    const parts = String(partsInput?.value || "").split(/[\n,;]/).map(value => value.trim()).filter(Boolean);
+    await apiRequest(`/service-order-assignments/${encodeURIComponent(assignmentId)}/work-report`, {
+      method: "PATCH",
+      body: JSON.stringify({ parts_replaced: parts, work_performed: workPerformed })
+    });
+    showStatus("✓ Dəyişdirilən hissələr və görülmüş işlər sifariş tarixçəsində saxlanıldı.", "success");
+  }
+
   async function startService(
     assignmentId
   ) {
@@ -28075,6 +28047,10 @@ const estimateText =
             assignmentId
           );
 
+        } else if (
+          action === "work-report"
+        ) {
+          await saveServiceWorkReport(assignmentId);
         } else if (
           action === "after"
         ) {
@@ -28564,7 +28540,33 @@ const estimateText =
   }
 
 
+  // Bound read-only order requests, including session restoration, without
+  // retrying or altering any order mutation.
+  let orderReadGeneration = 0;
+  let activeOrderRead = null;
+  async function readOrders(path) {
+    const controller = new AbortController();
+    activeOrderRead?.abort();
+    activeOrderRead = controller;
+    let timer;
+    try {
+      return await Promise.race([
+        apiRequest(path, {method: "GET", signal: controller.signal}),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error("Sifarişlər vaxtında yüklənmədi. Yenilə düyməsi ilə təkrar cəhd edin."));
+            controller.abort();
+          }, 12000);
+        })
+      ]);
+    } finally {
+      clearTimeout(timer);
+      if (activeOrderRead === controller) activeOrderRead = null;
+    }
+  }
+
   async function loadOrders() {
+    const generation = ++orderReadGeneration;
 
     clearStatus();
 
@@ -28577,12 +28579,8 @@ const estimateText =
     try {
 
       const result =
-        await apiRequest(
-          "/service-orders",
-          {
-            method: "GET"
-          }
-        );
+        await readOrders("/service-orders");
+      if (generation !== orderReadGeneration) return;
 
       const orders =
         Array.isArray(result?.orders)
@@ -28614,6 +28612,7 @@ const estimateText =
 
 
     } catch (error) {
+      if (generation !== orderReadGeneration) return;
 
       list.innerHTML = `
         <div class="austa-customer-empty">
@@ -29053,6 +29052,9 @@ const estimateText =
        ${renderPrice(
           order
         )}
+        ${order.work_report ? `<div class="austa-provider-stage"><strong>Servis tarixçəsi</strong><div>Dəyişdirilən hissələr: ${escapeHtml((order.work_report.parts_replaced || []).join(", ") || "Qeyd edilməyib")}</div><div>Görülmüş iş: ${escapeHtml(order.work_report.work_performed || "")}</div></div>` : ""}
+        <div class="austa-provider-actions">${(order.evidence_files || []).filter(file => file.signed_url).map(file => `<img src="${escapeHtml(file.signed_url)}" alt="${escapeHtml(file.category === "before" ? "İşdən əvvəl foto" : file.category === "after" ? "İşdən sonra foto" : "Problem şəkli")}" loading="lazy" style="width:84px;height:84px;object-fit:cover;border-radius:8px" />`).join("")}</div>
+        <div class="austa-provider-stage-note">Sübut şəkilləri: əvvəl ${(order.evidence_files || []).filter(file => file.category === "before").length} · sonra ${(order.evidence_files || []).filter(file => file.category === "after").length}</div>
 
         ${
           ["pending", "accepted"].includes(status)

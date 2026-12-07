@@ -11,7 +11,7 @@ const lifecycle = fs.readFileSync(path.join(root, 'assets/marketplace/listing-li
 
 test('V4.3.19 migration source remains the exact reviewed TEST-applied version', () => {
   assert.equal(crypto.createHash('sha256').update(migration).digest('hex'), '053e75324a07aa88a09992431dc9857723d2295f0ffc94e7f6279ebeaec7f1e9');
-  assert.equal(crypto.createHash('sha256').update(lifecycle).digest('hex'), 'd0957f30e8fcc823d9e36c072ac8f8ea669c5ed806ca1da2adda6544891df5e9');
+  assert.equal(crypto.createHash('sha256').update(lifecycle).digest('hex'), '7970239312f607c8e4686101f6d491d162c0b1ffd901b711e86df03cd511e138');
   assert.match(lifecycle, /vehicle:'id,owner_id,listing_type,status[\s\S]*?vin_public,rental_type/);
   assert.doesNotMatch(lifecycle, /vehicle:[^\n]*\bvin,/);
 });

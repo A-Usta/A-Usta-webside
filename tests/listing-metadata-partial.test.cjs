@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const cp=require('node:child_process');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const html=require('./helpers/e2b-baseline.cjs').normalize(fs.readFileSync(path.join(root,'index.html'),'utf8'));
+const html=require('./helpers/e2b-baseline.cjs').normalize(require('./helpers/v4224-service-flow-baseline.cjs').normalizeReviewedServiceUi(fs.readFileSync(path.join(root,'index.html'),'utf8')));
 const baseline=cp.execFileSync('git',['show','a755d25b7ea953bec268bdcc105382330bc91c7b:index.html'],{cwd:root,encoding:'utf8',maxBuffer:6000000});
 function script(html,id){const m=html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'));assert.ok(m,id);return m[1];}
 function fixture(source=html){
@@ -113,6 +113,20 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const oldV107Match=historicalV107.match(historicalV107Ready),newV107Match=currentV107.match(currentV107Ready);assert.ok(oldV107Match,'exact historical V107 readiness gate is present');
  if(newV107Match)assert.equal(historicalV107.replace(oldV107Match[0],newV107Match[0]),currentV107,'V107 differs only by synchronous first-paint initialization');else assert.equal(currentV107,historicalV107,'V107 was already normalized to the historical readiness gate');
  normalized=normalized.replace(currentV107,historicalV107);
+ const v421AccountGuard="if(!b||b.closest('#austaAccountModal'))return;";
+ const v422AccountOrdersGuard="if(b.closest('#austaAccountModal')&&(b.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(b.innerText||b.textContent||'')))return;";
+ if(normalized.includes(v421AccountGuard)){
+  assert.equal(normalized.split(v421AccountGuard).length,2,'one exact V4.21 protected Usta account click guard');
+  normalized=normalized.replace(v421AccountGuard,'if(!b)return;');
+ }
+ if(normalized.includes(v422AccountOrdersGuard)){
+  assert.equal(normalized.split(v422AccountOrdersGuard).length,2,'one exact V4.22 account-orders routing guard');
+  normalized=normalized.replace(v422AccountOrdersGuard,'');
+ }
+ const protectedClickStart=normalized.indexOf('function protectedClick(e)'),protectedClickEnd=normalized.indexOf("\nwindow.addEventListener('click',protectedClick",protectedClickStart);
+ const protectedClickBlock=normalized.slice(protectedClickStart,protectedClickEnd);
+ assert.ok(protectedClickStart>=0&&protectedClickEnd>protectedClickStart,'normalized protected Usta click handler');
+ assert.equal(protectedClickBlock.split('if(!b)return;').length,2,'one normalized protected Usta click target guard');
  const old=blocks(main),now=blocks(normalized);assert.equal(now.length,old.length);
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
  assert.ok(accountController,'reviewed Account controller is present');
@@ -133,9 +147,9 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  }
  assert.deepEqual(Object.keys(v461InlineHashesById).sort(),['austa-v153b-all-real-listing-router','austa-v153c-real-listing-form-js','austa-v153d-14-category-media-js'].sort(),'only the three reviewed V4.6.1 inline modules receive explicit fingerprints');
  require('./helpers/server-key-baseline.cjs').assertConfig();
- const changed=cp.execFileSync('git',['diff','--name-only','19c91a76502dad439811fa86d95af0fac922c88a','--','assets','backend',':(exclude)backend/a-usta56/tools/v453-final-e2e.ps1',':(exclude).github/workflows/v39-service-category-discovery.yml',...require('./helpers/homepage-baseline.cjs').v416ExactAssetExclusions,':(exclude)assets/homepage/google-play-v419.webp'],{cwd:root,encoding:'utf8'}).trim().split('\n').filter(Boolean);
+ const changed=cp.execFileSync('git',['diff','--name-only','19c91a76502dad439811fa86d95af0fac922c88a','--','assets','backend',':(exclude)backend/a-usta56/tools/v453-final-e2e.ps1',':(exclude)backend/a-usta56/tools/v4222-test-runner.ps1',':(exclude)backend/a-usta56/tools/v4224-functional-e2e.mjs',':(exclude)backend/a-usta56/tools/v4224-load-test.sql',':(exclude)backend/a-usta56/tools/v4225-live-e2e.mjs',':(exclude).github/workflows/v39-service-category-discovery.yml',...require('./helpers/homepage-baseline.cjs').v416ExactAssetExclusions,':(exclude)assets/homepage/google-play-v419.webp'],{cwd:root,encoding:'utf8'}).trim().split('\n').filter(Boolean);
  require('./helpers/personal-account-baseline.cjs').assertSellerMount(fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8'));
- assert.deepEqual(changed.filter(p=>!require('./helpers/homepage-baseline.cjs').isReviewedFile(p)&&!['backend/a-usta56/src/config/privileged-fetch.ts','backend/a-usta56/tests/privileged-fetch.test.ts','backend/a-usta56/src/config/supabase.ts','assets/account/my-vehicles.js','assets/account/my-vehicles.css','assets/account/vehicle-data.js','assets/account/maintenance-reminders.js','assets/account/personal-account.js','assets/account/personal-account.css','assets/marketplace/seller-verification.js','assets/marketplace/seller-intent.js','assets/marketplace/media-manager.js','assets/marketplace/listing-preview.js','assets/marketplace/listing-lifecycle.js','assets/marketplace/listing-detail.js','backend/a-usta56/tests/listing-media.test.ts','backend/a-usta56/src/config/server.ts','backend/a-usta56/.env.example','backend/a-usta56/src/config/cors.ts','backend/a-usta56/src/config/env.ts','backend/a-usta56/tests/cors.test.ts','backend/a-usta56/src/diagnostics/foundation.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/authority/worker.ts','backend/a-usta56/tests/durable-uploads.test.ts','backend/a-usta56/src/authority/reconcile-uploads.ts','backend/a-usta56/src/authority/upload-reservations.ts','backend/a-usta56/src/authority/durable-quotas.ts','backend/a-usta56/src/routes/listing-media.ts','backend/a-usta56/src/routes/service-orders.ts','backend/a-usta56/src/validation/service-orders.ts','backend/a-usta56/tests/service-orders.test.ts','backend/a-usta56/package.json','backend/a-usta56/package-lock.json','backend/a-usta56/.gitignore','backend/a-usta56/tools/test-auth-bootstrap.mjs','backend/a-usta56/tools/test-auth-bootstrap.test.mjs','backend/a-usta56/src/routes/google-places.ts','backend/a-usta56/tests/google-places.test.ts','backend/a-usta56/src/payments/provider.ts','backend/a-usta56/tests/payment-provider.test.ts','backend/a-usta56/src/notifications/push-worker.ts','backend/a-usta56/src/notifications/worker.ts','backend/a-usta56/src/notifications/worker-gate.ts','supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql'].includes(p)),[]);
+ assert.deepEqual(changed.filter(p=>!require('./helpers/homepage-baseline.cjs').isReviewedFile(p)&&!['backend/a-usta56/src/config/privileged-fetch.ts','backend/a-usta56/tests/privileged-fetch.test.ts','backend/a-usta56/src/config/supabase.ts','assets/account/my-vehicles.js','assets/account/my-vehicles.css','assets/account/vehicle-data.js','assets/account/maintenance-reminders.js','assets/account/personal-account.js','assets/account/personal-account.css','assets/marketplace/seller-verification.js','assets/marketplace/seller-intent.js','assets/marketplace/media-manager.js','assets/marketplace/listing-preview.js','assets/marketplace/listing-lifecycle.js','assets/marketplace/listing-detail.js','backend/a-usta56/tests/listing-media.test.ts','backend/a-usta56/src/config/server.ts','backend/a-usta56/.env.example','backend/a-usta56/src/config/cors.ts','backend/a-usta56/src/config/env.ts','backend/a-usta56/tests/cors.test.ts','backend/a-usta56/src/diagnostics/foundation.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/authority/worker.ts','backend/a-usta56/tests/durable-uploads.test.ts','backend/a-usta56/src/authority/reconcile-uploads.ts','backend/a-usta56/src/authority/upload-reservations.ts','backend/a-usta56/src/authority/durable-quotas.ts','backend/a-usta56/src/routes/listing-media.ts','backend/a-usta56/src/routes/service-orders.ts','backend/a-usta56/src/validation/service-orders.ts','backend/a-usta56/tests/service-orders.test.ts','backend/a-usta56/package.json','backend/a-usta56/package-lock.json','backend/a-usta56/.gitignore','backend/a-usta56/tools/test-auth-bootstrap.mjs','backend/a-usta56/tools/test-auth-bootstrap.test.mjs','backend/a-usta56/tools/v4222-test-runner.ps1','backend/a-usta56/src/routes/google-places.ts','backend/a-usta56/tests/google-places.test.ts','backend/a-usta56/src/payments/provider.ts','backend/a-usta56/tests/payment-provider.test.ts','backend/a-usta56/src/notifications/push-worker.ts','backend/a-usta56/src/notifications/worker.ts','backend/a-usta56/src/notifications/worker-gate.ts','supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql'].includes(p)),[]);
 });
 for(const type of ['cars','rent'])test(type+': existing Vehicle technical partial update retained',async()=>{
  const f=fixture();await f.api.updateListing(type,'listing',{phone:'123',mileage:0});const r=f.state.writes.at(-1).row;
@@ -165,7 +179,7 @@ function assertP2D1Configuration(){
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "ce6b604edd5f74781d1786fe1515c5c245db1cea5294a9bf1e7d88f3e21c9351"
+  ".github/workflows/main.yml": "89c3c5d82ca491349670cf83a6c7813387751f0d655dafb4fbda5db0058dfce2"
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);

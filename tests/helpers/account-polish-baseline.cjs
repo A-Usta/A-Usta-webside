@@ -89,6 +89,7 @@ exports.normalize=html=>{
 
 const assets={
   "personal-account.js": {
+    "v4222": "42ef7a21ebb603715a301afd046907f3dc1537666ebeb541d3575c53cdd1de82",
     "v4318": "da9b6a64f5581f3803eb5b282e435f2cdad48b6617c95f8d2935edb0275fcac5" ,
     "v4318Edits": [
           [
@@ -126,6 +127,7 @@ const assets={
     ]
   },
   "personal-account.css": {
+    "v4222": "423bf1b67e3f4da54dc82756bde915b0caa3a3697456d4cc92681c1b27b0a8f1",
     "v4318": "d450de7ed6f90b6a0f8e25405bf2621218422172fb9783af77830f02f6c82d6e" ,
     "v4318Edits": [
           [
@@ -148,7 +150,7 @@ const assets={
     ]
   }
 };
-exports.normalizeAsset=(name,source)=>{const entry=assets[name];assert(entry,'known Account presentation asset');const canonical='AUSTA_ACCOUNT_ASSET:'+name;let hash=createHash('sha256').update(source).digest('hex');if(hash===entry.v413||hash===entry.v473||hash===entry.v474||hash===entry.v480||hash===entry.v415||hash===entry.v4151||hash===entry.v4152||hash===entry.v416||hash===entry.v421)return canonical;if(hash===entry.before)return canonical;if(entry.v4318&&hash===entry.v4318){for(const[from,to]of entry.v4318Edits){assert.equal(source.split(from).length,2,'unique V4.3.18 Account settings hunk');source=source.replace(from,()=>to);}hash=createHash('sha256').update(source).digest('hex');}assert.equal(hash,entry.after,'exact V33D3 presentation asset');for(const[from,to]of entry.edits){assert.equal(source.split(from).length,2,'unique V33D3 asset hunk');source=source.replace(from,()=>to);}assert.equal(createHash('sha256').update(source).digest('hex'),entry.before);return canonical;};
+exports.normalizeAsset=(name,source)=>{const entry=assets[name];assert(entry,'known Account presentation asset');const canonical='AUSTA_ACCOUNT_ASSET:'+name;if(entry.v4222&&createHash('sha256').update(source).digest('hex')===entry.v4222)return canonical;if(name==='personal-account.js'){const marker='\n/* Participant-scoped Rent a Car reservations and private handover evidence. */\n',parts=source.split(marker);if(parts.length===2)source=parts[0]+'\n';else assert.equal(parts.length,1,'single reviewed V4.22 rental account module');}if(name==='personal-account.css'){const rentalRules='\n#austaAccountModal .austa-v39-rental-field{display:grid;gap:7px;margin:10px 0;color:#4f535b;font-size:14px;line-height:1.4}\n#austaAccountModal .austa-v39-rental-field input,#austaAccountModal .austa-v39-rental-field select{box-sizing:border-box;width:100%;min-height:42px;padding:9px 11px;border:1px solid #d6d8dd;border-radius:8px;background:#fff;color:#202124;font:inherit}\n#austaAccountModal .austa-v39-rental-inspection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px;padding:16px;border:1px solid #e3e4e8;border-radius:12px;background:#fafbfc}\n#austaAccountModal .austa-v39-rental-inspection h4,#austaAccountModal .austa-v39-rental-inspection [role=status]{grid-column:1/-1}\n#austaAccountModal .austa-v39-rental-inspection input[type=file]{font-size:12px}\n@media(max-width:650px){#austaAccountModal .austa-v39-rental-inspection{grid-template-columns:1fr}}\n';const parts=source.split(rentalRules);if(parts.length===2)source=parts[0]+parts[1];else assert.equal(parts.length,1,'single reviewed V4.22 rental CSS block');}let hash=createHash('sha256').update(source).digest('hex');if(hash===entry.v4222||hash===entry.v413||hash===entry.v473||hash===entry.v474||hash===entry.v480||hash===entry.v415||hash===entry.v4151||hash===entry.v4152||hash===entry.v416||hash===entry.v421)return canonical;if(hash===entry.before)return canonical;if(entry.v4318&&hash===entry.v4318){for(const[from,to]of entry.v4318Edits){assert.equal(source.split(from).length,2,'unique V4.3.18 Account settings hunk');source=source.replace(from,()=>to);}hash=createHash('sha256').update(source).digest('hex');}assert.equal(hash,entry.after,'exact V33D3 presentation asset');for(const[from,to]of entry.edits){assert.equal(source.split(from).length,2,'unique V33D3 asset hunk');source=source.replace(from,()=>to);}assert.equal(createHash('sha256').update(source).digest('hex'),entry.before);return canonical;};
 // Remove only the V4.3.16 phone-auth additions and restore the real V4.3.15 branch HTML.
 exports.normalizeToV4315=html=>{
  html=restoreV473AccountController(html);

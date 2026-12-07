@@ -57,8 +57,19 @@ function normalizeV412ListingPublish(html){
 }
 // V4.21 exact reviewed script regions only; any mutated region remains visible to historical guards.
 const v421Scripts={
+  "austa-v26-final-fix": ["f5e2fd6d053ac0ab4fd3944e72ebbfd27161fb3d75a17414b23b99fb294399c8","33ca571c27fa7faa442e2b906ac21732127c81504f1a95320ce788e069ae79c3"],
+  "austa-v31-final-repair": ["7c2a20a785c69d65aeb7401c55ad8ae19f2ea2da79fda829b589eb6875251f51","b60e84efcd4e6696800f368e3f6a485c5f0daaaacaec8af4d732aca7219c8515"],
+  "austa-v55-protected-service-forms": ["0d8eecadb550dfca24818c32c9035d4710b9513e96243ac11bcc8e5ed7084976","04bfc881c2c94f5425d1fd56484baacb78cc2b77bab053765986e2336399fc4b"],
+  "austa-real-provider-service-flow": [
+    "bc918ba35bc09a250740473741b642ce021ac7273c47871ba6e62104c7fdd4d0",
+    "5e341ab386fdbb45ba547d880c77d55f65c2db735e40d5fdfa3962707f463235"
+  ],
+  "austa-real-customer-service-orders": [
+    "9dc1eefd6921bc8372316e629cdbfe1aed919c62dcdc84df410f056e8b8aa5d0",
+    "0864f9b616ee74b33457e6c3f544c464cec0182ee5f7e979dce43f27d2f005c6"
+  ],
   "austa-v39-account-js": [
-    "4e2146acd7a0d15a59996679d833952e99b276759b280f7d7b5035de2d1074a7",
+    "7e7dc6b5f1c83f4c2665e1602b85635951c2ad28591f0a09ef8ec31c4050058f",
     "ebc5d96c603918a8edf27d04c08167f58710dc220106ffc84f4697779d693c73"
   ],
   "austa-v151-marketplace-js": [
@@ -71,6 +82,16 @@ const v421Scripts={
   ]
 };
 function normalizeV421Html(html){
+ html=normalizeV4226Promotion(html);
+ const accountRoutingGuards=[
+  ["if(el.closest('#austaAccountModal')&&(el.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(el.innerText||el.textContent||'')))return;","if(el.closest('#austaAccountModal'))return;",2,"account urgent/cargo routing guards"],
+  ["if(!b)return;if(b.closest('#austaAccountModal')&&(b.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(b.innerText||b.textContent||'')))return;","if(!b||b.closest('#austaAccountModal'))return;",1,"account protected-click guard"]
+ ];
+ for(const [current,previous,expected,label] of accountRoutingGuards){
+  const count=html.split(current).length-1;
+  assert(count===0||count===expected,"exact reviewed V4.21 "+label);
+  if(count)html=html.split(current).join(previous);
+ }
  let base;
  for(const [id,[current,previous]] of Object.entries(v421Scripts)){
   const tag='<script id="'+id+'">',start=html.indexOf(tag);if(start<0)continue;
@@ -85,6 +106,15 @@ function normalizeV421Html(html){
 }
 exports.normalizeV421Html=normalizeV421Html;
 
+function normalizeV4226Promotion(html){
+ const start=html.indexOf('async function austaV157Open(');if(start<0)return html;
+ const end=html.indexOf('/*\n * Public API.',start);if(end<0)return html;
+ const value=html.slice(start,end);if(digest(value)!=='a1114a004bfc019a852a6d633e625f6a21824bd98687a5dace6563bbd8ffd71d')return html;
+ const base=require('node:child_process').execFileSync('git',['show','711e4bf33dacaa1c4f570fd7b304164d367d8fd8:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+ const a=base.indexOf('async function austaV157Open('),b=base.indexOf('/*\n * Public API.',a),previous=base.slice(a,b);
+ assert.equal(digest(previous),'cb2ea9fd617fab6078b1af3b83ac22b53aaa9912ff3d23a076364afca7015572','exact V4.22.6 promotion predecessor');
+ return html.slice(0,start)+previous+html.slice(end);
+}
 exports.normalizeV461Runtime=html=>{
  html=normalizeV421Html(html);
  html=normalizeV412ListingPublish(html);
@@ -359,10 +389,10 @@ function normalizeV418FirstPaint(html){
  const currentLegacyAddListing="if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){";const historicalLegacyAddListing="if(top&&!document.getElementById('v32HeaderAddListing')){";const guardCount=html.split(currentLegacyAddListing).length-1;assert(guardCount<=1,'at most one exact V4.18 legacy listing fallback guard');if(guardCount)html=html.replace(currentLegacyAddListing,historicalLegacyAddListing);
  return html;
 }
-exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(html)));
+exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))));
 const files={
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
- "assets/homepage/v48-homepage.css": "bb10ad56f5a72aca8e8f779f800c6a82af544a1c93a5ee3a2be535cf2256327a",
+ "assets/homepage/v48-homepage.css": "da012063d8fdb6baf2ce9ff2e320eebfcc53b8c0c02a8de417a69bf497475599",
  "assets/runtime/environment.js": "44c719cdf9cab0a7a328d4149e025dad1abcc0a2dd55dc47700684368fcd53f4",
  "assets/marketplace/listing-publish.js": "a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f",
  ".github/workflows/v356-cloudflare-test.yml": "77cbcefae544d721b6da36e341f21896052c74531c69fe8ac941b395b81325c5",
@@ -459,7 +489,7 @@ const files={
  "assets/marketplace/category-filters.js": "4b1a5604acbdbd9b398836901a580c6220daea276bdc06202964209e2aa0ab7f",
  "assets/marketplace/listing-cards.js": "340073630c7a125f3cc1b7f032f66ba37840d3bba081dacd4c396294820d46be",
  "assets/marketplace/listing-detail.js": "5a53b3563bd7cc866c683fbc3b685911a6ae5bf02556b39269a51b9992b4f888",
- "assets/marketplace/listing-lifecycle.js": "d0957f30e8fcc823d9e36c072ac8f8ea669c5ed806ca1da2adda6544891df5e9",
+ "assets/marketplace/listing-lifecycle.js": "7970239312f607c8e4686101f6d491d162c0b1ffd901b711e86df03cd511e138",
  "assets/marketplace/seller-intent.js": "043f8ef855069f7e70fbe57da992f24728c3b6c842ca9c1cd24d92856147a7c9",
  "assets/marketplace/seller-page.js": "54a2c4eac176ff96dc8a89eda2ffccb289f0eedcb6110d0c02d53fb326b4b20a",
  "assets/vehicle/vin.js": "84bc7d7e214fd8ae776c1680ca5bcac0209839375d2b622b6a577c7312c3f242",
@@ -471,7 +501,7 @@ const files={
  "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
  "assets/account/my-vehicles.js": "90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864",
  "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
- "assets/account/account-page-v415.css": "9fb08a874cfe4437cbbda7ce0d7afe2a61f1ec1f0b2d1a8242713f43dd0f4ba9",
+ "assets/account/account-page-v415.css": "7f8b926ee3026419f61dd735553a8f42ef60ad9f26e454a3e0ba8af69972eb79",
   "assets/marketplace/listing-fullscreen.css": "90b7be1df560be653061582359ef3b8034b74f6ca831ad04f1c6bd3fc59dd284",
  "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",
@@ -755,6 +785,20 @@ exports.v417ExactAssetExclusions=Object.freeze([
  ':(exclude)assets/homepage/google-play-v419.webp',
  ':(exclude)assets/homepage/premium-homepage.css',
  ':(exclude)assets/homepage/premium-homepage.js'
+]);
+exports.v4224ExactScopeExclusions=Object.freeze([
+ ':(exclude)supabase/migrations/20261207120000_v4224_service_work_report.sql',
+ ':(exclude)supabase/migrations/20261207160000_v4225_service_order_history.sql',
+ ':(exclude)backend/a-usta56/tools/v4225-live-e2e.mjs',
+ ':(exclude)tools/windows/A-USTA-V4225-Local-APK.ps1',
+ ':(exclude)tests/db/v4225-service-order-history.test.cjs',
+ ':(exclude)tests/db/v4225-isolated-capacity.test.cjs',
+ ':(exclude)tests/helpers/v4224-service-flow-baseline.cjs',
+ ':(exclude)tests/helpers/p2f1-baseline.cjs',
+ ':(exclude)tests/helpers/homepage-baseline.cjs',
+ ':(exclude)tests/category-detail-presentation.test.cjs',
+ ':(exclude)tests/marketplace-has-video.test.cjs',
+ ':(exclude)tests/personal-account.test.cjs'
 ]);
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
 files["supabase/migrations/20261205150000_v420_vehicle_maintenance_reminders.sql"]="cbbc862ba6ab65d8a8c9b7090a6bfdc050586f35baf90d3fb3132da3c05b5b31";

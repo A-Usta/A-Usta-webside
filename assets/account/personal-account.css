@@ -52,6 +52,12 @@
 #austaAccountModal .austa-v39-form input,#austaAccountModal .austa-v39-form textarea,#austaAccountModal .austa-v39-form select{background:#fff;color:#202124;border:1px solid #d6d8dd;font-size:16px}
 #austaAccountModal .austa-v39-btn,#austaAccountModal .austa-business-entry button{background:#fff;color:#252525;border:1px solid #d6d7dc;padding:11px 16px;font-size:15px;border-radius:9px;cursor:pointer}
 #austaAccountModal .austa-v39-btn.primary{background:#202124;color:#fff;border-color:#202124}
+#austaAccountModal .austa-v39-rental-field{display:grid;gap:7px;margin:10px 0;color:#4f535b;font-size:14px;line-height:1.4}
+#austaAccountModal .austa-v39-rental-field input,#austaAccountModal .austa-v39-rental-field select{box-sizing:border-box;width:100%;min-height:42px;padding:9px 11px;border:1px solid #d6d8dd;border-radius:8px;background:#fff;color:#202124;font:inherit}
+#austaAccountModal .austa-v39-rental-inspection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px;padding:16px;border:1px solid #e3e4e8;border-radius:12px;background:#fafbfc}
+#austaAccountModal .austa-v39-rental-inspection h4,#austaAccountModal .austa-v39-rental-inspection [role=status]{grid-column:1/-1}
+#austaAccountModal .austa-v39-rental-inspection input[type=file]{font-size:12px}
+@media(max-width:650px){#austaAccountModal .austa-v39-rental-inspection{grid-template-columns:1fr}}
 #austaAccountModal .austa-business-entry{margin:30px 0}
 #austaAccountModal .austa-business-entry h3{margin-top:0}
 #austaAccountModal .austa-v39-free{color:#303238}
