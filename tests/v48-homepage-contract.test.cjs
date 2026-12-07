@@ -26,7 +26,7 @@ test('V4.8 social destinations stay centralized and reject non-official profiles
 test('V4.8 visual palette keeps white surfaces, red marketplace accents and the full-bleed legal bar',()=>{
  const css=read('assets/homepage/v48-homepage.css');
  assert.match(css,/--austa-v48-red:#ff0000/);assert.match(css,/--austa-v48-green:#176244/);assert.match(css,/#home\{--v35-width:1520px!important\}/);
- assert.match(css,/#austaV351TopAd\{margin-block:0!important/);assert.match(css,/#home \.v34-search button\[type=submit\].*background:var\(--austa-v48-red\)/);
+ assert.match(css,/#austaV351TopAd\{margin-block:0!important/);assert.match(css,/#home #austaHomeSearch \.v34-search-actions button\[type=submit\].*background:var\(--austa-v48-green,#176244\)/);
  assert.match(css,/#home #serviceGrid \.service-card \.service-icon\{color:var\(--austa-v48-red\)!important;background:#fff1f1!important/);assert.match(css,/#home #austaV107ListingCategories \.austa-v107-category:hover \.austa-v107-category-icon/);assert.match(read('assets/homepage/service-experience.css'),/stroke='%23ff0000'/);assert.match(read('assets/account/personal-account.css'),/button\[data-page="admin-kyc"\].active\{background:#fff1f1!important;color:#FF0000!important\}/);
  assert.match(css,/html,body,#home,#austaSectorShowcases,#austaProfessionalFooter,#austaV169DBrandCatalog\{background:#fff!important/);assert.match(css,/#home #austaHomeSearch\{background-image:none!important/);assert.match(css,/#home \.v34-search-grid\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);assert.match(css,/#austaProfessionalFooter \.v34-footer-bottom::before[\s\S]*?background:#ff0000/);assert.match(css,/#austaProfessionalFooter \.v34-footer-bottom\{display:grid!important;grid-template-columns:minmax\(180px,1fr\) minmax\(0,2fr\) minmax\(180px,1fr\)/);assert.match(css,/#austaProfessionalFooter \.v34-footer-disclaimer\{text-align:center\}/);assert.match(css,/@media\(max-width:650px\)[\s\S]*?\.v34-footer-disclaimer\{grid-column:1\/-1/);assert.match(css,/@media\(max-width:420px\)/);assert.doesNotMatch(css,/body\s*\{[^}]*background\s*:\s*red/i);
  assert.match(css,/#austa-runtime-env\[data-runtime-environment="production"\]\{display:none!important\}/);assert.match(css,/#austa-charging-dialog\[hidden\],#austaHomeSearch \.v352-advanced\[hidden\]\{display:none!important\}/);
@@ -63,10 +63,10 @@ test('V4.9 dealer order filter validates choices and applies the shared public D
  const polish=read('assets/homepage/header-search-polish.js');assert.match(polish,/quickGrid\.after\(actions,details\)/);
 });
 
-test('V4.22.7 homepage and account use the same green publish/category palette',()=>{
+test('V4.22.8 red category strips and matching green action buttons',()=>{
  const home=read('assets/homepage/v48-homepage.css'),account=read('assets/account/account-page-v415.css');
- assert.match(home,/body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\],body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\] \.v351-main-row\{background:var\(--austa-v48-green,#176244\)!important\}/);
+ assert.match(home,/body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\],body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\] \.v351-main-row\{background:#d92d20!important\}/);
  assert.match(account,/#austaHeaderAddListing\{[^}]*background:var\(--austa-v48-green,#176244\)!important[^}]*border-radius:6px!important/);
- assert.match(account,/\.pa-v415-category-nav\{[^}]*background:var\(--austa-v48-green,#176244\)/);
- assert.match(account,/\.pa-v415-category-nav button\{[^}]*background:var\(--austa-v48-green,#176244\)/);
+ assert.match(account,/\.pa-v415-category-nav\{[^}]*background:#ff0000/);
+ assert.match(account,/\.pa-v415-category-nav button\{[^}]*background:#ff0000/);
 });

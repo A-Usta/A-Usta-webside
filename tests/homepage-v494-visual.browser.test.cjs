@@ -51,7 +51,7 @@ test('V4.9.4 compact search, legal contact and five functional service cards at 
   await actions.getByRole('button',{name:'Sıfırla'}).click();
   assert.equal(await form.locator('#v494AdvancedFilters').evaluate(node=>node.hidden),true);
   assert.equal(await form.locator('[name=brand]').inputValue(),'');
-  assert.equal(await page.locator('#austaHomeSearch button[type=submit]').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(255, 0, 0)');
+  assert.equal(await page.locator('#austaHomeSearch button[type=submit]').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(23, 98, 68)');
 
   const serviceLabels=await page.locator('#austaTopUrgentV24>*').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')||node.querySelector('h3,strong')?.textContent.trim()));
   assert.deepEqual(serviceLabels,['Usta çağır — xidmət sifarişi','Evakuator sifarişi','Yükdaşıma sifarişi','Yaxın xidmətlər — A-USTA Xidmət Xəritəsi','Elektrik şarj — şirkətlər, stansiyalar və rezervasiyalar']);
