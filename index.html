@@ -11904,6 +11904,8 @@ async function austaV157Open(item, initialPackageType = 'boost') {
 
 
   let selectedPlanCode = null;
+  let promotionIntentBusy = false;
+  const promotionRequestIds = new Map();
 
 
   const overlay =
@@ -12810,7 +12812,7 @@ async function austaV157Open(item, initialPackageType = 'boost') {
     overlay.querySelector(
       '#austaV157Checkout'
     ).disabled =
-      !plan;
+      !plan || promotionIntentBusy;
   }
 
 
@@ -12930,95 +12932,37 @@ async function austaV157Open(item, initialPackageType = 'boost') {
 
 
   overlay
-    .querySelector(
-      '#austaV157Checkout'
-    )
-    .addEventListener(
-      'click',
-      () => {
-
-        const pack =
-          selectedPackage();
-
-        const plan =
-          selectedPlan();
-
-
-        if (!pack || !plan) {
-          return;
-        }
-
-
-        const orderDraft = {
-
-          listingId:
-            item.id,
-
-          listingTable:
-            item.__austa_table,
-
-          listingSource:
-            item.__austa_source || null,
-
-          packageType:
-            selectedPackageType,
-
-          planCode:
-            plan.code,
-
-          displayAmount:
-            plan.price,
-
-          currency:
-            'AZN',
-
-          paymentStatus:
-            'not_started',
-
-          createdAt:
-            new Date()
-              .toISOString()
-
-        };
-
-
-        console.log(
-          'A-USTA V157 PROMOTION ORDER DRAFT:',
-          orderDraft
-        );
-
-
-        window.dispatchEvent(
-          new CustomEvent(
-            'austa:v157:checkout',
-            {
-              detail: {
-                ...orderDraft,
-                item
-              }
-            }
-          )
-        );
-
-
-        alert(
-          'Paket seçimi hazırdır.\n\n' +
-          pack.name +
-          ' — ' +
-          plan.label +
-          '\n' +
-          austaV157Money(
-            plan.price
-          ) +
-          '\n\n' +
-          'Real bank kartı ödənişi ' +
-          'backend/payment inteqrasiyası ' +
-          'qoşulduqdan sonra burada açılacaq.\n\n' +
-          'Hazırda paket aktivləşdirilmədi.'
-        );
+    .querySelector('#austaV157Checkout')
+    .addEventListener('click', async () => {
+      const pack = selectedPackage(), plan = selectedPlan();
+      if (!pack || !plan || promotionIntentBusy) return;
+      const source = ({provider:'service_provider',dealer:'auto_dealer'})[item.__austa_source] || item.__austa_source;
+      const client = window.AUSTA_SUPABASE;
+      if (!client || !window.crypto?.randomUUID || !['vehicle','marketplace','service_provider','auto_dealer'].includes(source)) {
+        alert('Ödəniş sorğusu hazırda əlçatan deyil.'); return;
       }
-    );
-
+      promotionIntentBusy = true;
+      renderSummary();
+      try {
+        const requestId = promotionRequestIds.get(plan.code) || window.crypto.randomUUID();
+        promotionRequestIds.set(plan.code, requestId);
+        const result = await client.rpc('austa_create_promotion_payment_intent', {
+          p_source: source, p_listing_id: item.id, p_plan_code: plan.code, p_request_id: requestId
+        });
+        if (result.error) throw result.error;
+        const row = Array.isArray(result.data) ? result.data[0] : result.data;
+        if (!row || row.status !== 'pending' || row.currency !== 'AZN' || Number(row.amount_minor) !== Math.round(plan.price * 100)) {
+          throw new Error('Server tarifi və ya ödəniş statusu təsdiqlənmədi.');
+        }
+        alert(pack.name + ' — ' + plan.label + '\n' + austaV157Money(plan.price) +
+          '\n\nÖdəniş provayderi qoşulmayıb. Sorğu ödəniş hazırlığı kimi saxlanılıb; pul tutulmadı və paket aktivləşdirilmədi.');
+      } catch (error) {
+        alert('Ödəniş sorğusu təsdiqlənmədi. Səhifəni yeniləyib yenidən yoxlayın.');
+      } finally {
+        promotionIntentBusy = false;
+        renderSummary();
+      }
+    });
 
   renderPackages();
 

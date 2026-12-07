@@ -17,7 +17,7 @@ vm.runInNewContext(`(function(exports,module){${currencyJs}\n})(module.exports,m
 const tsModule = { exports: {} };
 const js = ts.transpile(marketplaceSource, { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
 vm.runInNewContext(`(function(exports,module,require){${js}\n})(module.exports,module,require)`, { module: tsModule, require: name => name === './currency' ? currencyModule.exports : require(name) });
-const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, listHome, attachMedia, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
+const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, listHome, attachMedia, attachCardMedia, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
 const formOptionsModule = { exports: {} };
 const formOptionsJs = ts.transpile(read('src/lib/listing-form-options.ts'), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
 vm.runInNewContext(`(function(exports,module){${formOptionsJs}\n})(module.exports,module)`, { module: formOptionsModule });
@@ -141,7 +141,7 @@ test('homepage switches the selected category above adaptive search and queries 
   assert.match(appSource, /CATEGORIES\.map\(c=>/);
   assert.match(appSource, /setHomeCategory\(c\.key\);setSearch\(''\);setQuerySearch\(''\);setHomeBrand\(''\);setHomeModel\(''\);setDraftFilters\(\{\}\);setAppliedFilters\(\{\}\)/);
   assert.match(appSource, /listCategory\(sb,activeCategory,\{from:0,to:19,search:querySearch,brand:homeBrand,model:homeModel,filters:appliedFilters,displayCurrency\}\)/);
-  assert.match(appSource, /setRows\(selected\.slice\(0,12\)\);setLoading\(false\)/);
+  assert.match(appSource, /setRows\(previous=>retainCardMedia\(previous,selected\.slice\(0,12\)\)\);setLoading\(false\)/);
   assert.match(appSource, /CATEGORY_FILTERS\[homeCategory\]/);
 });
 
@@ -305,4 +305,28 @@ test('home promotions and early category pages request only needed server rows',
   assert.equal(calls[0].p_page_size,40);
   await listHome(client,'',true);
   assert.equal(calls[1].p_promotions_only,true);
+});
+
+
+test('visible cards fetch only covers in one query and one signing batch',async()=>{
+  const category=categoryConfig('cars'),calls=[],rows=[
+    {id:'cover-1',listing_id:'one',storage_path:'owner/one/cover.jpg',media_type:'image',is_cover:true},
+    {id:'cover-2',listing_id:'two',storage_path:'owner/two/cover.jpg',media_type:'image',is_cover:true},
+    {id:'unrelated',listing_id:'other',storage_path:'other/other/image.jpg',media_type:'image',is_cover:true},
+  ];
+  const client={from(table){calls.push(['query',table]);return {select(){return this},in(column,ids){assert.equal(column,'listing_id');assert.deepEqual([...ids],['one','two']);return this},eq(column,value){assert.equal(column,'is_cover');assert.equal(value,true);return this},order(){return this},then(resolve){return Promise.resolve({data:rows,error:null}).then(resolve)}}},storage:{from(bucket){assert.equal(bucket,category.bucket);return {async createSignedUrls(paths,ttl){calls.push(['sign',...paths]);assert.equal(ttl,3600);return {data:paths.map(path=>({path,signedUrl:'https://test.invalid/'+path,error:null}))}}}}}};
+  const cards=await attachCardMedia(client,category,['one','two'].map(id=>({id,_category:'cars',_source:'vehicle'})));
+  assert.equal(calls.length,2);assert.deepEqual(calls[1],['sign','owner/one/cover.jpg','owner/two/cover.jpg']);
+  assert.equal(cards[0]._media[0].id,'cover-1');assert.equal(cards[1]._media[0].id,'cover-2');
+});
+
+test('gallery signs image, video and poster together and never uses denied paths',async()=>{
+  const category=categoryConfig('cars'),calls=[],rows=[
+    {id:'a',listing_id:'one',storage_path:'owner/one/a.jpg',media_type:'image'},
+    {id:'b',listing_id:'one',storage_path:'owner/one/b.mp4',poster_path:'owner/one/b.jpg',media_type:'video'},
+    {id:'c',listing_id:'one',storage_path:'owner/one/c.jpg',media_type:'image'}
+  ];
+  const client={from(){return {select(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:rows,error:null}).then(resolve)}}},storage:{from(){return {async createSignedUrls(paths){calls.push([...paths]);return {data:paths.map(path=>({path,signedUrl:path.endsWith('/c.jpg')?null:'https://test.invalid/'+path,error:path.endsWith('/c.jpg')?'denied':null}))}}}}}};
+  const listing=await attachMedia(client,category,{id:'one',_category:'cars',_source:'vehicle'});
+  assert.equal(calls.length,1);assert.equal(calls[0].length,4);assert.equal(listing._media.length,2);assert.equal(listing._media[1].poster_url,'https://test.invalid/owner/one/b.jpg');
 });

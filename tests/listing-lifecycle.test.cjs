@@ -159,3 +159,19 @@ test('account, direct owner package and edit entry points use the actual lifecyc
 for(const [type,status] of [['cars','rented'],['rent','sold'],['parts','rented'],['service','sold'],['usta','rented'],['dealer','sold'],['dealer','rented']])test(type+' incompatible persisted '+status+' cannot reactivate',async()=>{
  const f=fixture(type,status);await assert.rejects(f.transition('reactivate'));assert.equal(f.writes().length,0);
 });
+
+test('web checkout uses the shared server-priced pending intent and never activates without payment',async()=>{
+ const start=html.indexOf("    .querySelector('#austaV157Checkout')\n    .addEventListener('click', async () => {");
+ assert(start>=0);
+ const a=html.indexOf('async () => {',start),b=html.indexOf('\n    });',a);
+ const handler=html.slice(a,b)+'\n    }';
+ const requests=[],alerts=[],ids=new Map();
+ const context={selectedPackage:()=>({name:'VIP'}),selectedPlan:()=>({code:'vip_1d',label:'1 gün',price:3}),promotionIntentBusy:false,promotionRequestIds:ids,renderSummary(){},item:{id:'listing',__austa_source:'vehicle'},window:{crypto:{randomUUID:()=> 'request-id'},AUSTA_SUPABASE:{async rpc(name,params){requests.push({name,params});return {data:[{status:'pending',currency:'AZN',amount_minor:300}],error:null}}}},alert:message=>alerts.push(message),austaV157Money:n=>n+' AZN'};
+ const checkout=vm.runInNewContext('('+handler+')',context);
+ await checkout();await checkout();
+ assert.equal(requests.length,2);assert.equal(requests[0].name,'austa_create_promotion_payment_intent');
+ assert.equal(requests[0].params.p_request_id,requests[1].params.p_request_id);assert.equal(requests[0].params.p_source,'vehicle');
+ assert.match(alerts[0],/paket aktivləşdirilmədi/);
+ context.window.AUSTA_SUPABASE.rpc=async()=>({data:[{status:'paid',currency:'AZN',amount_minor:300}],error:null});
+ await checkout();assert.match(alerts.at(-1),/təsdiqlənmədi/);
+});

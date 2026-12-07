@@ -105,7 +105,17 @@ function normalizeV421Html(html){
 }
 exports.normalizeV421Html=normalizeV421Html;
 
+function normalizeV4226Promotion(html){
+ const start=html.indexOf('async function austaV157Open(');if(start<0)return html;
+ const end=html.indexOf('/*\n * Public API.',start);if(end<0)return html;
+ const value=html.slice(start,end);if(digest(value)!=='a1114a004bfc019a852a6d633e625f6a21824bd98687a5dace6563bbd8ffd71d')return html;
+ const base=require('node:child_process').execFileSync('git',['show','711e4bf33dacaa1c4f570fd7b304164d367d8fd8:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+ const a=base.indexOf('async function austaV157Open('),b=base.indexOf('/*\n * Public API.',a),previous=base.slice(a,b);
+ assert.equal(digest(previous),'cb2ea9fd617fab6078b1af3b83ac22b53aaa9912ff3d23a076364afca7015572','exact V4.22.6 promotion predecessor');
+ return html.slice(0,start)+previous+html.slice(end);
+}
 exports.normalizeV461Runtime=html=>{
+ html=normalizeV4226Promotion(html);
  html=normalizeV421Html(html);
  html=normalizeV412ListingPublish(html);
  const runtimeTag='<script src="assets/runtime/environment.js"></script>\n';
@@ -382,7 +392,7 @@ function normalizeV418FirstPaint(html){
 exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))));
 const files={
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
- "assets/homepage/v48-homepage.css": "bb10ad56f5a72aca8e8f779f800c6a82af544a1c93a5ee3a2be535cf2256327a",
+ "assets/homepage/v48-homepage.css": "44e88894dc2687aee9cbada216afbb112a31128953138d57ab207946121f70c3",
  "assets/runtime/environment.js": "44c719cdf9cab0a7a328d4149e025dad1abcc0a2dd55dc47700684368fcd53f4",
  "assets/marketplace/listing-publish.js": "a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f",
  ".github/workflows/v356-cloudflare-test.yml": "77cbcefae544d721b6da36e341f21896052c74531c69fe8ac941b395b81325c5",
@@ -479,7 +489,7 @@ const files={
  "assets/marketplace/category-filters.js": "4b1a5604acbdbd9b398836901a580c6220daea276bdc06202964209e2aa0ab7f",
  "assets/marketplace/listing-cards.js": "340073630c7a125f3cc1b7f032f66ba37840d3bba081dacd4c396294820d46be",
  "assets/marketplace/listing-detail.js": "5a53b3563bd7cc866c683fbc3b685911a6ae5bf02556b39269a51b9992b4f888",
- "assets/marketplace/listing-lifecycle.js": "d0957f30e8fcc823d9e36c072ac8f8ea669c5ed806ca1da2adda6544891df5e9",
+ "assets/marketplace/listing-lifecycle.js": "7970239312f607c8e4686101f6d491d162c0b1ffd901b711e86df03cd511e138",
  "assets/marketplace/seller-intent.js": "043f8ef855069f7e70fbe57da992f24728c3b6c842ca9c1cd24d92856147a7c9",
  "assets/marketplace/seller-page.js": "54a2c4eac176ff96dc8a89eda2ffccb289f0eedcb6110d0c02d53fb326b4b20a",
  "assets/vehicle/vin.js": "84bc7d7e214fd8ae776c1680ca5bcac0209839375d2b622b6a577c7312c3f242",
@@ -491,7 +501,7 @@ const files={
  "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
  "assets/account/my-vehicles.js": "90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864",
  "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
- "assets/account/account-page-v415.css": "633f9468efafd6e1ef2682762dd2505888a9db668e9349b36d16192caaf86b62",
+ "assets/account/account-page-v415.css": "7f8b926ee3026419f61dd735553a8f42ef60ad9f26e454a3e0ba8af69972eb79",
   "assets/marketplace/listing-fullscreen.css": "90b7be1df560be653061582359ef3b8034b74f6ca831ad04f1c6bd3fc59dd284",
  "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",

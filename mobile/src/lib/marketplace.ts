@@ -256,21 +256,66 @@ export async function listCategory(client: SupabaseClient, category: Category, o
   return rows.slice(0,end-start+1);
 }
 
+// Batch signing preserves Storage authorization for each path. The bounded
+// fallback is used only by older clients/test adapters without batch support.
+async function signListingMedia(client:SupabaseClient,category:Category,rows:Record<string,any>[]):Promise<Media[]>{
+  if(!rows.length)return [];
+  const storage=client.storage.from(category.bucket);
+  if(typeof storage.createSignedUrls!=='function'){
+    const media=await Promise.all(rows.map(async item=>{
+      const {data:signed,error:signedError}=await storage.createSignedUrl(item.storage_path,3600);
+      if(signedError||!signed?.signedUrl)return null;
+      let poster_url:string|undefined;
+      if(item.media_type==='video'&&typeof item.poster_path==='string'){
+        const poster=await storage.createSignedUrl(item.poster_path,3600);
+        if(!poster.error&&poster.data?.signedUrl)poster_url=poster.data.signedUrl;
+      }
+      return {...item,url:signed.signedUrl,poster_url} as Media;
+    }));
+    return media.filter(Boolean) as Media[];
+  }
+  const paths=[...new Set(rows.flatMap(item=>[item.storage_path,...(item.media_type==='video'&&typeof item.poster_path==='string'?[item.poster_path]:[])]))];
+  const urls=new Map<string,string>();
+  for(let offset=0;offset<paths.length;offset+=100){
+    const result=await storage.createSignedUrls(paths.slice(offset,offset+100),3600);
+    if(result.error)throw result.error;
+    for(const row of result.data||[])if(!row.error&&row.path&&row.signedUrl)urls.set(row.path,row.signedUrl);
+  }
+  return rows.flatMap(item=>{const url=urls.get(item.storage_path);return url?[{...item,url,poster_url:urls.get(item.poster_path)} as Media]:[];});
+}
+const MEDIA_SELECT='id,listing_id,storage_path,poster_path,media_type,sort_order,is_cover,created_at';
+const validMedia=(row:Record<string,any>)=>typeof row.storage_path==='string'&&['image','video'].includes(row.media_type);
 export async function attachMedia(client: SupabaseClient, category: Category, listing: Listing): Promise<Listing> {
-  const {data,error}=await client.from(category.mediaTable).select('id,listing_id,storage_path,poster_path,media_type,sort_order,is_cover,created_at').eq('listing_id',listing.id).order('sort_order',{ascending:true}).order('created_at',{ascending:true});
-  if(error) throw error;
-  const rows=(data||[]).filter((item:Record<string,any>)=>item.listing_id===listing.id&&typeof item.storage_path==='string'&&['image','video'].includes(item.media_type));
-  const media=await Promise.all(rows.map(async (item:Record<string,any>)=>{
-    const {data:signed,error:signedError}=await client.storage.from(category.bucket).createSignedUrl(item.storage_path,3600);
-    if(signedError||!signed?.signedUrl) return null;
-    let poster_url:string|undefined;
-    if(item.media_type==='video'&&typeof item.poster_path==='string'){
-      const poster=await client.storage.from(category.bucket).createSignedUrl(item.poster_path,3600);
-      if(!poster.error&&poster.data?.signedUrl)poster_url=poster.data.signedUrl;
-    }
-    return {...item,url:signed.signedUrl,poster_url} as Media;
+  const {data,error}=await client.from(category.mediaTable).select(MEDIA_SELECT).eq('listing_id',listing.id).order('sort_order',{ascending:true}).order('created_at',{ascending:true});
+  if(error)throw error;
+  const rows=(data||[]).filter((item:Record<string,any>)=>item.listing_id===listing.id&&validMedia(item));
+  return {...listing,_media:await signListingMedia(client,category,rows)};
+}
+
+/** One media query + batch signing for visible cards, never the full galleries. */
+export async function attachCardMedia(client:SupabaseClient,category:Category,listings:Listing[]):Promise<Listing[]>{
+  if(!listings.length)return [];
+  const ids=new Set(listings.map(row=>row.id));
+  const grouped=new Map<string,Record<string,any>[]>();
+  // Covers first; the bounded fallback handles older listings without a cover.
+  const fields=client.from(category.mediaTable).select(MEDIA_SELECT);
+  const {data,error}=await fields.in('listing_id',[...ids]).eq('is_cover',true).order('sort_order',{ascending:true}).order('created_at',{ascending:true});
+  if(error)throw error;
+  for(const row of data||[])if(ids.has(row.listing_id)&&validMedia(row)){const group=grouped.get(row.listing_id)||[];group.push(row);grouped.set(row.listing_id,group);}
+  const missing=[...ids].filter(id=>!grouped.get(id)?.some(row=>row.media_type==='image'));
+  // Only cards lacking a cover need one per-listing fallback; limit server work.
+  await Promise.all(missing.map(async id=>{
+    const images=await client.from(category.mediaTable).select(MEDIA_SELECT).eq('listing_id',id).eq('media_type','image').order('sort_order',{ascending:true}).order('created_at',{ascending:true}).limit(1);
+    if(images.error)throw images.error;
+    const fallback=images.data?.[0];
+    if(fallback&&fallback.listing_id===id&&validMedia(fallback)){grouped.set(id,[fallback]);return;}
+    const videos=await client.from(category.mediaTable).select(MEDIA_SELECT).eq('listing_id',id).eq('media_type','video').order('sort_order',{ascending:true}).order('created_at',{ascending:true}).limit(1);
+    if(videos.error)throw videos.error;
+    const video=videos.data?.[0];if(video&&video.listing_id===id&&validMedia(video))grouped.set(id,[video]);
   }));
-  return {...listing,_media:media.filter(Boolean) as Media[]};
+  const selected=[...grouped.values()].flatMap(rows=>[rows.find(row=>row.media_type==='image')||rows[0]]);
+  const media=await signListingMedia(client,category,selected);
+  return listings.map(row=>({...row,_media:media.filter(item=>(item as any).listing_id===row.id),_mediaFetchedAt:Date.now()}));
 }
 
 /** Delete a listing and its media using the same owner/path checks as the web lifecycle. */
@@ -328,21 +373,23 @@ export async function createPromotionPaymentIntent(client: SupabaseClient, listi
   return { id: String(row.intent_id), amountMinor: Number(row.amount_minor), currency: row.currency as 'AZN', status: 'pending' as const };
 }
 
-export async function getListing(client: SupabaseClient, category: Category, id: string) {
+export async function getListing(client: SupabaseClient, category: Category, id: string, onPublicReady?: (listing:Listing)=>void) {
   // Authentication is optional for public detail. A missing, expired, or
   // temporarily unreadable session must not block the consent-aware public DTO.
   const publicRead=readPublicListing(client,category,id).then(value=>({value,error:null}),error=>({value:null,error}));
   let auth: { user: { id: string } | null } = { user: null };
-  try {
+  const authRead=(async()=>{try {
     const result=await client.auth.getUser();
     if(!result.error&&result.data.user?.id)auth={user:result.data.user};
   } catch {
     // Continue as a guest; owner-only fallback below is simply unavailable.
-  }
+  }})();
   // Public reads use the consent-aware DTO. Only a missing/private row is
   // followed by an owner-scoped projection; raw VIN comes from the owner RPC.
   const publicResult=await publicRead;if(publicResult.error)throw publicResult.error;
   let listing:Listing|null=publicResult.value;
+  if(listing?.status==='active')onPublicReady?.(listing);
+  await authRead;
   if(auth.user&&(!listing||listing.owner_id===auth.user.id)){
     const owned:any=await client.from(SOURCE_TABLE[category.source]).select(OWNER_LISTING_SELECT[category.source] as any).eq('id',id).eq('owner_id',auth.user.id).maybeSingle();
     if(owned.error)throw owned.error;
