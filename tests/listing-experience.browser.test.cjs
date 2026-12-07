@@ -50,7 +50,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
     const from=text.indexOf(start),to=text.indexOf(finish,from+start.length);
     assert(from>=0&&to>from,'listing persistence scope exists in '+label+': '+start);
     let value=text.slice(from,to);
-    if(label==='branch'&&start==='async function saveDealer(publishAttempt,sellerIntent,createValues){'){
+    if(label==='branch'&&start==='async function saveDealer('){
      // Normalize only the two exact V4.12 image-control presentation deltas inside this broad HTML span.
      const currentHint='            Bir dəfəyə bir neçə şəkil seçin; hər seçim əvvəlkilərə əlavə olunur.';
      const baselineHint='            Şəkilləri bir-bir seçin; hər seçim əvvəlkilərə əlavə olunur. Maksimum 10 şəkil.';
@@ -67,7 +67,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
      const dealerIdBlock='\n        id:\n            publishAttempt.listingId,\n',dealerCount=value.split(dealerIdBlock).length-1;
      assert(dealerCount===0||dealerCount===1,'one exact dealer attempt ID projection');
      if(dealerCount)value=value.replace(dealerIdBlock,'\n');
-     if(start==='async function saveDealer(publishAttempt,sellerIntent,createValues){'){
+     if(start==='async function saveDealer('){
       const payloadPrefix='    const payload = {',ownerLine='        owner_id:',payloadIndex=value.indexOf(payloadPrefix);
       assert(payloadIndex>=0&&value.indexOf(payloadPrefix,payloadIndex+payloadPrefix.length)<0,'one exact dealer payload block');
       const gapStart=payloadIndex+payloadPrefix.length,ownerIndex=value.indexOf(ownerLine,gapStart);
