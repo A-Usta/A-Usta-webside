@@ -88,18 +88,40 @@ async function request(url:string,payload?:any,s:Scenario={},method:'POST'|'PATC
 }
 for(const action of ['offer','approve','reject'])test('F03 runtime '+action+' uses authenticated actor and exact snapshot RPC',async()=>{
  const url=action==='offer'?`/service-order-assignments/${aid}/price-offer`:`/service-orders/${id}/price/${action}`;
- const f=await request(url,action==='offer'?{proposed_price:'30.12',actor_id:customer}:undefined,{actor:action==='offer'?provider:customer});assert.equal(f.response.statusCode,200);
+ const f=await request(url,action==='offer'?{proposed_price:'30.12',actor_id:customer}:undefined,{actor:action==='offer'?provider:customer,order:action==='offer'?{price_status:'estimated',proposed_price:null,final_price:null,price_offered_at:null,price_responded_at:null}:{}});assert.equal(f.response.statusCode,200);
  const rpc=f.calls.find(c=>c[0]==='rpc');assert.equal(rpc[1],'austa_p2c_price_transition');assert.equal(rpc[2].p_actor_id,action==='offer'?provider:customer);assert.equal(rpc[2].p_expected.price_offered_at,f.order.price_offered_at);assert.deepEqual(Object.keys(rpc[2].p_expected).sort(),['final_price','price_offered_at','price_responded_at','price_status','proposed_price']);assert.ok(f.response.json().order);assert.ok(f.response.json().price);
+});
+test('F03 provider cannot replace a quote while the customer decision is pending',async()=>{
+ const f=await request(`/service-order-assignments/${aid}/price-offer`,{proposed_price:30},{order:{status:'accepted',price_status:'offered',proposed_price:25},assignment:{status:'accepted'}});
+ assert.equal(f.response.statusCode,409);assert.equal(f.calls.some(c=>c[0]==='rpc'),false);
 });
 for(const v of [null,'',false,[],{},' ',Infinity])test('F06 runtime invalid offer rejected before DB '+JSON.stringify(v),async()=>{const f=await request(`/service-order-assignments/${aid}/price-offer`,{proposed_price:v});assert.equal(f.response.statusCode,400);assert.deepEqual(f.calls,[]);});
 for(const code of ['40001','55P03','22003','42501'])test('F03 runtime RPC '+code+' mapped safely',async()=>{const f=await request(`/service-order-assignments/${aid}/price-offer`,{proposed_price:25},{rpcError:{code}});assert.equal(f.response.statusCode,code==='22003'?400:code==='42501'?403:409);});
 for(const action of ['start','complete','cancel'])test('F05 runtime '+action+' uses one atomic transition',async()=>{
  const stage=action==='complete'?'after':'before',status=action==='complete'?'in_progress':'accepted';
- const f=await request(action==='cancel'?`/service-orders/${id}/cancel`:`/service-order-assignments/${aid}/${action}`,action==='cancel'?undefined:{},{actor:action==='cancel'?customer:provider,order:{status,price_status:'confirmed',final_price:25,evidence_files:[{category:stage,assignment_id:aid,path:'some/path',bucket:'service-evidence'}]},assignment:{status}});
+ const f=await request(action==='cancel'?`/service-orders/${id}/cancel`:`/service-order-assignments/${aid}/${action}`,action==='cancel'?undefined:{},{actor:action==='cancel'?customer:provider,order:{status,service_category:'mechanic_service',work_report:{assignment_id:aid,parts_replaced:[],work_performed:'Təmir edildi',updated_at:'2026-12-07T00:00:00Z'},price_status:'confirmed',final_price:25,evidence_files:[{category:stage,assignment_id:aid,path:'some/path',bucket:'service-evidence'}]},assignment:{status}});
  assert.equal(f.response.statusCode,200);const calls=f.calls.filter(c=>c[0]==='rpc');assert.equal(calls.length,1);assert.equal(calls[0][1],'austa_p2c_order_transition');assert.equal(calls[0][2].p_action,action);assert.equal(calls[0][2].p_actor_id,action==='cancel'?customer:provider);
 });
+test('F05 confirmed price cannot change at completion without customer approval',async()=>{
+ const f=await request(`/service-order-assignments/${aid}/complete`,{final_price:31},{order:{status:'in_progress',service_category:'mechanic_service',price_status:'confirmed',final_price:25,work_report:{assignment_id:aid,parts_replaced:[],work_performed:'Təmir edildi.',updated_at:'2026-12-07T00:00:00Z'},evidence_files:[{category:'after',assignment_id:aid,path:'some/path',bucket:'service-evidence'}]},assignment:{status:'in_progress'}});
+ assert.equal(f.response.statusCode,409);assert.equal(f.calls.some(c=>c[0]==='rpc'),false);
+});
+test('F05 mechanic completion refuses missing persistent work report',async()=>{
+ const f=await request(`/service-order-assignments/${aid}/complete`,{final_price:25},{order:{status:'in_progress',service_category:'mechanic_service',price_status:'confirmed',final_price:25,evidence_files:[{category:'after',assignment_id:aid,path:'some/path',bucket:'service-evidence'}]},assignment:{status:'in_progress'}});
+ assert.equal(f.response.statusCode,409);assert.equal(f.calls.some(c=>c[0]==='rpc'),false);
+});
+test('F05 work report validates before database writes',async()=>{
+ for(const body of [{parts_replaced:'oil',work_performed:'Done'},{parts_replaced:[],work_performed:'x'},{parts_replaced:Array(51).fill('part'),work_performed:'Done'},{parts_replaced:[''],work_performed:'Done'}]){
+  const f=await request(`/service-order-assignments/${aid}/work-report`,body,{order:{status:'in_progress'},assignment:{status:'in_progress'}});
+  assert.equal(f.response.statusCode,400);assert.deepEqual(f.calls,[]);
+ }
+});
+test('F05 work report is saved only by the assigned provider during mechanic work',async()=>{
+ const f=await request(`/service-order-assignments/${aid}/work-report`,{parts_replaced:['Yağ filtri','Mühərrik yağı','Yağ filtri'],work_performed:'Yağ və filtr dəyişdirildi.'},{order:{status:'in_progress',service_category:'mechanic_service'},assignment:{status:'in_progress'}});
+ assert.equal(f.response.statusCode,200);const write=f.calls.find(c=>c[0]==='update');assert.equal(write[1],'service_orders');assert.deepEqual(write[2].work_report.parts_replaced,['Yağ filtri','Mühərrik yağı']);assert.equal(write[2].work_report.assignment_id,aid);
+});
 test('F06 supplied invalid completion enum rejected even with confirmed price',async()=>{const f=await request(`/service-order-assignments/${aid}/complete`,{price_status:'invalid'},{order:{price_status:'confirmed'}});assert.equal(f.response.statusCode,400);assert.deepEqual(f.calls,[]);});
-test('F06 CREATE ignores managed extras and preserves decimals/nulls',async()=>{const f=await request('/service-orders',{service_category:'mechanic_service',estimated_price_min:'1.234',estimated_price_max:'2.345',customer_id:provider,status:'completed',customer_note:'  note  '},{actor:customer},'POST');assert.equal(f.response.statusCode,201);const row=f.calls.find(c=>c[0]==='insert')[2];assert.equal(row.customer_id,customer);assert.equal(row.estimated_price_min,1.234);assert.equal(row.customer_note,'note');assert.ok(!Object.hasOwn(row,'status'));});
+test('F06 mechanic CREATE ignores client estimates and managed extras',async()=>{const f=await request('/service-orders',{service_category:'mechanic_service',estimated_price_min:'1.234',estimated_price_max:'2.345',price_status:'estimated',customer_id:provider,status:'completed',customer_note:'  note  '},{actor:customer},'POST');assert.equal(f.response.statusCode,201);const row=f.calls.find(c=>c[0]==='insert')[2];assert.equal(row.customer_id,customer);assert.equal(row.estimated_price_min,null);assert.equal(row.estimated_price_max,null);assert.equal(row.price_status,'unknown');assert.equal(row.customer_note,'note');assert.ok(!Object.hasOwn(row,'status'));});
 for(const code of ['40001','55P03'])test('F05 assignment INSERT guard maps '+code+' to conflict',async()=>{const f=await request(`/service-orders/${id}/assignments`,{provider_id:provider,provider_type:'mechanic'},{actor:customer,order:{status:'pending',service_category:'mechanic_service',service_mode:'mobile'},insertError:{code}},'POST');assert.equal(f.response.statusCode,409);});
 
 // Runtime evidence route, including actual multipart parsing and attempt-scoped cleanup.
