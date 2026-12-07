@@ -39,7 +39,7 @@ function fixture({flag=false, videos=0, images=0, fail, failUploadAt=0, failRela
           state.media.push({id:'new-'+state.relationInserts,...this.row});return {data:null,error:null};
         }
         assert.equal(this.op,'read');
-        assert.ok(this.filters.some(([c,v])=>c==='listing_id'&&v==='listing-1'));
+        assert.ok(this.filters.some(([c,v])=>c==='listing_id'&&v===state.listing.id));
         const videoOnly=this.filters.some(([c,v])=>c==='media_type'&&v==='video');
         if(!videoOnly){const rows=state.media.filter(r=>this.filters.every(([c,v])=>r[c]===v));return {data:this.rangeN?rows.slice(this.rangeN[0],this.rangeN[1]+1):rows,error:null};}
         if(fail==='read')return error('media query failed');
@@ -48,13 +48,13 @@ function fixture({flag=false, videos=0, images=0, fail, failUploadAt=0, failRela
       }
       assert.equal(this.table,'marketplace_listings');
       if(this.op==='insert'){
-        state.writes.push(this.row);state.listing={id:'listing-1',...this.row};
+        state.writes.push(this.row);state.listing={...this.row,id:this.row.id||'listing-1'};
         return {data:{...state.listing},error:null};
       }
       if(this.op==='read')return {data:this.filters.every(([c,v])=>state.listing[c]===v)?{...state.listing}:null,error:null};
       assert.equal(this.op,'update');
       assert.ok(this.filters.some(([c,v])=>c==='owner_id'&&v==='owner-1'));
-      assert.ok(this.filters.some(([c,v])=>c==='id'&&v==='listing-1'));
+      assert.ok(this.filters.some(([c,v])=>c==='id'&&v===state.listing.id));
       if(fail==='update'||(state.failFlagUpdate&&Object.keys(this.row).length===1))return error('listing update failed');
       if(!this.filters.every(([c,v])=>state.listing[c]===v))return error('owner denied');
       state.writes.push(this.row);Object.assign(state.listing,this.row);

@@ -51,12 +51,6 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
     assert(from>=0&&to>from,'listing persistence scope exists in '+label+': '+start);
     let value=text.slice(from,to);
     if(label==='branch'&&/^async function (?:saveVehicle|saveMarketplace|saveProvider|saveDealer)\(/.test(start)){
-     const signature=value.match(/async function (saveVehicle|saveMarketplace|saveProvider|saveDealer)\([^\n]+/);
-     if(signature){
-      const prior=signature[0].replace(', publishAttempt,',',').replace('saveDealer(publishAttempt,','saveDealer(');
-      assert.notEqual(prior,signature[0],'recognized publish attempt parameter');
-      value=value.replace(signature[0],prior);
-     }
      const idLine='        id: publishAttempt.listingId,\n',count=value.split(idLine).length-1;
      assert(count===0||count===1,'one exact attempt ID projection in '+start);
      if(count)value=value.replace(idLine,'');
