@@ -50,6 +50,16 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
     const from=text.indexOf(start),to=text.indexOf(finish,from+start.length);
     assert(from>=0&&to>from,'listing persistence scope exists in '+label+': '+start);
     let value=text.slice(from,to);
+    if(label==='branch'&&start==='async function saveDealer(publishAttempt,sellerIntent,createValues){'){
+     // Normalize only the two exact V4.12 image-control presentation deltas inside this broad HTML span.
+     const currentHint='            Bir dəfəyə bir neçə şəkil seçin; hər seçim əvvəlkilərə əlavə olunur.';
+     const baselineHint='            Şəkilləri bir-bir seçin; hər seçim əvvəlkilərə əlavə olunur. Maksimum 10 şəkil.';
+     assert.equal(value.split(currentHint).length-1,1,'one exact current multi-image helper label');
+     value=value.replace(currentHint,baselineHint);
+     const multipleLine='                    multiple\n';
+     assert.equal(value.split(multipleLine).length-1,1,'one exact multi-image input attribute');
+     value=value.replace(multipleLine,'');
+    }
     if(label==='branch'&&/^async function (?:saveVehicle|saveMarketplace|saveProvider|saveDealer)\(/.test(start)){
      const idLine='        id: publishAttempt.listingId,\n',count=value.split(idLine).length-1;
      assert(count===0||count===1,'one exact attempt ID projection in '+start);
