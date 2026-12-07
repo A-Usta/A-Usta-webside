@@ -18,7 +18,7 @@ function fixture(type='moto',brand='Land Rover',model='Range Rover'){
    assert.equal(this.table,'marketplace_listings');
    if(this.op==='insert')state.row={id:'listing',...json(this.payload)};
    if(this.op==='update'||this.columns==='details'){
-    assert.ok(this.filters.some(([,k,v])=>k==='id'&&v==='listing'));assert.ok(this.filters.some(([,k,v])=>k==='owner_id'&&v==='owner'));
+    assert.ok(this.filters.some(([,k,v])=>k==='id'&&v===state.row.id));assert.ok(this.filters.some(([,k,v])=>k==='owner_id'&&v==='owner'));
     assert.ok(this.filters.every(([,k,v])=>state.row[k]===v));
    }
    if(this.op==='update')Object.assign(state.row,json(this.payload));
@@ -38,7 +38,7 @@ function fixture(type='moto',brand='Land Rover',model='Range Rover'){
  }};
  const status={style:{},textContent:''},button={disabled:false,textContent:''},box={innerHTML:''};
  const document={readyState:'loading',addEventListener(){},querySelectorAll(){return state.nodes},getElementById(id){return id==='austaV153CCategory'?{value:type}:id==='austaV153CFields'?box:id==='austaV153CStatus'?status:id==='austaV153CSave'?button:null}};
- const window={AUSTA_SUPABASE:sb,dispatchEvent(e){state.events.push(e)},AUSTA_MARKETPLACE_CARD_DATA:{salePayload:()=>({})}};
+ let publishAttempt=0;const window={AUSTA_SUPABASE:sb,crypto:{randomUUID:()=>`00000000-0000-4000-8000-${String(++publishAttempt).padStart(12,'0')}`},dispatchEvent(e){state.events.push(e)},AUSTA_MARKETPLACE_CARD_DATA:{salePayload:()=>({})}};
  const context=vm.createContext({window,document,console:{log(){},error(){},warn(){}},CustomEvent:class{constructor(type,init){this.type=type;this.detail=init?.detail}},setTimeout(){},clearTimeout(){},normalize:v=>String(v).toLowerCase()});
  for(const file of ['assets/vehicle/technical.js','assets/vehicle/catalog.js','assets/vehicle/vin.js','assets/marketplace/listing-publish.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context);
  vm.runInContext(script('austa-v153b-all-real-listing-router'),context);
@@ -53,7 +53,7 @@ function fixture(type='moto',brand='Land Rover',model='Range Rover'){
  const data=extra=>({...defaults,details:{},...extra});
  return {state,window,form:window.__form,api:window.AUSTA_V153,status,box,fields,setNodes,
   create:extra=>window.AUSTA_V153.saveListing(type,window.__form.buildRouterInput(type,data(extra))),
-  update:input=>window.AUSTA_V153.updateListing(type,'listing',input),
+  update:input=>window.AUSTA_V153.updateListing(type,state.row.id,input),
   query:filters=>window.__fetch(type,1,filters),
   specs:()=>json(context.marketplaceSpecs({...state.row,category:type}))};
 }

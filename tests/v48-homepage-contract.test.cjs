@@ -67,6 +67,6 @@ test('V4.22.8 red category strips and matching green action buttons',()=>{
  const home=read('assets/homepage/v48-homepage.css'),account=read('assets/account/account-page-v415.css');
  assert.match(home,/body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\],body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\] \.v351-main-row\{background:#d92d20!important\}/);
  assert.match(account,/#austaHeaderAddListing\{[^}]*background:var\(--austa-v48-green,#176244\)!important[^}]*border-radius:6px!important/);
- assert.match(account,/\.pa-v415-category-nav\{[^}]*background:#ff0000/);
- assert.match(account,/\.pa-v415-category-nav button\{[^}]*background:#ff0000/);
+ assert.match(account,/\.pa-v415-category-nav\{[^}]*background:#fff/);
+ assert.match(account,/\.pa-v415-category-nav button\{[^}]*background:#fff;color:#303238/);
 });
