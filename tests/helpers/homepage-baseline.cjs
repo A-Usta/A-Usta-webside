@@ -372,6 +372,7 @@ function normalizeV419ImmediateHomeInit(html){
 }
 exports.normalizeV419ImmediateHomeInit=normalizeV419ImmediateHomeInit;
 function normalizeV418FirstPaint(html){
+ html=html.replaceAll('assets/homepage/header-search-polish.css?v=20261207-1','assets/homepage/header-search-polish.css?v=20261120-1');
  const theme='<html lang="az" data-v35-home="true">';if(!html.includes(theme))return html;assert.equal(html.split(theme).length-1,1,'one exact V4.18 theme bootstrap');html=html.replace(theme,'<html lang="az">');
  const css='<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">\n';const cssCount=html.split(css).length-1;assert(cssCount<=1,'at most one exact V4.18 critical stylesheet');if(cssCount)html=html.replace(css,'');
  const scripts=['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js','assets/homepage/premium-homepage.js','assets/homepage/header-ads.js','assets/homepage/header-search-polish.js','assets/homepage/service-experience.js','assets/marketplace/listing-experience.js'].map(src=>`<script defer blocking="render" src="${src}"></script>\n`);
@@ -389,12 +390,22 @@ function normalizeV418FirstPaint(html){
  const currentLegacyAddListing="if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){";const historicalLegacyAddListing="if(top&&!document.getElementById('v32HeaderAddListing')){";const guardCount=html.split(currentLegacyAddListing).length-1;assert(guardCount<=1,'at most one exact V4.18 legacy listing fallback guard');if(guardCount)html=html.replace(currentLegacyAddListing,historicalLegacyAddListing);
  return html;
 }
-exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))));
+function normalizeV423ListingAttemptIds(html){
+ const marker='        id: publishAttempt.listingId,\n',dealer='        id:\n            publishAttempt.listingId,\n';const count=html.split(marker).length-1,dealerCount=html.split(dealer).length-1;
+ assert((count===0&&dealerCount===0)||(count===3&&dealerCount===1),'only the four listing source INSERT payloads may carry the V4.23 attempt ID');
+ return count||dealerCount?html.replaceAll(marker,'').replace(dealer,''):html;
+}
+function normalizeV4228MediaHelpCopy(html){
+ const current='Bir dəfəyə bir neçə şəkil seçin; hər seçim əvvəlkilərə əlavə olunur.',historical='Bir neçə real şəkil əlavə edə bilərsiniz.';
+ assert(html.split(current).length+html.split(historical).length<=3,'single V4.22.8 listing-media help sentence');
+ return html.replace(current,historical);
+}
+exports.normalize=html=>normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))))));
 const files={
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
  "assets/homepage/v48-homepage.css": "3dc85c10e557849a382989566c0b4644c7381af7c4126e8f90b5d593a20eb838",
  "assets/runtime/environment.js": "44c719cdf9cab0a7a328d4149e025dad1abcc0a2dd55dc47700684368fcd53f4",
- "assets/marketplace/listing-publish.js": "a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f",
+ "assets/marketplace/listing-publish.js": "5dfb33122d9cecf942c02a8fecf11bb15d4553f2914ec661a9052e2c43363b1a",
  ".github/workflows/v356-cloudflare-test.yml": "77cbcefae544d721b6da36e341f21896052c74531c69fe8ac941b395b81325c5",
  "tools/geoapify/cloudflare/.gitignore": "2f21d2245886c2ee7c64b5b515976d29bad0baed47b5fb9e23ff8779179a4393",
  "tools/geoapify/cloudflare/README.md": "3befe6f44a8023a8ca1a4fb7fdd7c5ad1f03f0c1b5a14b354d710d1c87a4dc64",
@@ -456,14 +467,14 @@ const files={
   "assets/marketplace/media-manager.js": "ce19d854d351e20421a18703f02124f17a83e6d93e0da56c6eb8dc2764bb61cd",
   "assets/homepage/service-experience.css": "4a697881b864fa54ac0238df69a8f258b2a8392ed2298e0aa258de6b29e82be4",
   "assets/homepage/service-experience.js": "56f2acd569a377539b08c1d6d6114200f53ab271fddf3f630b014a9f4afd74ac",
-  "assets/homepage/header-search-polish.js": "f9eff8eaaad5afbf14e7d8516648c5dd1ac2a01068491f3f19a73698d090e329",
+ "assets/homepage/header-search-polish.js": "8a589af5a34b1fc19ab92069b7b180fbdc143ab577232d7988a765c95d4f2b56",
   "assets/homepage/austa-usa-order.gif": "d1283362d9ce843768163f3fb96383205d132af7e40723e02fc8524abaa6e25a",
   "assets/homepage/austa-usa-order-wide.gif": "cc3192578f539dbb499dd1850d2fda6184dbf6918fc3d583dd83e3c685b9e19a",
   "assets/homepage/austa-usa-order-slow.webp": "45837f66ffcdc417e9d41049a46b13ae2298168413431070b3182297932278a8",
   "assets/homepage/austa-usa-order-poster.webp": "f62d608700ea12d103bf695b310fa1fb6580fee864c468d12d5906b4378d9aff",
   "assets/homepage/austa-usa-order-wide.webp": "be0b79fac1ef8328bf3312efbe75d506e3e39d8dd2c0a004f38e51b15beb4fb3",
   "assets/homepage/austa-usa-order-wide-poster.webp": "0dad595741e16701cb09aa25e8bbee898095941d91ac22e0ae413cc34f12a1aa",
-  "assets/homepage/header-search-polish.css": "bd1358304fe39dd6c5b3225875a3cb6e6e3bbb475f64ede88adeb80f37360b67",
+ "assets/homepage/header-search-polish.css": "c75ca8f379b1e614537dff39bfc1a737c40354279d55790a18a2f6d635a25ecd",
   "assets/homepage/header-ads.css": "76e1663ec9a5cd49968f2468298e26fa7b353df2b306d484fee711b0df8cef45",
   "assets/homepage/austa-top-static-banner.webp": "7cc48cb6ae8dc30787b104fe4dfe8c742de6ac962f8a296568da995f25a3479e",
   "assets/homepage/austa-usa-order-source.mp4": "dc5476455e4eee8f821f71d1a008645187d009f238a49a36b792a7da873faea7",
@@ -501,7 +512,7 @@ const files={
  "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
  "assets/account/my-vehicles.js": "90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864",
  "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
- "assets/account/account-page-v415.css": "142a9d01a45635db46623d0737a0c8211bb58c0bf2e81da39a01bb8045143e25",
+ "assets/account/account-page-v415.css": "d8bc5359219fb9b0d2db09581664417fe320c6b57d63ed959e049942b2bfc64f",
   "assets/marketplace/listing-fullscreen.css": "90b7be1df560be653061582359ef3b8034b74f6ca831ad04f1c6bd3fc59dd284",
  "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",

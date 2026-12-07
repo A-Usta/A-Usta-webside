@@ -1,4 +1,10 @@
 /* V3.5.2: utility/header, Home vehicle filters and listing category entry only. */
+#austaMainHeader #austaSearchPanel.austa-search-panel{top:calc(100% + 5px);z-index:1200;max-height:min(420px,calc(100vh - 120px));padding:5px;background:#fff;border:1px solid #d8dde3;border-radius:10px;box-shadow:0 14px 36px rgba(20,35,28,.16);color:#202124}
+#austaMainHeader #austaSearchPanel .austa-search-result{display:block;width:100%;min-height:44px;padding:10px 12px;border:0;border-bottom:1px solid #edf0ed;border-radius:6px;background:#fff;color:#26332b;text-align:left;font:inherit;font-size:14px;font-weight:600;line-height:1.35;cursor:pointer}
+#austaMainHeader #austaSearchPanel .austa-search-result:last-child{border-bottom:0}
+#austaMainHeader #austaSearchPanel button.austa-search-result:hover,#austaMainHeader #austaSearchPanel button.austa-search-result:focus-visible{outline:0;background:#f3f6f3;color:#26332b}
+#austaMainHeader #austaSearchPanel .austa-search-result small{display:block;margin-top:3px;color:#68746d;font-size:12px;font-weight:400}
+#austaMainHeader #austaSearchPanel [role=status]{color:#4d5b52;cursor:default}
 #austaMainHeader[data-v352] .v351-utility-inner{width:min(1500px,calc(100% - 40px));gap:16px;min-height:58px;flex-wrap:nowrap}
 #austaMainHeader[data-v352] .v351-support>a,#austaMainHeader[data-v352] .austa-header-mini,#austaMainHeader[data-v352] #headerAccountLink{font-size:14px!important;min-height:40px!important;gap:6px!important;padding:5px 3px!important}
 #austaMainHeader[data-v352] .v351-support{gap:14px}#austaMainHeader[data-v352] .v351-tools{gap:12px;flex-shrink:0}#austaMainHeader[data-v352] .austa-header-actions{gap:10px!important}

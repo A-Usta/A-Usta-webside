@@ -9,11 +9,27 @@ const failure=code=>Object.assign(new Error(code==='PUBLISH_FAILED'
   ? 'Elan yerləşdirilmədi. Məlumatlar saxlanılıb; yenidən cəhd edə bilərsiniz.'
   : 'Elan yerləşdirilmədi. Əvvəlki əməliyyatın təmizlənməsi təsdiqlənmədi; təkrar elan yaradılmadı. Yenidən cəhd edin və ya dəstəyə müraciət edin.'),{code});
 async function cleanup(a){
-  if(!a.listing)return !a.insertStarted;
-  const sb=a.client,id=a.listing.id,owner=a.user.id;
+  if(!a.listing){
+    if(!a.insertStarted)return true;
+    // The INSERT response may have been lost after commit. Reconcile only the
+    // cryptographically assigned ID and authenticated owner for this attempt.
+    if(!a.listingId)return false;
+  }
+  const sb=a.client,owner=a.user.id;
   try{
     const auth=await sb.auth.getUser();
     if(auth.error||auth.data?.user?.id!==owner)return false;
+    if(!a.listing){
+      const reconciled=await sb.from(a.config.parentTable).select('id,owner_id,status')
+        .eq('id',a.listingId).eq('owner_id',owner).maybeSingle();
+      if(reconciled.error)return false;
+      // A successful owner-scoped read confirms the ambiguous INSERT did not
+      // leave a row. No listing or media cleanup is then necessary.
+      if(!reconciled.data)return true;
+      if(reconciled.data.id!==a.listingId||reconciled.data.owner_id!==owner)return false;
+      a.listing=reconciled.data;
+    }
+    const id=a.listing.id;
     // Check ownership/state before touching this attempt's media or parent.
     const current=await sb.from(a.config.parentTable).select('id,owner_id,status')
       .eq('id',id).eq('owner_id',owner).maybeSingle();
@@ -61,6 +77,14 @@ function begin(){
   // An unfinished cleanup must survive form reopening.
   return true;
 }
+function requestId(){
+  const api=window.crypto;
+  if(typeof api?.randomUUID==='function')return api.randomUUID();
+  if(typeof api?.getRandomValues!=='function')return null;
+  const bytes=api.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  const hex=[...bytes].map(value=>value.toString(16).padStart(2,'0')).join('');
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
 function run(options){
   if(flight)return flight;
   if(completed){
@@ -73,8 +97,10 @@ function run(options){
       if(!await cleanup(pending))throw failure('PUBLISH_CLEANUP_PENDING');
       pending=null;
     }
+    const listingId=requestId();
+    if(!listingId)throw failure('PUBLISH_FAILED');
     const a={client:options.client,user:options.user,config:options.config,
-      files:options.files,objects:[],listing:null,insertStarted:false,activationStarted:false};
+      files:options.files,objects:[],listing:null,listingId,insertStarted:false,activationStarted:false};
     if(!Object.prototype.hasOwnProperty.call(stagingBySource,a.config.parentTable))throw failure('PUBLISH_FAILED');
     // Snapshot the internal table/config so an in-flight caller cannot change the contract.
     a.config={...a.config};
