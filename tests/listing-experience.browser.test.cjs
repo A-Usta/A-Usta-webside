@@ -54,6 +54,9 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
      const idLine='        id: publishAttempt.listingId,\n',count=value.split(idLine).length-1;
      assert(count===0||count===1,'one exact attempt ID projection in '+start);
      if(count)value=value.replace(idLine,'');
+     const dealerIdBlock='\n        id:\n            publishAttempt.listingId,\n',dealerCount=value.split(dealerIdBlock).length-1;
+     assert(dealerCount===0||dealerCount===1,'one exact dealer attempt ID projection');
+     if(dealerCount)value=value.replace(dealerIdBlock,'\n');
     }
     return value;
    };
