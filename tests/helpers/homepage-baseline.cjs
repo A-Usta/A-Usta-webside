@@ -82,6 +82,7 @@ const v421Scripts={
   ]
 };
 function normalizeV421Html(html){
+ html=normalizeV4226Promotion(html);
  const accountRoutingGuards=[
   ["if(el.closest('#austaAccountModal')&&(el.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(el.innerText||el.textContent||'')))return;","if(el.closest('#austaAccountModal'))return;",2,"account urgent/cargo routing guards"],
   ["if(!b)return;if(b.closest('#austaAccountModal')&&(b.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(b.innerText||b.textContent||'')))return;","if(!b||b.closest('#austaAccountModal'))return;",1,"account protected-click guard"]
@@ -115,7 +116,6 @@ function normalizeV4226Promotion(html){
  return html.slice(0,start)+previous+html.slice(end);
 }
 exports.normalizeV461Runtime=html=>{
- html=normalizeV4226Promotion(html);
  html=normalizeV421Html(html);
  html=normalizeV412ListingPublish(html);
  const runtimeTag='<script src="assets/runtime/environment.js"></script>\n';
@@ -392,7 +392,7 @@ function normalizeV418FirstPaint(html){
 exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))));
 const files={
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
- "assets/homepage/v48-homepage.css": "44e88894dc2687aee9cbada216afbb112a31128953138d57ab207946121f70c3",
+ "assets/homepage/v48-homepage.css": "da012063d8fdb6baf2ce9ff2e320eebfcc53b8c0c02a8de417a69bf497475599",
  "assets/runtime/environment.js": "44c719cdf9cab0a7a328d4149e025dad1abcc0a2dd55dc47700684368fcd53f4",
  "assets/marketplace/listing-publish.js": "a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f",
  ".github/workflows/v356-cloudflare-test.yml": "77cbcefae544d721b6da36e341f21896052c74531c69fe8ac941b395b81325c5",

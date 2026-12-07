@@ -54,7 +54,7 @@ html,body{margin-top:0!important}
 /* V4.8 visual correction: white marketplace surfaces and full-bleed legal bar. */
 :root{--austa-v48-surface:#fff!important;color-scheme:light}
 html,body,#home,#austaSectorShowcases,#austaProfessionalFooter,#austaV169DBrandCatalog{background:#fff!important;color:#171717}
-#austaMainHeader[data-v351],#austaMainHeader[data-v351] .v351-main-row{background:var(--austa-v48-green,#176244)!important}
+body:not(.austa-account-page) #austaMainHeader[data-v351],body:not(.austa-account-page) #austaMainHeader[data-v351] .v351-main-row{background:var(--austa-v48-green,#176244)!important}
 #home #austaHomeSearch,#home #austaV107ListingCategories,#home #austaV151Marketplace,#home #austaV151Marketplace .austa-v151-section,#austaMobilePromotion{background:#fff!important}
 #home #austaHomeSearch{background-image:none!important;border-color:#e5e7e7!important;box-shadow:0 8px 24px #1018280a!important}
 #home .v34-search-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:9px!important}
