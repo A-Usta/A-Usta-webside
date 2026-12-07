@@ -4,7 +4,6 @@ const cp=require('node:child_process');
 const root=require('node:path').resolve(__dirname,'../..');
 const predecessor='fd030b52b81a280ca1f66203d731713215eeb5fd';
 const reviewedScripts={
-  'austa-v55-protected-service-forms':'d77bfc9db4a2a95295f3b207c812ae0c3ce18c4b2c27b869d5f811a9bf69bbe0',
   'austa-v16-professional-flow-final':'742a336f929e9af45fe4bfc80ac3252ef0776fa3f9071fac264109380ebccb10',
   'austa-all-in-one-flow':'c7ab2dcb227495deac8d689a52a887a131acfd372d5043b0d93898ae18a5b84d',
   'austa-real-provider-service-flow':'4fc1d2ef2a113f27656942d6fbeb26da1fd06150c2ea2258d5a660daf606076d',
@@ -19,27 +18,6 @@ exports.normalizeReviewedServiceUi=source=>{
     const current=source.slice(currentStart,currentEnd),prior=baseline.slice(baseStart,baseEnd);
     assert.equal(createHash('sha256').update(current).digest('hex'),expected,`exact reviewed ${scriptId} change`);
     source=source.replace(current,prior);
-  }
-  return source;
-};
-// Normalize only when all four inline blocks match reviewed V4.22.4 hashes;
-// partial or unknown edits remain visible to historical contract checks.
-exports.normalizeCurrentServiceUi=(source,{keepProtectedForms=false}={})=>{
-  const baseline=cp.execFileSync('git',['show',`${predecessor}:index.html`],{cwd:root,encoding:'utf8',maxBuffer:6e6});
-  const reviewed=Object.entries(reviewedScripts).filter(([scriptId])=>!keepProtectedForms||scriptId!=='austa-v55-protected-service-forms');
-  const entries=reviewed.map(([scriptId,expected])=>{
-    const tag=`<script id="${scriptId}">`,start=source.indexOf(tag);
-    if(start<0)return {scriptId,expected,missing:true};
-    const end=source.indexOf('</script>',start)+9,script=source.slice(start,end);
-    return {scriptId,expected,script,hash:createHash('sha256').update(script).digest('hex')};
-  });
-  const matching=entries.filter(entry=>entry.hash===entry.expected).length;
-  if(matching===0)return source;
-  for(const entry of entries.filter(entry=>entry.hash===entry.expected)){
-    const start=baseline.indexOf(`<script id="${entry.scriptId}">`);
-    assert(start>=0,`historical service script ${entry.scriptId}`);
-    const end=baseline.indexOf('</script>',start)+9;
-    source=source.replace(entry.script,baseline.slice(start,end));
   }
   return source;
 };
