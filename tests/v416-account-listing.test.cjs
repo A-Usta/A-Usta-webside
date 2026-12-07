@@ -36,7 +36,7 @@ test('V4.16 Account route keeps the full page and footer while hiding homepage c
   assert.match(account,/if\(location\.hash===ACCOUNT_HASH\)setTimeout\(\(\)=>open\(false\),180\)/);
   assert.match(account,/closeButton&&document\.body\.classList\.contains\('austa-account-page'\).*close\(\)/s);
   assert.match(accountCss,/\.pa-v415-summary \.pa-v415-card\{background:#d9efdd\}/);
-  assert.match(accountCss,/\.pa-v415-category-nav button\{[^}]*background:#ff0000;color:#fff/s);
+  assert.match(accountCss,/\.pa-v415-category-nav button\{[^}]*background:var\(--austa-v48-green,#176244\);color:#fff/s);
   assert.match(accountCss,/\.pa-brand-logo\{filter:none/);
 });
 
