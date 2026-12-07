@@ -379,7 +379,7 @@ function normalizeV418FirstPaint(html){
  const currentLegacyAddListing="if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){";const historicalLegacyAddListing="if(top&&!document.getElementById('v32HeaderAddListing')){";const guardCount=html.split(currentLegacyAddListing).length-1;assert(guardCount<=1,'at most one exact V4.18 legacy listing fallback guard');if(guardCount)html=html.replace(currentLegacyAddListing,historicalLegacyAddListing);
  return html;
 }
-exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(html)));
+exports.normalize=html=>normalizeLegacyHtml(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))));
 const files={
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
  "assets/homepage/v48-homepage.css": "bb10ad56f5a72aca8e8f779f800c6a82af544a1c93a5ee3a2be535cf2256327a",
@@ -775,6 +775,15 @@ exports.v417ExactAssetExclusions=Object.freeze([
  ':(exclude)assets/homepage/google-play-v419.webp',
  ':(exclude)assets/homepage/premium-homepage.css',
  ':(exclude)assets/homepage/premium-homepage.js'
+]);
+exports.v4224ExactScopeExclusions=Object.freeze([
+ ':(exclude)supabase/migrations/20261207120000_v4224_service_work_report.sql',
+ ':(exclude)tests/helpers/v4224-service-flow-baseline.cjs',
+ ':(exclude)tests/helpers/p2f1-baseline.cjs',
+ ':(exclude)tests/helpers/homepage-baseline.cjs',
+ ':(exclude)tests/category-detail-presentation.test.cjs',
+ ':(exclude)tests/marketplace-has-video.test.cjs',
+ ':(exclude)tests/personal-account.test.cjs'
 ]);
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
 files["supabase/migrations/20261205150000_v420_vehicle_maintenance_reminders.sql"]="cbbc862ba6ab65d8a8c9b7090a6bfdc050586f35baf90d3fb3132da3c05b5b31";
