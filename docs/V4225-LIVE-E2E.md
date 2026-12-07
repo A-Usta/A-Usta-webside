@@ -15,7 +15,7 @@ cd D:\A
 
 - Dörd ayrı aktiv TEST Auth identifikasiyası: `customer` və `renter` profilləri `customer`, `mechanic` profili `mechanic` rolunda olmalıdır. Usta üçün hazırkı eligibility source-of-truth olan aktiv `usta` provider elanı və ona bağlı `seller_profiles.status=active`, `verification_status=verified` tələb olunur. Rental owner öz aktiv, qiymətli Rent a Car elanının sahibi olmalıdır. E2E runner rol və təsdiq təyin etmir.
 - Müştərinin özünə məxsus avtomobil UUID-si. UUID boş buraxılarsa runner faktiki marka, model, il, yanacaq növü və yürüşü soruşur, müştərinin hesabında xüsusi `A-USTA V4.22.5 TEST E2E vehicle` qeydi olan avtomobili RLS vasitəsilə idempotent yaradır və saxlayır. VIN və nömrə daxil edilmir.
-- Rental owner-a məxsus, aktiv və gündəlik qiyməti olan mövcud Rent a Car listing UUID-si.
+- Rental owner-a məxsus, aktiv və gündəlik qiyməti olan mövcud Rent a Car listing. UUID boş buraxıldıqda yalnız həmin owner üçün bir aktiv uyğun elan tapılarsa avtomatik seçilir; bir neçə uyğundursa UUID tələb olunur.
 - Lokal foto qovluğunda bu 15 JPEG faylı: `problem.jpg`, `problem-2.jpg`, `problem-3.jpg`, `before.jpg`, `after.jpg`, `front.jpg`, `rear.jpg`, `left.jpg`, `right.jpg`, `interior.jpg`, `return-front.jpg`, `return-rear.jpg`, `return-left.jpg`, `return-right.jpg`, `return-interior.jpg`. Hər fayl 10 MiB-dən kiçik və JPEG magic bytes ilə uyğun olmalıdır.
 - İki fərqli müsbət usta TEST quote məbləği. Bunlar yalnız usta tərəfindən təklif edilən test qiymətləridir; A-USTA ilkin hesablaması sayılmır və təsdiqlənmiş tarif faylı gələnədək ilkin qiymət `Hesablanmayıb` qalır.
 

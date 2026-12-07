@@ -112,7 +112,7 @@ try {
         $env:AUSTA_TEST_VEHICLE_FUEL = Read-Host 'TEST avtomobilinin yanacaq növü'
         $env:AUSTA_TEST_VEHICLE_MILEAGE = Read-Host 'TEST avtomobilinin cari yürüşü (km)'
       }
-      $env:AUSTA_TEST_RENTAL_LISTING_ID = Read-Host 'Sahib TEST hesabına aid aktiv Rent a Car elan UUID-si'
+      $env:AUSTA_TEST_RENTAL_LISTING_ID = Read-Host 'Sahib TEST hesabına aid aktiv Rent a Car elan UUID-si (dəqiq bir aktiv elan varsa boş saxla)'
       $env:AUSTA_TEST_E2E_QUOTE_ONE = Read-Host 'Ustanın ilk TEST qiymət təklifi (AZN, provider quote; A-USTA hesablaması deyil)'
       $env:AUSTA_TEST_E2E_QUOTE_TWO = Read-Host 'Ustanın ikinci TEST qiymət təklifi (AZN, provider quote; A-USTA hesablaması deyil)'
     }

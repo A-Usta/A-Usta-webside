@@ -116,8 +116,11 @@ async function run() {
     const providerListing = await actors.mechanic.client.from('service_provider_listings').select('id,owner_id,seller_profile_id,status,provider_type').eq('owner_id',actors.mechanic.id).eq('status','active').eq('provider_type','usta').limit(1).maybeSingle();
     const seller = providerListing.data?.seller_profile_id ? await actors.mechanic.client.from('seller_profiles').select('id,owner_id,business_type,status,verification_status').eq('id',providerListing.data.seller_profile_id).eq('owner_id',actors.mechanic.id).maybeSingle() : { data:null, error:null };
     if (providerListing.error || !providerListing.data || seller.error || seller.data?.business_type !== 'usta' || seller.data.status !== 'active' || seller.data.verification_status !== 'verified') throw new Error('Mechanic TEST actor must own an active Usta listing with a currently verified seller profile (the public eligibility source of truth).');
-    const listingId = process.env.AUSTA_TEST_RENTAL_LISTING_ID;
-    const listing = listingId ? await actors.renter.client.from('rental_listings').select('listing_id,owner_id,status,daily_price,brand,model').eq('listing_id',listingId).maybeSingle() : { data:null, error:null };
+    let listingId = process.env.AUSTA_TEST_RENTAL_LISTING_ID?.trim();
+    let listingQuery = actors.renter.client.from('rental_listings').select('listing_id,owner_id,status,daily_price,brand,model').eq('owner_id',actors.rental_owner.id).eq('status','active').gt('daily_price',0);
+    if (listingId) listingQuery = listingQuery.eq('listing_id',listingId);
+    const listing = await listingQuery.limit(2).maybeSingle();
+    if (!listingId && listing.data) listingId = listing.data.listing_id;
     if (!listingId || listing.error || !listing.data || listing.data.owner_id !== actors.rental_owner.id || listing.data.status !== 'active' || Number(listing.data.daily_price) <= 0) throw new Error('An existing active, priced TEST rental listing owned by the approved rental-owner actor is required.');
     let vehicleId = process.env.AUSTA_TEST_SERVICE_VEHICLE_ID?.trim();
     let vehicle = vehicleId ? await actors.customer.client.from('vehicles').select('id,user_id,mileage,make,model').eq('id',vehicleId).eq('user_id',actors.customer.id).maybeSingle() : { data:null, error:null };
