@@ -96,7 +96,7 @@ test('F03 provider cannot replace a quote while the customer decision is pending
  assert.equal(f.response.statusCode,409);assert.equal(f.calls.some(c=>c[0]==='rpc'),false);
 });
 for(const v of [null,'',false,[],{},' ',Infinity])test('F06 runtime invalid offer rejected before DB '+JSON.stringify(v),async()=>{const f=await request(`/service-order-assignments/${aid}/price-offer`,{proposed_price:v});assert.equal(f.response.statusCode,400);assert.deepEqual(f.calls,[]);});
-for(const code of ['40001','55P03','22003','42501'])test('F03 runtime RPC '+code+' mapped safely',async()=>{const f=await request(`/service-order-assignments/${aid}/price-offer`,{proposed_price:25},{rpcError:{code}});assert.equal(f.response.statusCode,code==='22003'?400:code==='42501'?403:409);});
+for(const code of ['40001','55P03','22003','42501'])test('F03 runtime RPC '+code+' mapped safely',async()=>{const f=await request(`/service-order-assignments/${aid}/price-offer`,{proposed_price:25},{rpcError:{code},order:{price_status:'rejected'}});assert.equal(f.response.statusCode,code==='22003'?400:code==='42501'?403:409);});
 for(const action of ['start','complete','cancel'])test('F05 runtime '+action+' uses one atomic transition',async()=>{
  const stage=action==='complete'?'after':'before',status=action==='complete'?'in_progress':'accepted';
  const f=await request(action==='cancel'?`/service-orders/${id}/cancel`:`/service-order-assignments/${aid}/${action}`,action==='cancel'?undefined:{},{actor:action==='cancel'?customer:provider,order:{status,service_category:'mechanic_service',work_report:{assignment_id:aid,parts_replaced:[],work_performed:'Təmir edildi',updated_at:'2026-12-07T00:00:00Z'},price_status:'confirmed',final_price:25,evidence_files:[{category:stage,assignment_id:aid,path:'some/path',bucket:'service-evidence'}]},assignment:{status}});
@@ -175,6 +175,7 @@ test('P2.E.1 actual auth SDK throw returns safe correlated 500',async()=>{
 test('P2.E.1 private body and signed capability never enter unexpected diagnostics',async()=>{
  const f=await fixture({rpcThrows:true});
  try {
+  f.order.price_status='rejected';
   const response=await f.app.inject({method:'PATCH',url:`/service-order-assignments/${aid}/price-offer?token=TEST_SIGNED_CAPABILITY`,headers:{authorization:'Bearer TEST_BEARER_SECRET'},payload:{proposed_price:25,customer_note:'TEST_PRIVATE_BODY_VALUE',phone:'TEST_PRIVATE_BODY_VALUE',address:'TEST_PRIVATE_BODY_VALUE'}});
   assert.equal(response.statusCode,500);assert.equal(response.json().message,'Unexpected server error');
   assert.equal(response.headers['x-request-id'],response.json().request_id);
@@ -301,9 +302,9 @@ test('E2A create short window and daily limit are both process-local',async()=>{
  }finally{await f.app.close();}
 });
 test('E2A resource budget uses authorized returned ID, never arbitrary route ID',async()=>{
- const scenario:Scenario={};const f=await fixture(scenario,new Admission(()=>0));try{
+ const scenario:Scenario={order:{price_status:'rejected'}};const f=await fixture(scenario,new Admission(()=>0));try{
   const offer=(assignmentId=aid)=>f.app.inject({method:'PATCH',url:`/service-order-assignments/${assignmentId}/price-offer`,headers:{authorization:'Bearer test-token'},payload:{proposed_price:25}});
-  for(let i=0;i<6;i++)assert.equal((await offer()).statusCode,200);
+  for(let i=0;i<6;i++){assert.equal((await offer()).statusCode,200);f.order.price_status='rejected';}
   const writes=f.calls.filter(c=>c[0]==='rpc').length;assert429(await offer(id));assert.equal(f.calls.filter(c=>c[0]==='rpc').length,writes);
   f.assignment.provider_id=customer;assert.equal((await offer()).statusCode,403);
  }finally{await f.app.close();}
