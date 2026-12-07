@@ -105,6 +105,10 @@ const normalizeV416UiDeltas=(source,baseline)=>{
   const v418Css='<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">\n';assert.equal(source.split(v418Css).length-1,1,'one exact V4.18 critical homepage stylesheet');source=source.replace(v418Css,'');
   const v418HeadScripts=['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js','assets/homepage/premium-homepage.js','assets/homepage/header-ads.js','assets/homepage/header-search-polish.js','assets/homepage/service-experience.js','assets/marketplace/listing-experience.js'].map(file=>`<script defer blocking="render" src="${file}"></script>\n`);
   for(const tag of v418HeadScripts){assert.equal(source.split(tag).length-1,1,'one exact V4.18 render-blocking head script: '+tag);source=source.replace(tag,'');}
+  const currentHeaderSearchCss='<link rel="stylesheet" href="assets/homepage/header-search-polish.css?v=20261207-1">\n';
+  const historicalHeaderSearchCss='<link rel="stylesheet" href="assets/homepage/header-search-polish.css?v=20261120-1">\n';
+  assert.equal(source.split(currentHeaderSearchCss).length-1,1,'one exact current V4.23 header-search stylesheet version');
+  source=source.replace(currentHeaderSearchCss,historicalHeaderSearchCss);
   const restoreTailScript=(stylesheet,tags)=>{const index=source.lastIndexOf(stylesheet);assert(index>=0,'one exact V4.18 tail restoration point: '+stylesheet);const end=index+stylesheet.length;source=source.slice(0,end)+tags+source.slice(end);};
   restoreTailScript('<link rel="stylesheet" href="assets/homepage/homepage.css?v=20261120-1">\n','<script src="assets/homepage/mobile-links.js"></script>\n<script src="assets/homepage/company-contact.js"></script>\n<script src="assets/homepage/homepage.js"></script>\n');
   restoreTailScript('<link rel="stylesheet" href="assets/homepage/premium-homepage.css?v=20261120-1">\n','<script src="assets/homepage/premium-homepage.js"></script>\n');
