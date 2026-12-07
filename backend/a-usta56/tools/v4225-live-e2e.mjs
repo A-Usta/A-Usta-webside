@@ -83,7 +83,7 @@ async function run() {
     const mode = (await stat(manifestPath)).mode & 0o077;
     if (process.platform !== 'win32' && mode) throw new Error('TEST actor credentials file must be owner-only (0600).');
     const photoDir = process.env.AUSTA_TEST_E2E_PHOTO_DIR;
-    if (!photoDir) throw new Error('Provide an owner-approved local folder containing the 13 named TEST photos; no synthetic photo is created.');
+    if (!photoDir) throw new Error('Provide an owner-approved local folder containing all 15 named TEST photos; no synthetic photo is created.');
     const photos = {};
     for (const name of PHOTO_NAMES) {
       const bytes = await readFile(path.join(photoDir,name));
