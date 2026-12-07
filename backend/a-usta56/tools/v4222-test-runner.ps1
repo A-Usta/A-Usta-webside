@@ -41,13 +41,8 @@ $env:AUSTA_TEST_CREDENTIAL_ROOT = $credentialRoot
 $env:AUSTA_TEST_SUPABASE_URL = 'https://xnhxneziasqthkhhntkv.supabase.co'
 $env:AUSTA_TEST_REPORT_DIR = $reportRoot
 
-$secret = $null; $anonSecret = $null; $servicePlain = $null; $anonPlain = $null; $ptr = [IntPtr]::Zero; $anonPtr = [IntPtr]::Zero
+$secret = $null; $anonSecret = $null; $servicePlain = $null; $anonPlain = $null; $ptr = [IntPtr]::Zero; $anonPtr = [IntPtr]::Zero; $liveActorFile = $null
 try {
-  $secret = Read-Host 'A-USTA TEST service-role JWT (yalnız Auth actor bootstrap üçün; gizli giriş)' -AsSecureString
-  $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
-  $servicePlain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
-  $env:AUSTA_TEST_SUPABASE_SERVICE_ROLE_KEY = $servicePlain
-
   # Restrict the local credential root to the current Windows account.
   $acl = New-Object System.Security.AccessControl.DirectorySecurity
   $owner = [Security.Principal.WindowsIdentity]::GetCurrent().User
@@ -55,15 +50,50 @@ try {
   $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($owner,'FullControl','ContainerInherit,ObjectInherit','None','Allow')
   $acl.SetAccessRule($rule); Set-Acl -LiteralPath $credentialRoot -AclObject $acl
 
-  Push-Location $repoRoot
-  try {
-    & $node.Source $bootstrapPath
-    if ($LASTEXITCODE -ne 0) { throw 'TEST actor bootstrap failed; secret values were not printed.' }
-  } finally { Pop-Location }
-  $env:AUSTA_TEST_SUPABASE_SERVICE_ROLE_KEY = $null
-  $servicePlain = $null
-  if ($ptr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr); $ptr = [IntPtr]::Zero }
-  if ($secret) { $secret.Dispose(); $secret = $null }
+  if ($LiveE2E) {
+    # These are existing TEST identities. Never create accounts and never assign or approve app roles here.
+    $actorDirectory = Join-Path $credentialRoot 'austa-v4222-xnhxneziasqthkhhntkv'
+    New-Item -ItemType Directory -Path $actorDirectory -Force | Out-Null
+    $liveActorFile = Join-Path $actorDirectory 'actors-live-e2e.json'
+    $actorRows = @()
+    foreach ($actor in @('customer','mechanic','renter','rental_owner')) {
+      $email = Read-Host "$actor TEST hesabının e-poçtu"
+      if ([string]::IsNullOrWhiteSpace($email)) { throw "$actor TEST e-poçtu boş ola bilməz." }
+      $passwordSecure = Read-Host "$actor TEST hesabının şifrəsi (gizli giriş)" -AsSecureString
+      $passwordPtr = [IntPtr]::Zero; $passwordPlain = $null
+      try {
+        $passwordPtr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($passwordSecure)
+        $passwordPlain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPtr)
+        if ([string]::IsNullOrEmpty($passwordPlain)) { throw "$actor TEST şifrəsi boş ola bilməz." }
+        $actorRows += [ordered]@{ actor=$actor; email=$email.Trim(); password=$passwordPlain }
+      } finally {
+        $passwordPlain = $null
+        if ($passwordPtr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPtr) }
+        if ($passwordSecure) { $passwordSecure.Dispose() }
+      }
+    }
+    $manifest = [ordered]@{ version=1; project_ref='xnhxneziasqthkhhntkv'; users=$actorRows }
+    [IO.File]::WriteAllText($liveActorFile,($manifest | ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
+    $fileAcl = New-Object System.Security.AccessControl.FileSecurity
+    $fileAcl.SetAccessRuleProtection($true,$false); $fileAcl.SetOwner($owner)
+    $fileRule = New-Object System.Security.AccessControl.FileSystemAccessRule($owner,'FullControl','Allow')
+    $fileAcl.AddAccessRule($fileRule); Set-Acl -LiteralPath $liveActorFile -AclObject $fileAcl
+    $env:AUSTA_TEST_LIVE_ACTOR_FILE = $liveActorFile
+  } else {
+    $secret = Read-Host 'A-USTA TEST service-role JWT (yalnız Auth actor bootstrap üçün; gizli giriş)' -AsSecureString
+    $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
+    $servicePlain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    $env:AUSTA_TEST_SUPABASE_SERVICE_ROLE_KEY = $servicePlain
+    Push-Location $repoRoot
+    try {
+      & $node.Source $bootstrapPath
+      if ($LASTEXITCODE -ne 0) { throw 'TEST actor bootstrap failed; secret values were not printed.' }
+    } finally { Pop-Location }
+    $env:AUSTA_TEST_SUPABASE_SERVICE_ROLE_KEY = $null
+    $servicePlain = $null
+    if ($ptr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr); $ptr = [IntPtr]::Zero }
+    if ($secret) { $secret.Dispose(); $secret = $null }
+  }
 
   if ($FullE2E -or $LiveE2E) {
     $anonSecret = Read-Host 'A-USTA TEST anon/publishable JWT (service-role açarı daxil etməyin)' -AsSecureString
@@ -74,7 +104,14 @@ try {
     if ($LiveE2E) {
       Write-Host 'LIVE E2E TEST məlumatı və media yaradacaq, heç nə silinməyəcək. Yalnız təsdiqlənmiş TEST hesabları/fixture-ləri istifadə edin.' -ForegroundColor Yellow
       $env:AUSTA_TEST_E2E_PHOTO_DIR = Read-Host 'Lokal foto qovluğu: problem.jpg, problem-2.jpg, problem-3.jpg, before.jpg, after.jpg və 10 Rent a Car şəkli'
-      $env:AUSTA_TEST_SERVICE_VEHICLE_ID = Read-Host 'Müştəri TEST hesabına aid mövcud avtomobil UUID-si'
+      $env:AUSTA_TEST_SERVICE_VEHICLE_ID = Read-Host 'Müştərinin mövcud avtomobil UUID-si (yoxdursa boş saxla; ayrıca V4.22.5 TEST avtomobili yaradılacaq)'
+      if ([string]::IsNullOrWhiteSpace($env:AUSTA_TEST_SERVICE_VEHICLE_ID)) {
+        $env:AUSTA_TEST_VEHICLE_MAKE = Read-Host 'TEST avtomobilinin real marka adı'
+        $env:AUSTA_TEST_VEHICLE_MODEL = Read-Host 'TEST avtomobilinin real model adı'
+        $env:AUSTA_TEST_VEHICLE_YEAR = Read-Host 'TEST avtomobilinin istehsal ili'
+        $env:AUSTA_TEST_VEHICLE_FUEL = Read-Host 'TEST avtomobilinin yanacaq növü'
+        $env:AUSTA_TEST_VEHICLE_MILEAGE = Read-Host 'TEST avtomobilinin cari yürüşü (km)'
+      }
       $env:AUSTA_TEST_RENTAL_LISTING_ID = Read-Host 'Sahib TEST hesabına aid aktiv Rent a Car elan UUID-si'
       $env:AUSTA_TEST_E2E_QUOTE_ONE = Read-Host 'Ustanın ilk TEST qiymət təklifi (AZN, provider quote; A-USTA hesablaması deyil)'
       $env:AUSTA_TEST_E2E_QUOTE_TWO = Read-Host 'Ustanın ikinci TEST qiymət təklifi (AZN, provider quote; A-USTA hesablaması deyil)'
@@ -105,8 +142,10 @@ try {
 
   if (-not $FullE2E -and -not $LiveE2E -and -not $BuildApk -and -not $RunLocalLoadTest) { Write-Host 'TEST actor bootstrap/reuse completed. No role was fabricated.' }
 } finally {
-  $env:AUSTA_TEST_SUPABASE_SERVICE_ROLE_KEY = $null; $env:AUSTA_TEST_ANON_KEY = $null
+  $env:AUSTA_TEST_SUPABASE_SERVICE_ROLE_KEY = $null; $env:AUSTA_TEST_LIVE_ACTOR_FILE = $null; $env:AUSTA_TEST_ANON_KEY = $null
   $env:AUSTA_TEST_SUPABASE_URL = $null; $env:AUSTA_TEST_CREDENTIAL_ROOT = $null; $env:AUSTA_TEST_REPORT_DIR = $null; $env:AUSTA_TEST_API_URL = $null; $env:AUSTA_TEST_E2E_PHOTO_DIR = $null; $env:AUSTA_TEST_SERVICE_VEHICLE_ID = $null; $env:AUSTA_TEST_RENTAL_LISTING_ID = $null; $env:AUSTA_TEST_E2E_QUOTE_ONE = $null; $env:AUSTA_TEST_E2E_QUOTE_TWO = $null; $env:EXPO_PUBLIC_APP_ENV = $null
+  $env:AUSTA_TEST_VEHICLE_MAKE = $null; $env:AUSTA_TEST_VEHICLE_MODEL = $null; $env:AUSTA_TEST_VEHICLE_YEAR = $null; $env:AUSTA_TEST_VEHICLE_FUEL = $null; $env:AUSTA_TEST_VEHICLE_MILEAGE = $null
+  if ($liveActorFile -and (Test-Path -LiteralPath $liveActorFile)) { Remove-Item -LiteralPath $liveActorFile -Force -ErrorAction SilentlyContinue }
   $servicePlain = $null; $anonPlain = $null
   if ($ptr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
   if ($anonPtr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($anonPtr) }

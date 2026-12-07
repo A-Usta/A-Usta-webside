@@ -2,19 +2,19 @@
 
 ## PowerShell runner
 
-Owner-in Windows Android mühitində, repo `D:\A`-da olduqda:
+Owner-in Windows mühitində, repo `D:\A`-da olduqda:
 
 ```powershell
 cd D:\A
 .\backend\a-usta56\tools\v4222-test-runner.ps1 -LiveE2E
 ```
 
-Runner əvvəlcə yalnız allowlist edilmiş A-USTA-TEST Supabase və ayrıca TEST Render originini qəbul edir. Service-role JWT gizli prompt-dan yalnız Auth bootstrap/reuse üçün alınır və tətbiq sorğularına ötürülmür. Sonra anon JWT gizli prompt-la alınır. Parollar və tokenlər terminala, JSON hesabatına və Git-ə yazılmır.
+`-LiveE2E` mövcud TEST hesablarına daxil olur; service-role açarı ilə yeni Auth istifadəçisi yaratmır və heç bir tətbiq rolunu/KYC təsdiqini dəyişmir. Müştəri, usta, renter və icarə sahibi e-poçtları adi prompt-da, şifrələri gizli prompt-da bir dəfəlik alınır; qısaömürlü actor faylı cari Windows istifadəçisinin ACL-i ilə qorunur və run bitəndə silinir. TEST anon JWT də gizli prompt-la alınır. Açarlar, şifrələr və JWT-lər terminala və hesabat JSON-una yazılmır.
 
 ## Sahibdən tələb olunan mövcud TEST fixture-lər
 
-- Dörd ayrı Auth identifikasiyası: müştəri, KYC-si `approved` olan aktiv `mechanic`, renter və rental owner. Runner app rolunu təyin etmir və KYC-ni təsdiqləmir.
-- Müştərinin özünə məxsus mövcud avtomobil UUID-si.
+- Dörd ayrı aktiv TEST Auth identifikasiyası: `customer` və `renter` profilləri `customer`, `mechanic` profili `mechanic` rolunda olmalıdır. Usta üçün hazırkı eligibility source-of-truth olan aktiv `usta` provider elanı və ona bağlı `seller_profiles.status=active`, `verification_status=verified` tələb olunur. Rental owner öz aktiv, qiymətli Rent a Car elanının sahibi olmalıdır. E2E runner rol və təsdiq təyin etmir.
+- Müştərinin özünə məxsus avtomobil UUID-si. UUID boş buraxılarsa runner faktiki marka, model, il, yanacaq növü və yürüşü soruşur, müştərinin hesabında xüsusi `A-USTA V4.22.5 TEST E2E vehicle` qeydi olan avtomobili RLS vasitəsilə idempotent yaradır və saxlayır. VIN və nömrə daxil edilmir.
 - Rental owner-a məxsus, aktiv və gündəlik qiyməti olan mövcud Rent a Car listing UUID-si.
 - Lokal foto qovluğunda bu 15 JPEG faylı: `problem.jpg`, `problem-2.jpg`, `problem-3.jpg`, `before.jpg`, `after.jpg`, `front.jpg`, `rear.jpg`, `left.jpg`, `right.jpg`, `interior.jpg`, `return-front.jpg`, `return-rear.jpg`, `return-left.jpg`, `return-right.jpg`, `return-interior.jpg`. Hər fayl 10 MiB-dən kiçik və JPEG magic bytes ilə uyğun olmalıdır.
 - İki fərqli müsbət usta TEST quote məbləği. Bunlar yalnız usta tərəfindən təklif edilən test qiymətləridir; A-USTA ilkin hesablaması sayılmır və təsdiqlənmiş tarif faylı gələnədək ilkin qiymət `Hesablanmayıb` qalır.

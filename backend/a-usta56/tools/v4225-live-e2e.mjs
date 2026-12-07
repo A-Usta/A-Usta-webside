@@ -77,9 +77,10 @@ async function run() {
     const quotes = validateEnv();
     const credentialRoot = process.env.AUSTA_TEST_CREDENTIAL_ROOT;
     const directory = path.join(credentialRoot, `austa-v4222-${REF}`);
-    const manifestPath = path.join(directory, 'actors.json');
+    const manifestPath = process.env.AUSTA_TEST_LIVE_ACTOR_FILE;
+    if (!manifestPath || !path.resolve(manifestPath).startsWith(`${path.resolve(directory)}${path.sep}`)) throw new Error('Private TEST actor manifest must be inside the protected local credential directory.');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-    if (manifest.project_ref !== REF || !Array.isArray(manifest.users) || ACTORS.some(name => !manifest.users.some(x => x.actor === name && x.id && x.email && x.password))) throw new Error('Private four-actor TEST manifest is incomplete or belongs to another project.');
+    if (manifest.project_ref !== REF || !Array.isArray(manifest.users) || ACTORS.some(name => !manifest.users.some(x => x.actor === name && x.email && x.password))) throw new Error('Private four-actor TEST manifest is incomplete or belongs to another project.');
     const mode = (await stat(manifestPath)).mode & 0o077;
     if (process.platform !== 'win32' && mode) throw new Error('TEST actor credentials file must be owner-only (0600).');
     const photoDir = process.env.AUSTA_TEST_E2E_PHOTO_DIR;
@@ -100,25 +101,46 @@ async function run() {
       const entry = manifest.users.find(x => x.actor === name);
       const client = clientFor();
       const { data, error } = await client.auth.signInWithPassword({ email:entry.email, password:entry.password });
-      if (error || data?.user?.id !== entry.id || !data.session?.access_token) throw new Error(`TEST ${name} credentials failed identity confirmation.`);
-      actors[name] = { id:entry.id, token:data.session.access_token, client };
+      if (error || !data?.user?.id || (entry.id && data.user.id !== entry.id) || !data.session?.access_token) throw new Error(`TEST ${name} credentials failed identity confirmation.`);
+      actors[name] = { id:data.user.id, token:data.session.access_token, client };
       signedActors[name] = actors[name];
-      const profile = await client.from('profiles').select('id,role,is_active').eq('id',entry.id).maybeSingle();
-      if (profile.error || !profile.data || profile.data.id !== entry.id || profile.data.is_active !== true) throw new Error(`TEST ${name} does not have an active RLS-visible application profile.`);
+      const profile = await client.from('profiles').select('id,role,is_active').eq('id',actors[name].id).maybeSingle();
+      if (profile.error || !profile.data || profile.data.id !== actors[name].id || profile.data.is_active !== true) throw new Error(`TEST ${name} does not have an active RLS-visible application profile.`);
+      const expectedRole = name === 'mechanic' ? 'mechanic' : (name === 'customer' || name === 'renter' ? 'customer' : null);
+      if (expectedRole && profile.data.role !== expectedRole) throw new Error(`TEST ${name} must use an active ${expectedRole} application profile.`);
       results.push({ name:`auth+profile:${name}`, status:'PASS', role:profile.data.role });
-      report.actors.push({ actor:name, id:entry.id, role:profile.data.role });
+      report.actors.push({ actor:name, role:profile.data.role });
     }
     if (new Set(ACTORS.map(name => actors[name].id)).size !== ACTORS.length) throw new Error('Customer, mechanic, renter and owner must be four separate TEST identities.');
 
-    const mechanicProfile = await actors.mechanic.client.from('provider_profiles').select('user_id,requested_role,kyc_status').eq('user_id',actors.mechanic.id).maybeSingle();
-    if (mechanicProfile.error || mechanicProfile.data?.user_id !== actors.mechanic.id || mechanicProfile.data.kyc_status !== 'approved' || mechanicProfile.data.requested_role !== 'mechanic') throw new Error('Mechanic TEST actor is not RLS-confirmed as an approved mechanic.');
-    const vehicleId = process.env.AUSTA_TEST_SERVICE_VEHICLE_ID;
-    const vehicle = vehicleId ? await actors.customer.client.from('vehicles').select('id,user_id,mileage,make,model').eq('id',vehicleId).eq('user_id',actors.customer.id).maybeSingle() : { data:null, error:null };
-    if (!vehicleId || vehicle.error || !vehicle.data || vehicle.data.user_id !== actors.customer.id) throw new Error('An existing customer-owned TEST vehicle is required; the runner will not fabricate a vehicle.');
+    const providerListing = await actors.mechanic.client.from('service_provider_listings').select('id,owner_id,seller_profile_id,status,provider_type').eq('owner_id',actors.mechanic.id).eq('status','active').eq('provider_type','usta').limit(1).maybeSingle();
+    const seller = providerListing.data?.seller_profile_id ? await actors.mechanic.client.from('seller_profiles').select('id,owner_id,business_type,status,verification_status').eq('id',providerListing.data.seller_profile_id).eq('owner_id',actors.mechanic.id).maybeSingle() : { data:null, error:null };
+    if (providerListing.error || !providerListing.data || seller.error || seller.data?.business_type !== 'usta' || seller.data.status !== 'active' || seller.data.verification_status !== 'verified') throw new Error('Mechanic TEST actor must own an active Usta listing with a currently verified seller profile (the public eligibility source of truth).');
     const listingId = process.env.AUSTA_TEST_RENTAL_LISTING_ID;
     const listing = listingId ? await actors.renter.client.from('rental_listings').select('listing_id,owner_id,status,daily_price,brand,model').eq('listing_id',listingId).maybeSingle() : { data:null, error:null };
     if (!listingId || listing.error || !listing.data || listing.data.owner_id !== actors.rental_owner.id || listing.data.status !== 'active' || Number(listing.data.daily_price) <= 0) throw new Error('An existing active, priced TEST rental listing owned by the approved rental-owner actor is required.');
-    check(true, 'role-and-fixture-preflight', { provider_kyc:'approved', owner_vehicle:true, owner_rental_listing:true });
+    let vehicleId = process.env.AUSTA_TEST_SERVICE_VEHICLE_ID?.trim();
+    let vehicle = vehicleId ? await actors.customer.client.from('vehicles').select('id,user_id,mileage,make,model').eq('id',vehicleId).eq('user_id',actors.customer.id).maybeSingle() : { data:null, error:null };
+    if (!vehicleId) {
+      const make = process.env.AUSTA_TEST_VEHICLE_MAKE?.trim();
+      const model = process.env.AUSTA_TEST_VEHICLE_MODEL?.trim();
+      const year = Number(process.env.AUSTA_TEST_VEHICLE_YEAR);
+      const fuel = process.env.AUSTA_TEST_VEHICLE_FUEL?.trim();
+      const mileage = Number(process.env.AUSTA_TEST_VEHICLE_MILEAGE);
+      if (!make || !model || !Number.isInteger(year) || year < 1950 || year > new Date().getUTCFullYear()+1 || !fuel || !Number.isInteger(mileage) || mileage < 0) throw new Error('To prepare a customer-owned TEST vehicle, provide its actual make, model, year, fuel type and mileage; VIN and plate are not requested.');
+      const marker = 'A-USTA V4.22.5 TEST E2E vehicle';
+      const existing = await actors.customer.client.from('vehicles').select('id,user_id,mileage,make,model').eq('user_id',actors.customer.id).eq('notes',marker).maybeSingle();
+      if (existing.error) throw new Error(`Customer-owned TEST vehicle lookup failed (${existing.error.code || 'RLS/read error'}).`);
+      if (existing.data) { vehicle = existing; vehicleId = existing.data.id; }
+      else {
+        const createdVehicle = await actors.customer.client.from('vehicles').insert({ user_id:actors.customer.id, make, model, year, fuel_type:fuel, mileage, notes:marker, is_active:true }).select('id,user_id,mileage,make,model').single();
+        if (createdVehicle.error || !createdVehicle.data || createdVehicle.data.user_id !== actors.customer.id) throw new Error(`Customer-owned TEST vehicle could not be saved (${createdVehicle.error?.code || 'no row'}).`);
+        vehicle = createdVehicle; vehicleId = createdVehicle.data.id;
+        artifacts.customer_test_vehicle_created = true;
+      }
+    }
+    if (!vehicleId || vehicle.error || !vehicle.data || vehicle.data.user_id !== actors.customer.id) throw new Error('The selected vehicle must be visible through RLS and owned by the customer TEST account.');
+    check(true, 'role-and-fixture-preflight', { verified_usta_listing:true, owner_vehicle:true, owner_rental_listing:true });
     const runId = randomUUID();
     artifacts.run_id = runId;
 
