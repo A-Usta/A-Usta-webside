@@ -114,8 +114,19 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  if(newV107Match)assert.equal(historicalV107.replace(oldV107Match[0],newV107Match[0]),currentV107,'V107 differs only by synchronous first-paint initialization');else assert.equal(currentV107,historicalV107,'V107 was already normalized to the historical readiness gate');
  normalized=normalized.replace(currentV107,historicalV107);
  const v421AccountGuard="if(!b||b.closest('#austaAccountModal'))return;";
- assert.equal(normalized.split(v421AccountGuard).length,2,'one exact V4.21 protected Usta account click guard');
- normalized=normalized.replace(v421AccountGuard,'if(!b)return;');
+ const v422AccountOrdersGuard="if(b.closest('#austaAccountModal')&&(b.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(b.innerText||b.textContent||'')))return;";
+ if(normalized.includes(v421AccountGuard)){
+  assert.equal(normalized.split(v421AccountGuard).length,2,'one exact V4.21 protected Usta account click guard');
+  normalized=normalized.replace(v421AccountGuard,'if(!b)return;');
+ }
+ if(normalized.includes(v422AccountOrdersGuard)){
+  assert.equal(normalized.split(v422AccountOrdersGuard).length,2,'one exact V4.22 account-orders routing guard');
+  normalized=normalized.replace(v422AccountOrdersGuard,'');
+ }
+ const protectedClickStart=normalized.indexOf('function protectedClick(e)'),protectedClickEnd=normalized.indexOf("\nwindow.addEventListener('click',protectedClick",protectedClickStart);
+ const protectedClickBlock=normalized.slice(protectedClickStart,protectedClickEnd);
+ assert.ok(protectedClickStart>=0&&protectedClickEnd>protectedClickStart,'normalized protected Usta click handler');
+ assert.equal(protectedClickBlock.split('if(!b)return;').length,2,'one normalized protected Usta click target guard');
  const old=blocks(main),now=blocks(normalized);assert.equal(now.length,old.length);
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
  assert.ok(accountController,'reviewed Account controller is present');
