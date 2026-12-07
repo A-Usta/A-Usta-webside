@@ -26,12 +26,39 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'V4.20 nullable odometer migration is required before service-order history';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.vehicle_service_records'::regclass
+      AND conname IN ('vehicle_service_records_source_check','v4225_vehicle_service_records_source_check')
+      AND contype='c'
+  ) THEN
+    RAISE EXCEPTION 'Known vehicle service-record provenance constraint is required';
+  END IF;
 END
 $preflight$;
 
 ALTER TABLE public.vehicle_service_records
   ADD COLUMN IF NOT EXISTS source_service_order_id uuid
     REFERENCES public.service_orders(id) ON DELETE RESTRICT;
+
+-- Keep generated work history distinguishable from owner-entered history. The
+-- existing account UI already makes only user_entered rows editable/deletable;
+-- enforce the same provenance boundary at the database layer as well.
+ALTER TABLE public.vehicle_service_records
+  DROP CONSTRAINT IF EXISTS vehicle_service_records_source_check;
+DO $source_constraint$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.vehicle_service_records'::regclass
+      AND conname='v4225_vehicle_service_records_source_check'
+  ) THEN
+    ALTER TABLE public.vehicle_service_records
+      ADD CONSTRAINT v4225_vehicle_service_records_source_check
+      CHECK (source IN ('user_entered','service_order'));
+  END IF;
+END
+$source_constraint$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS vehicle_service_records_source_order_uidx
   ON public.vehicle_service_records(source_service_order_id)
@@ -71,7 +98,8 @@ BEGIN
 
   INSERT INTO public.vehicle_service_records(
     vehicle_id, service_date, mileage_km, category, work_performed,
-    parts_replaced, cost_amount, currency, notes, source_service_order_id
+    parts_replaced, cost_amount, currency, notes, source,
+    source_service_order_id
   ) VALUES (
     NEW.vehicle_id,
     (coalesce(NEW.completed_at,statement_timestamp()) AT TIME ZONE 'Asia/Baku')::date,
@@ -83,6 +111,7 @@ BEGIN
     NEW.final_price,
     'AZN',
     left(concat_ws(E'\n',nullif(btrim(NEW.service_description),''),'A-USTA sifariş № '||NEW.id::text),4000),
+    'service_order',
     NEW.id
   ) ON CONFLICT (source_service_order_id) WHERE source_service_order_id IS NOT NULL DO NOTHING;
 
@@ -95,5 +124,23 @@ DROP TRIGGER IF EXISTS v4225_service_history_after_complete ON public.service_or
 CREATE TRIGGER v4225_service_history_after_complete
   AFTER UPDATE OF status ON public.service_orders
   FOR EACH ROW EXECUTE FUNCTION austa_private.record_completed_mechanic_service();
+
+CREATE OR REPLACE FUNCTION austa_private.guard_service_order_history()
+RETURNS trigger
+LANGUAGE plpgsql SET search_path=''
+AS $function$
+BEGIN
+  IF OLD.source='service_order' OR OLD.source_service_order_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Order-linked service history is immutable' USING ERRCODE='42501';
+  END IF;
+  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END
+$function$;
+REVOKE ALL ON FUNCTION austa_private.guard_service_order_history() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS v4225_guard_service_order_history ON public.vehicle_service_records;
+CREATE TRIGGER v4225_guard_service_order_history
+  BEFORE UPDATE OR DELETE ON public.vehicle_service_records
+  FOR EACH ROW EXECUTE FUNCTION austa_private.guard_service_order_history();
 
 COMMIT;

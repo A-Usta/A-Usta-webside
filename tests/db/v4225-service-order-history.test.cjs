@@ -35,11 +35,14 @@ test('V4.22.5 creates exactly one participant-owned vehicle history row after me
   const rows=await db.query('SELECT * FROM public.vehicle_service_records WHERE source_service_order_id=$1',[order]);
   assert.equal(rows.rows.length,1);
   assert.equal(rows.rows[0].vehicle_id,vehicle);
+  assert.equal(rows.rows[0].source,'service_order');
   assert.equal(rows.rows[0].mileage_km,124500);
   assert.equal(rows.rows[0].category,'other');
   assert.match(rows.rows[0].work_performed,/filtrlər dəyişdirildi/);
   assert.equal(rows.rows[0].parts_replaced,'Yağ filtri, Hava filtri');
   assert.equal(Number(rows.rows[0].cost_amount),125.50);
+  await assert.rejects(db.query("UPDATE public.vehicle_service_records SET work_performed='Changed outside order' WHERE source_service_order_id=$1",[order]),e=>e.code==='42501');
+  await assert.rejects(db.query('DELETE FROM public.vehicle_service_records WHERE source_service_order_id=$1',[order]),e=>e.code==='42501');
 
   const foreignVehicle=randomUUID(),foreignOrder=randomUUID();
   await db.query('INSERT INTO public.vehicles(id,user_id,mileage) VALUES($1,$2,12)',[foreignVehicle,foreign]);
@@ -56,5 +59,6 @@ test('V4.22.5 migration is additive, RLS-preserving, and idempotent',async()=>{
   await db.exec(migration);
   assert.equal((await db.query("SELECT relrowsecurity FROM pg_class WHERE oid='public.vehicle_service_records'::regclass")).rows[0].relrowsecurity,true);
   assert.equal((await db.query("SELECT count(*)::int n FROM pg_trigger WHERE tgname='v4225_service_history_after_complete' AND NOT tgisinternal")).rows[0].n,1);
+  assert.equal((await db.query("SELECT count(*)::int n FROM pg_trigger WHERE tgname='v4225_guard_service_order_history' AND NOT tgisinternal")).rows[0].n,1);
  }finally{await db.close();}
 });
