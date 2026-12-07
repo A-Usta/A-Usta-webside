@@ -1,4 +1,4 @@
-# V4.22.4 Production schema drift and release plan
+# V4.22.5 Production schema drift and release plan
 
 **Read-only comparison date:** 2026-12-07. TEST project `xnhxneziasqthkhhntkv`; Production project `yafpnqcoyvoclmxdlxxc`. No Production writes or migrations were performed.
 
@@ -59,6 +59,7 @@ For the marketplace/public feed/lifecycle restoration, dependencies are:
 5. `20261128160000_v43271_public_listing_dto.sql` and `20261128170000_v43271_expired_promotion_order.sql` — safe public DTO and promotion ordering.
 6. VIN public-consent and owner-private access migrations only after column grants and RLS are separately reviewed.
 7. Remaining TEST-only domains (charging, notifications, maintenance, rental, wallet) in their committed timestamp order, each gated by table/column/policy/storage preflight and DB contracts.
+8. After the V4.22.4 work-report migration and the V4.20 maintenance-history prerequisites are present and reconciled, review `20261207160000_v4225_service_order_history.sql` separately. It adds a nullable unique source-order reference and records only completed mechanic work against a vehicle owned by that order's customer. Production's currently non-null odometer column makes the migration preflight stop; do not weaken that constraint without a separate data review and owner decision.
 
 Use migration filenames and committed SQL as the source of truth; the ledger versions shown by Supabase can differ from filenames because migrations were previously applied through a different workflow. Reconcile this before applying any batch.
 
@@ -77,5 +78,13 @@ Do not silently shift dates, extend listings, or deactivate those five. Before l
 5. Schedule a low-traffic deployment window only after the five-listing owner decision and successful restore rehearsal. Apply reviewed migrations in order with no unrelated data cleanup.
 6. Verify health, feed cursors, category filters, listing counts, owner edit rights, public DTO redaction, private VIN access, and Storage participant policies. Keep application rollback available.
 7. For transactional DDL, roll back the transaction on failure. For committed/backfilled changes, prefer restoring the verified point-in-time backup or a separately reviewed forward-fix; do not drop columns/tables or reverse destructive data changes ad hoc. Preserve all listing/media rows.
+
+### V4.22.5 service-history migration
+
+- Production gate remains closed. The new migration has only been exercised in an isolated in-memory PostgreSQL contract test; it has not been applied to TEST or Production.
+- Before applying it to any persistent TEST/Production project, first apply and verify the ordered work-report and maintenance prerequisites, then resolve whether the existing service-history odometer constraint must be changed. No automatic null-to-zero backfill is allowed.
+- Take a verified backup and snapshot `vehicle_service_records`, `service_orders`, and their grants/RLS. Compare record counts and verify the unique source-order key has no legacy collision before rollout.
+- The migration is transactional and additive. If the transaction fails, PostgreSQL rolls it back. After a committed rollout, the safe application rollback is to stop further order completions and use a separately reviewed forward fix; retain `source_service_order_id` and all generated history rows. Do not drop the column or delete history during rollback.
+- Validate with a TEST mechanic order tied to that customer's existing vehicle, then verify the customer can read the single history row and another user cannot. Only then prepare a Production change request for separate owner approval.
 
 **Production gate:** no migration has been applied. A separate owner approval is required after the backup rehearsal and the five-listing decision.

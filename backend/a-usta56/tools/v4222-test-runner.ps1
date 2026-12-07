@@ -3,6 +3,7 @@
 param(
   [switch]$SelfTest,
   [switch]$FullE2E,
+  [switch]$LiveE2E,
   [switch]$RunLocalLoadTest,
   [switch]$BuildApk
 )
@@ -13,18 +14,23 @@ $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) { throw 'Node.js is required.' }
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../../')).Path
 $bootstrapPath = Join-Path $PSScriptRoot 'test-auth-bootstrap.mjs'
-$e2ePath = Join-Path $PSScriptRoot 'v4224-functional-e2e.mjs'
+$readOnlyE2ePath = Join-Path $PSScriptRoot 'v4224-functional-e2e.mjs'
+$e2ePath = Join-Path $PSScriptRoot 'v4225-live-e2e.mjs'
 $loadSqlPath = Join-Path $PSScriptRoot 'v4224-load-test.sql'
+$apkScript = Join-Path $repoRoot 'tools/windows/A-USTA-V4225-Local-APK.ps1'
+if ($FullE2E -and $LiveE2E) { throw 'Choose either -FullE2E (read-only ownership checks) or -LiveE2E (creates retained TEST orders/bookings/media), not both.' }
 
 if ($SelfTest) {
-  foreach ($file in @($bootstrapPath, $e2ePath, $loadSqlPath)) { if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Required TEST module is missing: $(Split-Path $file -Leaf)" } }
+  foreach ($file in @($bootstrapPath, $readOnlyE2ePath, $e2ePath, $loadSqlPath, $apkScript)) { if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Required TEST module is missing: $(Split-Path $file -Leaf)" } }
   $bootstrap = [IO.File]::ReadAllText($bootstrapPath)
+  $readOnlyE2e = [IO.File]::ReadAllText($readOnlyE2ePath)
   $e2e = [IO.File]::ReadAllText($e2ePath)
   foreach ($actor in @('customer','mechanic','renter','rental_owner')) { if ($bootstrap -notmatch [regex]::Escape("`"$actor`"")) { throw "TEST actor is missing: $actor" } }
   if ($bootstrap -notmatch 'xnhxneziasqthkhhntkv' -or $e2e -notmatch 'xnhxneziasqthkhhntkv') { throw 'Allowlisted TEST project is missing.' }
-  if ($e2e -notmatch 'BLOCKED' -or $e2e -notmatch 'no writes or deletes') { throw 'Honest E2E blocking and non-mutating guarantees are missing.' }
-  if ($e2e -match '(?im)\.(insert|update|upsert|delete)\s*\(') { throw 'Read-only preflight must not contain Supabase write operations.' }
-  Write-Host 'V4.22.4 unified TEST runner self-test PASS (offline; no credentials or data changed).'
+  if ($readOnlyE2e -notmatch 'no writes or deletes' -or $readOnlyE2e -match '(?im)\.(insert|update|upsert|delete)\s*\(') { throw 'Legacy FullE2E read-only mode has lost its no-write guarantee.' }
+  if ($e2e -notmatch 'AUSTA_TEST_E2E_QUOTE_ONE' -or $e2e -notmatch 'AUSTA_TEST_RENTAL_LISTING_ID' -or $e2e -notmatch 'austa_rental_signoff') { throw 'Operational service/rental E2E stages or explicit TEST fixture gates are missing.' }
+  if ($e2e -notmatch 'xnhxneziasqthkhhntkv' -or $e2e -notmatch 'austa-v40-m7-test-api.onrender.com' -or $e2e -notmatch 'Created TEST rows/media are retained') { throw 'TEST-only target guard or no-delete guarantee is missing.' }
+  Write-Host 'V4.22.5 TEST runner self-test PASS (offline; no credentials or data changed).'
   exit 0
 }
 
@@ -59,15 +65,25 @@ try {
   if ($ptr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr); $ptr = [IntPtr]::Zero }
   if ($secret) { $secret.Dispose(); $secret = $null }
 
-  if ($FullE2E) {
+  if ($FullE2E -or $LiveE2E) {
     $anonSecret = Read-Host 'A-USTA TEST anon/publishable JWT (service-role açarı daxil etməyin)' -AsSecureString
     $anonPtr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($anonSecret)
     $anonPlain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($anonPtr)
     $env:AUSTA_TEST_ANON_KEY = $anonPlain
+    $env:AUSTA_TEST_API_URL = 'https://austa-v40-m7-test-api.onrender.com'
+    if ($LiveE2E) {
+      Write-Host 'LIVE E2E TEST məlumatı və media yaradacaq, heç nə silinməyəcək. Yalnız təsdiqlənmiş TEST hesabları/fixture-ləri istifadə edin.' -ForegroundColor Yellow
+      $env:AUSTA_TEST_E2E_PHOTO_DIR = Read-Host 'Lokal foto qovluğu: problem.jpg, problem-2.jpg, problem-3.jpg, before.jpg, after.jpg və 10 Rent a Car şəkli'
+      $env:AUSTA_TEST_SERVICE_VEHICLE_ID = Read-Host 'Müştəri TEST hesabına aid mövcud avtomobil UUID-si'
+      $env:AUSTA_TEST_RENTAL_LISTING_ID = Read-Host 'Sahib TEST hesabına aid aktiv Rent a Car elan UUID-si'
+      $env:AUSTA_TEST_E2E_QUOTE_ONE = Read-Host 'Ustanın ilk TEST qiymət təklifi (AZN, provider quote; A-USTA hesablaması deyil)'
+      $env:AUSTA_TEST_E2E_QUOTE_TWO = Read-Host 'Ustanın ikinci TEST qiymət təklifi (AZN, provider quote; A-USTA hesablaması deyil)'
+    }
     Push-Location $repoRoot
     try {
-      & $node.Source $e2ePath
-      if ($LASTEXITCODE -ne 0) { throw 'Authenticated TEST preflight found a failure or could not complete. See the private report path.' }
+      $selectedE2e = if ($LiveE2E) { $e2ePath } else { $readOnlyE2ePath }
+      & $node.Source $selectedE2e
+      if ($LASTEXITCODE -ne 0) { throw 'Authenticated TEST mode reported FAIL/BLOCKED. See the private report path.' }
     } finally { Pop-Location }
   }
 
@@ -82,29 +98,15 @@ try {
   if ($BuildApk) {
     $head = (& git -C $repoRoot rev-parse HEAD).Trim()
     if ($head -notmatch '^[0-9a-f]{40}$') { throw 'Git HEAD could not be verified.' }
-    $headers = @{ 'User-Agent'='A-USTA-V4224-Test-Builder'; 'Accept'='application/vnd.github+json' }
-    $runsUrl = "https://api.github.com/repos/A-Usta/A-Usta-webside/actions/runs?head_sha=$head&per_page=100"
-    try { $runs = Invoke-RestMethod -Uri $runsUrl -Headers $headers -UseBasicParsing } catch { throw 'GitHub CI state could not be verified; TEST APK build is blocked.' }
-    $regression = @($runs.workflow_runs | Where-Object { $_.name -eq 'A-USTA Full Regression CI' -and $_.head_sha -eq $head -and $_.event -eq 'pull_request' } | Sort-Object id -Descending | Select-Object -First 1)
-    if ($regression.Count -ne 1 -or $regression[0].status -ne 'completed' -or $regression[0].conclusion -ne 'success') { throw 'Latest Full Regression CI for this exact HEAD is not PASS; APK build is blocked.' }
-
-    $mobileRoot = Join-Path $repoRoot 'mobile'
-    $app = Get-Content -LiteralPath (Join-Path $mobileRoot 'app.json') -Raw | ConvertFrom-Json
-    if ($app.expo.android.package -cne 'az.austa.mobile' -or $app.expo.extra.eas.projectId -cne '1b6dc2f0-e7df-4a1f-bc85-05c6a144101c') { throw 'Android package or EAS project identity changed; build blocked.' }
-    $eas = Get-Command eas -ErrorAction SilentlyContinue
-    if (-not $eas) { $eas = Get-Command npx -ErrorAction SilentlyContinue; if (-not $eas) { throw 'EAS CLI/npx is unavailable.' } }
-    $env:EXPO_PUBLIC_APP_ENV = 'test'
-    Push-Location $mobileRoot
-    try {
-      if ($eas.Name -eq 'npx') { & $eas.Source --yes eas-cli build --profile test-android --platform android --non-interactive } else { & $eas.Source build --profile test-android --platform android --non-interactive }
-      if ($LASTEXITCODE -ne 0) { throw 'TEST Android EAS build failed. No certificate was replaced.' }
-    } finally { Pop-Location }
+    if (-not (Test-Path -LiteralPath $apkScript -PathType Leaf)) { throw 'V4.22.5 local signing script is missing.' }
+    & $apkScript -ExpectedHead $head
+    if ($LASTEXITCODE -ne 0) { throw 'V4.22.5 TEST APK build/signing failed; existing keystore was not replaced.' }
   }
 
-  if (-not $FullE2E -and -not $BuildApk -and -not $RunLocalLoadTest) { Write-Host 'TEST actor bootstrap/reuse PASS. No role was fabricated and no application data was changed.' }
+  if (-not $FullE2E -and -not $LiveE2E -and -not $BuildApk -and -not $RunLocalLoadTest) { Write-Host 'TEST actor bootstrap/reuse completed. No role was fabricated.' }
 } finally {
   $env:AUSTA_TEST_SUPABASE_SERVICE_ROLE_KEY = $null; $env:AUSTA_TEST_ANON_KEY = $null
-  $env:AUSTA_TEST_SUPABASE_URL = $null; $env:AUSTA_TEST_CREDENTIAL_ROOT = $null; $env:AUSTA_TEST_REPORT_DIR = $null; $env:EXPO_PUBLIC_APP_ENV = $null
+  $env:AUSTA_TEST_SUPABASE_URL = $null; $env:AUSTA_TEST_CREDENTIAL_ROOT = $null; $env:AUSTA_TEST_REPORT_DIR = $null; $env:AUSTA_TEST_API_URL = $null; $env:AUSTA_TEST_E2E_PHOTO_DIR = $null; $env:AUSTA_TEST_SERVICE_VEHICLE_ID = $null; $env:AUSTA_TEST_RENTAL_LISTING_ID = $null; $env:AUSTA_TEST_E2E_QUOTE_ONE = $null; $env:AUSTA_TEST_E2E_QUOTE_TWO = $null; $env:EXPO_PUBLIC_APP_ENV = $null
   $servicePlain = $null; $anonPlain = $null
   if ($ptr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
   if ($anonPtr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($anonPtr) }
