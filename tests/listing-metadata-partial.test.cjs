@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const cp=require('node:child_process');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const html=require('./helpers/e2b-baseline.cjs').normalize(fs.readFileSync(path.join(root,'index.html'),'utf8'));
+const html=require('./helpers/e2b-baseline.cjs').normalize(require('./helpers/v4224-service-flow-baseline.cjs').normalizeReviewedServiceUi(fs.readFileSync(path.join(root,'index.html'),'utf8')));
 const baseline=cp.execFileSync('git',['show','a755d25b7ea953bec268bdcc105382330bc91c7b:index.html'],{cwd:root,encoding:'utf8',maxBuffer:6000000});
 function script(html,id){const m=html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'));assert.ok(m,id);return m[1];}
 function fixture(source=html){
@@ -113,6 +113,9 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const oldV107Match=historicalV107.match(historicalV107Ready),newV107Match=currentV107.match(currentV107Ready);assert.ok(oldV107Match,'exact historical V107 readiness gate is present');
  if(newV107Match)assert.equal(historicalV107.replace(oldV107Match[0],newV107Match[0]),currentV107,'V107 differs only by synchronous first-paint initialization');else assert.equal(currentV107,historicalV107,'V107 was already normalized to the historical readiness gate');
  normalized=normalized.replace(currentV107,historicalV107);
+ const v421AccountGuard="if(!b||b.closest('#austaAccountModal'))return;";
+ assert.equal(normalized.split(v421AccountGuard).length,2,'one exact V4.21 protected Usta account click guard');
+ normalized=normalized.replace(v421AccountGuard,'if(!b)return;');
  const old=blocks(main),now=blocks(normalized);assert.equal(now.length,old.length);
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
  assert.ok(accountController,'reviewed Account controller is present');
