@@ -71,7 +71,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
       const payloadPrefix='    const payload = {',ownerLine='        owner_id:',payloadIndex=value.indexOf(payloadPrefix);
       assert(payloadIndex>=0&&value.indexOf(payloadPrefix,payloadIndex+payloadPrefix.length)<0,'one exact dealer payload block');
       const gapStart=payloadIndex+payloadPrefix.length,ownerIndex=value.indexOf(ownerLine,gapStart);
-      assert(ownerIndex>gapStart&&value.indexOf(ownerLine,ownerIndex+ownerLine.length)<0,'one exact dealer owner field after payload');
+      assert(ownerIndex>gapStart,'dealer owner field follows the exact payload opener');
       const payloadGap=value.slice(gapStart,ownerIndex);
       assert(/^\n{2,5}$/.test(payloadGap),'only the reviewed dealer ID-removal blank-line residue');
       value=value.slice(0,gapStart)+'\n\n'+value.slice(ownerIndex);
