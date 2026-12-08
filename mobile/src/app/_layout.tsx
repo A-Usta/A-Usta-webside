@@ -2,7 +2,7 @@ import 'react-native-gesture-handler';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BackHandler, Platform, ToastAndroid } from 'react-native';
+import { BackHandler, Linking, Platform, ToastAndroid } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { Pressable, Text, View } from '../lib/themed-native';
 import { AppSettingsProvider, useAppTheme } from '../lib/app-settings';
@@ -103,7 +103,29 @@ function AppNavigation() {
   </>;
 }
 
+async function applyOAuthCallback(url: string) {
+  let callback: URL;
+  try { callback = new URL(url); } catch { return; }
+  if (callback.protocol !== 'austa:' || callback.hostname !== 'auth' || callback.pathname !== '/callback') return;
+  const client = getSupabaseClient();
+  if (!client) return;
+  const code = callback.searchParams.get('code');
+  if (code) {
+    await client.auth.exchangeCodeForSession(code);
+    return;
+  }
+  const tokens = new URLSearchParams(callback.hash.replace(/^#/, ''));
+  const access_token = tokens.get('access_token');
+  const refresh_token = tokens.get('refresh_token');
+  if (access_token && refresh_token) await client.auth.setSession({ access_token, refresh_token });
+}
+
 export default function RootLayout() {
+  useEffect(() => {
+    const subscription = Linking.addEventListener('url', event => { void applyOAuthCallback(event.url); });
+    void Linking.getInitialURL().then(url => { if (url) return applyOAuthCallback(url); }).catch(() => {});
+    return () => subscription.remove();
+  }, []);
   useEffect(() => {
     const client = getSupabaseClient();
     if (!client) return;

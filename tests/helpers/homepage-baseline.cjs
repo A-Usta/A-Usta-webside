@@ -801,6 +801,7 @@ exports.v4224ExactScopeExclusions=Object.freeze([
  ':(exclude)supabase/migrations/20261207120000_v4224_service_work_report.sql',
  ':(exclude)supabase/migrations/20261207160000_v4225_service_order_history.sql',
  ':(exclude)supabase/migrations/20261208120000_charging_reservation_push_notifications.sql',
+ ':(exclude)supabase/migrations/20261208130000_gmail_auth_policy.sql',
  ':(exclude)backend/a-usta56/tools/v4225-live-e2e.mjs',
  ':(exclude)tools/windows/A-USTA-V4225-Local-APK.ps1',
  ':(exclude)tests/db/v4225-service-order-history.test.cjs',
