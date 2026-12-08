@@ -30,6 +30,7 @@ test('Chromium screenshot: six listing status badges match the approved image ov
    document.getElementById('cards').insertAdjacentHTML('beforeend',AUSTA_LISTING_CARDS.render('dealer',{id:'dealer-order',dealer_name:'A-USTA Avtosalon',title:'Elan',price:47500,region:'Bakı',created_at:now,status:'active',seller_profile_id:'seller-1',promotion_type:'premium',promotion_started_at:now,promotion_until:end,_austaV151Image:imageUrl,details:{order_type:'order'}},{home:true,promotion:'premium'}));
   },image);
   assert.equal(await page.locator('.austa-market-card').count(),3);
+  await page.locator('.austa-card-status-badge.official').waitFor();
   assert.equal(await page.locator('.austa-card-attribute.barter').count(),2);
   assert.equal(await page.locator('.austa-card-attribute.credit').count(),2);
   assert.equal(await page.locator('.austa-card-promotion-group[aria-label="Premium"]').count(),2);
@@ -41,7 +42,6 @@ test('Chromium screenshot: six listing status badges match the approved image ov
   assert.equal(await page.locator('.austa-card-promotion-group svg .austa-vip-letter').count(),1,'VIP uses a white V inside its red diamond');
   assert.equal(await page.locator('.austa-card-promotion-group svg .austa-crown-cutout').count(),2,'Premium crown keeps a white interior');
   assert.equal(await page.locator('.austa-card-seller-label').count(),1);
-  await page.locator('.austa-card-status-badge.official').waitFor();
   assert.equal(await page.locator('.austa-card-status-badge.official').count(),1,'verified seller badge appears after the public identity read resolves');
   const geometry=await page.locator('.austa-card-attribute.barter').first().evaluate(node=>({width:getComputedStyle(node).width,height:getComputedStyle(node).height,background:getComputedStyle(node).backgroundColor}));
   assert.deepEqual(geometry,{width:'19px',height:'19px',background:'rgb(22, 132, 92)'});
