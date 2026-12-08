@@ -34,3 +34,33 @@ test('web signup requires Gmail before contacting Supabase and offers Google OAu
     assert.equal(await page.locator('[data-google-auth]').isVisible(),true);
   }finally{await browser.close();}
 });
+
+test('Google OAuth returns to the exact TEST entry and opens account only after session verification',async()=>{
+  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+  try{
+    const page=await browser.newPage();
+    await page.route('http://localhost:3000/**',route=>route.fulfill({contentType:'text/html',body:'<main id="austaAccountModal"><button data-action="login">Hesab</button></main><div id="austaV39Main"></div>'}));
+    await page.route('https://oauth.test/authorize',route=>route.fulfill({status:302,headers:{location:'http://localhost:3000/?austa_env=test#access_token=synthetic-test-callback'}}));
+    await page.addInitScript(()=>{
+      const verified=location.hash.includes('synthetic-test-callback');
+      window.AUSTA_SUPABASE={auth:{
+        signInWithOAuth:async payload=>{
+          sessionStorage.setItem('test:redirect',payload.options.redirectTo);
+          return {data:{url:'https://oauth.test/authorize'},error:null};
+        },
+        getUser:async()=>({data:{user:verified?{id:'fixture-user'}:null},error:null}),
+      }};
+      window.AUSTA_PERSONAL_ACCOUNT={bindAuth(){window.__bound=true;}};
+      window.AUSTA_ACCOUNT_PAGE_V415={open(){window.__opened=true;}};
+    });
+    await page.goto('http://localhost:3000/?austa_env=test&utm_source=chatgpt.com#account');
+    await page.addScriptTag({path:path.join(root,'assets/account/web-auth.js')});
+    await page.locator('[data-action=login]').click();
+    await Promise.all([page.waitForURL('http://localhost:3000/?austa_env=test#access_token=synthetic-test-callback'),page.locator('[data-google-auth]').click()]);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('test:redirect')),'http://localhost:3000/?austa_env=test');
+    await page.addScriptTag({path:path.join(root,'assets/account/web-auth.js')});
+    await page.waitForFunction(()=>window.__opened&&window.__bound);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('austa:google-oauth-return:v1')),null);
+    assert.match(await page.locator('[data-pa-operation-feedback]').innerText(),/uğurla/);
+  }finally{await browser.close();}
+});
