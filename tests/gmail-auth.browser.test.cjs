@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const http=require('node:http');
 const {chromium}=require('playwright');
 
 const root=path.resolve(__dirname,'..');
@@ -36,31 +37,44 @@ test('web signup requires Gmail before contacting Supabase and offers Google OAu
 });
 
 test('Google OAuth returns to the exact TEST entry and opens account only after session verification',async()=>{
-  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+  const server=http.createServer((req,res)=>{
+    if(req.url==='/authorize'){
+      res.writeHead(302,{Location:'/?austa_env=test#access_token=synthetic-test-callback'});
+      res.end();
+      return;
+    }
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+    res.end('<main id="austaAccountModal"><button data-action="login">Hesab</button></main><div id="austaV39Main"></div>');
+  });
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  const origin='http://127.0.0.1:'+server.address().port;
+  let browser;
   try{
+    browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
     const page=await browser.newPage();
-    await page.route('http://localhost:3000/**',route=>route.fulfill({contentType:'text/html',body:'<main id="austaAccountModal"><button data-action="login">Hesab</button></main><div id="austaV39Main"></div>'}));
-    await page.route('https://oauth.test/authorize',route=>route.fulfill({status:302,headers:{location:'http://localhost:3000/?austa_env=test#access_token=synthetic-test-callback'}}));
-    await page.addInitScript(()=>{
+    await page.addInitScript(providerUrl=>{
       const verified=location.hash.includes('synthetic-test-callback');
       window.AUSTA_SUPABASE={auth:{
         signInWithOAuth:async payload=>{
           sessionStorage.setItem('test:redirect',payload.options.redirectTo);
-          return {data:{url:'https://oauth.test/authorize'},error:null};
+          return {data:{url:providerUrl},error:null};
         },
         getUser:async()=>({data:{user:verified?{id:'fixture-user'}:null},error:null}),
       }};
       window.AUSTA_PERSONAL_ACCOUNT={bindAuth(){window.__bound=true;}};
       window.AUSTA_ACCOUNT_PAGE_V415={open(){window.__opened=true;}};
-    });
-    await page.goto('http://localhost:3000/?austa_env=test&utm_source=chatgpt.com#account');
+    },origin+'/authorize');
+    await page.goto(origin+'/?austa_env=test&utm_source=chatgpt.com#account');
     await page.addScriptTag({path:path.join(root,'assets/account/web-auth.js')});
     await page.locator('[data-action=login]').click();
-    await Promise.all([page.waitForURL('http://localhost:3000/?austa_env=test#access_token=synthetic-test-callback'),page.locator('[data-google-auth]').click()]);
-    assert.equal(await page.evaluate(()=>sessionStorage.getItem('test:redirect')),'http://localhost:3000/?austa_env=test');
+    await Promise.all([page.waitForURL(origin+'/?austa_env=test#access_token=synthetic-test-callback'),page.locator('[data-google-auth]').click()]);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('test:redirect')),origin+'/?austa_env=test');
     await page.addScriptTag({path:path.join(root,'assets/account/web-auth.js')});
     await page.waitForFunction(()=>window.__opened&&window.__bound);
     assert.equal(await page.evaluate(()=>sessionStorage.getItem('austa:google-oauth-return:v1')),null);
     assert.match(await page.locator('[data-pa-operation-feedback]').innerText(),/uğurla/);
-  }finally{await browser.close();}
+  }finally{
+    await browser?.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
 });
