@@ -39,7 +39,7 @@ test('V3.6 listing detail layout and actions fit desktop/tablet/mobile viewports
     assert.equal(await favorite.getAttribute('aria-pressed'),'true');assert.equal(await favorite.isDisabled(),false);
     await page.locator('[data-v36-price-history]').click();await page.waitForSelector('.austa-v36-history-page [data-v36-history]');
     const history=page.locator('.austa-v36-history-page');
-    assert.match(await history.locator('[data-v36-history]').innerText(),/İlkin qiymət.*45.*17\.11\.2026.*Qiymət yeniləndi.*42.*18\.11\.2026.*Əvvəlki qiymət: 45.*Qiymət azalıb.*-6,67%/s);
+    assert.match(await history.locator('[data-v36-history]').innerText(),/İlkin qiymət.*45.*17\.11\.2026.*Qiymət yeniləndi.*42.*18\.11\.2026.*Əvvəlki qiymət: 45.*Qiymət azalıb.*-6\.67%/s);
     assert.equal(await history.getAttribute('aria-modal'),'true','price history is a dedicated accessible page');
     await history.locator('[data-v36-close]').click();assert.equal(await page.locator('.austa-v36-history-page').count(),0);
    }
