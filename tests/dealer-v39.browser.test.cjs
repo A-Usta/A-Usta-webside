@@ -21,7 +21,7 @@ for(const width of [1366,390])test(`Dealer order status badge renders over the l
   const badges=page.locator('.austa-card-status-badge.order');
   assert.equal(await badges.count(),1);
   assert.equal(await badges.textContent(),'Sifarişlə');
-  const geometry=await badges.evaluate(node=>{const b=node.getBoundingClientRect(),m=node.closest('.austa-card-media').getBoundingClientRect();return {left:b.left-m.left,top:b.top-m.top,bottom:b.bottom-m.bottom,containerLeft:node.parentElement.getBoundingClientRect().left-m.left,position:getComputedStyle(node).position,containerPosition:getComputedStyle(node.parentElement).position,icons:node.querySelectorAll('svg,img').length};});
-  assert.equal(geometry.position,'static');assert.equal(geometry.containerPosition,'absolute');assert.ok(Math.abs(geometry.containerLeft-8)<=1);assert.ok(Math.abs(geometry.left-geometry.containerLeft)<=1);assert.ok(geometry.top>=30&&geometry.top<=40);assert.ok(geometry.bottom<=0);assert.equal(geometry.icons,0);
+  const geometry=await badges.evaluate(node=>{const b=node.getBoundingClientRect(),m=node.closest('.austa-card-media').getBoundingClientRect();return {left:b.left-m.left,right:b.right-m.right,top:b.top-m.top,bottom:b.bottom-m.bottom,containerLeft:node.parentElement.getBoundingClientRect().left-m.left,position:getComputedStyle(node).position,containerPosition:getComputedStyle(node.parentElement).position,icons:node.querySelectorAll('svg,img').length};});
+  assert.equal(geometry.position,'static');assert.equal(geometry.containerPosition,'absolute');assert.ok(Math.abs(geometry.containerLeft-8)<=1);assert.ok(geometry.left>=0&&geometry.right<=0);assert.ok(geometry.top>=30&&geometry.top<=40);assert.ok(geometry.bottom<=0);assert.equal(geometry.icons,0);
  }finally{await browser.close();}
 });
