@@ -25,13 +25,13 @@ test('mobile puts all six badges on the image and matches WEB badge colors and s
  for(const name of ['Avtosalon','Sifarişlə','Rəsmi','Qəzalı'])assert(screen.includes(`label:'${name}'`),`${name} badge`);
  assert.match(screen,/mediaStatusBadges/);assert.match(screen,/mediaPromoBadges/);
  assert.match(screen,/premium\|\|vip/);assert.match(screen,/styles\.promoBadge/);
- for(const color of ['#176244','#D97706','#1264A3','#C62828'])assert(screen.includes(color),`mobile status color ${color}`);
- for(const color of ['#176244','#d97706','#1264a3','#c62828'])assert(webCss.includes(color),`web status color ${color}`);
+ for(const color of ['#2563EB','#EAB308','#2563EB','#E00000'])assert(screen.includes(color),`mobile status color ${color}`);
+ for(const color of ['#2563eb','#eab308','#2563eb','#e00000'])assert(webCss.includes(color),`web status color ${color}`);
  assert.match(screen,/statusBadge:\{minHeight:19,paddingHorizontal:6,paddingVertical:3,borderRadius:4/);
- assert.match(webCss,/\.austa-card-status-badge\{[^}]*min-height:19px;border-radius:4px;padding:3px 6px/);
+ assert.match(webCss,/\.austa-card-status-badge\{[^}]*min-height:19px;border-radius:4px;padding:3px 6px/);assert.match(webCss,/status-badge\.order\{background:#eab308\}/);assert.match(webCss,/status-badge\.damaged\{background:#e00000\}/);
  assert.match(screen,/vipDiamond:\{width:16,height:16,backgroundColor:'#DF2638'/);
  assert.match(screen,/vipLetter:\{color:'#fff'/);
- assert.match(screen,/name="crown-outline" size=\{size\} color="#F2C200"/);
+ assert.match(screen,/name="crown" size=\{size\} color="#EAB308"/);assert.match(screen,/name="crown" size=\{Math.max\(8,size\*\.56\)\} color="#fff"/);
  assert.match(screen,/promoBadge:\{width:24,height:22,borderRadius:4/);
  assert.match(webCss,/\.austa-card-promotion\.vip\{color:#df2638\}/);
  assert.match(webCss,/\.austa-card-promotion \.austa-vip-letter\{fill:#fff/);

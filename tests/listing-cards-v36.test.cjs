@@ -66,7 +66,7 @@ test('dealer order status badge appears only on order listings over the media',(
  const regular=cards.render('dealer',{id:'sale',dealer_name:'Salon',details:{order_type:'sale'}});
  assert.match(order,/Sifarişlə/);assert.match(order,/order-by-request/);assert.match(order,/austa-card-promotion premium/);assert.match(order,/austa-card-status-badge order/);
  assert.doesNotMatch(regular,/Sifarişlə|order-by-request/);
- assert.match(css,/\.austa-card-status-badges\{position:absolute/);assert.match(css,/\.austa-card-status-badge\.order\{background:#d97706\}/);
+ assert.match(css,/\.austa-card-status-badges\{position:absolute/);assert.match(css,/\.austa-card-status-badge\.order\{background:#eab308\}/);
 });
 test('listing card badges use compact reference icons while preserving order and seller labels',()=>{
  const cards=api(),base={id:'badge-card',status:'active',listing_type:'sale',brand:'Changan',model:'Qiyuan',barter_available:true,credit_available:true,promotion_type:'premium',promotion_started_at:'2026-01-01T00:00:00Z',promotion_until:'2027-01-01T00:00:00Z'};

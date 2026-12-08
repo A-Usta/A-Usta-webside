@@ -4,8 +4,8 @@
 .austa-market-card .austa-card-media img{width:100%;height:100%;object-fit:cover;display:block}
 .austa-market-card .austa-card-media img[hidden],.austa-market-card .austa-card-no-image[hidden]{display:none}
 .austa-market-card .austa-card-status-badges{position:absolute;top:32px;left:8px;right:48px;z-index:4;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}.austa-market-card .austa-card-status-badges[hidden]{display:none}
-.austa-market-card .austa-card-status-badge{display:inline-flex;align-items:center;min-height:19px;border-radius:4px;padding:3px 6px;background:#176244;color:#fff;font-size:9px;font-weight:800;line-height:1;letter-spacing:.01em;white-space:nowrap;box-shadow:0 1px 4px #0004}
-.austa-market-card .austa-card-status-badge.order{background:#d97706}.austa-market-card .austa-card-status-badge.official{background:#1264a3}.austa-market-card .austa-card-status-badge.damaged{background:#c62828}
+.austa-market-card .austa-card-status-badge{display:inline-flex;align-items:center;min-height:19px;border-radius:4px;padding:3px 6px;background:#2563eb;color:#fff;font-size:9px;font-weight:800;line-height:1;letter-spacing:.01em;white-space:nowrap;box-shadow:0 1px 4px #0004}
+.austa-market-card .austa-card-status-badge.order{background:#eab308}.austa-market-card .austa-card-status-badge.official{background:#2563eb}.austa-market-card .austa-card-status-badge.damaged{background:#e00000}
 .austa-market-card .austa-card-no-image{height:100%;display:grid;place-items:center;padding:12px;color:#78867e;font-size:12px;text-align:center;box-sizing:border-box}
 .austa-market-card .austa-favorite{top:9px;right:9px;z-index:3;width:34px;height:34px;font-size:25px}
 .austa-market-card .austa-card-attributes{position:absolute;top:8px;left:8px;right:52px;display:flex;flex-wrap:wrap;gap:3px;pointer-events:none}

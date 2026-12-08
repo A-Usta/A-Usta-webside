@@ -492,9 +492,9 @@ const files={
   "assets/homepage/mobile-links.js": "7cc65b44b999d06f70825a914e81e24d0d14d326eedc57b558a5e09abe485af6",
   "assets/homepage/mobile-preview.webp": "65ddacf11241fcfe0ed32cf21e1872e3b15cbd32a4ca3fe8b1246220d476c231",
   "assets/homepage/website-qr.png": "35cd532af33dfccaad80fa7fcf5374e7df6db50c0a0604b16c698b5bc270124f",
-  "assets/marketplace/listing-detail-v36.css": "c3c12083f5eae77144089a097ff859db76b76a196046f8442fc3db9c2534def8",
- "assets/marketplace/listing-detail-v36.js": "d4e891de7bd9cf426dc5ba326585f0cb81ed8921f089f582b82ffa17e2931947",
- "assets/marketplace/listing-cards.css": "7122a426877897b6ad20e1e73c2ef035552bde4643ce6c3ba3ec3256bf8dfe92",
+  "assets/marketplace/listing-detail-v36.css": "389cea1ae492487be87a79f76c63fb44e7aafbdb94f90320ed37e393aabbdfab",
+ "assets/marketplace/listing-detail-v36.js": "ab8032ae4454a233df57685e92ced2abb61ad549489ec46c4530c3604018482f",
+ "assets/marketplace/listing-cards.css": "76cd68cac048a32f092189cc5c0ebb4aa86a2052eb806410e5a43619e5a468aa",
  // V3.7 category integration is exact-file reviewed and separately exercised by tests/v37-service-company-listings.test.cjs.
  "assets/marketplace/card-data.js": "2bff7c81f2983542efd93f1554e2e40fea05d772a3369ff32680ee89f4f0f720",
  "assets/marketplace/category-filters.js": "4b1a5604acbdbd9b398836901a580c6220daea276bdc06202964209e2aa0ab7f",
@@ -525,7 +525,7 @@ const files={
  "assets/homepage/app-store-v417.jpg": "c0b789a6e98027a51ef13bd5f76b0416f0510cf37a8309141747e63ed81f9bc8",
  "assets/homepage/google-play-v417.jpg": "d38e2224fb519380492b7c1966ec797f449b133a20fc9f3c7975de8304b68b1e",
  // V4.4.1 charging module: exact reviewed paths and byte fingerprints; not a wildcard scope exemption.
- "assets/charging/charging.css": "00ddf4ca041482ef2877ff8e54ac406008c57002c7241ead6f3b7ba007ad56ec",
+ "assets/charging/charging.css": "534fb910973e23264dbfa2b561e7d0edd507bc7d3d57dedcab471c7939145b95",
  "assets/charging/charging.js": "b045aa0af4cc3281b2644180a5ea8db83f21e8f6a05a3828d0cd434389be40a1",
  "backend/a-usta56/src/payments/charging-subscription-provider.ts": "ff37cad5cb2c342d7ef6cb33562df3839b2a72ffc867dd988444ee13695e668b",
  "backend/a-usta56/tests/charging-subscription-provider.test.ts": "681965c7fef30f10c2d61eaae15006cb83fc92946a40a3d41759c6868f3676d0",
