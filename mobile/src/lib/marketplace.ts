@@ -122,6 +122,8 @@ async function attachPublicSellerIdentity(client:SupabaseClient,items:Listing[])
   }
   return items.map(row=>({...row,_seller_identity:row.seller_profile_id?sellerIdentityCache.get(row.seller_profile_id)?.value||null:null}));
 }
+export function hydratePublicSellerIdentities(client:SupabaseClient,items:Listing[]):Promise<Listing[]>{return attachPublicSellerIdentity(client,items);}
+function cachedPublicSellerIdentity(items:Listing[]):Listing[]{return items.map(row=>({...row,_seller_identity:row.seller_profile_id?sellerIdentityCache.get(row.seller_profile_id)?.value||null:null}));}
 function feedPayload(row:Record<string,any>,category?:CategoryKey):Listing{
   const source=row.source as ListingSource,categoryKey=(category||row.category) as CategoryKey;
   return {...row.payload,id:row.id,status:row.status,published_at:row.published_at,expires_at:row.expires_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,last_boosted_at:row.last_boosted_at,_category:categoryKey,_source:source,__feed_sort_bucket:row.sort_bucket,__feed_sort_at:row.sort_at} as Listing;
@@ -174,7 +176,7 @@ export async function listPublicFeedPage(client:SupabaseClient,category:Category
   });
   if(error)throw error;
   const raw=Array.isArray(data)?data as Record<string,any>[]:[];
-  const hasMore=raw.length>pageSize,items=await attachPublicSellerIdentity(client,raw.slice(0,pageSize).map(row=>feedPayload(row,category||undefined)));
+  const hasMore=raw.length>pageSize,items=cachedPublicSellerIdentity(raw.slice(0,pageSize).map(row=>feedPayload(row,category||undefined)));
   const last=raw.slice(0,pageSize).at(-1);
   return {items,nextCursor:hasMore&&last?{sort_bucket:last.sort_bucket,sort_at:last.sort_at,source:last.source,id:last.id}:null,hasMore};
 }

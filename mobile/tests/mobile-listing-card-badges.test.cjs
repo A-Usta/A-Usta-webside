@@ -15,6 +15,9 @@ test('mobile listing status badges use verified public seller data and real list
  assert.match(screen,/sellerIdentity\?\.business_type==='dealer'/);
  assert.match(screen,/damage_accident\?\?item\.damage_accident/);
  assert.match(screen,/\{key:'damaged',label:'Qəzalı'\}/);
+ assert.match(marketplace,/export function hydratePublicSellerIdentities/);
+ assert.match(marketplace,/cachedPublicSellerIdentity\(raw\.slice\(0,pageSize\)/);
+ assert.doesNotMatch(marketplace,/items=await attachPublicSellerIdentity/,'optional seller identity reads do not block the listing feed');
 });
 
 test('mobile puts all six badges on the image and matches WEB badge colors and spacing',()=>{
