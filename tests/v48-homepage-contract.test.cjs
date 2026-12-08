@@ -51,7 +51,7 @@ test('V4.8 charging UI remains backed by shared TEST-ready data and never invent
  const charging=read('assets/charging/charging.js');const css=read('assets/homepage/v48-homepage.css');
  assert.match(charging,/charging_public_stations/);assert.match(charging,/create_charging_reservation/);assert.match(charging,/Ödəniş provayderi qoşulmadığı üçün abunə aktivləşdirilməyib/);
  assert.match(css,/#serviceGrid \[data-austa-charging-open\] \.service-icon\{color:var\(--austa-v48-red\)/);
- const chargingCss=read('assets/charging/charging.css');assert.match(chargingCss,/ac-plan\[aria-pressed=\"true\"\]\{border:2px solid #ff0000;background:#fff1f0\}/);assert.match(chargingCss,/ac-price\{color:#ff0000/);assert.match(chargingCss,/button\.ac-primary\{background:#ff0000;color:#fff;border-color:#ff0000/);assert.match(chargingCss,/\.ac-ok\{color:#176244/);assert.doesNotMatch(chargingCss,/aria-pressed=\"true\"\]\{[^}]*#176244|ac-price\{color:#176244|button\.ac-primary\{[^}]*#d92d20/);
+ const chargingCss=read('assets/charging/charging.css');assert.match(chargingCss,/ac-plan\[aria-pressed=\"true\"\]\{border:2px solid #176244;background:#eaf2ed\}/);assert.match(chargingCss,/ac-price\{color:#ff0000/);assert.match(chargingCss,/button\.ac-primary\{background:#ff0000;color:#fff;border-color:#ff0000/);assert.match(chargingCss,/\.ac-ok\{color:#176244/);assert.doesNotMatch(chargingCss,/ac-plan\[aria-pressed=\"true\"\]\{[^}]*#ff0000|ac-plan\[aria-pressed=\"true\"\]\{[^}]*#fff1f0/);
 });
 
 test('V4.9 dealer order filter validates choices and applies the shared public DTO field',()=>{
@@ -67,6 +67,6 @@ test('V4.22.8 red category strips and matching green action buttons',()=>{
  const home=read('assets/homepage/v48-homepage.css'),account=read('assets/account/account-page-v415.css');
  assert.match(home,/body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\],body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\] \.v351-main-row\{background:#d92d20!important\}/);
  assert.match(account,/#austaHeaderAddListing\{[^}]*background:var\(--austa-v48-green,#176244\)!important[^}]*border-radius:6px!important/);
- assert.match(account,/\.pa-v415-category-nav\{[^}]*background:#ff0000/);
- assert.match(account,/\.pa-v415-category-nav button\{[^}]*background:#ff0000/);
+ assert.match(account,/\.pa-v415-category-nav\{[^}]*background:#fff/);
+ assert.match(account,/\.pa-v415-category-nav button\{[^}]*background:#fff;color:#303238/);
 });

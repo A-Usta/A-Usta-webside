@@ -78,19 +78,36 @@ function attributes(type,item){
   return `<div class="austa-card-attributes">${item.barter_available===true?icon('barter','Barter mümkündür',barter):''}${item.credit_available===true?icon('credit','Kredit mümkündür',credit):''}</div>`;
 }
 function promotion(item,candidate){
+  // A caller may request a promotion slot, but the listing remains authoritative.
+  if(String(item.promotion_type||'').toLowerCase()!==candidate||item.status!=='active')return '';
   // Defensive display guard, matching the existing strict Home date contract.
   const start=Date.parse(item.promotion_started_at),end=Date.parse(item.promotion_until),now=Date.now();
   if(!['premium','vip'].includes(candidate)||!Number.isFinite(start)||!Number.isFinite(end)||start>now||end<=now)return '';
-  const premium='<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M2 5.5 6.2 8.4 10 2.3l3.8 6.1L18 5.5l-1.4 9.1H3.4L2 5.5Z"/><path d="M4 16.2h12"/></svg>';
-  const vip='<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5 16.5 6 9 16.5 1.5 6 9 1.5Z"/><path d="M1.8 6h14.4M6.2 6l2.8 10.2L11.8 6"/></svg>';
+  const premium='<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M2 5.5 6.2 8.4 10 2.3l3.8 6.1L18 5.5l-1.4 9.1H3.4L2 5.5Z"/><path class="austa-crown-cutout" d="m6.8 8.9 3.2-4.7 3.2 4.7-.7 4H7.5l-.7-4Z"/><path d="M4 16.2h12"/></svg>';
+  const vip='<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1 17 5.5 9 17 1 5.5 9 1Z"/><path class="austa-vip-letter" d="M5.7 6.1h1.8L9 10l1.5-3.9h1.8L9.8 12.6H8.2L5.7 6.1Z"/></svg>';
   const label=candidate==='premium'?'Premium':'VIP',icon=candidate==='premium'?premium:vip;
   return `<span class="austa-card-promotion-group" role="img" aria-label="${label}" title="${label}"><span class="austa-card-promotion ${candidate}">${icon}</span></span>`;
+}
+function hasAccident(item){
+  const value=item.damage_condition?.accident??item.details?.damage_accident??item.damage_accident??item.details?.accident??item.accident;
+  if(value===true||value===1)return true;
+  return ['accident','damaged','yes','true','qəzalı','qezali','vuruğu var'].includes(text(value).toLocaleLowerCase('az-AZ').trim());
+}
+function statusBadges(type,item,sellerId,orderByRequest,profileOverride){
+  const api=window.AUSTA_SELLER_IDENTITY,profile=profileOverride||api?.getForListing({seller_profile_id:sellerId});
+  const items=[];
+  const add=(kind,label)=>items.push(`<span class="austa-card-status-badge ${kind}">${label}</span>`);
+  if(type==='dealer'||(api?.label(profile)&&profile.business_type==='dealer'))add('dealer','Avtosalon');
+  if(orderByRequest)add('order','Sifarişlə');
+  if(api?.isOfficial(profile)===true)add('official','Rəsmi');
+  if(type==='cars'&&item.listing_type==='sale'&&hasAccident(item))add('damaged','Qəzalı');
+  return items.length?`<div class="austa-card-status-badges" aria-label="Elan nişanları">${items.join('')}</div>`:'';
 }
 function sellerHtml(id,sale=false,rental=false){
   const api=window.AUSTA_SELLER_IDENTITY,profile=api?.getForListing({seller_profile_id:id}),label=api?.label(profile)||'';
   if(!label)return '';
   const identity=profile.business_type==='dealer'?`<button type="button" class="austa-card-seller-link" data-austa-seller-page="${esc(profile.id)}" data-austa-seller-listing-type="${rental?'rent':'sale'}" aria-label="${esc((text(profile.display_name)||label)+(rental?' — Rent a Car elanlarına bax':' — Avtosalona bax'))}">${esc(label)}</button>`:esc(label);
-  return `<span class="austa-card-seller-label" title="${esc(text(profile.display_name)||label)}">${identity}${!sale&&api.isOfficial(profile)?'<span class="austa-card-official" role="img" title="Rəsmi satıcı" aria-label="Rəsmi satıcı">✓</span>':''}</span>${sale&&api.isOfficial(profile)===true?'<span class="austa-card-official-badge" title="Rəsmi satıcı">Rəsmi</span>':''}`;
+  return `<span class="austa-card-seller-label" title="${esc(text(profile.display_name)||label)}">${identity}</span>`;
 }
 function render(typeValue,item,options={}){
   const type=typeValue==='mechanic'?'usta':typeValue,c=content(type,item),home=options.home===true,id=text(item.id);
@@ -99,14 +116,14 @@ function render(typeValue,item,options={}){
   const image=text(item._austaV151Image),sellerId=text(item.seller_profile_id),sale=type==='cars'&&item.listing_type==='sale',rental=type==='rent'&&item.listing_type==='rent';
   const vin=sale&&window.AUSTA_VEHICLE_VIN?.valid(item.vin)?'<span class="austa-card-vin" title="VIN-kod mövcuddur">VIN</span>':'';
   const orderByRequest=type==='dealer'&&(item.details?.order_type==='order'||item.details?.order_type==='Sifarişlə'||item.order_type==='order'||item.order_by_request===true);
-  const orderBadge=orderByRequest?'<span class="austa-card-order-badge" aria-label="Sifarişlə satış">SİFARİŞLƏ</span>':'';
+  const badges=statusBadges(type,item,sellerId,orderByRequest);
   const price=c.price?`<div class="austa-card-price">${esc(c.price)}</div>`:'';
   const title=c.title?`<h3 class="austa-card-title" title="${esc(c.title)}">${esc(c.title)}</h3>`:'';
   const summary=c.summary.length?`<div class="austa-card-summary">${c.summary.slice(0,4).map(value=>`<span class="austa-card-summary-item" title="${esc(value)}">${esc(value)}</span>`).join('')}</div>`:'';
-  return `<article class="${klass} austa-market-card${orderByRequest?' order-by-request':''}" ${connection}>
+  return `<article class="${klass} austa-market-card${orderByRequest?' order-by-request':''}" data-card-category="${esc(type)}" data-card-order="${orderByRequest}" data-card-damaged="${type==='cars'&&item.listing_type==='sale'&&hasAccident(item)}" ${connection}>
     <div class="${mediaClass} austa-card-media">
       ${image?`<img src="${esc(image)}" alt="${esc(c.title)}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="austa-card-no-image" hidden>Şəkil mövcud deyil</div>`:'<div class="austa-card-no-image">Şəkil mövcud deyil</div>'}
-      ${attributes(type,item)}${orderBadge}${window.AUSTA_MARKETPLACE_CARD_DATA.heart(type,item)}
+      ${attributes(type,item)}${badges||'<div class="austa-card-status-badges" aria-label="Elan nişanları" hidden></div>'}${window.AUSTA_MARKETPLACE_CARD_DATA.heart(type,item)}
       <div class="austa-card-lower-overlay"><span class="austa-card-identity-group">${vin}<span class="austa-card-seller" data-card-seller="${esc(sellerId)}" data-card-seller-sale="${sale}" data-card-seller-rental="${rental}">${sellerHtml(sellerId,sale,rental)}</span></span>${promotion(item,options.promotion)}</div>
     </div>
     <div class="austa-card-content">${price}${title}${summary}${locationRow(item)}</div>
@@ -119,7 +136,7 @@ function refreshSellers(){
   const slots=[...document.querySelectorAll('.austa-market-card [data-card-seller]')].filter(slot=>slot.dataset.cardSeller);
   const records=slots.map(slot=>{const token={},card=slot.closest('.austa-market-card');tokens.set(slot,token);return {slot,card,key:cardKey(card),id:slot.dataset.cardSeller,sale:slot.dataset.cardSellerSale,rental:slot.dataset.cardSellerRental,token};});
   void api.hydrate(records.map(r=>({seller_profile_id:r.id}))).then(()=>{
-    records.forEach(({slot,card,key,id,sale,token})=>{if(slot.isConnected&&slot.closest('.austa-market-card')===card&&cardKey(card)===key&&slot.dataset.cardSeller===id&&slot.dataset.cardSellerSale===sale&&slot.dataset.cardSellerRental===rental&&tokens.get(slot)===token)slot.innerHTML=sellerHtml(id,sale==='true',rental==='true');});
+    records.forEach(({slot,card,key,id,sale,rental,token})=>{if(slot.isConnected&&slot.closest('.austa-market-card')===card&&cardKey(card)===key&&slot.dataset.cardSeller===id&&slot.dataset.cardSellerSale===sale&&slot.dataset.cardSellerRental===rental&&tokens.get(slot)===token){slot.innerHTML=sellerHtml(id,sale==='true',rental==='true');const type=card.dataset.cardCategory||'cars',order=card.dataset.cardOrder==='true',damaged=card.dataset.cardDamaged==='true',box=card.querySelector('.austa-card-status-badges'),profile=api.getForListing({seller_profile_id:id});if(box){box.innerHTML=statusBadges(type,{listing_type:type==='cars'?'sale':'',damage_condition:{accident:damaged?'accident':'no_accident'}},id,order,profile).replace(/^<div[^>]*>|<\/div>$/g,'');box.hidden=!box.childElementCount;}}});
   }).catch(error=>console.warn('A-USTA card seller:',error?.message));
 }
 function start(){

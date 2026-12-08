@@ -37,13 +37,14 @@
     <p class="pa-auth-eyebrow">A-USTA HESABI</p><h2 id="pa-auth-title">Hesabınıza daxil olun</h2>
     <p class="pa-auth-intro">Elanlarınızı, sifarişlərinizi və hesab məlumatlarınızı təhlükəsiz idarə edin.</p>
     <div class="pa-auth-tabs" role="tablist" aria-label="Hesab əməliyyatı"><button type="button" role="tab" data-mode="signin">Daxil ol</button><button type="button" role="tab" data-mode="signup">Qeydiyyatdan keç</button></div>
-    <form novalidate><label>E-poçt<input name="email" type="email" autocomplete="email" required inputmode="email" placeholder="ad@numune.az"><small data-error="email"></small></label>
+    <form novalidate><label>Gmail ünvanı<input name="email" type="email" autocomplete="email" required inputmode="email" placeholder="ad@gmail.com"><small data-error="email"></small></label>
      <label data-password-label>Parol <span class="pa-password-wrap"><input name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="Ən azı 6 simvol"><button type="button" data-toggle-password aria-label="Parolu göstər">Göstər</button></span><small data-error="password"></small></label>
      <button class="pa-auth-submit" type="submit">Daxil ol</button>
     </form>
+    <button type="button" class="pa-auth-google" data-google-auth style="display:block;width:100%;min-height:44px;margin-top:10px;border:1px solid #d8dade;border-radius:9px;background:#fff;color:#202124;font:inherit;font-weight:700;cursor:pointer">Google ilə davam et</button>
     <button type="button" class="pa-auth-reset" data-reset>Parolu unutdum</button>
     <div class="pa-auth-feedback" data-feedback hidden role="status" aria-live="polite"></div>
-    <p class="pa-auth-privacy">Giriş və qeydiyyat mövcud A-USTA Supabase Auth sistemi ilə aparılır.</p>
+    <p class="pa-auth-privacy">Qeydiyyat Gmail təsdiqi ilə aparılır. Parol A-USTA-dan Google-a ötürülmür.</p>
    </section>`;
   document.body.append(dialog);
   const form=dialog.querySelector('form'),email=form.elements.email,password=form.elements.password;
@@ -54,15 +55,17 @@
   dialog.querySelector('[data-toggle-password]').onclick=event=>{const visible=password.type==='password';password.type=visible?'text':'password';event.currentTarget.textContent=visible?'Gizlət':'Göstər';event.currentTarget.setAttribute('aria-label',visible?'Parolu gizlət':'Parolu göstər');};
   dialog.querySelector('[data-reset]').onclick=()=>setMode('reset');
   form.onsubmit=event=>{event.preventDefault();void submit();};
+  dialog.querySelector('[data-google-auth]').onclick=()=>void googleSignIn();
   return dialog;
  }
  function clear(){dialog.querySelectorAll('[data-error]').forEach(el=>el.textContent='');const box=dialog.querySelector('[data-feedback]');box.hidden=true;box.textContent='';box.dataset.kind='info';}
  function setMode(next){mode=next;const d=ensure();clear();d.dataset.mode=mode;const title=d.querySelector('#pa-auth-title'),submit=d.querySelector('.pa-auth-submit'),reset=d.querySelector('[data-reset]'),pass=d.querySelector('[name=password]'),passLabel=d.querySelector('[data-password-label]');d.querySelectorAll('[data-mode]').forEach(b=>{const active=b.dataset.mode===mode;b.setAttribute('aria-selected',String(active));b.classList.toggle('active',active);});
-  const labels={signin:['Hesabınıza daxil olun','Daxil ol'],signup:['Yeni hesab yaradın','Qeydiyyatdan keç'],reset:['Parolu bərpa edin','Bərpa e-poçtu göndər']};title.textContent=labels[mode][0];submit.textContent=labels[mode][1];passLabel.hidden=mode==='reset';reset.hidden=mode!=='signin';pass.required=mode!=='reset';pass.autocomplete=mode==='signup'?'new-password':'current-password';
+  const labels={signin:['Hesabınıza daxil olun','Daxil ol'],signup:['Yeni hesab yaradın','Qeydiyyatdan keç'],reset:['Parolu bərpa edin','Bərpa e-poçtu göndər']};title.textContent=labels[mode][0];submit.textContent=labels[mode][1];passLabel.hidden=mode==='reset';reset.hidden=mode!=='signin';dialog.querySelector('[data-google-auth]').hidden=mode==='reset';pass.required=mode!=='reset';pass.autocomplete=mode==='signup'?'new-password':'current-password';
  }
  function showMessage(message,type='info'){const box=dialog.querySelector('[data-feedback]');box.hidden=false;box.dataset.kind=type;box.setAttribute('role',type==='error'?'alert':'status');box.setAttribute('aria-live',type==='error'?'assertive':'polite');box.textContent=message;}
  async function submit(){if(busy)return;clear();const form=dialog.querySelector('form'),email=form.elements.email.value.trim().toLowerCase(),password=form.elements.password.value,submit=dialog.querySelector('.pa-auth-submit');let invalid=false;
   if(!/^\S+@\S+\.\S+$/.test(email)){dialog.querySelector('[data-error=email]').textContent='Düzgün e-poçt ünvanı daxil edin.';invalid=true;}
+  if(mode==='signup'&&!/^[^\s@]+@gmail\.com$/i.test(email)){dialog.querySelector('[data-error=email]').textContent='Qeydiyyat üçün etibarlı @gmail.com ünvanı tələb olunur.';invalid=true;}
   if(mode!=='reset'&&password.length<6){dialog.querySelector('[data-error=password]').textContent='Parol ən azı 6 simvol olmalıdır.';invalid=true;}
   if(invalid)return;
   const client=window.AUSTA_SUPABASE;if(!client?.auth){showMessage('Giriş xidməti hazır deyil. TEST/Production Supabase bağlantısı qurulmayıb; hesab yaradılmadı. Yenidən yükləyin və təkrar cəhd edin.','error');return;}
@@ -70,7 +73,7 @@
   try{
    if(mode==='reset'){const result=await client.auth.resetPasswordForEmail(email,{redirectTo:new URL(location.pathname,location.origin).href});if(result.error)throw result.error;showMessage('Parolun bərpası üçün təlimat e-poçt ünvanınıza göndərildi. Gələnlər və spam qovluğunu yoxlayın.','success');return;}
    if(mode==='signup'){
-    const result=await client.auth.signUp({email,password,options:{data:{austa_role:'customer'}}});if(result.error)throw result.error;
+    const result=await client.auth.signUp({email:email.toLowerCase(),password,options:{data:{austa_role:'customer'}}});if(result.error)throw result.error;
     if(!result.data?.session){setMode('signin');dialog.querySelector('[name=email]').value=email;showMessage('Qeydiyyat sorğusu qəbul edildi. E-poçt təsdiqi tələb olunur: məktubdakı linki açın, sonra bu səhifədə daxil olun. Spam qovluğunu da yoxlayın.','success');return;}
    }else{const result=await client.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(!result.data?.session)throw new Error('Giriş sessiyası yaradılmadı.');}
    const sessionResult=await client.auth.getSession();const user=sessionResult.data?.session?.user;if(!user)throw new Error('Aktiv giriş sessiyası bərpa olunmadı.');
@@ -81,6 +84,36 @@
   }catch(error){const message=String(error?.message||'');if(/email not confirmed|email.*confirm|not confirmed/i.test(message)){showMessage('E-poçt ünvanı təsdiqlənməyib. E-poçtunuzdakı təsdiq linkini açın, sonra yenidən daxil olun.','error');}else if(/invalid login|invalid credentials|wrong password/i.test(message)){showMessage('E-poçt və ya parol yanlışdır. Məlumatları yoxlayıb yenidən cəhd edin.','error');}else if(/already registered|user exists|already been registered/i.test(message)){showMessage('Bu e-poçtla hesab mövcuddur. “Daxil ol” bölməsinə keçin və ya parolun bərpasını seçin.','error');}else showMessage(mode==='signup'?'Qeydiyyat tamamlanmadı. E-poçtu yoxlayın və bir qədər sonra yenidən cəhd edin.':'Əməliyyat tamamlanmadı. Bağlantını yoxlayın və yenidən cəhd edin.','error');}
   finally{busy=false;if(submit.isConnected){submit.disabled=false;submit.textContent=mode==='signin'?'Daxil ol':mode==='signup'?'Qeydiyyatdan keç':'Bərpa e-poçtu göndər';}}
  }
+ // OAuth must return to the exact allowlisted path, not a transient account hash
+ // or a tracking query. Preserve TEST routing; never switch environments.
+ const googleReturnKey='austa:google-oauth-return:v1';
+ function authReturnUrl(){
+  const target=new URL(location.pathname,location.origin);
+  if(new URLSearchParams(location.search).get('austa_env')==='test')target.searchParams.set('austa_env','test');
+  return target.href;
+ }
+ const hasOAuthResponse=()=>{const hash=new URLSearchParams(location.hash.slice(1)),query=new URLSearchParams(location.search);return hash.has('access_token')||hash.has('error')||query.has('code')||query.has('error');};
+ const oauthResponseAtLoad=hasOAuthResponse();
+ const oauthErrorAtLoad=new URLSearchParams(location.hash.slice(1)).has('error')||new URLSearchParams(location.search).has('error');
+ async function finishGoogleReturn(){
+  const client=window.AUSTA_SUPABASE;
+  let pending;try{pending=sessionStorage.getItem(googleReturnKey);}catch{return;}
+  if(!pending||pending!==authReturnUrl()||!oauthResponseAtLoad||!client?.auth)return;
+  try{
+   // The Supabase SDK consumes the callback and restores the session; never parse or store tokens here.
+   if(oauthErrorAtLoad)throw new Error('OAuth provider declined');
+   const result=await client.auth.getUser();
+   if(result.error||!result.data?.user)throw new Error('OAuth session unavailable');
+   window.AUSTA_PERSONAL_ACCOUNT?.bindAuth?.();
+   window.AUSTA_ACCOUNT_PAGE_V415?.open?.();
+   feedback('Google ilə giriş uğurla tamamlandı.','success');
+  }catch{
+   window.AUSTA_ACCOUNT_PAGE_V415?.open?.();
+   open();showMessage('Google hesabı təsdiqlənsə də giriş sessiyası bərpa olunmadı. Yenidən cəhd edin.','error');
+  }finally{try{sessionStorage.removeItem(googleReturnKey);}catch{}}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>void finishGoogleReturn(),{once:true});else void finishGoogleReturn();
+ async function googleSignIn(){if(busy)return;const client=window.AUSTA_SUPABASE;if(!client?.auth?.signInWithOAuth){showMessage('Google ilə giriş hazırda qurulmayıb. Supabase Google OAuth parametrlərini yoxlayın.','error');return;}busy=true;const button=dialog.querySelector('[data-google-auth]');button.disabled=true;try{const redirectTo=authReturnUrl();sessionStorage.setItem(googleReturnKey,redirectTo);const result=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo,skipBrowserRedirect:true}});if(result.error)throw result.error;if(!result.data?.url)throw new Error('OAuth redirect unavailable');location.assign(result.data.url);}catch(error){try{sessionStorage.removeItem(googleReturnKey);}catch{}showMessage('Google ilə giriş baş tutmadı. Bir qədər sonra yenidən cəhd edin.','error');}finally{busy=false;button.disabled=false;}}
  function open(options={}){ensure();setMode(options.mode==='register'?'signup':'signin');dialog.showModal();dialog.querySelector('[name=email]').focus();}
  document.addEventListener('click',event=>{const button=event.target.closest?.('#austaAccountModal [data-action="login"]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();open({mode:button.dataset.paAuthMode==='register'?'register':'signin'});},true);
  window.AUSTA_ACCOUNT_FEEDBACK=Object.freeze({show:feedback,confirm:showConfirm,prompt:showPrompt,openAuth:open});

@@ -101,6 +101,11 @@ jobs:
             # Fetching is read-only; no base ref is updated.
             git fetch --no-tags origin main
             authority="$(git rev-parse FETCH_HEAD)"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            head="$EVENT_SHA"
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+            base="$(git merge-base "$authority" "$head")"
           else
             echo "Unsupported event: $EVENT_NAME" >&2
             exit 1
@@ -211,6 +216,11 @@ jobs:
             # Fetching is read-only; no base ref is updated.
             git fetch --no-tags origin main
             authority="$(git rev-parse FETCH_HEAD)"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            head="$EVENT_SHA"
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+            base="$(git merge-base "$authority" "$head")"
           else
             echo "Unsupported event: $EVENT_NAME" >&2
             exit 1
@@ -284,6 +294,11 @@ jobs:
             # Fetching is read-only; no base ref is updated.
             git fetch --no-tags origin main
             authority="$(git rev-parse FETCH_HEAD)"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            head="$EVENT_SHA"
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+            base="$(git merge-base "$authority" "$head")"
           else
             echo "Unsupported event: $EVENT_NAME" >&2
             exit 1

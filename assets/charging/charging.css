@@ -1,12 +1,12 @@
 #austa-charging-dialog{position:fixed;inset:0;z-index:100000;background:#101820a8;display:none;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto}
 #austa-charging-dialog[aria-hidden="false"]{display:flex}
-#austa-charging-dialog .ac-shell{width:min(1040px,100%);max-height:92vh;overflow:auto;background:#fff;color:#202a35;border-radius:18px;box-shadow:0 24px 70px #0005;padding:20px;font:14px/1.5 system-ui,sans-serif}
+#austa-charging-dialog .ac-shell{width:min(1040px,100%);max-height:92vh;overflow:auto;background:#f4f6f8;color:#202a35;border-radius:18px;box-shadow:0 24px 70px #0005;padding:20px;font:14px/1.5 system-ui,sans-serif}
 #austa-charging-dialog .ac-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #e3e9e5;padding-bottom:14px}
-#austa-charging-dialog h2,#austa-charging-dialog h3{margin:0;color:#202a35}#austa-charging-dialog h2{font-size:22px}#austa-charging-dialog .ac-muted{color:#78838b;font-size:12px}
+#austa-charging-dialog h2,#austa-charging-dialog h3{margin:0;color:#202a35}#austa-charging-dialog h2{font-size:21px}#austa-charging-dialog .ac-muted{color:#78838b;font-size:12px}
 #austa-charging-dialog .ac-tabs,#austa-charging-dialog .ac-row,#austa-charging-dialog .ac-plans{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-#austa-charging-dialog .ac-card{background:#fff;border:1px solid #e5e9e7;border-radius:13px;padding:14px;margin:10px 0}
+#austa-charging-dialog .ac-card{background:#fff;border:1px solid #e5e9e7;border-radius:14px;padding:14px;margin:10px 0}
 #austa-charging-dialog .ac-plan{flex:1 1 210px;border:1px solid #dfe7e2;border-radius:12px;padding:13px;background:#fff;cursor:pointer;text-align:left;color:#202a35}
-#austa-charging-dialog .ac-plan[aria-pressed="true"]{border:2px solid #ff0000;background:#fff1f0}
+#austa-charging-dialog .ac-plan[aria-pressed="true"]{border:2px solid #176244;background:#eaf2ed}
 #austa-charging-dialog .ac-price{color:#ff0000;font-weight:900;font-size:17px}
 #austa-charging-dialog input,#austa-charging-dialog textarea,#austa-charging-dialog select{box-sizing:border-box;width:100%;min-height:42px;border:1px solid #dfe5e1;border-radius:9px;padding:9px 11px;background:#fff;color:#202a35;font:inherit}
 #austa-charging-dialog textarea{min-height:78px}#austa-charging-dialog label{display:block;font-weight:700;font-size:12px;margin:8px 0 4px}
@@ -14,14 +14,14 @@
 #austa-charging-dialog button{min-height:40px;border:1px solid #dfe5e1;border-radius:9px;background:#fff;color:#202a35;padding:8px 12px;font:700 12px system-ui,sans-serif;cursor:pointer}
 #austa-charging-dialog button.ac-primary{background:#ff0000;color:#fff;border-color:#ff0000}
 #austa-charging-dialog .ac-error{color:#b42318;background:#fff4f2;padding:10px;border-radius:9px}#austa-charging-dialog .ac-ok{color:#176244;background:#edf7f0;padding:10px;border-radius:9px}
-#austa-charging-dialog .ac-station{display:grid;grid-template-columns:94px 1fr;gap:10px}#austa-charging-dialog .ac-thumb{height:72px;width:94px;object-fit:cover;border-radius:8px;background:#edf0ee}#austa-charging-dialog .ac-company-line{display:flex;align-items:center;gap:8px;min-height:40px}#austa-charging-dialog .ac-company-logo{width:38px;height:38px;object-fit:contain;border-radius:8px;background:#f4f6f5}
-#austa-charging-dialog .ac-tabs button[aria-pressed="true"]{background:#ff0000;border-color:#ff0000;color:#fff}
+#austa-charging-dialog .ac-station{display:grid;grid-template-columns:84px 1fr;gap:9px}#austa-charging-dialog .ac-thumb{height:68px;width:84px;object-fit:cover;border-radius:8px;background:#edf0ee}#austa-charging-dialog .ac-company-line{display:flex;align-items:center;gap:8px;min-height:40px}#austa-charging-dialog .ac-company-logo{width:38px;height:38px;object-fit:contain;border-radius:8px;background:#f4f6f5}
+#austa-charging-dialog .ac-tabs button[aria-pressed="true"]{background:#176244;border-color:#176244;color:#fff}
 #austa-charging-dialog .ac-tabs button:focus-visible,#austa-charging-dialog button:focus-visible,#austa-charging-dialog a:focus-visible,#austa-charging-dialog select:focus-visible,#austa-charging-dialog input:focus-visible{outline:3px solid #176244;outline-offset:2px}
 #austa-charging-dialog .ac-directory{display:grid;gap:8px}
 #austa-charging-dialog .ac-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;background:#fff;border:1px solid #e5e9e7;border-radius:12px}
 #austa-charging-dialog .ac-filters label{margin:0}
 #austa-charging-dialog .ac-result-count{margin:2px 0 0}
-#austa-charging-dialog .ac-map{height:320px;border-radius:12px;border:1px solid #e5e9e7;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#78838b;font-size:13px}
+#austa-charging-dialog .ac-map{height:260px;border-radius:13px;border:1px solid #e5e9e7;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#78838b;font-size:13px}
 #austa-charging-dialog .ac-station-list{display:grid;gap:2px}
 #austa-charging-dialog .ac-empty{border-color:#e5e9e7;background:#fff}
 #austa-charging-dialog .ac-empty strong{display:block;margin-bottom:4px}
@@ -34,4 +34,4 @@
 #austa-charging-dialog .ac-check{display:flex!important;align-items:center;gap:8px}
 #austa-charging-dialog .ac-check input{width:16px;min-height:16px;margin:0}
 #austa-charging-dialog .ac-auth-required>.ac-card{margin-top:12px}
-@media(max-width:580px){#austa-charging-dialog{padding:8px}#austa-charging-dialog .ac-shell{max-height:96vh;padding:13px;border-radius:14px}#austa-charging-dialog .ac-grid,#austa-charging-dialog .ac-filters{grid-template-columns:1fr}#austa-charging-dialog .ac-map{height:250px}#austa-charging-dialog h2{font-size:18px}#austa-charging-dialog .ac-station{grid-template-columns:68px 1fr}#austa-charging-dialog .ac-thumb{width:68px;height:68px}#austa-charging-dialog .ac-row{align-items:stretch}#austa-charging-dialog .ac-row>*{flex:1 1 140px}}
+@media(max-width:580px){#austa-charging-dialog{padding:8px}#austa-charging-dialog .ac-shell{max-height:96vh;padding:13px;border-radius:14px}#austa-charging-dialog .ac-grid,#austa-charging-dialog .ac-filters{grid-template-columns:1fr}#austa-charging-dialog .ac-map{height:260px}#austa-charging-dialog h2{font-size:18px}#austa-charging-dialog .ac-station{grid-template-columns:68px 1fr}#austa-charging-dialog .ac-thumb{width:68px;height:68px}#austa-charging-dialog .ac-row{align-items:stretch}#austa-charging-dialog .ac-row>*{flex:1 1 140px}}

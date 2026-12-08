@@ -75,8 +75,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* V4.21: one global search, using the current service routes and public listing RPC. */
 (function(){
 'use strict';
-const norm=value=>String(value||'').toLocaleLowerCase('az-AZ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ə/g,'e').replace(/ı/g,'i').trim();
+const norm=value=>String(value||'').normalize('NFKC').toLocaleLowerCase('az-AZ').replace(/[ə]/g,'e').replace(/[ı]/g,'i').replace(/[ö]/g,'o').replace(/[ü]/g,'u').replace(/[ş]/g,'s').replace(/[ç]/g,'c').replace(/[ğ]/g,'g').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 let generation=0;
+function openVehicleSearch(brand,model){
+ const form=document.getElementById('austaHomeSearch');
+ const brandField=form?.querySelector('[name="brand"]'),modelField=form?.querySelector('[name="model"]');
+ if(!form||!brandField){window.AUSTA_V151_MARKETPLACE?.openCategory('cars');return;}
+ const choose=(field,value)=>{if(!field||!value)return false;const option=[...field.options].find(item=>norm(item.value)===norm(value)||norm(item.textContent)===norm(value));if(!option)return false;field.value=option.value;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));return true;};
+ if(!choose(brandField,brand)){window.AUSTA_V151_MARKETPLACE?.openCategory('cars');return;}
+ if(model&&!choose(modelField,model)){window.AUSTA_V151_MARKETPLACE?.openCategory('cars');return;}
+ form.scrollIntoView({behavior:'smooth',block:'center'});form.requestSubmit?.();
+}
 function run(remote){
  const input=document.getElementById('globalSearch'),panel=document.getElementById('austaSearchPanel');
  if(!input||!panel)return;
@@ -99,13 +108,22 @@ function run(remote){
  }
  for(const [title,aliases,action] of services.filter(([title,aliases])=>norm(title+' '+aliases).includes(key)))add(title,'Xidmət',action);
  for(const button of document.querySelectorAll('[data-v351-category]'))if(norm(button.textContent).includes(key))add(button.textContent.trim(),'Elan kateqoriyası',()=>window.AUSTA_V151_MARKETPLACE?.openCategory(button.dataset.v351Category));
- if(!remote){if(!panel.children.length)add('Elanları axtar','Marka, model və ya elan adı',()=>run(true));return;}
+ const catalog=window.AUSTA_VEHICLE_CATALOG;
+ if(catalog){
+  const matches=[];
+  for(const brand of catalog.brands||[]){
+   if(norm(brand).includes(key))matches.push({brand,model:''});
+   for(const model of catalog.models?.[brand]||[])if(norm(model).includes(key))matches.push({brand,model});
+  }
+  for(const match of matches.slice(0,8))add(match.model?`${match.brand} ${match.model}`:match.brand,match.model?'Avtomobil markası və modeli':'Avtomobil markası',()=>openVehicleSearch(match.brand,match.model));
+ }
+ if(!remote){if(!panel.children.length){const hint=document.createElement('div');hint.className='austa-search-result';hint.setAttribute('role','status');hint.textContent='Nəticələri görmək üçün Enter düyməsini basın.';panel.append(hint);}return;}
  const status=document.createElement('div');status.className='austa-search-result';status.setAttribute('role','status');status.textContent='Elanlar axtarılır…';panel.append(status);
  (async()=>{try{
   const client=window.AUSTA_SUPABASE;if(!client?.rpc)throw Error('Bağlantı yoxdur');
   const {data,error}=await client.rpc('austa_public_listing_page',{p_category:null,p_after_bucket:null,p_after_at:null,p_after_source:null,p_after_id:null,p_page_size:20,p_search:query,p_filters:{},p_price_field:'price',p_price_bounds:{},p_promotions_only:false});
   if(revision!==generation)return;if(error)throw error;status.remove();
-  for(const row of (data||[]).slice(0,20)){const item=row.payload||{},title=item.title||item.dealer_name||item.name||[item.brand,item.model,item.year].filter(Boolean).join(' ')||'Elan';add(title,'Real elan',()=>window.AUSTA_LISTING_DETAIL?.open(row.id,row.source,row.category));}
+  for(const row of (data||[]).slice(0,20)){const item=row.payload||{},title=item.title||item.dealer_name||item.name||[item.brand,item.model,item.year].filter(Boolean).join(' ')||'Elan',kind=['service_provider','service_provider_listings','auto_dealer','auto_dealer_listings'].includes(row.source)||['service','usta','dealer','leasing','insurance','sober_driver'].includes(row.category)?'Xidmət və ya şirkət':'Elan';add(title,kind,()=>window.AUSTA_LISTING_DETAIL?.open(row.id,row.source,row.category));}
   if(!panel.children.length){status.textContent='Nəticə tapılmadı.';panel.append(status);}
  }catch{if(revision===generation)status.textContent='Elan axtarışı hazırda əlçatan deyil. Yenidən cəhd edin.';}})();
 }

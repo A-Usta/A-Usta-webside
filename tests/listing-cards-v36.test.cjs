@@ -60,17 +60,17 @@ test('missing optional data never fabricates a price, feature or posted timestam
  assert.equal(api().locationRow({region:'Bakı'}).includes('austa-card-posted'),false);
  assert.equal(api().locationRow({created_at:'2026-11-19T02:42:00Z'}).includes('austa-card-city'),false);
 });
-test('dealer order badge is limited to order listings and stays at the media corner',()=>{
+test('dealer order status badge appears only on order listings over the media',()=>{
  const cards=api();
- const order=cards.render('dealer',{id:'order',dealer_name:'Salon',details:{order_type:'order'},promotion_started_at:'2026-01-01T00:00:00Z',promotion_until:'2027-01-01T00:00:00Z'},{home:true,promotion:'premium'});
+ const order=cards.render('dealer',{id:'order',dealer_name:'Salon',status:'active',details:{order_type:'order'},promotion_type:'premium',promotion_started_at:'2026-01-01T00:00:00Z',promotion_until:'2027-01-01T00:00:00Z'},{home:true,promotion:'premium'});
  const regular=cards.render('dealer',{id:'sale',dealer_name:'Salon',details:{order_type:'sale'}});
- assert.match(order,/SİFARİŞLƏ/);assert.match(order,/order-by-request/);assert.match(order,/austa-card-promotion premium/);
- assert.doesNotMatch(regular,/SİFARİŞLƏ|order-by-request/);
- assert.match(css,/\.austa-card-order-badge\{[^}]*right:8px;bottom:8px/);
+ assert.match(order,/Sifarişlə/);assert.match(order,/order-by-request/);assert.match(order,/austa-card-promotion premium/);assert.match(order,/austa-card-status-badge order/);
+ assert.doesNotMatch(regular,/Sifarişlə|order-by-request/);
+ assert.match(css,/\.austa-card-status-badges\{position:absolute/);assert.match(css,/\.austa-card-status-badge\.order\{background:#eab308\}/);
 });
 test('listing card badges use compact reference icons while preserving order and seller labels',()=>{
- const cards=api(),base={id:'badge-card',listing_type:'sale',brand:'Changan',model:'Qiyuan',barter_available:true,credit_available:true,promotion_started_at:'2026-01-01T00:00:00Z',promotion_until:'2027-01-01T00:00:00Z'};
- const trade=cards.render('cars',base,{home:true,promotion:'premium'}),vip=cards.render('cars',base,{home:true,promotion:'vip'});
+ const cards=api(),base={id:'badge-card',status:'active',listing_type:'sale',brand:'Changan',model:'Qiyuan',barter_available:true,credit_available:true,promotion_type:'premium',promotion_started_at:'2026-01-01T00:00:00Z',promotion_until:'2027-01-01T00:00:00Z'};
+ const trade=cards.render('cars',base,{home:true,promotion:'premium'}),vip=cards.render('cars',{...base,promotion_type:'vip'},{home:true,promotion:'vip'});
  assert.match(trade,/austa-card-attribute barter[^>]*aria-label="Barter mümkündür"/);
  assert.match(trade,/austa-card-attribute credit[^>]*aria-label="Kredit mümkündür"/);
  assert.match(trade,/austa-card-promotion-group[^>]*aria-label="Premium"/);
@@ -78,5 +78,9 @@ test('listing card badges use compact reference icons while preserving order and
  assert.doesNotMatch(trade,/⇄|>Premium<|>VIP</);
  assert.match(css,/\.austa-card-attribute\{[^}]*width:19px;height:19px;border-radius:50%;background:#16845c/);
  assert.match(css,/\.austa-card-attribute\.credit\{background:#c99b35\}/);
- assert.match(css,/\.austa-card-promotion\.vip\{color:#ed9143\}/);
+ assert.match(css,/\.austa-card-promotion\.vip\{color:#df2638\}/);
+ assert.match(css,/\.austa-card-promotion \.austa-crown-cutout\{fill:#fff/);
+ assert.match(css,/\.austa-card-promotion \.austa-vip-letter\{fill:#fff/);
+ assert.doesNotMatch(cards.render('cars',{...base,promotion_type:'standard'},{home:true,promotion:'premium'}),/austa-card-promotion-group/,'promotion badges require the listing’s actual active promotion type');
+ assert.doesNotMatch(cards.render('cars',{...base,status:'inactive'},{home:true,promotion:'premium'}),/austa-card-promotion-group/,'inactive listings never show active promotion badges');
 });

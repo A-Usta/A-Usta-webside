@@ -179,10 +179,15 @@ function assertP2D1Configuration(){
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "89c3c5d82ca491349670cf83a6c7813387751f0d655dafb4fbda5db0058dfce2"
+  ".github/workflows/main.yml": "a1c81a8c502e10bef10494db5316fd42dbc54f845c1483afed3f67dff087ba03"
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);
  }
 }
 test('P2.D.1 approved dependency/runtime files retain exact reviewed contents',assertP2D1Configuration);
+test('Full Regression dispatch uses the checked out commit and main merge base in all authority gates',()=>{
+ const workflow=fs.readFileSync(path.join(root,'.github/workflows/main.yml'),'utf8');
+ assert.equal((workflow.match(/EVENT_NAME" == "workflow_dispatch"/g)||[]).length,3);
+ assert.equal((workflow.match(/base="\$\(git merge-base "\$authority" "\$head"\)"/g)||[]).length,3);
+});

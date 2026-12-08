@@ -837,7 +837,7 @@
 <link rel="stylesheet" href="assets/homepage/homepage.css?v=20261120-1">
 <link rel="stylesheet" href="assets/homepage/premium-homepage.css?v=20261120-1">
 <link rel="stylesheet" href="assets/homepage/header-ads.css?v=20261120-1">
-<link rel="stylesheet" href="assets/homepage/header-search-polish.css?v=20261120-1">
+<link rel="stylesheet" href="assets/homepage/header-search-polish.css?v=20261207-1">
 <link rel="stylesheet" href="assets/homepage/service-experience.css?v=20261120-1">
 <link rel="stylesheet" href="assets/marketplace/listing-experience.css?v=20261120-1">
 <link rel="stylesheet" href="assets/marketplace/listing-fullscreen.css?v=20261205-1">
@@ -52128,6 +52128,7 @@ async function saveVehicle(type, input, user, publishAttempt, sellerIntent) {
     const isRent = type === "rent";
 
     const row = {
+        id: publishAttempt.listingId,
         owner_id: user.id,
 
         listing_type:
@@ -52265,6 +52266,7 @@ async function saveMarketplace(type, input, user, publishAttempt, sellerIntent) 
     }
 
     const row = {
+        id: publishAttempt.listingId,
         owner_id: user.id,
 
         category: type,
@@ -52370,6 +52372,7 @@ async function saveProvider(type, input, user, publishAttempt, sellerIntent) {
     }
 
     const row = {
+        id: publishAttempt.listingId,
         owner_id: user.id,
 
         provider_type: providerTypeForCategory(type),
@@ -56940,6 +56943,9 @@ async function saveDealer(publishAttempt,sellerIntent,createValues){
 
     const payload = {
 
+        id:
+            publishAttempt.listingId,
+
         owner_id:
             user.id,
 
@@ -60208,7 +60214,7 @@ if(
 <!-- V3.5.1 header and Home advertising only. -->
 <link rel="stylesheet" href="assets/homepage/header-ads.css?v=20261120-1">
 <!-- V3.5.2 header/search presentation; existing contracts retained. -->
-<link rel="stylesheet" href="assets/homepage/header-search-polish.css?v=20261120-1">
+<link rel="stylesheet" href="assets/homepage/header-search-polish.css?v=20261207-1">
 <!-- V3.5.3 service presentation and Home cleanup only. -->
 <link rel="stylesheet" href="assets/homepage/service-experience.css?v=20261120-1">
 <!-- V3.5.4 listing presentation; existing publication controller retained. -->

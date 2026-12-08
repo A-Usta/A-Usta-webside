@@ -32,6 +32,8 @@ test('web charging CTA renders company-wide monthly packages and an empty real d
     await trigger.click();
     assert.equal(await page.evaluate(()=>window.__legacyServiceClick||false),false);
     await page.locator('#austa-charging-dialog[aria-hidden="false"]').waitFor();
+    const visual=await page.locator('#austa-charging-dialog').evaluate(node=>({shell:getComputedStyle(node.querySelector('.ac-shell')).backgroundColor,activeTab:getComputedStyle(node.querySelector('.ac-tabs button[aria-pressed="true"]')).backgroundColor,mapHeight:getComputedStyle(node.querySelector('.ac-map')).height}));
+    assert.deepEqual(visual,{shell:'rgb(244, 246, 248)',activeTab:'rgb(23, 98, 68)',mapHeight:'260px'},'WEB charging interior follows the MOBILE visual palette and compact map scale');
     const text=await page.locator('#austa-charging-dialog').innerText();
     for(const expected of ['START','19,90 AZN / ay','1–3 məntəqə','BİZNES','49,90 AZN / ay','4–10 məntəqə','ŞƏBƏKƏ','99,90 AZN / ay','0% rezervasiya komissiyası','Hələ ictimai məntəqə yoxdur'])assert(text.includes(expected),`missing ${expected}`);
     assert.equal(await page.locator('#austa-charging-dialog .ac-station').count(),0);

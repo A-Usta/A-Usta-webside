@@ -195,8 +195,9 @@ test('media cleanup failure keeps object and parent for authorized retry',async(
 });
 test('lost listing insert response: no blind duplicate retry',async()=>{
  const f=fixture();f.failure(o=>o.op==='insert'&&o.table==='marketplace_listings',{after:true,code:'NETWORK'});
- await assert.rejects(f.create(),e=>e.code==='PUBLISH_CLEANUP_PENDING');
- await assert.rejects(f.create());assert.equal(f.state.insertions,1);assert.equal(f.listings()[0].status,'inactive');noSuccess(f);
+ await assert.rejects(f.create(),e=>e.code==='PUBLISH_FAILED');
+ assert.equal(f.listings().length,0);assert.equal(f.state.insertions,1);noSuccess(f);
+ await f.create();assert.equal(f.state.insertions,2);assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'active');
 });
 test('rapid double/repeated API submits share one attempt and one event',async()=>{
  const f=fixture();f.files.images=[photo('a.jpg')];f.hold();

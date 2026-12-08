@@ -174,7 +174,7 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  ];
  for(const [file,sha] of v474NotificationFiles)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha,'exact V4.7.4 notification artifact: '+file);
  // V4.6.1 exact, reviewed vehicle return projection; full file SHA keeps the scope narrow.
- assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'assets/marketplace/listing-publish.js'))).digest('hex'),'a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f','V4.6.1 exact safe vehicle returning projection');
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'assets/marketplace/listing-publish.js'))).digest('hex'),'5dfb33122d9cecf942c02a8fecf11bb15d4553f2914ec661a9052e2c43363b1a','V4.23 exact idempotent listing attempt coordinator');
  // Exact approved Phase 1 mounting delta; all other Seller bytes remain fingerprinted.
  require('../helpers/personal-account-baseline.cjs').assertSellerMount(fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8'));
  protectedPaths.splice(protectedPaths.indexOf('assets/marketplace/seller-verification.js'),1);
@@ -257,7 +257,7 @@ function assertP2D1Configuration(){
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "89c3c5d82ca491349670cf83a6c7813387751f0d655dafb4fbda5db0058dfce2"
+  ".github/workflows/main.yml": "a1c81a8c502e10bef10494db5316fd42dbc54f845c1483afed3f67dff087ba03"
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);
