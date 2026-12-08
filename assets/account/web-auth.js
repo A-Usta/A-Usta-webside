@@ -84,7 +84,36 @@
   }catch(error){const message=String(error?.message||'');if(/email not confirmed|email.*confirm|not confirmed/i.test(message)){showMessage('E-poçt ünvanı təsdiqlənməyib. E-poçtunuzdakı təsdiq linkini açın, sonra yenidən daxil olun.','error');}else if(/invalid login|invalid credentials|wrong password/i.test(message)){showMessage('E-poçt və ya parol yanlışdır. Məlumatları yoxlayıb yenidən cəhd edin.','error');}else if(/already registered|user exists|already been registered/i.test(message)){showMessage('Bu e-poçtla hesab mövcuddur. “Daxil ol” bölməsinə keçin və ya parolun bərpasını seçin.','error');}else showMessage(mode==='signup'?'Qeydiyyat tamamlanmadı. E-poçtu yoxlayın və bir qədər sonra yenidən cəhd edin.':'Əməliyyat tamamlanmadı. Bağlantını yoxlayın və yenidən cəhd edin.','error');}
   finally{busy=false;if(submit.isConnected){submit.disabled=false;submit.textContent=mode==='signin'?'Daxil ol':mode==='signup'?'Qeydiyyatdan keç':'Bərpa e-poçtu göndər';}}
  }
- async function googleSignIn(){if(busy)return;const client=window.AUSTA_SUPABASE;if(!client?.auth?.signInWithOAuth){showMessage('Google ilə giriş hazırda qurulmayıb. Supabase Google OAuth parametrlərini yoxlayın.','error');return;}busy=true;const button=dialog.querySelector('[data-google-auth]');button.disabled=true;try{const result=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href,skipBrowserRedirect:true}});if(result.error)throw result.error;if(result.data?.url)location.assign(result.data.url);}catch(error){showMessage('Google ilə giriş baş tutmadı. Bir qədər sonra yenidən cəhd edin.','error');}finally{busy=false;button.disabled=false;}}
+ // OAuth must return to the exact allowlisted path, not a transient account hash
+ // or a tracking query. Preserve TEST routing; never switch environments.
+ const googleReturnKey='austa:google-oauth-return:v1';
+ function authReturnUrl(){
+  const target=new URL(location.pathname,location.origin);
+  if(new URLSearchParams(location.search).get('austa_env')==='test')target.searchParams.set('austa_env','test');
+  return target.href;
+ }
+ const hasOAuthResponse=()=>{const hash=new URLSearchParams(location.hash.slice(1)),query=new URLSearchParams(location.search);return hash.has('access_token')||hash.has('error')||query.has('code')||query.has('error');};
+ const oauthResponseAtLoad=hasOAuthResponse();
+ const oauthErrorAtLoad=new URLSearchParams(location.hash.slice(1)).has('error')||new URLSearchParams(location.search).has('error');
+ async function finishGoogleReturn(){
+  const client=window.AUSTA_SUPABASE;
+  let pending;try{pending=sessionStorage.getItem(googleReturnKey);}catch{return;}
+  if(!pending||pending!==authReturnUrl()||!oauthResponseAtLoad||!client?.auth)return;
+  try{
+   // The Supabase SDK consumes the callback and restores the session; never parse or store tokens here.
+   if(oauthErrorAtLoad)throw new Error('OAuth provider declined');
+   const result=await client.auth.getUser();
+   if(result.error||!result.data?.user)throw new Error('OAuth session unavailable');
+   window.AUSTA_PERSONAL_ACCOUNT?.bindAuth?.();
+   window.AUSTA_ACCOUNT_PAGE_V415?.open?.();
+   feedback('Google ilə giriş uğurla tamamlandı.','success');
+  }catch{
+   window.AUSTA_ACCOUNT_PAGE_V415?.open?.();
+   open();showMessage('Google hesabı təsdiqlənsə də giriş sessiyası bərpa olunmadı. Yenidən cəhd edin.','error');
+  }finally{try{sessionStorage.removeItem(googleReturnKey);}catch{}}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>void finishGoogleReturn(),{once:true});else void finishGoogleReturn();
+ async function googleSignIn(){if(busy)return;const client=window.AUSTA_SUPABASE;if(!client?.auth?.signInWithOAuth){showMessage('Google ilə giriş hazırda qurulmayıb. Supabase Google OAuth parametrlərini yoxlayın.','error');return;}busy=true;const button=dialog.querySelector('[data-google-auth]');button.disabled=true;try{const redirectTo=authReturnUrl();sessionStorage.setItem(googleReturnKey,redirectTo);const result=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo,skipBrowserRedirect:true}});if(result.error)throw result.error;if(!result.data?.url)throw new Error('OAuth redirect unavailable');location.assign(result.data.url);}catch(error){try{sessionStorage.removeItem(googleReturnKey);}catch{}showMessage('Google ilə giriş baş tutmadı. Bir qədər sonra yenidən cəhd edin.','error');}finally{busy=false;button.disabled=false;}}
  function open(options={}){ensure();setMode(options.mode==='register'?'signup':'signin');dialog.showModal();dialog.querySelector('[name=email]').focus();}
  document.addEventListener('click',event=>{const button=event.target.closest?.('#austaAccountModal [data-action="login"]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();open({mode:button.dataset.paAuthMode==='register'?'register':'signin'});},true);
  window.AUSTA_ACCOUNT_FEEDBACK=Object.freeze({show:feedback,confirm:showConfirm,prompt:showPrompt,openAuth:open});
