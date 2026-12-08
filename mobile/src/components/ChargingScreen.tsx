@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Image, Linking, StyleSheet } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import * as DocumentPicker from 'expo-document-picker';
@@ -51,9 +51,11 @@ function PlanCards({ plans, selected, onSelect, currentCode }: { plans:ChargingP
 }
 
 export function ChargingScreen() {
+  const { reservation_id: reservationId } = useLocalSearchParams<{ reservation_id?: string }>();
   const client=useMemo(()=>getSupabaseClient(),[]);
   const [plans,setPlans]=useState<ChargingPlan[]>([]),[stations,setStations]=useState<ChargingStation[]>([]),[ownStations,setOwnStations]=useState<OperatorStation[]>([]),[company,setCompany]=useState<any>(null),[subscriptions,setSubscriptions]=useState<any[]>([]),[companyStats,setCompanyStats]=useState<any>(null),[reservations,setReservations]=useState<any[]>([]),[operatorReservations,setOperatorReservations]=useState<any[]>([]),[notifications,setNotifications]=useState<any[]>([]),[admin,setAdmin]=useState(false),[adminCompanies,setAdminCompanies]=useState<any[]>([]),[adminStations,setAdminStations]=useState<any[]>([]),[adminMedia,setAdminMedia]=useState<any[]>([]),[adminSettings,setAdminSettings]=useState<any>(null),[planDrafts,setPlanDrafts]=useState<Record<string,Record<string,string>>>({}),[userId,setUserId]=useState('');
   const [mode,setMode]=useState<'directory'|'operator'|'subscription'|'reservations'|'admin'>('directory'),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+  useEffect(()=>{if(typeof reservationId==='string'&&/^[0-9a-f-]{36}$/i.test(reservationId))setMode('reservations');},[reservationId]);
   const [planCode,setPlanCode]=useState('START'),[legalName,setLegalName]=useState(''),[taxId,setTaxId]=useState(''),[brand,setBrand]=useState(''),[contact,setContact]=useState(''),[phone,setPhone]=useState(''),[email,setEmail]=useState(''),[about,setAbout]=useState(''),[terms,setTerms]=useState(false),[documentPath,setDocumentPath]=useState(''),[logoPath,setLogoPath]=useState('');
   const [stationName,setStationName]=useState(''),[city,setCity]=useState('Bakı'),[district,setDistrict]=useState(''),[address,setAddress]=useState(''),[lat,setLat]=useState('40.4093'),[lon,setLon]=useState('49.8671'),[power,setPower]=useState('22'),[price,setPrice]=useState(''),[stationPhone,setStationPhone]=useState(''),[connector,setConnector]=useState('CCS2'),[reservable,setReservable]=useState(false);
   const [chosenStation,setChosenStation]=useState<ChargingStation|null>(null),[date,setDate]=useState(''),[startTime,setStartTime]=useState(''),[duration,setDuration]=useState('60'),[note,setNote]=useState(''),[editingStation,setEditingStation]=useState<string|null>(null),[stationEdit,setStationEdit]=useState<Record<string,string>>({}),[hoursState,setHoursState]=useState<Record<string,{opens_at:string;closes_at:string;is_closed:boolean}>>({});
@@ -202,6 +204,7 @@ export function ChargingScreen() {
     <Text style={styles.muted}>Paket dəyişməsi və yeniləmə yalnız sorğu yaradır. Provayder təsdiqlənənə qədər ödəniş tutulmur və abunə aktivləşdirilmir.</Text>
   </>;
 
+  const visibleReservations=typeof reservationId==='string'?[...reservations].sort((a,b)=>Number(b.id===reservationId)-Number(a.id===reservationId)):reservations;
   return <View style={styles.page}><ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
     <View style={styles.card}><View style={styles.row}><View style={{width:42,height:42,borderRadius:12,backgroundColor:'#EAF2ED',alignItems:'center',justifyContent:'center'}}><Feather name="zap" size={22} color={GREEN}/></View><View style={{flex:1}}><Text style={styles.title}>Elektrik doldurma məntəqələri</Text><Text style={styles.subtitle}>Operator cədvəli və rezervasiya. Avtomobilin canlı şarj vəziyyəti bu xidmətdə ölçülmür.</Text></View></View></View>
     <View style={styles.rowWrap}>{([['directory','Xəritə və kataloq'],['operator','Şirkət kabineti'],...(company?[['subscription','Abunəliyim'] as [string,string]]:[]),['reservations','Rezervasiyalar'],...(admin?[['admin','Admin'] as [string,string]]:[])] as [string,string][]).map(([key,label])=><Pressable key={key} onPress={()=>setMode(key as typeof mode)} style={[styles.chip,mode===key&&styles.chipOn]}><Text style={[styles.chipText,mode===key&&styles.chipTextOn]}>{label}</Text></Pressable>)}<Button secondary title="Yenilə" onPress={()=>void refresh()}/></View>
@@ -215,7 +218,7 @@ export function ChargingScreen() {
     </>}
     {mode==='operator'&&operatorContent()}
     {mode==='subscription'&&subscriptionContent()}
-    {mode==='reservations'&&(!userId?<View style={styles.card}><Text style={styles.text}>Rezervasiyaları görmək üçün A-USTA hesabınıza daxil olun.</Text></View>:reservations.length===0?<View style={styles.card}><Text style={styles.muted}>Bu hesab üçün rezervasiya yoxdur.</Text></View>:reservations.map(r=><View key={r.id} style={styles.card}><Text style={[styles.text,{fontWeight:'800'}]}>{stations.find(s=>s.id===r.station_id)?.station_name||'Məntəqə'} · {r.status}</Text><Text style={styles.muted}>{new Date(r.starts_at).toLocaleString('az-AZ')} – {new Date(r.ends_at).toLocaleTimeString('az-AZ')}</Text>{['pending','confirmed'].includes(r.status)&&<Button secondary title="Ləğv et" disabled={busy} onPress={()=>void perform(()=>runReservationAction(r.id,'cancel'))}/>}</View>))}
+    {mode==='reservations'&&(!userId?<View style={styles.card}><Text style={styles.text}>Rezervasiyaları görmək üçün A-USTA hesabınıza daxil olun.</Text></View>:reservations.length===0?<View style={styles.card}><Text style={styles.muted}>Bu hesab üçün rezervasiya yoxdur.</Text></View>:visibleReservations.map(r=><View key={r.id} style={[styles.card,r.id===reservationId&&{borderColor:GREEN,borderWidth:2}]}><Text style={[styles.text,{fontWeight:'800'}]}>{stations.find(s=>s.id===r.station_id)?.station_name||'Məntəqə'} · {r.status}</Text><Text style={styles.muted}>{new Date(r.starts_at).toLocaleString('az-AZ')} – {new Date(r.ends_at).toLocaleTimeString('az-AZ')}</Text>{['pending','confirmed'].includes(r.status)&&<Button secondary title="Ləğv et" disabled={busy} onPress={()=>void perform(()=>runReservationAction(r.id,'cancel'))}/>}</View>))}
     {mode==='admin'&&adminPanel()}
     {busy?<ActivityIndicator color={GREEN}/>:null}
     <Text style={styles.muted}>Aylıq tariflər AZN-dir. İlk 6 ay təsdiqlənmiş başlanğıc qiyməti dəyişmir; avtomatik artım yoxdur. Rezervasiya komissiyası 0%-dir. Ödəniş provayderi təsdiqlənməyib: kart tutulmur, ödəniş uğurlu göstərilmir.</Text>

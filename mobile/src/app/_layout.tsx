@@ -25,6 +25,7 @@ function AppNavigation() {
   const pathname = usePathname();
   const router = useRouter();
   const lastHomeBackAt = useRef(0);
+  const lastNotificationResponse = useRef('');
   const dark = colorScheme === 'dark';
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -49,17 +50,30 @@ function AppNavigation() {
     return () => subscription.remove();
   }, [pathname, router]);
   useEffect(() => {
-    const response = Notifications.addNotificationResponseReceivedListener((event) => {
+    let active = true;
+    const openResponse = (event: Notifications.NotificationResponse) => {
+      const responseKey = event.notification.request.identifier;
+      if (responseKey && lastNotificationResponse.current === responseKey) return;
+      if (responseKey) lastNotificationResponse.current = responseKey;
       const target = String(event.notification.request.content.data?.target_path || '');
-      const message = target.match(/^\/messages\/([0-9a-f-]{36})$/i);
-      const order = target.match(/^\/orders\/([0-9a-f-]{36})$/i);
-      const maintenance = target.match(/^\/maintenance\?vehicle_id=([0-9a-f-]{36})&reminder_id=([0-9a-f-]{36})$/i);
+      const message = target.match(/^\/messages\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+      const order = target.match(/^\/orders\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+      const maintenance = target.match(/^\/maintenance\?vehicle_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})&reminder_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+      const chargingReservation = target.match(/^\/charging\?reservation_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+      const rentalBooking = target.match(/^\/rentals\?booking_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
       if (message) router.push({ pathname: '/(drawer)/(tabs)/messages', params: { conversation_id: message[1] } });
       else if (order) router.push({ pathname: '/(drawer)/(tabs)/account', params: { order_id: order[1] } });
       else if (maintenance) router.push({ pathname: '/maintenance', params: { vehicle_id: maintenance[1], reminder_id: maintenance[2] } });
+      else if (chargingReservation) router.push({ pathname: '/charging', params: { reservation_id: chargingReservation[1] } });
+      else if (rentalBooking) router.push({ pathname: '/(drawer)/(tabs)/account', params: { rental_id: rentalBooking[1] } });
       else if (target === '/account') router.push('/(drawer)/(tabs)/account');
-    });
-    return () => response.remove();
+    };
+    const response = Notifications.addNotificationResponseReceivedListener(openResponse);
+    void Notifications.getLastNotificationResponseAsync().then((event) => {
+      if (active && event) openResponse(event);
+      if (active) void Notifications.clearLastNotificationResponseAsync();
+    }).catch(() => {});
+    return () => { active = false; response.remove(); };
   }, [router]);
   return <>
     <StatusBar style={dark ? 'light' : 'dark'} />
