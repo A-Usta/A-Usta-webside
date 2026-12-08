@@ -18,6 +18,7 @@ test('mobile listing status badges use verified public seller data and real list
  assert.match(marketplace,/export function hydratePublicSellerIdentities/);
  assert.match(marketplace,/cachedPublicSellerIdentity\(raw\.slice\(0,pageSize\)/);
  assert.doesNotMatch(marketplace,/items=await attachPublicSellerIdentity/,'optional seller identity reads do not block the listing feed');
+ assert.match(screen,/hydratePublicSellerIdentities\(sb,updated\.slice\(limit,nextLimit\)\)/,'new pagination rows get the same verified status badges after appearing');
 });
 
 test('mobile puts all six badges on the image and matches WEB badge colors and spacing',()=>{
