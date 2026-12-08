@@ -511,7 +511,7 @@ const files={
  "assets/marketplace/listing-detail-v38.css": "393023a1d60985947870cd282167c4e6face011ea2fa99eda6078f5d728d4814",
  "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
  "assets/account/my-vehicles.js": "90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864",
- "assets/account/web-auth.js": "d9fbc987175a28ad7afd580c243660944e570886f187119f1bdd4a696eb48920",
+ "assets/account/web-auth.js": "ce520396e25e26e1f53be6b7946bf0c9ea04cc4f61308316bdbd91689d0334c3",
  "assets/account/account-page-v415.css": "d8bc5359219fb9b0d2db09581664417fe320c6b57d63ed959e049942b2bfc64f",
   "assets/marketplace/listing-fullscreen.css": "90b7be1df560be653061582359ef3b8034b74f6ca831ad04f1c6bd3fc59dd284",
  "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
@@ -526,7 +526,7 @@ const files={
  "assets/homepage/google-play-v417.jpg": "d38e2224fb519380492b7c1966ec797f449b133a20fc9f3c7975de8304b68b1e",
  // V4.4.1 charging module: exact reviewed paths and byte fingerprints; not a wildcard scope exemption.
  "assets/charging/charging.css": "534fb910973e23264dbfa2b561e7d0edd507bc7d3d57dedcab471c7939145b95",
- "assets/charging/charging.js": "b045aa0af4cc3281b2644180a5ea8db83f21e8f6a05a3828d0cd434389be40a1",
+ "assets/charging/charging.js": "ba18524cdae6802beddc4e9fedc6e716c0577a7f5c3449c5b473674ea5318265",
  "backend/a-usta56/src/payments/charging-subscription-provider.ts": "ff37cad5cb2c342d7ef6cb33562df3839b2a72ffc867dd988444ee13695e668b",
  "backend/a-usta56/tests/charging-subscription-provider.test.ts": "681965c7fef30f10c2d61eaae15006cb83fc92946a40a3d41759c6868f3676d0",
  "supabase/migrations/20261129103000_v441_ev_charging_subscriptions.sql": "c27dc8a9c543caa1ff951bda9fba07269c81c855335e7d2d620a4b3153affa33",

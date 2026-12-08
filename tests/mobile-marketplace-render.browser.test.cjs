@@ -60,6 +60,7 @@ const dependencies = {
   'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) },
   '../data/vehicle-catalog.json': JSON.parse(fs.readFileSync(path.join(mobile, 'src/data/vehicle-catalog.json'), 'utf8')),
   '../lib/supabase': { getSupabaseClient: () => null },
+  '../lib/gmail-auth': { normalizeGmailForSignup: value => /^[^\s@]+@gmail\.com$/i.test(String(value).trim()) ? String(value).trim().toLowerCase() : null },
   '../lib/listing-media-upload': {}, '../lib/listing-video-poster': {}, '../lib/listing-equipment': {}, '../lib/listing-form-options': {},
   '../lib/user-error': { userErrorMessage: () => 'error' }, '../lib/listing-publish-error': {}, '../lib/listing-request': {},
   '../lib/marketplace': { ...actualMarketplace }, '../lib/currency': { formatListingPrice: () => '—' },

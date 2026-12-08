@@ -41,7 +41,7 @@
      <label data-password-label>Parol <span class="pa-password-wrap"><input name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="Ən azı 6 simvol"><button type="button" data-toggle-password aria-label="Parolu göstər">Göstər</button></span><small data-error="password"></small></label>
      <button class="pa-auth-submit" type="submit">Daxil ol</button>
     </form>
-    <button type="button" class="pa-auth-google" data-google-auth>Google ilə davam et</button>
+    <button type="button" class="pa-auth-google" data-google-auth style="display:block;width:100%;min-height:44px;margin-top:10px;border:1px solid #d8dade;border-radius:9px;background:#fff;color:#202124;font:inherit;font-weight:700;cursor:pointer">Google ilə davam et</button>
     <button type="button" class="pa-auth-reset" data-reset>Parolu unutdum</button>
     <div class="pa-auth-feedback" data-feedback hidden role="status" aria-live="polite"></div>
     <p class="pa-auth-privacy">Qeydiyyat Gmail təsdiqi ilə aparılır. Parol A-USTA-dan Google-a ötürülmür.</p>
