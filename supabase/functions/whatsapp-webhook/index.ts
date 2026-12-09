@@ -1,4 +1,4 @@
-import { safeStatusEvents, safeWebhookChallenge, verifyMetaSignature } from '../_shared/whatsapp-webhook.js';
+import { safeStatusEvents, safeWebhookChallenge, verifyMetaSignature } from '../_shared/whatsapp-webhook.mjs';
 
 const MAX_BODY_BYTES = 512 * 1024;
 const response = (status: number, body: string, contentType = 'application/json; charset=utf-8') => new Response(body, {

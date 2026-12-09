@@ -1,21 +1,22 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createHmac}=require('node:crypto');
-const {safeStatusEvents,safeWebhookChallenge,verifyMetaSignature}=require('../supabase/functions/_shared/whatsapp-webhook.js');
+let webhook;
+test.before(async()=>{webhook=await import('../supabase/functions/_shared/whatsapp-webhook.mjs');});
 
 test('Meta webhook accepts only an exact verified GET challenge',()=>{
   const params=new URLSearchParams({'hub.mode':'subscribe','hub.verify_token':'owner-secret-token','hub.challenge':'987654'});
-  assert.equal(safeWebhookChallenge(params,'owner-secret-token'),'987654');
-  assert.equal(safeWebhookChallenge(params,'other-secret-token'),null);
-  assert.equal(safeWebhookChallenge(new URLSearchParams({'hub.mode':'unsubscribe','hub.verify_token':'owner-secret-token','hub.challenge':'987654'}),'owner-secret-token'),null);
+  assert.equal(webhook.safeWebhookChallenge(params,'owner-secret-token'),'987654');
+  assert.equal(webhook.safeWebhookChallenge(params,'other-secret-token'),null);
+  assert.equal(webhook.safeWebhookChallenge(new URLSearchParams({'hub.mode':'unsubscribe','hub.verify_token':'owner-secret-token','hub.challenge':'987654'}),'owner-secret-token'),null);
 });
 
 test('Meta webhook signature is HMAC verified without logging body content',async()=>{
   const body='{"object":"whatsapp_business_account"}',secret='a-long-random-meta-app-secret';
   const signature='sha256='+createHmac('sha256',secret).update(body).digest('hex');
-  assert.equal(await verifyMetaSignature(body,signature,secret),true);
-  assert.equal(await verifyMetaSignature(body,signature,secret+'wrong'),false);
-  assert.equal(await verifyMetaSignature(body,'sha256='+('0'.repeat(64)),secret),false);
+  assert.equal(await webhook.verifyMetaSignature(body,signature,secret),true);
+  assert.equal(await webhook.verifyMetaSignature(body,signature,secret+'wrong'),false);
+  assert.equal(await webhook.verifyMetaSignature(body,'sha256='+('0'.repeat(64)),secret),false);
 });
 
 test('only bounded delivery status metadata is parsed; inbound text and phone are discarded',()=>{
@@ -28,7 +29,7 @@ test('only bounded delivery status metadata is parsed; inbound text and phone ar
       {id:'wamid.ABCDEFGH123456',status:'unknown',timestamp:'1796800000'},
     ],
   }}]}]};
-  const events=safeStatusEvents(payload,1796800100);
+  const events=webhook.safeStatusEvents(payload,1796800100);
   assert.deepEqual(events,[{messageId:'wamid.ABCDEFGH123456',status:'delivered',timestamp:'2026-12-09T07:06:40.000Z'}]);
   assert.equal(JSON.stringify(events).includes('994501234567'),false);
   assert.equal(JSON.stringify(events).includes('private inbound message'),false);
