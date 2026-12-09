@@ -4,7 +4,7 @@ const cp=require('node:child_process');
 const root=require('node:path').resolve(__dirname,'../..');
 const predecessor='fd030b52b81a280ca1f66203d731713215eeb5fd';
 const reviewedScripts={
-  'austa-v55-protected-service-forms':'041e58bf5e360366a371aaa142355e3879c33b435876caf0e8039476189dc751',
+  'austa-v55-protected-service-forms':'d77bfc9db4a2a95295f3b207c812ae0c3ce18c4b2c27b869d5f811a9bf69bbe0',
   'austa-v16-professional-flow-final':'742a336f929e9af45fe4bfc80ac3252ef0776fa3f9071fac264109380ebccb10',
   'austa-all-in-one-flow':'c7ab2dcb227495deac8d689a52a887a131acfd372d5043b0d93898ae18a5b84d',
   'austa-real-provider-service-flow':'4fc1d2ef2a113f27656942d6fbeb26da1fd06150c2ea2258d5a660daf606076d',

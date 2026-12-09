@@ -1,20 +1,25 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { estimateRentalDailyTotal } = require('../src/lib/rental-pricing.ts');
+const fs = require('node:fs');
+const path = require('node:path');
 
-test('daily rental estimate mirrors server ceiling-day calculation using real listing price', () => {
-  assert.deepEqual(
-    estimateRentalDailyTotal(25.5, '2026-12-10T10:00:00Z', '2026-12-11T10:00:00Z'),
-    { days: 1, total_minor: 2550, currency: 'AZN' },
-  );
-  assert.deepEqual(
-    estimateRentalDailyTotal(25.5, '2026-12-10T10:00:00Z', '2026-12-11T10:00:01Z', 'USD'),
-    { days: 2, total_minor: 5100, currency: 'USD' },
-  );
-});
+const root = path.resolve(__dirname, '..');
+const rental = fs.readFileSync(path.join(root, 'src/components/RentalReservations.tsx'), 'utf8');
 
-test('daily rental preview omits prices when rate or duration is not valid', () => {
-  assert.equal(estimateRentalDailyTotal(0, '2026-12-10T10:00:00Z', '2026-12-11T10:00:00Z'), null);
-  assert.equal(estimateRentalDailyTotal(25, 'invalid', '2026-12-11T10:00:00Z'), null);
-  assert.equal(estimateRentalDailyTotal(25, '2026-12-11T10:00:00Z', '2026-12-10T10:00:00Z'), null);
+test('Rent a Car uses the existing daily booking flow without a new duration calculator', () => {
+  assert.equal(fs.existsSync(path.join(root, 'src/lib/rental-pricing.ts')), false);
+  assert.doesNotMatch(rental, /calculateRentalPrice|rental-pricing|previewTotal|durationEstimate/);
+  assert.match(rental, /daily_price:\s*number/);
+  assert.match(rental, /deposit:\s*number\s*\|\s*null/);
+  assert.match(rental, /austa_rental_create_booking/);
+  assert.match(rental, /austa_rental_booking_action/);
+  assert.match(rental, /austa_rental_get_or_create_inspection/);
+  assert.match(rental, /austa_rental_signoff/);
+  assert.match(rental, /austa_rental_register_evidence/);
+  assert.match(rental, /rental-evidence/);
+  assert.match(rental, /daily_price.*total_price.*deposit_amount/);
+  assert.match(rental, /mileage_km/);
+  assert.match(rental, /fuel_level_percent/);
+  assert.match(rental, /before|pickup/);
+  assert.match(rental, /after|return/);
 });

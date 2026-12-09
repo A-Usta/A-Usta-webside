@@ -76,7 +76,7 @@ test('all CSS selectors are scoped to Account or its generated account dialogs',
 });
 test('index outside approved V39 controller and new asset references is byte-identical to approved baseline',()=>{
  const body=require('./helpers/vehicle-history-baseline.cjs').normalize(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html)).replace(/<script id="austa-v39-account-js">[\s\S]*?<\/script>/,'ACCOUNT_CONTROLLER').replace('<script src="assets/account/personal-account.js"></script>\n','').replace('<link rel="stylesheet" href="assets/account/personal-account.css">\n','').trim();
- assert.equal(createHash('sha256').update(body).digest('hex'),'f1e504b83ca03415b92da25ad533097cf14e0ba9ab05358b5ec8dd18720fb0d9');
+ assert.equal(createHash('sha256').update(body).digest('hex'),'90ab5f20d56aeeff35670ebf9f1989accf337c479752433850fbc9006bf95c4d');
 });
 test('Seller Verification only changes Account mount target and exposes mount lifecycle',()=>{
  const seller=fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8');

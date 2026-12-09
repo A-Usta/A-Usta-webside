@@ -172,7 +172,7 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
   ['backend/a-usta56/src/notifications/worker.ts','e2faffec71d8e0e4cad1f4576aa319d4f8440eeae140525aa1e9cd364c733228'],
   ['supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql','0d421481858793d8b868a6d039d089588e7ce4fd7021328be300da58c27d5332']
  ];
- assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tests/provider-service-tariffs.test.ts'))).digest('hex'),'8cd8f2e5a6089008dade5b25aa070971f7bd1c33a6e385174abd266b39998181','exact V4.24.3 provider tariff route test');
+ assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tests/provider-service-tariffs.test.ts'))).digest('hex'),'3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb','exact V4.24.3 provider tariff route test');
  for(const [file,sha] of v474NotificationFiles)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha,'exact V4.7.4 notification artifact: '+file);
  // V4.6.1 exact, reviewed vehicle return projection; full file SHA keeps the scope narrow.
  assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'assets/marketplace/listing-publish.js'))).digest('hex'),'5dfb33122d9cecf942c02a8fecf11bb15d4553f2914ec661a9052e2c43363b1a','V4.23 exact idempotent listing attempt coordinator');
@@ -247,7 +247,7 @@ function assertP2D1Configuration(){
   "backend/a-usta56/src/diagnostics/admission.ts": "02d2cee6a650ffd3962ba39b4a284bd62540b756c7ece2ba8b3390e0f6b4ee8b",
   "backend/a-usta56/src/routes/listing-media.ts": "c5856ed33bac19d6f0a30b4cb4dc30e0a8831712af949350a1fc61021b9bdbe8",
   "backend/a-usta56/src/config/server.ts": "b7ccfeb1f1426457e4eeb4509dfafb136f4249458bb45f0e6c0407875379eb4a",
-  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "81ebdb6f110a308be94f7a28c791774d416836f4eb0471d59591897069e33893",
+  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
   "backend/a-usta56/.env.example": "ec156a5a9081202759d5576019c3c998997dc15fef2edfa7be70196d9f932078",
   "backend/a-usta56/src/config/cors.ts": "24b3ffa59a096bfb74c42e26fa2c76e1a8e95dbe747e9383deb0a3eb65082c7e",
   "backend/a-usta56/src/config/env.ts": "cce30ee7759f81465f19d3edaf7cc462df2cce84ac89a29dc8366a5001394807",

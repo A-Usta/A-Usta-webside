@@ -59,7 +59,7 @@ function normalizeV412ListingPublish(html){
 const v421Scripts={
   "austa-v26-final-fix": ["f5e2fd6d053ac0ab4fd3944e72ebbfd27161fb3d75a17414b23b99fb294399c8","33ca571c27fa7faa442e2b906ac21732127c81504f1a95320ce788e069ae79c3"],
   "austa-v31-final-repair": ["7c2a20a785c69d65aeb7401c55ad8ae19f2ea2da79fda829b589eb6875251f51","b60e84efcd4e6696800f368e3f6a485c5f0daaaacaec8af4d732aca7219c8515"],
-  "austa-v55-protected-service-forms": ["041e58bf5e360366a371aaa142355e3879c33b435876caf0e8039476189dc751","04bfc881c2c94f5425d1fd56484baacb78cc2b77bab053765986e2336399fc4b"],
+  "austa-v55-protected-service-forms": ["d77bfc9db4a2a95295f3b207c812ae0c3ce18c4b2c27b869d5f811a9bf69bbe0","04bfc881c2c94f5425d1fd56484baacb78cc2b77bab053765986e2336399fc4b"],
   "austa-real-provider-service-flow": [
     "bc918ba35bc09a250740473741b642ce021ac7273c47871ba6e62104c7fdd4d0",
     "5e341ab386fdbb45ba547d880c77d55f65c2db735e40d5fdfa3962707f463235"
@@ -402,8 +402,8 @@ function normalizeV4228MediaHelpCopy(html){
 }
 exports.normalize=html=>normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))))));
 const files={
- "backend/a-usta56/src/routes/provider-service-tariffs.ts": "81ebdb6f110a308be94f7a28c791774d416836f4eb0471d59591897069e33893",
- "backend/a-usta56/tests/provider-service-tariffs.test.ts": "8cd8f2e5a6089008dade5b25aa070971f7bd1c33a6e385174abd266b39998181",
+ "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
+ "backend/a-usta56/tests/provider-service-tariffs.test.ts": "3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb",
 
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
  "assets/homepage/v48-homepage.css": "3dc85c10e557849a382989566c0b4644c7381af7c4126e8f90b5d593a20eb838",
@@ -827,7 +827,9 @@ exports.v4241ExactScopeExclusions=Object.freeze([
  ':(exclude)supabase/migrations/20261209100000_v424_legal_document_acknowledgements.sql',
  ':(exclude)supabase/migrations/20261209110000_v424_whatsapp_delivery_status.sql',
  ':(exclude)supabase/migrations/20261209120000_v424_provider_service_tariffs.sql',
- ':(exclude)supabase/migrations/20261209140000_v4242_provider_tariff_estimates.sql'
+ ':(exclude)supabase/migrations/20261209140000_v4242_provider_tariff_estimates.sql',
+ ':(exclude)backend/a-usta56/tests/provider-service-tariffs.test.ts',
+ ':(exclude)tests/provider-tariff-order-flow.test.cjs'
 ]);
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
 files["supabase/migrations/20261205150000_v420_vehicle_maintenance_reminders.sql"]="cbbc862ba6ab65d8a8c9b7090a6bfdc050586f35baf90d3fb3132da3c05b5b31";

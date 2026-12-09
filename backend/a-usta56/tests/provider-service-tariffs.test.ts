@@ -54,19 +54,12 @@ function makeHarness() {
   return { plugin: (module.exports as any).providerServiceTariffRoutes, listings, tariffs };
 }
 
-test("catalog returns only current tariffs attached to verified active tow/cargo providers and excludes private fields", async () => {
+test("customer order forms cannot load a new tariff catalog", async () => {
   const harness = makeHarness();
   const app = Fastify();
   await app.register(harness.plugin);
   const response = await app.inject({ url: "/provider-service-tariffs/catalog?service_code=tow_service" });
-  assert.equal(response.statusCode, 200);
-  const body = response.json();
-  assert.equal(body.tariffs.length, 1);
-  assert.equal(body.tariffs[0].provider.title, "Test tow");
-  assert.equal(body.tariffs[0].estimate_available, false);
-  assert.ok(!("provider_owner_id" in body.tariffs[0]));
-  assert.ok(!("phone" in body.tariffs[0].provider));
-  assert.ok(!("region" in body.tariffs[0].provider));
+  assert.equal(response.statusCode, 400);
   await app.close();
 });
 
@@ -86,4 +79,20 @@ test("tow/cargo verification requires active seller verification and matching ve
   assert.match(source, /listing\.provider_type === "cargo" \? "cargo"/);
   assert.match(source, /seller\.verification_status !== "verified"/);
   assert.match(source, /profile\.is_active !== true/);
+});
+
+test("tariff approval, rejection, retirement and immutable history are admin-only", () => {
+  assert.match(source, /\/admin\/provider-service-tariffs.*requireAuth/);
+  assert.match(source, /\/admin\/provider-service-tariffs\/\:tariffId\/history.*requireAuth/);
+  assert.match(source, /\/admin\/provider-service-tariffs\/\:tariffId\/decision.*requireAuth/);
+  assert.match(source, /decision === "approve"/);
+  assert.match(source, /decision === "reject"/);
+  assert.match(source, /decision === "retire"/);
+  assert.match(source, /provider_service_tariff_history/);
+  assert.match(source, /isAdmin\(userId\)/);
+});
+
+test("provider tariff migration never invents live rates", () => {
+  const migration = readFileSync(path.resolve("../..", "supabase/migrations/20261209120000_v424_provider_service_tariffs.sql"), "utf8");
+  assert.doesNotMatch(migration, /INSERT\s+INTO\s+public\.provider_service_tariffs/i);
 });

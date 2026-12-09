@@ -108,7 +108,7 @@ if(!process.env.P2C_MUTATION)for(const candidate of [...approvedPaths,...protect
  const paymentFingerprints={
   'backend/a-usta56/src/payments/provider.ts':'ce539a560a8c385e2a00436f9d5c02c841e5796e9b0bc70e4a80768735873d46',
   'backend/a-usta56/tests/payment-provider.test.ts':'156fd276bd21a95719c0ee9451ee70ab4b395042996dc6829868dad3e3564fd8',
-  'backend/a-usta56/tests/provider-service-tariffs.test.ts':'8cd8f2e5a6089008dade5b25aa070971f7bd1c33a6e385174abd266b39998181'
+  'backend/a-usta56/tests/provider-service-tariffs.test.ts':'3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb'
  };
  if(paymentFingerprints[candidate])assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,candidate))).digest('hex'),paymentFingerprints[candidate]);
  const accepted=approvedPaths.includes(candidate)||reviewedManifest||reviewedServerKey;

@@ -72,37 +72,6 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     return reply.header("cache-control", "private, no-store").send({ tariffs: data ?? [] });
   });
 
-  // Safe customer catalogue: only approved, currently effective tariffs on
-  // active KYC-verified listings. No owner IDs, contacts, private location or
-  // unapproved prices leave the API.
-  app.get("/provider-service-tariffs/catalog", { preHandler: requireAuth }, async (request, reply) => {
-    const { service_code: serviceCode, quantity: rawQuantity } = request.query as { service_code?: string; quantity?: string };
-    if (!serviceCode || !CODE.test(serviceCode)) return bad(reply, "Xidmət kodu düzgün göstərilməlidir.");
-    const quantity = rawQuantity === undefined ? undefined : Number(rawQuantity);
-    if (rawQuantity !== undefined && (!Number.isFinite(quantity) || quantity! <= 0 || quantity! > 1_000_000)) return bad(reply, "Tarif miqdarı düzgün deyil.");
-    const now = new Date().toISOString();
-    const { data: rows, error } = await supabase.from("provider_service_tariffs")
-      .select("id,provider_listing_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,effective_from,effective_until")
-      .eq("service_code", serviceCode).eq("status", "approved").lte("effective_from", now)
-      .or(`effective_until.is.null,effective_until.gt.${now}`).order("effective_from", { ascending: false }).order("id", { ascending: false }).limit(100);
-    if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Təsdiqlənmiş tarif siyahısı yüklənmədi." });
-    const tariffs = [];
-    for (const row of rows ?? []) {
-      if (row.pricing_model === "quote") continue;
-      const listing = await verifiedProviderListing(row.provider_listing_id);
-      if (!listing) continue;
-      const estimate = calculateTariffEstimate(row as ProviderTariff, quantity);
-      tariffs.push({
-        id: row.id, provider_listing_id: row.provider_listing_id, service_code: row.service_code,
-        pricing_model: row.pricing_model, minimum_minor: row.minimum_minor, maximum_minor: row.maximum_minor,
-        unit_code: row.unit_code, currency: row.currency, effective_from: row.effective_from, effective_until: row.effective_until,
-        provider: { title: listing.title ?? listing.name ?? "Təsdiqlənmiş təminatçı", provider_type: listing.provider_type },
-        estimate, estimate_available: !!estimate,
-      });
-    }
-    return reply.header("cache-control", "private, no-store").send({ tariffs });
-  });
-
   app.get("/provider-service-tariffs/:listingId", async (request, reply) => {
     const { listingId } = request.params as { listingId: string };
     const { service_code: serviceCode } = request.query as { service_code?: string };
