@@ -51,3 +51,18 @@ Rəsmi mənbələr ilkin çərçivə kimi yoxlanıb: [Fərdi məlumatlar haqqın
 ## Bu işdə edilməyənlər
 
 Production migration/DB yazısı, Render deploy/env dəyişməsi, DNS/SSL/WAF dəyişikliyi, Google provider ayarı, SMTP secret yazısı, WhatsApp nömrə transferi, real mesaj, real istifadəçi hesabı yaratmaq, bank inteqrasiyası, APK və merge edilməyib. TEST məlumatları silinməyib.
+
+## V4.24.1 — yerli implementasiya
+
+| Sahə | Nəticə | Təsdiq və limit |
+|---|---|---|
+| WhatsApp imzalı status webhook-u | PASS — kod və lokal test | `whatsapp-webhook` GET challenge və POST Meta HMAC imzasını yoxlayır; yalnız WAMID/status/timestamp saxlanır. Migration RLS ilə yalnız backend service role-a yazı verir. Deploy olunmayıb. |
+| WhatsApp Business real nömrə, inbound və order bildirişləri | BLOCKED | Rəsmi nömrə, Meta WABA linki/şablonları, server sirləri və Meta webhook subscription-u yoxdur. Bu webhook mesaj mətnini qəbul etmir; `docs/WHATSAPP-OTP-SETUP.md` sahibdən lazım olan hərəkətləri sadalayır. |
+| Privacy/terms layihəsi | DRAFT | `info/index.html`-dəki layihələr hüquqi review xəbərdarlığı ilə qalır; vasitəçilik müddəasının təsdiq üçün mətni bu sənəddədir. Aktiv şərt kimi dərc və ya hüquqi rəy deyil. |
+| Hüquqi baxışın qeydiyyatı | PASS — kod və lokal DB testi, yalnız draft review | Signup metadata-sında `draft-2026-12-09` açıq işarəsi varsa trigger DB saatı ilə privacy/terms üçün `draft_review` sətirləri yazır; client timestamp nəzərə alınmır. Bu, hüquqi qəbul deyil. Google OAuth üçün ayrıca razılıq jurnalı yaradılmır. |
+| Mövcud provider KYC | PASS — əvvəlki kod səviyyəsi | Seller verification axını dealer/store/service/usta biznes profillərini, şəxsiyyət/vergi/qeydiyyat sənədlərini və admin review-u dəstəkləyir. Bu, bütün xidmət kateqoriyalarının canlı təsdiqi deyil. |
+| Provider tarif katalogı və admin API | PASS — kod, TypeScript və DB contract | Yeni katalog boş başlayır, AZN-də minor unit saxlayır, tarixçə append-only-dir. Yalnız verified/active `usta` və `service` listing-ə tarif göndərilir; public oxu yalnız admin tərəfindən təsdiqlənmiş və qüvvədə olan tarif üçündür. Backend API-də authenticated admin siyahılama/təsdiq/imtina/arxiv əməliyyatları var. Tariflər sifarişə avtomatik tətbiq edilmir və ilkin qiymət hazırda iş axınına qoşulmayıb. |
+| Bütün provider vertikalları və admin UI | BLOCKED | Hazırkı seller verification tipi usta/servis axını ilə məhduddur; evakuator/yükdaşıma, icarə, şarj, lizinq/sığorta, avtosalon/mağaza üçün vahid provider/tarif UI və real sahib təsdiqi yoxdur. Real provider və qiymət seed edilməyib. |
+| WEB/MOBILE giriş interfeysi | PASS — kod səviyyəsi, live auth BLOCKED | WEB/MOBILE formaları, +994 validasiya, parol repeat/strength, layihə sənədi checkbox/linki və e-poçt təsdiq axını saxlanır. TEST/Production Google, e-poçt və real telefon təsdiqi bu mərhələdə sınaqdan keçirilməyib. |
+
+V4.24.1 lokal yoxlamaları: backend `npm run typecheck` PASS; `tests/db/v424-legal-acknowledgements.test.cjs`, `v424-whatsapp-delivery-status.test.cjs`, `v424-provider-service-tariffs.test.cjs` və `tests/whatsapp-webhook.test.cjs` — 6/6 PASS; `git diff --check` PASS. Hosted Full Regression CI və authenticated/live Chromium yoxlamaları yeni commit-də ayrıca nəticə gözləyir.

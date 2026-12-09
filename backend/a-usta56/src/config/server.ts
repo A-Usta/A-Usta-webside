@@ -9,6 +9,7 @@ import { serviceOrderRoutes } from "../routes/service-orders.js";
 import { authRoutes } from "../routes/auth.js";
 import { listingMediaRoutes } from "../routes/listing-media.js";
 import { googlePlacesRoutes } from "../routes/google-places.js";
+import { providerServiceTariffRoutes } from "../routes/provider-service-tariffs.js";
 import { startNotificationPushWorker } from "../notifications/push-worker.js";
 import { diagnosticsOptions, installDiagnostics } from "../diagnostics/foundation.js";
 
@@ -52,6 +53,8 @@ await app.register(authRoutes);
 await app.register(listingMediaRoutes);
 
 await app.register(googlePlacesRoutes);
+
+await app.register(providerServiceTariffRoutes);
 
 const port = Number(process.env.PORT || 3000);
 
