@@ -55,4 +55,3 @@ test('rental daily duration preview uses the real listing rate and server remain
   assert.match(rentalMobile, /Yekun məbləği sifariş RPC-si yenidən hesablayır/);
   assert.match(chargingMobile, /station\.price_per_kwh/);
 });
-
