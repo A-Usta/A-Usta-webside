@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
 const ui = fs.readFileSync(path.join(root, 'assets/account/provider-tariffs-admin.js'), 'utf8');
-const chromiumAvailable = fs.existsSync(chromium.executablePath()) || fs.existsSync('/usr/lib/chromium/chromium');
+const chromiumAvailable = process.env.GITHUB_ACTIONS === 'true' || fs.existsSync(chromium.executablePath()) || fs.existsSync('/usr/lib/chromium/chromium');
 
 test('admin tariff UI uses the existing authenticated API and renders untrusted values as text', () => {
   const account = fs.readFileSync(path.join(root, 'assets/account/personal-account.js'), 'utf8');
