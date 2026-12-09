@@ -98,7 +98,9 @@ if(!process.env.P2C_MUTATION)for(const [name,m] of Object.entries(mutations))tes
 // temporary child-process fixture changes no source/index and exercises exact
 // allowlists even for files not yet tracked in this uncommitted candidate.
 const approvedPaths=['backend/a-usta56/src/routes/service-orders.ts','backend/a-usta56/src/validation/service-orders.ts','backend/a-usta56/tests/service-orders.test.ts','backend/a-usta56/src/payments/provider.ts','backend/a-usta56/tests/payment-provider.test.ts','backend/a-usta56/tests/provider-service-tariffs.test.ts'];
-const protectedPaths=['backend/a-usta56/src/middleware/auth.ts','backend/a-usta56/src/config/supabase.ts','backend/a-usta56/package.json','backend/a-usta56/tests/p2c-unauthorized-probe.test.ts'];
+const protectedPaths=['backend/a-usta56/src/middleware/auth.ts','backend/a-usta56/src/config/supabase.ts','backend/a-usta56/package.json','backend/a-usta56/tests/p2c-unauthorized-probe.test.ts',...require('../helpers/homepage-baseline.cjs').v4245ExactScopeExclusions];
+assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/src/notifications/whatsapp-business.ts'))).digest('hex'),'7d23594b0d435cb06abc4a9c43946a697f312f76b8e7216a13e694a6c6fdf187','exact V4.24.5 WhatsApp notification adapter');
+assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tests/whatsapp-business.test.ts'))).digest('hex'),'957a695ab4205feeb48febf732fc9071125884bf3b3a92231fe689d5f87f9c50','exact V4.24.5 WhatsApp adapter contract');
 if(!process.env.P2C_MUTATION)for(const candidate of [...approvedPaths,...protectedPaths])test('P2.C exact tracked-path guard proof: '+candidate,()=>{
  // P2.D.1 authorizes only this exact manifest; child guards also fingerprint it.
  const reviewedManifest=candidate==='backend/a-usta56/package.json';
