@@ -102,7 +102,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
  const rewound=script(normalized);
  if(rewound!==current){
   const hash=value=>require('node:crypto').createHash('sha256').update(value).digest('hex');
-  assert.equal(hash(current),'d77bfc9db4a2a95295f3b207c812ae0c3ce18c4b2c27b869d5f811a9bf69bbe0','exact current protected listing form block');
+  assert.equal(hash(current),'041e58bf5e360366a371aaa142355e3879c33b435876caf0e8039476189dc751','exact current protected listing form block');
   assert.equal(hash(rewound),'d19534155148b7be3850dbe926f75d0907f473b41318b582e46f1bfc3590e619','exact V4.21 listing-form predecessor restored by historical normalizer');
   assert.equal(normalized.split(rewound).length-1,1,'one exact V4.21 protected form normalization');
   normalized=normalized.replace(rewound,current);

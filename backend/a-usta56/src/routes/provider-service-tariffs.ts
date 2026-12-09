@@ -27,7 +27,7 @@ async function isAdmin(userId: string) {
 }
 
 export async function verifiedProviderListing(listingId: string, ownerId?: string) {
-  const query = supabase.from("service_provider_listings").select("id,owner_id,seller_profile_id,provider_type,status").eq("id", listingId).eq("status", "active");
+  const query = supabase.from("service_provider_listings").select("id,owner_id,seller_profile_id,provider_type,status,title,name").eq("id", listingId).eq("status", "active");
   if (ownerId) query.eq("owner_id", ownerId);
   const { data: listing, error } = await query.maybeSingle();
   if (error || !listing?.owner_id || !listing.seller_profile_id) return null;
@@ -36,7 +36,7 @@ export async function verifiedProviderListing(listingId: string, ownerId?: strin
     supabase.from("profiles").select("id,is_active,role").eq("id", listing.owner_id).maybeSingle(),
   ]);
   if (sellerError || profileError || !seller || !profile || seller.owner_id !== listing.owner_id || seller.business_type !== listing.provider_type || seller.status !== "active" || seller.verification_status !== "verified" || profile.is_active !== true) return null;
-  const expectedRole = listing.provider_type === "usta" ? "mechanic" : listing.provider_type === "service" ? "shop" : null;
+  const expectedRole = listing.provider_type === "usta" ? "mechanic" : listing.provider_type === "service" ? "shop" : listing.provider_type === "tow" ? "tow" : listing.provider_type === "cargo" ? "cargo" : null;
   if (!expectedRole || profile.role !== expectedRole) return null;
   return listing;
 }
@@ -72,6 +72,37 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     return reply.header("cache-control", "private, no-store").send({ tariffs: data ?? [] });
   });
 
+  // Safe customer catalogue: only approved, currently effective tariffs on
+  // active KYC-verified listings. No owner IDs, contacts, private location or
+  // unapproved prices leave the API.
+  app.get("/provider-service-tariffs/catalog", { preHandler: requireAuth }, async (request, reply) => {
+    const { service_code: serviceCode, quantity: rawQuantity } = request.query as { service_code?: string; quantity?: string };
+    if (!serviceCode || !CODE.test(serviceCode)) return bad(reply, "Xidmət kodu düzgün göstərilməlidir.");
+    const quantity = rawQuantity === undefined ? undefined : Number(rawQuantity);
+    if (rawQuantity !== undefined && (!Number.isFinite(quantity) || quantity! <= 0 || quantity! > 1_000_000)) return bad(reply, "Tarif miqdarı düzgün deyil.");
+    const now = new Date().toISOString();
+    const { data: rows, error } = await supabase.from("provider_service_tariffs")
+      .select("id,provider_listing_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,effective_from,effective_until")
+      .eq("service_code", serviceCode).eq("status", "approved").lte("effective_from", now)
+      .or(`effective_until.is.null,effective_until.gt.${now}`).order("effective_from", { ascending: false }).order("id", { ascending: false }).limit(100);
+    if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Təsdiqlənmiş tarif siyahısı yüklənmədi." });
+    const tariffs = [];
+    for (const row of rows ?? []) {
+      if (row.pricing_model === "quote") continue;
+      const listing = await verifiedProviderListing(row.provider_listing_id);
+      if (!listing) continue;
+      const estimate = calculateTariffEstimate(row as ProviderTariff, quantity);
+      tariffs.push({
+        id: row.id, provider_listing_id: row.provider_listing_id, service_code: row.service_code,
+        pricing_model: row.pricing_model, minimum_minor: row.minimum_minor, maximum_minor: row.maximum_minor,
+        unit_code: row.unit_code, currency: row.currency, effective_from: row.effective_from, effective_until: row.effective_until,
+        provider: { title: listing.title ?? listing.name ?? "Təsdiqlənmiş təminatçı", provider_type: listing.provider_type },
+        estimate, estimate_available: !!estimate,
+      });
+    }
+    return reply.header("cache-control", "private, no-store").send({ tariffs });
+  });
+
   app.get("/provider-service-tariffs/:listingId", async (request, reply) => {
     const { listingId } = request.params as { listingId: string };
     const { service_code: serviceCode } = request.query as { service_code?: string };
@@ -84,7 +115,7 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     return reply.header("cache-control", "private, no-store").send({ tariff: data ?? null, estimate, estimate_available: !!estimate });
   });
 
-  app.post("/provider-service-tariffs/:listingId/estimate", async (request, reply) => {
+  app.post("/provider-service-tariffs/:listingId/estimate", { preHandler: requireAuth }, async (request, reply) => {
     const { listingId } = request.params as { listingId: string };
     const body = objectBody(request.body);
     if (typeof body.service_code !== "string" || !CODE.test(body.service_code)) return bad(reply, "Xidmət kodu düzgün deyil.");

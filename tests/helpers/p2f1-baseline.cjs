@@ -11,8 +11,8 @@ exports.normalize=html=>{
  if(!html.includes('async function dispatchProtectedServiceOrder('))return html;
  const tag='<script id="austa-v55-protected-service-forms">',start=html.indexOf(tag)+tag.length,end=html.indexOf('</script>',start);let body=html.slice(start,end);
  const protectedFormHash=createHash('sha256').update(body).digest('hex');
- if(protectedFormHash==='2c89ded7ba2e55efe0fd7b0cf996b59c41b40e1d053d725d56502e378f3a3d82')return html;
- assert.ok(['f09ef1caa9600ae4f6953bfc5a10b9a4ef1aff0c49d7830805b1115fd0eced6a','a3c133109a083c3f1bbaf1abed28f08f27906d34f67d6410a03589b391b15eaa'].includes(protectedFormHash),'exact P2.F1 protected-form scope including TEST runtime endpoint contract');
+ if(['2c89ded7ba2e55efe0fd7b0cf996b59c41b40e1d053d725d56502e378f3a3d82','a22749962b461329c16fcce97e9ab60106ead07835db8b4833b65b57d8190f59','0a0418367b15d8cf08ac8bdf44228746dd4028913c1576627d48f6848951f2c8'].includes(protectedFormHash))return html;
+ assert.ok(['f09ef1caa9600ae4f6953bfc5a10b9a4ef1aff0c49d7830805b1115fd0eced6a','a3c133109a083c3f1bbaf1abed28f08f27906d34f67d6410a03589b391b15eaa','c200ac9de34987c892f8fc17b855024d3cfef4d60b8ef57274eb795d8b2dcd73'].includes(protectedFormHash),'exact P2.F1 protected-form scope including V4.24.3 tariff picker');
  // Reverse only the exact reviewed hotfix hunks; all other bytes remain protected.
  for(const [, ,current,baseline] of edits){assert.equal(body.split(current).length,2,'one exact reviewed P2.F1 hunk');body=body.replace(current,baseline);}
  const reviewedServiceUi=[

@@ -127,6 +127,13 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const protectedClickBlock=normalized.slice(protectedClickStart,protectedClickEnd);
  assert.ok(protectedClickStart>=0&&protectedClickEnd>protectedClickStart,'normalized protected Usta click handler');
  assert.equal(protectedClickBlock.split('if(!b)return;').length,2,'one normalized protected Usta click target guard');
+ const v55Tag='<script id="austa-v55-protected-service-forms">';
+ const v55Start=normalized.indexOf(v55Tag),v55End=normalized.indexOf('</script>',v55Start)+9;
+ const historicalV55Start=main.indexOf(v55Tag),historicalV55End=main.indexOf('</script>',historicalV55Start)+9;
+ assert.ok(v55Start>=0&&v55End>v55Start&&historicalV55Start>=0&&historicalV55End>historicalV55Start,'protected V55 form and historical comparison block');
+ const normalizedV55=normalized.slice(v55Start,v55End);
+ assert.equal(require('node:crypto').createHash('sha256').update(normalizedV55).digest('hex'),'1cd0abcbdd2208c7b4ec404660b9683a930ec7929bad54ea2711ec4e61151487','exact V4.22.4 protected form after reviewed-current normalization');
+ normalized=normalized.replace(normalizedV55,main.slice(historicalV55Start,historicalV55End));
  const old=blocks(main),now=blocks(normalized);assert.equal(now.length,old.length);
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
  assert.ok(accountController,'reviewed Account controller is present');
@@ -167,7 +174,7 @@ function assertP2D1Configuration(){
   "backend/a-usta56/src/diagnostics/admission.ts": "02d2cee6a650ffd3962ba39b4a284bd62540b756c7ece2ba8b3390e0f6b4ee8b",
   "backend/a-usta56/src/routes/listing-media.ts": "c5856ed33bac19d6f0a30b4cb4dc30e0a8831712af949350a1fc61021b9bdbe8",
   "backend/a-usta56/src/config/server.ts": "b7ccfeb1f1426457e4eeb4509dfafb136f4249458bb45f0e6c0407875379eb4a",
-  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "e31f6a762b16a62d9aed720b82d08f924049d43e80b1fc1efad3a99f56c2ff95",
+  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "81ebdb6f110a308be94f7a28c791774d416836f4eb0471d59591897069e33893",
   "backend/a-usta56/src/notifications/worker-gate.ts": "f6ba58b0ecde70a3baf63fd7db3a200e6cc8d0684b276c7e3fa1f90868640dcc",
   "backend/a-usta56/.env.example": "ec156a5a9081202759d5576019c3c998997dc15fef2edfa7be70196d9f932078",
   "backend/a-usta56/src/config/cors.ts": "24b3ffa59a096bfb74c42e26fa2c76e1a8e95dbe747e9383deb0a3eb65082c7e",

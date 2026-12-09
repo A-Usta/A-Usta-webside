@@ -1528,7 +1528,7 @@ if (evidenceFiles === null) {
       } = await supabase
         .from("service_orders")
         .select(
-          "id, customer_id, status, service_category, service_mode, latitude, longitude",
+          "id, customer_id, status, service_category, service_mode, latitude, longitude, pricing_tariff_id",
         )
         .eq(
           "id",
@@ -1560,6 +1560,22 @@ if (evidenceFiles === null) {
           reply,
           "You are not allowed to dispatch this service order",
         );
+      }
+
+      let selectedProviderId: string | null = null;
+      if (order.pricing_tariff_id) {
+        const { data: tariff, error: tariffError } = await supabase.from("provider_service_tariffs")
+          .select("id,provider_listing_id,provider_owner_id,service_code,status,effective_from,effective_until")
+          .eq("id", order.pricing_tariff_id).maybeSingle();
+        const currentTime = Date.now();
+        if (tariffError) return sendServerError(reply, "Selected provider tariff could not be verified for dispatch");
+        if (!tariff || tariff.service_code !== order.service_category || tariff.status !== "approved" ||
+            Date.parse(tariff.effective_from) > currentTime || (tariff.effective_until && Date.parse(tariff.effective_until) <= currentTime)) {
+          return sendConflict(reply, "Selected provider tariff is no longer active; dispatch was not sent");
+        }
+        const listing = await verifiedProviderListing(tariff.provider_listing_id, tariff.provider_owner_id);
+        if (!listing) return sendConflict(reply, "Selected provider is no longer verified and active; dispatch was not sent");
+        selectedProviderId = tariff.provider_owner_id;
       }
 
       if (!admitResource(app, request, reply, "dispatch", order.id)) return;
@@ -1720,6 +1736,7 @@ if (evidenceFiles === null) {
       const discovered = (discoveredProviders ?? []) as MatchingProvider[];
       const providers: MatchingProvider[] = [];
       for (const provider of discovered) {
+        if (selectedProviderId && provider.provider_id !== selectedProviderId) continue;
         const eligibleRole = await requireProviderEligibility(request, reply, provider.provider_id, { omitIneligible: true });
         if (!eligibleRole) {
           if (reply.sent) return;

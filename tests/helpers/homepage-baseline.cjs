@@ -59,7 +59,7 @@ function normalizeV412ListingPublish(html){
 const v421Scripts={
   "austa-v26-final-fix": ["f5e2fd6d053ac0ab4fd3944e72ebbfd27161fb3d75a17414b23b99fb294399c8","33ca571c27fa7faa442e2b906ac21732127c81504f1a95320ce788e069ae79c3"],
   "austa-v31-final-repair": ["7c2a20a785c69d65aeb7401c55ad8ae19f2ea2da79fda829b589eb6875251f51","b60e84efcd4e6696800f368e3f6a485c5f0daaaacaec8af4d732aca7219c8515"],
-  "austa-v55-protected-service-forms": ["0d8eecadb550dfca24818c32c9035d4710b9513e96243ac11bcc8e5ed7084976","04bfc881c2c94f5425d1fd56484baacb78cc2b77bab053765986e2336399fc4b"],
+  "austa-v55-protected-service-forms": ["041e58bf5e360366a371aaa142355e3879c33b435876caf0e8039476189dc751","04bfc881c2c94f5425d1fd56484baacb78cc2b77bab053765986e2336399fc4b"],
   "austa-real-provider-service-flow": [
     "bc918ba35bc09a250740473741b642ce021ac7273c47871ba6e62104c7fdd4d0",
     "5e341ab386fdbb45ba547d880c77d55f65c2db735e40d5fdfa3962707f463235"
@@ -402,7 +402,7 @@ function normalizeV4228MediaHelpCopy(html){
 }
 exports.normalize=html=>normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))))));
 const files={
- "backend/a-usta56/src/routes/provider-service-tariffs.ts": "e31f6a762b16a62d9aed720b82d08f924049d43e80b1fc1efad3a99f56c2ff95",
+ "backend/a-usta56/src/routes/provider-service-tariffs.ts": "81ebdb6f110a308be94f7a28c791774d416836f4eb0471d59591897069e33893",
 
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
  "assets/homepage/v48-homepage.css": "3dc85c10e557849a382989566c0b4644c7381af7c4126e8f90b5d593a20eb838",

@@ -35,7 +35,12 @@ test('service orders use the owner-authenticated API and existing idempotency fi
   assert.match(screens, /evidence_files:files/);
   assert.match(screens, /Təsdiqlə/);
   assert.match(screens, /price_status==='offered'/);
-  assert.match(screens, /təsdiqlənmiş servis tarifləri konfiqurasiya edilməyib/);
+  assert.match(screens, /loadApprovedProviderTariffs\(client,key\)/);
+  assert.match(screens, /estimateProviderTariff\(client,selectedRate,parsedRateQuantity\)/);
+  assert.match(screens, /Hazırda bu xidmət üçün aktiv, təsdiqlənmiş tarif tapılmadı/);
+  assert.match(screens, /İlkin qiymət:/);
+  assert.match(api, /\/provider-service-tariffs\/catalog\?service_code=/);
+  assert.match(api, /pricing_service_code\?: string/);
   assert.match(screens, /estimated_price_min:null,estimated_price_max:null/);
   assert.doesNotMatch(screens, /Təxmini minimum \(AZN\)|Təxmini maksimum \(AZN\)/);
   assert.match(screens, /saveServiceWorkReport/);

@@ -38,12 +38,29 @@ export type ServiceOrderInput = {
   estimated_price_min?: number | null;
   estimated_price_max?: number | null;
   price_status: 'unknown' | 'estimated';
+  provider_listing_id?: string;
+  pricing_service_code?: string;
+  pricing_quantity?: number;
   customer_note?: string;
   vehicle_id?: string | null;
   client_order_id: string;
   form_version: string;
   answers: OrderAnswer[];
   evidence_files: Record<string, unknown>[];
+};
+
+export type ProviderTariffOption = {
+  id: string;
+  provider_listing_id: string;
+  service_code: string;
+  pricing_model: 'fixed' | 'range' | 'per_unit' | 'hourly' | 'per_km' | 'daily';
+  minimum_minor: number;
+  maximum_minor: number | null;
+  unit_code: string | null;
+  currency: 'AZN';
+  provider: { title: string; provider_type: string; region: string | null; rating: number | null; reviews_count: number };
+  estimate: { minimum_minor: number; maximum_minor: number; quantity: number | null; unit_code: string | null; currency: 'AZN' } | null;
+  estimate_available: boolean;
 };
 
 export type ServiceOrder = Record<string, any> & { id: string; status: string; client_order_id?: string };
@@ -124,6 +141,19 @@ export async function reconcileOrder(client: SupabaseClient, clientOrderId: stri
 
 export async function createServiceOrder(client: SupabaseClient, input: ServiceOrderInput) {
   return serviceRequest<{ order: ServiceOrder; message?: string }>(client, '/service-orders', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function loadApprovedProviderTariffs(client: SupabaseClient, serviceCode: string) {
+  const result = await serviceRequest<{ tariffs?: ProviderTariffOption[] }>(client, `/provider-service-tariffs/catalog?service_code=${encodeURIComponent(serviceCode)}`);
+  return Array.isArray(result.tariffs) ? result.tariffs : [];
+}
+
+export async function estimateProviderTariff(client: SupabaseClient, tariff: ProviderTariffOption, quantity?: number) {
+  return serviceRequest<{ tariff_id: string; estimate: ProviderTariffOption['estimate']; estimate_available: boolean }>(
+    client,
+    `/provider-service-tariffs/${encodeURIComponent(tariff.provider_listing_id)}/estimate`,
+    { method: 'POST', body: JSON.stringify({ service_code: tariff.service_code, ...(quantity === undefined ? {} : { quantity }) }) },
+  );
 }
 
 export async function dispatchServiceOrder(client: SupabaseClient, orderId: string) {
