@@ -1,7 +1,7 @@
 -- V4.24: verified provider tariff catalog. Intentionally contains no seed rates.
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS austa_private.provider_service_tariffs (
+CREATE TABLE IF NOT EXISTS public.provider_service_tariffs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   provider_listing_id uuid NOT NULL REFERENCES public.service_provider_listings(id) ON DELETE RESTRICT,
   provider_owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
@@ -33,18 +33,18 @@ CREATE TABLE IF NOT EXISTS austa_private.provider_service_tariffs (
 );
 
 CREATE INDEX IF NOT EXISTS provider_service_tariff_public_lookup_idx
-  ON austa_private.provider_service_tariffs(provider_listing_id,service_code,effective_from DESC,id DESC)
+  ON public.provider_service_tariffs(provider_listing_id,service_code,effective_from DESC,id DESC)
   WHERE status='approved';
 CREATE INDEX IF NOT EXISTS provider_service_tariff_admin_queue_idx
-  ON austa_private.provider_service_tariffs(status,created_at,id)
+  ON public.provider_service_tariffs(status,created_at,id)
   WHERE status IN ('pending','rejected');
 CREATE UNIQUE INDEX IF NOT EXISTS provider_service_tariff_one_open_submission_idx
-  ON austa_private.provider_service_tariffs(provider_listing_id,service_code)
+  ON public.provider_service_tariffs(provider_listing_id,service_code)
   WHERE status IN ('draft','pending');
 
-CREATE TABLE IF NOT EXISTS austa_private.provider_service_tariff_history (
+CREATE TABLE IF NOT EXISTS public.provider_service_tariff_history (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  tariff_id uuid NOT NULL REFERENCES austa_private.provider_service_tariffs(id) ON DELETE RESTRICT,
+  tariff_id uuid NOT NULL REFERENCES public.provider_service_tariffs(id) ON DELETE RESTRICT,
   actor_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   action text NOT NULL CHECK (action IN ('created','updated','submitted','approved','rejected','retired')),
   before_data jsonb,
@@ -52,17 +52,16 @@ CREATE TABLE IF NOT EXISTS austa_private.provider_service_tariff_history (
   created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS provider_service_tariff_history_timeline_idx
-  ON austa_private.provider_service_tariff_history(tariff_id,created_at,id);
+  ON public.provider_service_tariff_history(tariff_id,created_at,id);
 
-ALTER TABLE austa_private.provider_service_tariffs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE austa_private.provider_service_tariffs FORCE ROW LEVEL SECURITY;
-ALTER TABLE austa_private.provider_service_tariff_history ENABLE ROW LEVEL SECURITY;
-ALTER TABLE austa_private.provider_service_tariff_history FORCE ROW LEVEL SECURITY;
-REVOKE ALL ON austa_private.provider_service_tariffs,austa_private.provider_service_tariff_history FROM PUBLIC,anon,authenticated;
-GRANT USAGE ON SCHEMA austa_private TO service_role;
-GRANT SELECT,INSERT,UPDATE ON austa_private.provider_service_tariffs TO service_role;
-GRANT SELECT,INSERT ON austa_private.provider_service_tariff_history TO service_role;
-GRANT USAGE,SELECT ON SEQUENCE austa_private.provider_service_tariff_history_id_seq TO service_role;
+ALTER TABLE public.provider_service_tariffs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.provider_service_tariffs FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.provider_service_tariff_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.provider_service_tariff_history FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON public.provider_service_tariffs,public.provider_service_tariff_history FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT,UPDATE ON public.provider_service_tariffs TO service_role;
+GRANT SELECT,INSERT ON public.provider_service_tariff_history TO service_role;
+GRANT USAGE,SELECT ON SEQUENCE public.provider_service_tariff_history_id_seq TO service_role;
 
 CREATE OR REPLACE FUNCTION austa_private.provider_service_tariff_history_write()
 RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$
@@ -77,21 +76,21 @@ BEGIN
                    WHEN NEW.status='retired' AND OLD.status<>'retired' THEN 'retired'
                    WHEN NEW.status='pending' AND OLD.status<>'pending' THEN 'submitted' ELSE 'updated' END;
   END IF;
-  INSERT INTO austa_private.provider_service_tariff_history(tariff_id,actor_id,action,before_data,after_data)
+  INSERT INTO public.provider_service_tariff_history(tariff_id,actor_id,action,before_data,after_data)
   VALUES(NEW.id,NEW.updated_by,v_action,v_before,jsonb_build_object('pricing_model',NEW.pricing_model,'minimum_minor',NEW.minimum_minor,'maximum_minor',NEW.maximum_minor,'unit_code',NEW.unit_code,'currency',NEW.currency,'status',NEW.status,'effective_from',NEW.effective_from,'effective_until',NEW.effective_until,'approved_by',NEW.approved_by,'approved_at',NEW.approved_at,'rejection_reason',NEW.rejection_reason));
   RETURN NEW;
 END;
 $$;
-DROP TRIGGER IF EXISTS provider_service_tariff_history_write ON austa_private.provider_service_tariffs;
-CREATE TRIGGER provider_service_tariff_history_write AFTER INSERT OR UPDATE ON austa_private.provider_service_tariffs
+DROP TRIGGER IF EXISTS provider_service_tariff_history_write ON public.provider_service_tariffs;
+CREATE TRIGGER provider_service_tariff_history_write AFTER INSERT OR UPDATE ON public.provider_service_tariffs
 FOR EACH ROW EXECUTE FUNCTION austa_private.provider_service_tariff_history_write();
 
 CREATE OR REPLACE FUNCTION austa_private.provider_service_tariff_history_immutable()
 RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$
 BEGIN RAISE EXCEPTION 'Provider tariff history is append-only' USING ERRCODE='55000'; END;
 $$;
-DROP TRIGGER IF EXISTS provider_service_tariff_history_immutable ON austa_private.provider_service_tariff_history;
-CREATE TRIGGER provider_service_tariff_history_immutable BEFORE UPDATE OR DELETE ON austa_private.provider_service_tariff_history
+DROP TRIGGER IF EXISTS provider_service_tariff_history_immutable ON public.provider_service_tariff_history;
+CREATE TRIGGER provider_service_tariff_history_immutable BEFORE UPDATE OR DELETE ON public.provider_service_tariff_history
 FOR EACH ROW EXECUTE FUNCTION austa_private.provider_service_tariff_history_immutable();
 
 COMMIT;

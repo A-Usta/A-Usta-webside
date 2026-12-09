@@ -59,7 +59,7 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
   app.get("/provider-service-tariffs", { preHandler: requireAuth }, async (request: RouteRequest, reply) => {
     const userId = request.user?.id;
     if (!userId) return reply.code(401).send({ error: "Unauthorized" });
-    const { data, error } = await supabase.schema("austa_private").from("provider_service_tariffs").select("id,provider_listing_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,status,effective_from,effective_until,approved_at,rejection_reason,created_at,updated_at").eq("provider_owner_id", userId).order("updated_at", { ascending: false }).limit(100);
+    const { data, error } = await supabase.from("provider_service_tariffs").select("id,provider_listing_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,status,effective_from,effective_until,approved_at,rejection_reason,created_at,updated_at").eq("provider_owner_id", userId).order("updated_at", { ascending: false }).limit(100);
     if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Təminatçı tarifləri yüklənmədi." });
     return reply.header("cache-control", "private, no-store").send({ tariffs: data ?? [] });
   });
@@ -70,7 +70,7 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     if (!UUID.test(listingId) || !serviceCode || !CODE.test(serviceCode)) return bad(reply, "Təminatçı və xidmət kodu düzgün göstərilməlidir.");
     if (!(await verifiedProviderListing(listingId))) return reply.code(404).send({ error: "Not Found", message: "Təsdiqlənmiş və aktiv təminatçı tapılmadı." });
     const now = new Date().toISOString();
-    const { data, error } = await supabase.schema("austa_private").from("provider_service_tariffs").select("id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,effective_from,effective_until").eq("provider_listing_id", listingId).eq("service_code", serviceCode).eq("status", "approved").lte("effective_from", now).or(`effective_until.is.null,effective_until.gt.${now}`).order("effective_from", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
+    const { data, error } = await supabase.from("provider_service_tariffs").select("id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,effective_from,effective_until").eq("provider_listing_id", listingId).eq("service_code", serviceCode).eq("status", "approved").lte("effective_from", now).or(`effective_until.is.null,effective_until.gt.${now}`).order("effective_from", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
     if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Təsdiqlənmiş tarif hazırda oxuna bilmir." });
     return reply.header("cache-control", "private, no-store").send({ tariff: data ?? null, estimate_available: !!data && data.pricing_model !== "quote" });
   });
@@ -80,7 +80,7 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     if (!userId || !(await isAdmin(userId))) return forbidden(reply);
     const status = (request.query as { status?: string }).status;
     if (status && !["draft", "pending", "approved", "rejected", "retired"].includes(status)) return bad(reply, "Tarif statusu düzgün deyil.");
-    let query = supabase.schema("austa_private").from("provider_service_tariffs").select("*").order("updated_at", { ascending: false }).limit(200);
+    let query = supabase.from("provider_service_tariffs").select("*").order("updated_at", { ascending: false }).limit(200);
     if (status) query = query.eq("status", status);
     const { data, error } = await query;
     if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Tarif siyahısı yüklənmədi." });
@@ -92,7 +92,7 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     if (!userId || !(await isAdmin(userId))) return forbidden(reply);
     const { tariffId } = request.params as { tariffId: string };
     if (!UUID.test(tariffId)) return bad(reply, "Tarif ID-si düzgün deyil.");
-    const { data, error } = await supabase.schema("austa_private").from("provider_service_tariff_history").select("id,tariff_id,actor_id,action,before_data,after_data,created_at").eq("tariff_id", tariffId).order("created_at", { ascending: true }).order("id", { ascending: true }).limit(500);
+    const { data, error } = await supabase.from("provider_service_tariff_history").select("id,tariff_id,actor_id,action,before_data,after_data,created_at").eq("tariff_id", tariffId).order("created_at", { ascending: true }).order("id", { ascending: true }).limit(500);
     if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Tarif tarixçəsi yüklənmədi." });
     return reply.header("cache-control", "private, no-store").send({ history: data ?? [] });
   });
@@ -105,7 +105,7 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     const admin = await isAdmin(userId);
     const listing = await verifiedProviderListing(parsed.value.provider_listing_id, admin ? undefined : userId);
     if (!listing) return forbidden(reply, "Tarif yalnız aktiv və təsdiqlənmiş təminatçı profili üçün göndərilə bilər.");
-    const { data, error } = await supabase.schema("austa_private").from("provider_service_tariffs").insert({ ...parsed.value, provider_owner_id: listing.owner_id, status: "pending", created_by: userId, updated_by: userId }).select("id,provider_listing_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,status,created_at,updated_at").single();
+    const { data, error } = await supabase.from("provider_service_tariffs").insert({ ...parsed.value, provider_owner_id: listing.owner_id, status: "pending", created_by: userId, updated_by: userId }).select("id,provider_listing_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,status,created_at,updated_at").single();
     if (error?.code === "23505") return reply.code(409).send({ error: "Conflict", message: "Bu xidmət üçün artıq açıq tarif müraciəti var." });
     if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Tarif müraciəti saxlanılmadı." });
     return reply.code(201).header("cache-control", "no-store").send({ tariff: data });
@@ -119,13 +119,13 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     const parsed = parseRate(objectBody(request.body));
     if ("error" in parsed) return bad(reply, parsed.error ?? "Tarif məlumatı düzgün deyil.");
     const admin = await isAdmin(userId);
-    const { data: existing, error: readError } = await supabase.schema("austa_private").from("provider_service_tariffs").select("id,status,provider_listing_id,provider_owner_id").eq("id", tariffId).maybeSingle();
+    const { data: existing, error: readError } = await supabase.from("provider_service_tariffs").select("id,status,provider_listing_id,provider_owner_id").eq("id", tariffId).maybeSingle();
     if (readError) return reply.code(503).send({ error: "Service Unavailable", message: "Tarif yoxlanıla bilmədi." });
     if (!existing) return reply.code(404).send({ error: "Not Found", message: "Tarif tapılmadı." });
     if ((!admin && existing.provider_owner_id !== userId) || !["pending", "rejected"].includes(existing.status)) return forbidden(reply, "Yalnız özünüzə aid gözləyən və ya rədd edilmiş tarif redaktə oluna bilər.");
     const listing = await verifiedProviderListing(parsed.value.provider_listing_id, admin ? existing.provider_owner_id : userId);
     if (!listing || listing.owner_id !== existing.provider_owner_id) return forbidden(reply, "Tarif yalnız həmin təsdiqlənmiş təminatçıya aid aktiv elan üçün redaktə oluna bilər.");
-    const { data, error } = await supabase.schema("austa_private").from("provider_service_tariffs").update({ ...parsed.value, status: "pending", approved_by: null, approved_at: null, effective_from: null, effective_until: null, rejection_reason: null, updated_by: userId, updated_at: new Date().toISOString() }).eq("id", tariffId).eq("status", existing.status).select("id,provider_listing_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,status,updated_at").maybeSingle();
+    const { data, error } = await supabase.from("provider_service_tariffs").update({ ...parsed.value, status: "pending", approved_by: null, approved_at: null, effective_from: null, effective_until: null, rejection_reason: null, updated_by: userId, updated_at: new Date().toISOString() }).eq("id", tariffId).eq("status", existing.status).select("id,provider_listing_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,status,updated_at").maybeSingle();
     if (error?.code === "23505") return reply.code(409).send({ error: "Conflict", message: "Bu xidmət üçün başqa açıq tarif müraciəti var." });
     if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Tarif yenilənmədi." });
     if (!data) return reply.code(409).send({ error: "Conflict", message: "Tarif paralel dəyişib; yeniləyib təkrar yoxlayın." });
@@ -138,7 +138,7 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     const { tariffId } = request.params as { tariffId: string };
     const body = request.body as { decision?: string; effective_from?: string; effective_until?: string | null; reason?: string };
     if (!UUID.test(tariffId) || !["approve", "reject", "retire"].includes(body?.decision ?? "")) return bad(reply, "Tarif və qərar düzgün göstərilməlidir.");
-    const { data: existing, error: readError } = await supabase.schema("austa_private").from("provider_service_tariffs").select("id,status,provider_listing_id,provider_owner_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency").eq("id", tariffId).maybeSingle();
+    const { data: existing, error: readError } = await supabase.from("provider_service_tariffs").select("id,status,provider_listing_id,provider_owner_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency").eq("id", tariffId).maybeSingle();
     if (readError) return reply.code(503).send({ error: "Service Unavailable", message: "Tarif yoxlanıla bilmədi." });
     if (!existing) return reply.code(404).send({ error: "Not Found", message: "Tarif tapılmadı." });
     if (body.decision === "approve") {
@@ -147,7 +147,7 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
       if (!Number.isFinite(starts) || (ends !== null && (!Number.isFinite(ends) || ends <= starts))) return bad(reply, "Təsdiq üçün qüvvəyə minmə tarixləri düzgün göstərilməlidir.");
       const listing = await verifiedProviderListing(existing.provider_listing_id, existing.provider_owner_id);
       if (!listing || !["pending", "rejected"].includes(existing.status)) return forbidden(reply, "Yalnız uyğun təsdiqlənmiş təminatçı tarif müraciəti təsdiqlənə bilər.");
-      const { data, error } = await supabase.schema("austa_private").from("provider_service_tariffs").update({ status: "approved", effective_from: new Date(starts).toISOString(), effective_until: ends === null ? null : new Date(ends).toISOString(), approved_by: userId, approved_at: new Date().toISOString(), rejection_reason: null, updated_by: userId, updated_at: new Date().toISOString() }).eq("id", tariffId).eq("status", existing.status).select("id,status,effective_from,effective_until,approved_at").maybeSingle();
+      const { data, error } = await supabase.from("provider_service_tariffs").update({ status: "approved", effective_from: new Date(starts).toISOString(), effective_until: ends === null ? null : new Date(ends).toISOString(), approved_by: userId, approved_at: new Date().toISOString(), rejection_reason: null, updated_by: userId, updated_at: new Date().toISOString() }).eq("id", tariffId).eq("status", existing.status).select("id,status,effective_from,effective_until,approved_at").maybeSingle();
       if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Tarif təsdiqi saxlanılmadı." });
       if (!data) return reply.code(409).send({ error: "Conflict", message: "Tarif paralel dəyişib; siyahını yeniləyib təkrar yoxlayın." });
       return reply.header("cache-control", "no-store").send({ tariff: data });
@@ -155,7 +155,7 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1000) : "";
     if (body.decision === "reject" && !reason) return bad(reply, "İmtina səbəbi tələb olunur.");
     if (existing.status !== "pending" && !(body.decision === "retire" && existing.status === "approved")) return reply.code(409).send({ error: "Conflict", message: "Tarifin cari statusu bu qərara uyğun deyil." });
-    const { data, error } = await supabase.schema("austa_private").from("provider_service_tariffs").update({ status: body.decision === "reject" ? "rejected" : "retired", rejection_reason: body.decision === "reject" ? reason : null, updated_by: userId, updated_at: new Date().toISOString() }).eq("id", tariffId).eq("status", existing.status).select("id,status,rejection_reason,updated_at").maybeSingle();
+    const { data, error } = await supabase.from("provider_service_tariffs").update({ status: body.decision === "reject" ? "rejected" : "retired", rejection_reason: body.decision === "reject" ? reason : null, updated_by: userId, updated_at: new Date().toISOString() }).eq("id", tariffId).eq("status", existing.status).select("id,status,rejection_reason,updated_at").maybeSingle();
     if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Tarif qərarı saxlanılmadı." });
     if (!data) return reply.code(409).send({ error: "Conflict", message: "Tarif paralel dəyişib; siyahını yeniləyib təkrar yoxlayın." });
     return reply.header("cache-control", "no-store").send({ tariff: data });
