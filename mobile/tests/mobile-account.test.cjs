@@ -27,6 +27,18 @@ test('M5 account uses existing email auth and secure persisted Supabase session'
   assert.doesNotMatch(supabase, /service[_-]?role|SUPABASE_SECRET/i);
 });
 
+test('mobile signup collects profile details, password confirmation and explicit legal-document acknowledgment',()=>{
+  assert.match(account,/Field label="Ad və soyad"/);
+  assert.match(account,/Field label="Mobil nömrə \(\+994\)"/);
+  assert.match(account,/passwordConfirm/);
+  assert.match(account,/setLegalConsent\(value=>!value\)/);
+  assert.match(account,/legal_document_version:'draft-2026-12-09'/);
+  assert.match(account,/resetPasswordForEmail/);
+  assert.match(account,/signInWithOAuth\(\{provider:'google'/);
+  assert.match(account,/austa:\/\/auth\/callback/);
+  assert.match(supabase,/expo-secure-store/);
+});
+
 test('personal garage stays separate and every vehicle write is owner scoped', () => {
   assert.match(account, /from\('vehicles'\)/);
   assert.match(account, /eq\('user_id',ownerId\)/);

@@ -28,10 +28,15 @@ test('web signup requires Gmail before contacting Supabase and offers Google OAu
     assert.equal(await page.evaluate(()=>window.__authCalls.length),0);
     assert.match(await page.locator('[data-error=email]').innerText(),/@gmail\.com/);
     await email.fill('  Owner.Name@GMAIL.com  ');
+    await page.locator('[name=full_name]').fill('A-USTA Owner');
+    await page.locator('[name=phone]').fill('+994501234567');
     await page.locator('[name=password]').fill('local-test-password');
+    await page.locator('[name=password_confirm]').fill('local-test-password');
+    await page.locator('[name=legal_consent]').check();
     await page.locator('.pa-auth-submit').click();
     await page.waitForFunction(()=>window.__authCalls.length===1);
     assert.deepEqual(await page.evaluate(()=>window.__authCalls[0]),['signup','owner.name@gmail.com']);
+    assert.equal(await page.locator('[data-signup-fields]').isVisible(),false);
     assert.equal(await page.locator('[data-google-auth]').isVisible(),true);
   }finally{await browser.close();}
 });
