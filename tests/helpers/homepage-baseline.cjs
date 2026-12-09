@@ -402,6 +402,8 @@ function normalizeV4228MediaHelpCopy(html){
 }
 exports.normalize=html=>normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))))));
 const files={
+ "backend/a-usta56/src/routes/provider-service-tariffs.ts": "ede124dd23777425af673c4e70e061fc14ef4f7cc605bbc4d245e5c6b7c93c86",
+
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
  "assets/homepage/v48-homepage.css": "3dc85c10e557849a382989566c0b4644c7381af7c4126e8f90b5d593a20eb838",
  "assets/runtime/environment.js": "44c719cdf9cab0a7a328d4149e025dad1abcc0a2dd55dc47700684368fcd53f4",
@@ -812,6 +814,15 @@ exports.v4224ExactScopeExclusions=Object.freeze([
  ':(exclude)tests/category-detail-presentation.test.cjs',
  ':(exclude)tests/marketplace-has-video.test.cjs',
  ':(exclude)tests/personal-account.test.cjs'
+]);
+exports.v4241ExactScopeExclusions=Object.freeze([
+ ':(exclude)backend/a-usta56/src/routes/provider-service-tariffs.ts',
+ ':(exclude)supabase/config.toml',
+ ':(exclude)supabase/functions/_shared/whatsapp-webhook.mjs',
+ ':(exclude)supabase/functions/whatsapp-webhook/index.ts',
+ ':(exclude)supabase/migrations/20261209100000_v424_legal_document_acknowledgements.sql',
+ ':(exclude)supabase/migrations/20261209110000_v424_whatsapp_delivery_status.sql',
+ ':(exclude)supabase/migrations/20261209120000_v424_provider_service_tariffs.sql'
 ]);
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
 files["supabase/migrations/20261205150000_v420_vehicle_maintenance_reminders.sql"]="cbbc862ba6ab65d8a8c9b7090a6bfdc050586f35baf90d3fb3132da3c05b5b31";
