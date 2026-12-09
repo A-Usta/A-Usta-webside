@@ -403,6 +403,7 @@ function normalizeV4228MediaHelpCopy(html){
 exports.normalize=html=>normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))))));
 const files={
  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "81ebdb6f110a308be94f7a28c791774d416836f4eb0471d59591897069e33893",
+ "backend/a-usta56/tests/provider-service-tariffs.test.ts": "8cd8f2e5a6089008dade5b25aa070971f7bd1c33a6e385174abd266b39998181",
 
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
  "assets/homepage/v48-homepage.css": "3dc85c10e557849a382989566c0b4644c7381af7c4126e8f90b5d593a20eb838",
