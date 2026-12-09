@@ -7,7 +7,8 @@
     "dev": "tsx watch src/config/server.ts",
     "build": "tsc",
     "start": "node dist/config/server.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:whatsapp-support": "node --experimental-strip-types --test tests/whatsapp-support.test.ts"
   },
   "dependencies": {
     "fastify": "^5.0.0",

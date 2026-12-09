@@ -1,4 +1,4 @@
-import { safeStatusEvents, safeWebhookChallenge, verifyMetaSignature } from '../_shared/whatsapp-webhook.mjs';
+import { safeInboundMessages, safeStatusEvents, safeWebhookChallenge, verifyMetaSignature } from '../_shared/whatsapp-webhook.mjs';
 
 const MAX_BODY_BYTES = 512 * 1024;
 const response = (status: number, body: string, contentType = 'application/json; charset=utf-8') => new Response(body, {
@@ -25,20 +25,14 @@ Deno.serve(async (request: Request) => {
   let payload: unknown;
   try { payload = JSON.parse(rawBody); } catch { return response(400, JSON.stringify({ error: 'invalid_payload' })); }
   const events = safeStatusEvents(payload);
-  if (!events.length) return response(200, 'EVENT_RECEIVED', 'text/plain; charset=utf-8');
+  const phoneNumberId = Deno.env.get('META_WA_PHONE_NUMBER_ID') || '';
+  const inbound = safeInboundMessages(payload, phoneNumberId);
+  if (!events.length && !inbound.length) return response(200, 'EVENT_RECEIVED', 'text/plain; charset=utf-8');
 
   const base = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   if (!/^https:\/\/[a-z0-9.-]+$/i.test(base) || !serviceKey) return response(503, JSON.stringify({ error: 'status_store_not_configured' }));
-  for (const event of events) {
-    const stored = await fetch(`${base}/rest/v1/rpc/austa_record_whatsapp_delivery_status`, {
+  for (const message of inbound) {
+    const stored = await fetch(`${base}/rest/v1/rpc/austa_capture_whatsapp_support_message`, {
       method: 'POST',
-      headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json', 'cache-control': 'no-store' },
-      body: JSON.stringify({ p_provider_message_id: event.messageId, p_status: event.status, p_status_at: event.timestamp }),
-      signal: AbortSignal.timeout(8000),
-    }).catch(() => null);
-    if (!stored?.ok) return response(503, JSON.stringify({ error: 'status_store_unavailable' }));
-  }
-  // Message text, recipient numbers, OTPs and raw webhook bodies are never persisted or logged.
-  return response(200, 'EVENT_RECEIVED', 'text/plain; charset=utf-8');
-});
+      headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/js

@@ -19,7 +19,7 @@ test('Meta webhook signature is HMAC verified without logging body content',asyn
   assert.equal(await webhook.verifyMetaSignature(body,'sha256='+('0'.repeat(64)),secret),false);
 });
 
-test('only bounded delivery status metadata is parsed; inbound text and phone are discarded',()=>{
+test('delivery parser stores no inbound message content or customer phone',()=>{
   const payload={object:'whatsapp_business_account',entry:[{changes:[{field:'messages',value:{
     messages:[{from:'994501234567',text:{body:'private inbound message'}}],
     statuses:[
@@ -34,3 +34,8 @@ test('only bounded delivery status metadata is parsed; inbound text and phone ar
   assert.equal(JSON.stringify(events).includes('994501234567'),false);
   assert.equal(JSON.stringify(events).includes('private inbound message'),false);
 });
+
+
+test('signed inbound support parsing is bounded and bound to the configured business phone number ID',()=>{
+  const expected='123456789012345';
+  const payload={object:'whatsapp_business_account',entry:[{changes:[{field:'messages',valu

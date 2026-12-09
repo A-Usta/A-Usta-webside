@@ -10,6 +10,7 @@ import { authRoutes } from "../routes/auth.js";
 import { listingMediaRoutes } from "../routes/listing-media.js";
 import { googlePlacesRoutes } from "../routes/google-places.js";
 import { providerServiceTariffRoutes } from "../routes/provider-service-tariffs.js";
+import { whatsappSupportRoutes } from "../routes/whatsapp-support.js";
 import { startNotificationPushWorker } from "../notifications/push-worker.js";
 import { diagnosticsOptions, installDiagnostics } from "../diagnostics/foundation.js";
 
@@ -56,6 +57,8 @@ await app.register(googlePlacesRoutes);
 
 await app.register(providerServiceTariffRoutes);
 
+await app.register(whatsappSupportRoutes);
+
 const port = Number(process.env.PORT || 3000);
 
 app.addHook("onClose", async () => {
@@ -78,5 +81,4 @@ await app.listen({
 
 if (env.notificationPushWorkerEnabled) {
   notificationPushWorker = startNotificationPushWorker();
-  app.log.info({ event: "notification_push_worker_started", environment: "test" });
-}
+  app.log.info({ event: "notification_

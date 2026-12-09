@@ -23,23 +23,16 @@ export function safeStatusEvents(payload, nowSeconds = Math.floor(Date.now() / 1
   return events;
 }
 
-export async function verifyMetaSignature(rawBody, suppliedHeader, appSecret) {
-  if (typeof suppliedHeader !== 'string' || !/^sha256=[a-f0-9]{64}$/i.test(suppliedHeader) || typeof appSecret !== 'string' || appSecret.length < 16) return false;
-  const key = await crypto.subtle.importKey('raw', textEncoder.encode(appSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const expected = new Uint8Array(await crypto.subtle.sign('HMAC', key, textEncoder.encode(rawBody)));
-  const hex = Array.from(expected, byte => byte.toString(16).padStart(2, '0')).join('');
-  const supplied = suppliedHeader.slice(7).toLowerCase();
-  let diff = 0;
-  for (let index = 0; index < hex.length; index++) diff |= hex.charCodeAt(index) ^ supplied.charCodeAt(index);
-  return diff === 0;
-}
+const MEDIA_TYPES = new Set(['image', 'video', 'document']);
+const MEDIA_MIME = /^(?:image\/(?:jpeg|png|webp)|video\/(?:mp4|quicktime)|application\/pdf|text\/plain|application\/(?:msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document))$/i;
 
-export function safeWebhookChallenge(params, verifyToken) {
-  const mode = params.get('hub.mode') || '';
-  const supplied = params.get('hub.verify_token') || '';
-  const challenge = params.get('hub.challenge') || '';
-  if (mode !== 'subscribe' || !verifyToken || supplied.length !== verifyToken.length || !/^[\x20-\x7e]{1,256}$/.test(challenge)) return null;
-  let diff = 0;
-  for (let index = 0; index < verifyToken.length; index++) diff |= verifyToken.charCodeAt(index) ^ supplied.charCodeAt(index);
-  return diff === 0 ? challenge : null;
-}
+// Keep only customer-support message fields needed by the private admin inbox.
+// Delivery status events and inbound content are parsed separately.
+export function safeInboundMessages(payload, expectedPhoneNumberId, nowSeconds = Math.floor(Date.now() / 1000)) {
+  if (!payload || payload.object !== 'whatsapp_business_account' || !/^\d{6,30}$/.test(expectedPhoneNumberId || '') || !Array.isArray(payload.entry) || payload.entry.length > 100) return [];
+  const events = [];
+  for (const entry of payload.entry) {
+    if (!Array.isArray(entry?.changes) || entry.changes.length > 50) continue;
+    for (const change of entry.changes) {
+      const value = change?.field === 'messages' ? change?.value : null;
+      if (value?.metadata?.phone_number_id !== expectedPhoneNumberId || !Array.isArray(value?.messages) || value.messages.
