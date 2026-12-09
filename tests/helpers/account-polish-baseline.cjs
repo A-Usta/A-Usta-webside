@@ -188,3 +188,15 @@ exports.normalizeToV4315=html=>{
  assert.equal(digest(controller),'aa80c40bbeb71c3877112494227c17e92635a7f604a6189cdd073187d5ff9680','exact V4.3.15 Account controller restored');
  return html.slice(0,start)+controller+html.slice(end);
 };
+
+// Strip only the exact V4.24 tariff-panel loader before applying historical Account fingerprints.
+const v4241AdminTariffLoader='\n/* Load the separately maintained admin tariff panel with the Account runtime. */\n(function(){\n \'use strict\';\n if(!document||!document.createElement||!document.querySelector||window.AUSTA_PROVIDER_TARIFFS_ADMIN)return;\n const own=document.querySelector(\'script[src$="personal-account.js"]\');\n if(!own||!own.src)return;\n const script=document.createElement(\'script\');\n script.src=new URL(\'provider-tariffs-admin.js\',own.src).href;\n script.async=true;\n document.head.append(script);\n})();\n';
+const normalizeAccountAssetBeforeV4241=exports.normalizeAsset;
+exports.normalizeAsset=(name,source)=>{
+ if(name==='personal-account.js'){
+  const parts=source.split(v4241AdminTariffLoader);
+  if(parts.length===2)source=parts[0]+parts[1];
+  else assert.equal(parts.length,1,'single reviewed V4.24 admin tariff loader');
+ }
+ return normalizeAccountAssetBeforeV4241(name,source);
+};
