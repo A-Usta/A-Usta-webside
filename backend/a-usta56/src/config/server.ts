@@ -81,4 +81,5 @@ await app.listen({
 
 if (env.notificationPushWorkerEnabled) {
   notificationPushWorker = startNotificationPushWorker();
-  app.log.info({ event: "notification_
+  app.log.info({ event: "notification_push_worker_started", environment: "test" });
+}

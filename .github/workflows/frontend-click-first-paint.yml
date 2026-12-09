@@ -68,4 +68,16 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name
+          name: v416-account-listing-responsive
+          path: ${{ runner.temp }}/austa-v415-account-footer/*.png
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload V4.24.6 legal responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v4246-legal-responsive-screenshots
+          path: ${{ runner.temp }}/austa-v4246-legal/*.png
+          if-no-files-found: error
+          retention-days: 7

@@ -35,4 +35,22 @@ Deno.serve(async (request: Request) => {
   for (const message of inbound) {
     const stored = await fetch(`${base}/rest/v1/rpc/austa_capture_whatsapp_support_message`, {
       method: 'POST',
-      headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/js
+      headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json', 'cache-control': 'no-store' },
+      body: JSON.stringify({ p_provider_message_id:message.messageId, p_customer_phone:message.phone, p_customer_name:message.name, p_message_type:message.type, p_body:message.body, p_media_id:message.mediaId, p_media_mime_type:message.mimeType, p_media_filename:message.filename, p_message_at:message.timestamp }),
+      signal: AbortSignal.timeout(8000),
+    }).catch(() => null);
+    if (!stored?.ok) return response(503, JSON.stringify({ error: 'support_store_unavailable' }));
+  }
+  for (const event of events) {
+    const stored = await fetch(`${base}/rest/v1/rpc/austa_record_whatsapp_delivery_status`, {
+      method: 'POST',
+      headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json', 'cache-control': 'no-store' },
+      body: JSON.stringify({ p_provider_message_id: event.messageId, p_status: event.status, p_status_at: event.timestamp }),
+      signal: AbortSignal.timeout(8000),
+    }).catch(() => null);
+    if (!stored?.ok) return response(503, JSON.stringify({ error: 'status_store_unavailable' }));
+  }
+  // Raw webhook bodies and secrets are never logged. Inbound support content is stored only
+  // in the RLS-protected service-role inbox; OTP/auth flows do not call this support API.
+  return response(200, 'EVENT_RECEIVED', 'text/plain; charset=utf-8');
+});

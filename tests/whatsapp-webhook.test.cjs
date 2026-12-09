@@ -38,4 +38,19 @@ test('delivery parser stores no inbound message content or customer phone',()=>{
 
 test('signed inbound support parsing is bounded and bound to the configured business phone number ID',()=>{
   const expected='123456789012345';
-  const payload={object:'whatsapp_business_account',entry:[{changes:[{field:'messages',valu
+  const payload={object:'whatsapp_business_account',entry:[{changes:[{field:'messages',value:{
+    metadata:{phone_number_id:expected},contacts:[{wa_id:'994501234567',profile:{name:'Aysel'}}],
+    messages:[
+      {id:'wamid.INBOUND123456',from:'994501234567',timestamp:'1796800000',type:'text',text:{body:'Texniki problem var'}},
+      {id:'wamid.MEDIA123456',from:'994501234567',timestamp:'1796800001',type:'image',image:{id:'1234567890',mime_type:'image/jpeg',caption:'Elan şəkli'}},
+      {id:'wamid.BADMEDIA123456',from:'994501234567',timestamp:'1796800001',type:'image',image:{id:'1234567890',mime_type:'application/x-executable'}},
+      {id:'wamid.BADDATE123456',from:'994501234567',timestamp:'1796801000',type:'text',text:{body:'future'}},
+    ],
+  }}]}]};
+  const messages=webhook.safeInboundMessages(payload,expected,1796800100);
+  assert.equal(messages.length,2);
+  assert.deepEqual(messages[0],{messageId:'wamid.INBOUND123456',phone:'994501234567',name:'Aysel',type:'text',body:'Texniki problem var',mediaId:null,mimeType:null,filename:null,timestamp:'2026-12-09T07:06:40.000Z'});
+  assert.equal(messages[1].mediaId,'1234567890');
+  assert.deepEqual(webhook.safeInboundMessages(payload,'999999999999999',1796800100),[]);
+  assert.equal(webhook.safeInboundMessages({...payload,entry:Array(101).fill({})},expected).length,0);
+});

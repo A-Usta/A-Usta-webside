@@ -29,4 +29,13 @@ BEGIN
   IF v_user_id IS NULL OR COALESCE(auth.role(),'') <> 'authenticated' THEN RAISE EXCEPTION 'Authenticated user required' USING ERRCODE='42501'; END IF;
   IF p_privacy_version IS DISTINCT FROM 'draft-2026-12-10' OR p_terms_version IS DISTINCT FROM 'draft-2026-12-10' THEN RAISE EXCEPTION 'Current draft version required' USING ERRCODE='22023'; END IF;
   INSERT INTO austa_private.legal_document_acknowledgements(user_id,document_key,document_version,acknowledgement_type,acknowledged_at)
-  VALUES(v_user_id,'privacy',p_privacy_version,'draft_review',clock_timestamp()),(v_user_id,'terms',p_terms_v
+  VALUES(v_user_id,'privacy',p_privacy_version,'draft_review',clock_timestamp()),(v_user_id,'terms',p_terms_version,'draft_review',clock_timestamp())
+  ON CONFLICT(user_id,document_key,document_version) DO NOTHING;
+  RETURN true;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.austa_has_current_legal_draft_review() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.austa_record_current_legal_draft_review(text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.austa_has_current_legal_draft_review(),public.austa_record_current_legal_draft_review(text,text) TO authenticated;
+COMMIT;

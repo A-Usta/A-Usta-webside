@@ -75,4 +75,403 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca864
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.22.2
+          cache: npm
+          cache-dependency-path: backend/a-usta56/package-lock.json
+
+      - name: Establish event Git authority and check whitespace
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SHA: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE"
+            head="$PR_HEAD"
+            authority="$PR_BASE"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            base="$PUSH_BEFORE"
+            head="$EVENT_SHA"
+            # Use the PR's current main base as the push comparison baseline.
+            # Fetching is read-only; no base ref is updated.
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            head="$EVENT_SHA"
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+            base="$(git merge-base "$authority" "$head")"
+          else
+            echo "Unsupported event: $EVENT_NAME" >&2
+            exit 1
+          fi
+          for sha in "$base" "$head" "$authority"; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          done
+          [[ "$(git rev-parse HEAD)" == "$head" ]]
+          git cat-file -e "$authority^{commit}"
+          git update-ref refs/remotes/origin/main "$authority"
+          if [[ "$base" == "0000000000000000000000000000000000000000" ]]; then
+            base="$(git hash-object -t tree /dev/null)"
+          else
+            git cat-file -e "$base^{commit}"
+          fi
+          git diff --check "$base" "$head"
+
+      - name: Static catalog, syntax and browser-contract gate
+        run: node tests/helpers/check-static.cjs
+
+      - name: Install backend dependencies
+        working-directory: backend/a-usta56
+        run: npm ci
+
+      - name: Build backend
+        working-directory: backend/a-usta56
+        run: npm run build
+
+      - name: Typecheck backend
+        working-directory: backend/a-usta56
+        run: npm run typecheck
+
+      - name: WhatsApp support API regression tests
+        working-directory: backend/a-usta56
+        run: npm run test:whatsapp-support
+
+      - name: Test authenticated Google Places proxy contract
+        working-directory: backend/a-usta56
+        run: node --import tsx --test --test-reporter=tap tests/google-places.test.ts
+
+      - name: Test M7.6 TEST Auth bootstrap safety
+        working-directory: backend/a-usta56
+        run: node --test --test-reporter=tap tools/test-auth-bootstrap.test.mjs
+
+      - name: Test service orders
+        working-directory: backend/a-usta56
+        run: node --import tsx --test --test-reporter=tap tests/service-orders.test.ts
+
+      - name: Test CORS allowlist configuration
+        working-directory: backend/a-usta56
+        run: node --import tsx --test --test-reporter=tap tests/cors.test.ts
+
+      - name: Test media and access
+        working-directory: backend/a-usta56
+        run: node --import tsx --test --test-reporter=tap tests/listing-media.test.ts
+
+      - name: Audit production dependencies
+        working-directory: backend/a-usta56
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Report complete dependency audit
+        if: always()
+        continue-on-error: true
+        working-directory: backend/a-usta56
+        run: npm audit
+
+      - name: Assert repository cleanliness
+        if: always()
+        run: |
+          git status --short
+          test -z "$(git status --porcelain)"
+
+  db-contract:
+    name: DB contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout event commit with full history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.22.2
+          cache: npm
+          cache-dependency-path: tests/db/package-lock.json
+
+      - name: Establish event Git authority and check whitespace
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SHA: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE"
+            head="$PR_HEAD"
+            authority="$PR_BASE"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            base="$PUSH_BEFORE"
+            head="$EVENT_SHA"
+            # Use the PR's current main base as the push comparison baseline.
+            # Fetching is read-only; no base ref is updated.
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            head="$EVENT_SHA"
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+            base="$(git merge-base "$authority" "$head")"
+          else
+            echo "Unsupported event: $EVENT_NAME" >&2
+            exit 1
+          fi
+          for sha in "$base" "$head" "$authority"; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          done
+          [[ "$(git rev-parse HEAD)" == "$head" ]]
+          git cat-file -e "$authority^{commit}"
+          if [[ "$base" == "0000000000000000000000000000000000000000" ]]; then
+            base="$(git hash-object -t tree /dev/null)"
+          else
+            git cat-file -e "$base^{commit}"
+          fi
+          git update-ref refs/remotes/origin/main "$authority"
+          git diff --check "$base" "$head"
+
+      - name: Install DB test dependencies
+        run: npm ci --prefix tests/db --ignore-scripts
+
+      - name: Complete DB contracts including P2.C and P2.A
+        run: |
+          set -euo pipefail
+          npm test --prefix tests/db | tee "$RUNNER_TEMP/db-contract.tap"
+
+      - name: Assert repository cleanliness
+        if: always()
+        run: |
+          git status --short
+          test -z "$(git status --porcelain)"
+
+  frontend-regression:
+    name: Frontend regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout event commit with full history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.22.2
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
+      - name: Establish event Git authority and check whitespace
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SHA: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE"
+            head="$PR_HEAD"
+            authority="$PR_BASE"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            base="$PUSH_BEFORE"
+            head="$EVENT_SHA"
+            # Use the PR's current main base as the push comparison baseline.
+            # Fetching is read-only; no base ref is updated.
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            head="$EVENT_SHA"
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+            base="$(git merge-base "$authority" "$head")"
+          else
+            echo "Unsupported event: $EVENT_NAME" >&2
+            exit 1
+          fi
+          for sha in "$base" "$head" "$authority"; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          done
+          [[ "$(git rev-parse HEAD)" == "$head" ]]
+          git cat-file -e "$authority^{commit}"
+          git fetch --no-tags origin main
+          main_sha="$(git rev-parse FETCH_HEAD)"
+          [[ "$main_sha" =~ ^[0-9a-f]{40}$ ]]
+          git cat-file -e "$main_sha^{commit}"
+          git update-ref refs/remotes/origin/main "$main_sha"
+          if [[ "$base" == "0000000000000000000000000000000000000000" ]]; then
+            base="$(git hash-object -t tree /dev/null)"
+          else
+            git cat-file -e "$base^{commit}"
+          fi
+          git diff --check "$base" "$head"
+
+      - name: Install frontend test dependencies
+        run: npm ci --prefix tests --ignore-scripts
+
+      - name: Install mobile React runtime for navigation render regression
+        run: npm ci --prefix mobile --ignore-scripts
+
+      - name: Install pinned Playwright Chromium
+        run: npm run browser:install --prefix tests
+
+      - name: Fetch pinned historical frontend baselines
+        run: |
+          git fetch --no-tags origin a47021931dde3505f43331abbe3a8468eeaa7c47 535cdbacedd80b0e2ba5a1f18ebdeafb4cda14d3 efffe4a7804f6ad1ca17001ba096970c8f5f692b
+          git cat-file -e a47021931dde3505f43331abbe3a8468eeaa7c47^{commit}
+          git cat-file -e 535cdbacedd80b0e2ba5a1f18ebdeafb4cda14d3^{commit}
+          git cat-file -e efffe4a7804f6ad1ca17001ba096970c8f5f692b:index.html
+
+      - name: Complete frontend including real Chromium and P2.A
+        env:
+          V36_SCREENSHOTS: ${{ runner.temp }}/austa-v36-screenshots
+          AUSTA_V494_SCREENSHOTS: ${{ runner.temp }}/austa-v494-screenshots
+          AUSTA_V498_SCREENSHOTS: ${{ runner.temp }}/austa-v498-service-cards
+          AUSTA_V411_SCREENSHOTS: ${{ runner.temp }}/austa-v411-listing-card-screenshots
+          AUSTA_V412_SCREENSHOTS: ${{ runner.temp }}/austa-v412-listing-media-screenshots
+          V414_SCREENSHOTS: ${{ runner.temp }}/austa-v414-listing-forms
+          AUSTA_V415_SCREENSHOTS: ${{ runner.temp }}/austa-v415-account-footer
+        run: |
+          set -euo pipefail
+          npm test --prefix tests | tee "$RUNNER_TEMP/frontend-regression.tap"
+
+      - name: Upload V3.6 listing detail and equipment screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v36-listing-detail-and-equipment-screenshots
+          path: ${{ runner.temp }}/austa-v36-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.9.4 homepage visual screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v494-homepage-visual-screenshots
+          path: ${{ runner.temp }}/austa-v494-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.9.8 real homepage service-card screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v498-real-homepage-service-card-screenshots
+          path: ${{ runner.temp }}/austa-v498-service-cards/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.11 listing card badge screenshot
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v411-listing-card-badge-screenshot
+          path: ${{ runner.temp }}/austa-v411-listing-card-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.12 listing media screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v412-listing-media-screenshots
+          path: ${{ runner.temp }}/austa-v412-listing-media-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.14 all-category form screenshots and audit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v414-all-category-listing-forms
+          path: ${{ runner.temp }}/austa-v414-listing-forms/*
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.15 account and footer responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v415-account-footer-responsive
+          path: ${{ runner.temp }}/austa-v415-account-footer/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload TOP banner desktop and mobile screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pr298-top-banner-screenshots
+          path: ${{ runner.temp }}/austa-pr298-top-banner-*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload frontend regression report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frontend-regression-tap-report
+          path: ${{ runner.temp }}/frontend-regression.tap
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Assert repository cleanliness
+        if: always()
+        run: |
+          git status --short
+          test -z "$(git status --porcelain)"
+  windows-powershell-runtime:
+    name: Windows PowerShell 5.1 and 7 runtime self-test
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Checkout event commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Run self-test with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSVersion.Major -ne 5) { throw "Expected Windows PowerShell 5.1; found $($PSVersionTable.PSVersion)" }
+          Write-Host "Windows PowerShell runtime: $($PSVersionTable.PSVersion)"
+          & .\backend\a-usta56\tools\v453-final-e2e.ps1 -SelfTest
+
+      - name: Run self-test with PowerShell 7
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSVersion.Major -lt 7) { throw "Expected PowerShell 7+; found $($PSVersionTable.PSVersion)" }
+          Write-Host "PowerShell runtime: $($PSVersionTable.PSVersion)"
+          & .\backend\a-usta56\tools\v453-final-e2e.ps1 -SelfTest
+      - name: Run V4.22.3 secure TEST runner self-test with PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\backend\a-usta56\tools\v4222-test-runner.ps1 -SelfTest
+      - name: Run V4.22.3 secure TEST runner self-test with PowerShell 7
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\backend\a-usta56\tools\v4222-test-runner.ps1 -SelfTest

@@ -24,4 +24,24 @@ test('WhatsApp support inbox stores inbound content privately, deduplicates Meta
   assert.equal((await db.query('SELECT unread_count FROM austa_private.whatsapp_support_conversations')).rows[0].unread_count,1);
   await db.exec('RESET ROLE');
   await assert.rejects(db.exec('SET ROLE anon; SELECT * FROM austa_private.whatsapp_support_messages'),/permission denied/);
-  await db.exec('RESET ROLE; SET ROLE service_role; S
+  await db.exec('RESET ROLE; SET ROLE service_role; SET request.jwt.claim.role=\'service_role\';');
+  const listed=await db.query("SELECT id FROM public.austa_admin_list_whatsapp_support_conversations(NULL,'open',NULL,50)");
+  assert.equal(listed.rows.length,1);
+  const id=listed.rows[0].id;
+  assert.equal((await db.query('SELECT public.austa_admin_mark_whatsapp_support_read($1,$2)',[id,adminId])).rows[0].austa_admin_mark_whatsapp_support_read,true);
+  assert.equal((await db.query('SELECT unread_count FROM austa_private.whatsapp_support_conversations')).rows[0].unread_count,0);
+  await db.query("SELECT public.austa_admin_update_whatsapp_support_conversation($1,$2,'in_progress','complaint')",[id,adminId]);
+  assert.equal((await db.query('SELECT status,category FROM austa_private.whatsapp_support_conversations')).rows[0].category,'complaint');
+  await assert.rejects(db.query("SELECT public.austa_capture_whatsapp_support_message('wamid.BAD','994501234567','Aysel','text','help',NULL,NULL,NULL,$1)",[at]),/Invalid WhatsApp support message/);
+  await db.exec('RESET ROLE');
+  const grants=await db.query("SELECT grantee,privilege_type FROM information_schema.role_table_grants WHERE table_schema='austa_private' AND table_name='whatsapp_support_messages' AND grantee IN ('anon','authenticated','service_role') ORDER BY grantee,privilege_type");
+  assert.ok(grants.rows.every(row=>row.grantee==='service_role'));
+ }finally{await db.close();}
+});
+
+test('inbox migration contains no order notification trigger and storage access is admin backend only',()=>{
+ assert.doesNotMatch(inboxMigration,/CREATE TRIGGER[\s\S]{0,180}(service_orders|rental_bookings|charging_reservations)/i);
+ assert.match(inboxMigration,/FORCE ROW LEVEL SECURITY/);
+ assert.match(inboxMigration,/REVOKE ALL ON austa_private\.whatsapp_support_conversations, austa_private\.whatsapp_support_messages FROM PUBLIC, anon, authenticated/);
+ assert.match(inboxMigration,/austa_admin_whatsapp_media_allowed/);
+});
