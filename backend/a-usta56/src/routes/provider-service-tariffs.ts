@@ -1,12 +1,13 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { supabase } from "../config/supabase.js";
 import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
+import { calculateTariffEstimate, type ProviderPricingModel, type ProviderTariff } from "../services/provider-service-pricing.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CODE = /^[a-z][a-z0-9_]{1,63}$/;
-const MODELS = new Set(["fixed", "range", "per_unit", "quote"]);
+const MODELS = new Set(["fixed", "range", "per_unit", "hourly", "per_km", "daily", "quote"]);
 
-type RateInput = { provider_listing_id?: unknown; service_code?: unknown; pricing_model?: unknown; minimum_minor?: unknown; maximum_minor?: unknown; unit_code?: unknown };
+type RateInput = { provider_listing_id?: unknown; service_code?: unknown; pricing_model?: unknown; minimum_minor?: unknown; maximum_minor?: unknown; unit_code?: unknown; quantity?: unknown };
 type RouteRequest = FastifyRequest & Partial<AuthenticatedRequest>;
 
 function bad(reply: FastifyReply, message: string) { return reply.code(400).send({ error: "Bad Request", message }); }
@@ -25,7 +26,7 @@ async function isAdmin(userId: string) {
   return !error && !!data;
 }
 
-async function verifiedProviderListing(listingId: string, ownerId?: string) {
+export async function verifiedProviderListing(listingId: string, ownerId?: string) {
   const query = supabase.from("service_provider_listings").select("id,owner_id,seller_profile_id,provider_type,status").eq("id", listingId).eq("status", "active");
   if (ownerId) query.eq("owner_id", ownerId);
   const { data: listing, error } = await query.maybeSingle();
@@ -47,12 +48,19 @@ function parseRate(body: RateInput) {
   const minimum = amount(body.minimum_minor), maximum = amount(body.maximum_minor);
   if (minimum === undefined || maximum === undefined) return { error: "Məbləğ tam və təhlükəsiz AZN qəpik dəyəri olmalıdır." } as const;
   const model = body.pricing_model;
+  const expectedUnit: Record<string, string> = { per_unit: "unit", hourly: "hour", per_km: "km", daily: "day" };
   if (model === "quote" && (minimum !== null && minimum !== undefined || maximum !== null && maximum !== undefined)) return { error: "Sorğu ilə qiymətləndirmədə əvvəlcədən məbləğ göstərilmir." } as const;
   if (model === "fixed" && (minimum === null || minimum === undefined || maximum !== minimum)) return { error: "Sabit tarif üçün minimum və maksimum eyni olmalıdır." } as const;
   if (model === "range" && (minimum === null || minimum === undefined || maximum === null || maximum === undefined || maximum < minimum)) return { error: "Qiymət aralığı düzgün deyil." } as const;
   const unit = body.unit_code;
-  if (model === "per_unit" && (minimum === null || minimum === undefined || typeof unit !== "string" || !/^[a-z][a-z0-9_]{0,31}$/.test(unit))) return { error: "Vahid üzrə tarif üçün məbləğ və vahid kodu tələb olunur." } as const;
-  return { value: { provider_listing_id: body.provider_listing_id, service_code: body.service_code, pricing_model: model, minimum_minor: minimum ?? null, maximum_minor: maximum ?? null, unit_code: model === "per_unit" ? unit : null, currency: "AZN" } } as const;
+  if (expectedUnit[model] && (minimum === null || minimum === undefined || (maximum !== null && maximum !== undefined && maximum < minimum) || unit !== expectedUnit[model])) return { error: `Bu model üçün tarif vahidi ${expectedUnit[model]} olmalıdır.` } as const;
+  return { value: { provider_listing_id: body.provider_listing_id, service_code: body.service_code, pricing_model: model, minimum_minor: minimum ?? null, maximum_minor: maximum ?? null, unit_code: expectedUnit[model] ?? (model === "per_unit" ? unit : null), currency: "AZN" } } as const;
+}
+
+export async function readActiveApprovedTariff(listingId: string, serviceCode: string) {
+  if (!UUID.test(listingId) || !CODE.test(serviceCode) || !(await verifiedProviderListing(listingId))) return { data: null, error: null };
+  const now = new Date().toISOString();
+  return await supabase.from("provider_service_tariffs").select("id,provider_listing_id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,effective_from,effective_until").eq("provider_listing_id", listingId).eq("service_code", serviceCode).eq("status", "approved").lte("effective_from", now).or(`effective_until.is.null,effective_until.gt.${now}`).order("effective_from", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
 }
 
 export async function providerServiceTariffRoutes(app: FastifyInstance) {
@@ -69,10 +77,22 @@ export async function providerServiceTariffRoutes(app: FastifyInstance) {
     const { service_code: serviceCode } = request.query as { service_code?: string };
     if (!UUID.test(listingId) || !serviceCode || !CODE.test(serviceCode)) return bad(reply, "Təminatçı və xidmət kodu düzgün göstərilməlidir.");
     if (!(await verifiedProviderListing(listingId))) return reply.code(404).send({ error: "Not Found", message: "Təsdiqlənmiş və aktiv təminatçı tapılmadı." });
-    const now = new Date().toISOString();
-    const { data, error } = await supabase.from("provider_service_tariffs").select("id,service_code,pricing_model,minimum_minor,maximum_minor,unit_code,currency,effective_from,effective_until").eq("provider_listing_id", listingId).eq("service_code", serviceCode).eq("status", "approved").lte("effective_from", now).or(`effective_until.is.null,effective_until.gt.${now}`).order("effective_from", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
+    const { data, error } = await readActiveApprovedTariff(listingId, serviceCode);
     if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Təsdiqlənmiş tarif hazırda oxuna bilmir." });
-    return reply.header("cache-control", "private, no-store").send({ tariff: data ?? null, estimate_available: !!data && data.pricing_model !== "quote" });
+    const quantity = Number((request.query as { quantity?: string }).quantity);
+    const estimate = data ? calculateTariffEstimate(data as ProviderTariff, Number.isFinite(quantity) && quantity > 0 ? quantity : undefined) : null;
+    return reply.header("cache-control", "private, no-store").send({ tariff: data ?? null, estimate, estimate_available: !!estimate });
+  });
+
+  app.post("/provider-service-tariffs/:listingId/estimate", async (request, reply) => {
+    const { listingId } = request.params as { listingId: string };
+    const body = objectBody(request.body);
+    if (typeof body.service_code !== "string" || !CODE.test(body.service_code)) return bad(reply, "Xidmət kodu düzgün deyil.");
+    const { data, error } = await readActiveApprovedTariff(listingId, body.service_code);
+    if (error) return reply.code(503).send({ error: "Service Unavailable", message: "Təsdiqlənmiş tarif hazırda oxuna bilmir." });
+    if (!data) return reply.code(404).header("cache-control", "private, no-store").send({ estimate: null, estimate_available: false });
+    const estimate = calculateTariffEstimate(data as ProviderTariff, body.quantity);
+    return reply.header("cache-control", "private, no-store").send({ tariff_id: data.id, estimate, estimate_available: !!estimate });
   });
 
   app.get("/admin/provider-service-tariffs", { preHandler: requireAuth }, async (request: RouteRequest, reply) => {

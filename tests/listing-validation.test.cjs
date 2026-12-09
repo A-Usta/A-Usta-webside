@@ -232,7 +232,7 @@ function assertP2D1Configuration(){
   "backend/a-usta56/src/diagnostics/admission.ts": "02d2cee6a650ffd3962ba39b4a284bd62540b756c7ece2ba8b3390e0f6b4ee8b",
   "backend/a-usta56/src/routes/listing-media.ts": "c5856ed33bac19d6f0a30b4cb4dc30e0a8831712af949350a1fc61021b9bdbe8",
   "backend/a-usta56/src/config/server.ts": "b7ccfeb1f1426457e4eeb4509dfafb136f4249458bb45f0e6c0407875379eb4a",
-  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "ede124dd23777425af673c4e70e061fc14ef4f7cc605bbc4d245e5c6b7c93c86",
+  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "e31f6a762b16a62d9aed720b82d08f924049d43e80b1fc1efad3a99f56c2ff95",
   "backend/a-usta56/src/notifications/worker-gate.ts": "f6ba58b0ecde70a3baf63fd7db3a200e6cc8d0684b276c7e3fa1f90868640dcc",
   "backend/a-usta56/.env.example": "ec156a5a9081202759d5576019c3c998997dc15fef2edfa7be70196d9f932078",
   "backend/a-usta56/src/config/cors.ts": "24b3ffa59a096bfb74c42e26fa2c76e1a8e95dbe747e9383deb0a3eb65082c7e",

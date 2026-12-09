@@ -11,7 +11,7 @@ const chromiumAvailable = process.env.GITHUB_ACTIONS === 'true' || fs.existsSync
 
 test('admin tariff UI uses the existing authenticated API and renders untrusted values as text', () => {
   const account = fs.readFileSync(path.join(root, 'assets/account/personal-account.js'), 'utf8');
-  assert.equal(createHash('sha256').update(ui).digest('hex'), 'e4b6583f45936f1d13dd43c8621f08bbf2923701b8da0e3deeedcd69471d12ff');
+  assert.equal(createHash('sha256').update(ui).digest('hex'), '5fdde43daf468304347160f4df8da7739aa30e2e60c987fb72332947d24a04f1');
   assert.match(account, /provider-tariffs-admin\.js/);
   assert.match(ui, /Authorization: `Bearer \$\{token\}`/);
   assert.match(ui, /cache: 'no-store'/);

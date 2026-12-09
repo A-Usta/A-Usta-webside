@@ -5,7 +5,7 @@
     draft: 'Qaralama', pending: 'Təsdiq gözləyir', approved: 'Təsdiqlənib',
     rejected: 'Rədd edilib', retired: 'Dayandırılıb',
   };
-  const MODEL_LABELS = { fixed: 'Sabit', range: 'Qiymət aralığı', per_unit: 'Vahid üzrə', quote: 'Sorğu ilə' };
+  const MODEL_LABELS = { fixed: 'Sabit', range: 'Qiymət aralığı', per_unit: 'Vahid üzrə', hourly: 'Saatlıq', per_km: 'Kilometr üzrə', daily: 'Günlük', quote: 'Sorğu ilə' };
   let requestVersion = 0;
 
   function addStyles() {
@@ -70,7 +70,8 @@
   function money(row) {
     if (row.pricing_model === 'quote') return 'Təklif əsasında';
     const fmt = value => new Intl.NumberFormat('az-AZ', { style: 'currency', currency: row.currency || 'AZN' }).format(Number(value || 0) / 100);
-    if (row.pricing_model === 'range') return `${fmt(row.minimum_minor)} – ${fmt(row.maximum_minor)}`;
+    if (row.pricing_model === 'range' || ['per_unit','hourly','per_km','daily'].includes(row.pricing_model) && row.maximum_minor !== null && Number(row.maximum_minor) !== Number(row.minimum_minor)) return `${fmt(row.minimum_minor)} – ${fmt(row.maximum_minor)} / ${row.unit_code || 'vahid'}`;
+    if (['per_unit','hourly','per_km','daily'].includes(row.pricing_model)) return `${fmt(row.minimum_minor)} / ${row.unit_code || 'vahid'}`;
     return fmt(row.minimum_minor);
   }
 
