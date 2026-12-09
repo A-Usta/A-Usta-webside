@@ -48,7 +48,9 @@ ALTER TABLE public.service_orders
   CHECK (
     (pricing_tariff_id IS NULL AND pricing_service_code IS NULL AND pricing_model IS NULL AND pricing_quantity IS NULL AND pricing_unit_code IS NULL AND pricing_currency IS NULL AND pricing_calculated_at IS NULL)
     OR
-    (pricing_tariff_id IS NOT NULL AND pricing_service_code IS NOT NULL AND pricing_model IS NOT NULL AND pricing_currency='AZN' AND pricing_calculated_at IS NOT NULL AND price_status='estimated' AND estimated_price_min IS NOT NULL AND estimated_price_max IS NOT NULL)
+    -- Snapshot describes estimate origin; normal offer/accept/reject/final price
+    -- transitions may change price_status independently and must not invalidate it.
+    (pricing_tariff_id IS NOT NULL AND pricing_service_code IS NOT NULL AND pricing_model IS NOT NULL AND pricing_currency='AZN' AND pricing_calculated_at IS NOT NULL AND estimated_price_min IS NOT NULL AND estimated_price_max IS NOT NULL)
   );
 
 CREATE OR REPLACE FUNCTION austa_private.validate_service_order_tariff_snapshot()
@@ -86,7 +88,7 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION austa_private.validate_service_order_tariff_snapshot() FROM PUBLIC,anon,authenticated;
 DROP TRIGGER IF EXISTS service_order_tariff_snapshot_guard ON public.service_orders;
-CREATE TRIGGER service_order_tariff_snapshot_guard BEFORE INSERT OR UPDATE OF pricing_tariff_id,pricing_service_code,pricing_model,pricing_quantity,pricing_unit_code,pricing_currency,pricing_calculated_at,estimated_price_min,estimated_price_max,price_status
+CREATE TRIGGER service_order_tariff_snapshot_guard BEFORE INSERT OR UPDATE OF pricing_tariff_id,pricing_service_code,pricing_model,pricing_quantity,pricing_unit_code,pricing_currency,pricing_calculated_at,estimated_price_min,estimated_price_max
 ON public.service_orders FOR EACH ROW EXECUTE FUNCTION austa_private.validate_service_order_tariff_snapshot();
 
 COMMIT;
