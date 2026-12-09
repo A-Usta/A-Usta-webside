@@ -40,6 +40,12 @@ Cloudflare hesab bağlantısı read-only yoxlama zamanı yenidən autentifikasiy
 
 ## Qanuni mətnlərin baxış sərhədi
 
+### Sahibin təqdim etdiyi vasitəçilik müddəası — layihə
+
+Bu bənd hüquqşünasın yekun yoxlaması və sahib təsdiqi üçün təqdim edilir; təsdiqədək saytda dərc edilən qüvvədə olan şərt kimi işlədilmir:
+
+> A-USTA platforması müştərilərlə müstəqil xidmət təminatçıları, satıcılar və digər istifadəçilər arasında əlaqə yaradılmasını təmin edir. Tərəflər arasında birbaşa bağlanmış xidmət və alqı-satqı razılaşmalarının icrasına, xidmətin keyfiyyətinə, tərəflərin öhdəliklərinə və onların vurduğu zərərə görə müvafiq tərəflər məsuliyyət daşıyırlar. A-USTA yalnız vasitəçi kimi çıxış etdiyi əməliyyatlarda, qanunvericiliyin icazə verdiyi həddə, həmin tərəflərin müstəqil hərəkətlərinə görə məsuliyyət daşımır. Bu müddəa A-USTA-nın öz hərəkətləri və qanunla üzərinə düşən öhdəliklər üzrə məsuliyyətini istisna etmir.
+
 Rəsmi mənbələr ilkin çərçivə kimi yoxlanıb: [Fərdi məlumatlar haqqında Qanun](https://e-qanun.az/framework/19675), [Elektron ticarət haqqında Qanun](https://frameworks.e-qanun.az/10/f_10406.html), [İstehlakçıların hüquqlarının müdafiəsi haqqında Qanun](https://frameworks.e-qanun.az/9/f_9479.html). Bu mənbələrə baxış hüquqi uyğunluq rəyi deyil. Yekun mətn və istifadəçi təsdiqi sahib və hüquqşünasın baxışından sonra ayrıca buraxılmalıdır.
 
 ## Bu işdə edilməyənlər
