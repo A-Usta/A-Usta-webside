@@ -816,6 +816,10 @@ exports.v4224ExactScopeExclusions=Object.freeze([
  ':(exclude)tests/marketplace-has-video.test.cjs',
  ':(exclude)tests/personal-account.test.cjs'
 ]);
+exports.v4245ExactScopeExclusions=Object.freeze([
+ ':(exclude)backend/a-usta56/src/notifications/whatsapp-business.ts',
+ ':(exclude)backend/a-usta56/tests/whatsapp-business.test.ts'
+]);
 exports.v4241ExactScopeExclusions=Object.freeze([
  ':(exclude)backend/a-usta56/src/services/provider-service-pricing.ts',
  ':(exclude)assets/account/provider-tariffs-admin.js',
