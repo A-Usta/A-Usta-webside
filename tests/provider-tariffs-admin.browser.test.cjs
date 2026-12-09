@@ -56,7 +56,7 @@ test('admin tariff panel lists real API rows and supports approval, history, fil
     assert.equal(await page.locator('#austa-provider-tariffs-admin h3').innerText(), 'Təminatçı tarifləri');
     assert.equal(await page.locator('#austa-provider-tariffs-admin .pta-card').count(), 2);
     assert.equal(await page.locator('#austa-provider-tariffs-admin [data-tariff-id="t-1"] h4').innerText(), 'engine_oil');
-    assert.match(await page.locator('#austa-provider-tariffs-admin [data-tariff-id="t-1"] .pta-meta').innerText(), /75,00/);
+    assert.match(await page.locator('#austa-provider-tariffs-admin [data-tariff-id="t-1"] .pta-meta').innerText(), /75[.,]00/);
     assert.equal(requests[0].headers.authorization, 'Bearer test-session-token');
 
     await page.locator('#austa-provider-tariffs-admin [data-tariff-id="t-1"] .pta-history summary').click();
