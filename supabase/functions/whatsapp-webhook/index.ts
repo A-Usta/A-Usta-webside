@@ -1,6 +1,6 @@
 import { isSecureWebhookVerifyToken, safeCoexistenceEvents, safeStatusEvents, safeWebhookChallenge, verifyMetaSignature } from '../_shared/whatsapp-webhook.mjs';
 
-const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const response = (status: number, body: string, contentType = 'application/json; charset=utf-8') => new Response(body, {
   status,
   headers: { 'content-type': contentType, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
@@ -30,6 +30,7 @@ Deno.serve(async (request: Request) => {
   const phoneNumberId = Deno.env.get('META_WA_PHONE_NUMBER_ID') || '';
   const expectedWabaId=Deno.env.get('META_WA_WABA_ID')||'';
   const coexistence = safeCoexistenceEvents(payload, phoneNumberId, Math.floor(Date.now()/1000), expectedWabaId);
+  if (coexistence.overflow) return response(413, JSON.stringify({ error: 'coexistence_payload_over_sync_limit' }));
   if (!events.length && !coexistence.messages.length && !coexistence.contacts.length && !coexistence.accountUpdates.length && !coexistence.historyProgress.length && !coexistence.historyNotices.length) return response(200, 'EVENT_RECEIVED', 'text/plain; charset=utf-8');
 
   const base = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
@@ -37,7 +38,7 @@ Deno.serve(async (request: Request) => {
   if (!/^https:\/\/[a-z0-9.-]+$/i.test(base) || !serviceKey) return response(503, JSON.stringify({ error: 'webhook_store_not_configured' }));
   const rpc = async (name: string, data: Record<string,unknown>) => fetch(`${base}/rest/v1/rpc/${name}`, {
     method:'POST',headers:{apikey:serviceKey,authorization:`Bearer ${serviceKey}`,'content-type':'application/json','cache-control':'no-store'},
-    body:JSON.stringify(data),signal:AbortSignal.timeout(8000),
+    body:JSON.stringify(data),signal:AbortSignal.timeout(30_000),
   }).catch(()=>null);
   if (coexistence.messages.length) {
     const stored=await rpc('austa_capture_whatsapp_coexistence_messages',{p_messages:coexistence.messages});
