@@ -74,7 +74,7 @@ test('listing detail provides paged full-screen media and truthful A-USTA listin
   assert.match(screen, /item\.barter_available===true/);
   assert.match(screen, /Sifarişlə/);
   assert.match(screen, /Videonu paylaş/);
-  assert.match(screen, /Elanı yadda saxla/);
+  assert.match(screen, /Seçilmişlərdə saxla/);
 });
 
 test('mobile detail page uses real price history, masks VIN and offers seller contact and safety actions', () => {

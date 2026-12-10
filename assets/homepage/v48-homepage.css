@@ -35,7 +35,7 @@ html,body{margin-top:0!important}
 #austaProfessionalFooter .austa-contact-links a{color:#333!important}
 #austaProfessionalFooter .austa-contact-email-note{display:none!important}
 #austaProfessionalFooter a[data-administrator],#austaProfessionalFooter .administrator-link{color:var(--austa-v48-red)!important;font-weight:750!important}
-.v48-comments-backdrop{position:fixed;inset:0;z-index:100010;display:grid;place-items:center;padding:18px;background:#0009}
+.v48-comments-backdrop{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:18px;background:#0009}
 .v48-comments-backdrop>section{width:min(540px,100%);max-height:min(760px,92vh);overflow:auto;padding:18px;border:1px solid #3b3b3b;border-radius:16px;background:#171717;color:#fff;box-shadow:0 24px 70px #0008}
 .v48-comments-backdrop header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .v48-comments-backdrop h3{margin:0;font-size:19px}.v48-comments-backdrop button{min-height:40px;border:0;border-radius:8px;padding:8px 14px;background:#ff0000;color:#fff;font-weight:700;cursor:pointer}
@@ -141,3 +141,10 @@ body:not(.austa-account-page) #austaMainHeader[data-v351],body:not(.austa-accoun
 #austaV169DBrandCatalog .austa-v169d-brand,#austaV169DBrandCatalog .austa-v169d-brand:hover,#austaV169DBrandCatalog .austa-v169d-brand:active{background:transparent!important;color:#242424!important;border:0!important;border-color:transparent!important;box-shadow:none!important;text-decoration:none!important;text-decoration-line:none!important;transform:none!important;filter:none!important;transition:none!important;cursor:pointer}
 #austaV169DBrandCatalog .austa-v169d-brand b,#austaV169DBrandCatalog .austa-v169d-brand:hover b,#austaV169DBrandCatalog .austa-v169d-brand:active b{color:#62666d!important}
 #austaV169DBrandCatalog .austa-v169d-brand:focus-visible{outline:2px solid #303238!important;outline-offset:2px!important}
+
+/* A-USTA shared video comments: light, accessible sheet over the full-screen viewer. */
+.v48-comments-backdrop>section{background:#fff;color:#202a35;border-color:#dce3e8}
+.v48-comments-backdrop .v48-comment-list{color:#374151}
+.v48-comments-backdrop .v48-comment-row time{color:#727b86}
+.v48-comments-backdrop .v48-comment-error{color:#b42318}
+.v48-comments-backdrop textarea{border-color:#cbd5df}

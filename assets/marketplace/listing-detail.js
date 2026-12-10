@@ -23,7 +23,7 @@ function close(event){
  event?.preventDefault?.();event?.stopPropagation?.();event?.stopImmediatePropagation?.();
  const focus=active?.focus;revision++;active=null;dismiss();
  if(document.body)document.body.style.overflow='';
- try{const url=new URL(location.href);url.searchParams.delete('listing');url.searchParams.delete('source');if(url.hash.startsWith('#listing='))url.hash='';history.replaceState(null,'',url.pathname+url.search+url.hash);}catch{}
+ try{const url=new URL(location.href);url.searchParams.delete('listing');url.searchParams.delete('source');url.searchParams.delete('austa_detail');if(url.hash.startsWith('#listing='))url.hash='';history.replaceState(null,'',url.pathname+url.search+url.hash);}catch{}
  if(focus?.isConnected)focus.focus?.({preventScroll:true});
 }
 function bind(){

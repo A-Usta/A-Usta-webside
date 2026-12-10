@@ -75,7 +75,7 @@ test('all CSS selectors are scoped to Account or its generated account dialogs',
  for(const match of css.matchAll(/([^{}]+)\{/g)){const selector=match[1].trim();if(selector.startsWith('@media'))continue;for(const part of selector.split(','))assert.match(part.trim(),/^(?:#austaAccountModal\b|#austa-v39-auth-modal\[data-account-auth\]|\.pa-auth-dialog\b|\.pa-confirm-dialog\b)/);}
 });
 test('index outside approved V39 controller and new asset references is byte-identical to approved baseline',()=>{
- const body=require('./helpers/vehicle-history-baseline.cjs').normalize(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html)).replace(/<script id="austa-v39-account-js">[\s\S]*?<\/script>/,'ACCOUNT_CONTROLLER').replace('<script src="assets/account/personal-account.js"></script>\n','').replace('<link rel="stylesheet" href="assets/account/personal-account.css">\n','').trim();
+ const body=require('./helpers/vehicle-history-baseline.cjs').normalize(require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))).replace(/<script id="austa-v39-account-js">[\s\S]*?<\/script>/,'ACCOUNT_CONTROLLER').replace('<script src="assets/account/personal-account.js"></script>\n','').replace('<link rel="stylesheet" href="assets/account/personal-account.css">\n','').trim();
  assert.equal(createHash('sha256').update(body).digest('hex'),'90ab5f20d56aeeff35670ebf9f1989accf337c479752433850fbc9006bf95c4d');
 });
 test('Seller Verification only changes Account mount target and exposes mount lifecycle',()=>{

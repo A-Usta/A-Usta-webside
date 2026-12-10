@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const rows=['draft','active','sold','rented','archived'].map(status=>({id:status,status,owner_id:'owner',listing_type:'sale',seller_profile_id:'seller',has_video:true,promotion_type:'premium',promotion_started_at:'2026-01-01',promotion_until:'2027-01-01'}));
+const rows=['draft','active','sold','rented','archived'].map(status=>({id:status,status,owner_id:'owner',listing_type:'sale',seller_profile_id:'seller',has_video:true,expires_at:'2027-01-01T00:00:00.000Z',promotion_type:'premium',promotion_started_at:'2026-01-01',promotion_until:'2027-01-01'}));
 function client(data,ops=[]){return {from(table){
  const q={filters:[],select(){return this},eq(k,v){this.filters.push([k,v]);return this},in(k,v){this.filters.push([k,v]);return this},ilike(k,v){this.filters.push([k,v]);return this},not(k,op,v){this.filters.push([k,{not:v}]);return this},lte(k,v){this.filters.push([k,{lte:v}]);return this},gt(k,v){this.filters.push([k,{gt:v}]);return this},order(){return this},range(){return this},maybeSingle(){this.one=true;return this},single(){this.one=true;return this},
  then(ok,bad){ops.push({table,filters:this.filters});const selected=data.filter(row=>this.filters.every(([k,v])=>Array.isArray(v)?v.includes(row[k]):v&&typeof v==='object'?('not' in v?row[k]!==v.not:'lte' in v?row[k]<=v.lte:row[k]>v.gt):row[k]===v));return Promise.resolve({data:this.one?selected[0]||null:selected,error:null}).then(ok,bad)}};return q;

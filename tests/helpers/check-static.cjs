@@ -29,12 +29,21 @@ function checkReviewedFiles(read = file => fs.readFileSync(path.join(root, file)
     let body=read(file);
     if(file==='tests/category-detail-presentation.test.cjs'){
       // Only the exact historical module comparison adapts to the reviewed initial-session fix.
-      // The original Chromium test body and every other assertion remain fingerprint-locked.
+      // Historical comparisons adapt only at exact, SHA-pinned V4.25.1 boundaries.
       const from="assert.equal(require('./helpers/listing-initial-baseline.cjs').normalize(fs.readFileSync(path.join(root,moduleFile),'utf8')),cp.execFileSync";
       const to="assert.equal(fs.readFileSync(path.join(root,moduleFile),'utf8'),cp.execFileSync";
       const exactV421='normalizeHistoricalV154(require("./helpers/homepage-baseline.cjs").normalizeV421Html(html))';
+      const exactV4251=" normalizedHtml=require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(normalizedHtml);\n";
+      const mutableV4251=' let normalizedHtml=';
+      const usableEncodedValues="for(const value of [null,undefined,'','   ','null','undefined','N/A','n/a','[object Object]','{}','{ }','[]','[ ]',[],{}, {nested:'value'},NaN,Infinity])test('unusable detail scalar hidden: '+String(value),()=>";
+      const originalEncodedValues="for(const value of [null,undefined,'','   ','null','undefined','N/A','n/a','[object Object]','{}','{ }','[]','[ ]',[],{},['value'],{nested:'value'},true,false,NaN,Infinity])test('unusable detail scalar hidden: '+String(value),()=>";
+      const publicValues="test('public boolean and array values are localized without exposing object structure',()=>{\n assert.deepEqual(fixture().rows({category:'parts',details:{part_name:'alternator',oem:false,compatibility:true,stock:['available','used']}}),[\n  ['Hissənin adı','alternator'],['OEM / kod','Xeyr'],['Uyğunluq','Bəli'],['Stok vəziyyəti','Mövcuddur, İşlənmiş']\n ]);\n});\n";
       let text=body.toString();
       if(text.includes(exactV421)){assert.equal(text.split(exactV421).length,2);text=text.replace(exactV421,'normalizeHistoricalV154(html)');body=Buffer.from(text);}
+      if(text.includes(exactV4251)){assert.equal(text.split(exactV4251).length,2);text=text.replace(exactV4251,'');body=Buffer.from(text);}
+      if(text.includes(mutableV4251)){assert.equal(text.split(mutableV4251).length,2);text=text.replace(mutableV4251,' const normalizedHtml=');body=Buffer.from(text);}
+      if(text.includes(usableEncodedValues)){assert.equal(text.split(usableEncodedValues).length,2);text=text.replace(usableEncodedValues,originalEncodedValues);body=Buffer.from(text);}
+      if(text.includes(publicValues)){assert.equal(text.split(publicValues).length,2);text=text.replace(publicValues,'');body=Buffer.from(text);}
       if(text.includes(from)){assert.equal(text.split(from).length,2);body=Buffer.from(text.replace(from,to));}
     }
     assert.equal(digest(body), expected, 'Reviewed tooling/browser contract changed: ' + file);

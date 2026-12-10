@@ -47,9 +47,9 @@ test('mechanic legacy type uses the canonical usta card contract',()=>{
  const rendered=api().render('mechanic',{name:'Mexanik',specialty:'Asqı sistemi',experience:'10 il',region:'Şəki'});
  assert(rendered.includes('Asqı sistemi'));assert(rendered.includes('10 il'));assert(rendered.includes('Şəki'));
 });
-test('card typography stays left-aligned, summary stays one line, mobile columns remain safe',()=>{
+test('card typography stays left-aligned, summary wraps without truncating, mobile columns remain safe',()=>{
  assert.match(css,/\.austa-card-title\{[^}]*text-align:left/);
- assert.match(css,/\.austa-card-summary\{[^}]*white-space:nowrap/);
+ assert.match(css,/\.austa-card-summary\{[^}]*white-space:normal/);
  assert.match(css,/\.austa-card-location-time\{[^}]*text-align:left/);
  assert.match(css,/@media\(max-width:480px\)/);
  assert.doesNotMatch(css,/card-content-business \.austa-card-price/);
@@ -76,11 +76,25 @@ test('listing card badges use compact reference icons while preserving order and
  assert.match(trade,/austa-card-promotion-group[^>]*aria-label="Premium"/);
  assert.match(trade,/<svg viewBox="0 0 20 18"/);assert.match(vip,/austa-card-promotion-group[^>]*aria-label="VIP"/);assert.match(vip,/<svg viewBox="0 0 18 18"/);
  assert.doesNotMatch(trade,/⇄|>Premium<|>VIP</);
- assert.match(css,/\.austa-card-attribute\{[^}]*width:19px;height:19px;border-radius:50%;background:#16845c/);
- assert.match(css,/\.austa-card-attribute\.credit\{background:#c99b35\}/);
+ assert.match(css,/\.austa-card-attribute\{[^}]*width:19px;height:19px;border-radius:50%;background:#bce78f/);
+ assert.match(css,/\.austa-card-attribute\.credit\{background:#ffe28a;/);
  assert.match(css,/\.austa-card-promotion\.vip\{color:#df2638\}/);
  assert.match(css,/\.austa-card-promotion \.austa-crown-cutout\{fill:#fff/);
  assert.match(css,/\.austa-card-promotion \.austa-vip-letter\{fill:#fff/);
  assert.doesNotMatch(cards.render('cars',{...base,promotion_type:'standard'},{home:true,promotion:'premium'}),/austa-card-promotion-group/,'promotion badges require the listing’s actual active promotion type');
  assert.doesNotMatch(cards.render('cars',{...base,status:'inactive'},{home:true,promotion:'premium'}),/austa-card-promotion-group/,'inactive listings never show active promotion badges');
+});
+
+test('V4.25 listing cards open independent details and show only city',()=>{
+ const window={AUSTA_VEHICLE_TECHNICAL:{engineLabel(item){return {text:item.engine||'',fuelIncluded:false};}},AUSTA_MARKETPLACE_CARD_DATA:{heart:()=>'',source:()=> 'vehicle'},AUSTA_VEHICLE_VIN:{valid:()=>false},AUSTA_LISTING_DETAIL:{url:(id,source)=>'https://example.test/?listing='+id+'&source='+source}};
+ vm.runInNewContext(source,{URL,window,document:{readyState:'loading',addEventListener(){}}});
+ const rendered=window.AUSTA_LISTING_CARDS.render('cars',{id:'qa',listing_type:'sale',brand:'Toyota',model:'Camry',region:'Bakı',district:'Xətai',price:15000});
+ assert.match(rendered,/href="https:\/\/example\.test\/\?listing=qa&amp;source=vehicle&amp;austa_detail=1" target="_blank" rel="noopener"/);
+ assert.match(rendered,/Bakı/);assert.doesNotMatch(rendered,/Xətai/);assert.doesNotMatch(window.AUSTA_LISTING_CARDS.locationRow({district:'Xətai'}),/Xətai/);
+});
+test('V4.25.1 public image cards use a non-destructive A-USTA.AZ watermark overlay',()=>{
+ assert.match(css,/\.austa-card-media::after\{content:'A-USTA\.AZ'/);
+ const detailCss=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.css'),'utf8'),detailJs=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.js'),'utf8');
+ assert.match(detailCss,/austa-final-thumbs \.austa-v425-watermarked::after\{content:'A-USTA\.AZ'/);
+ assert.match(detailJs,/austa-final-thumbs button.*classList\.add\('austa-v425-watermarked'\)/);
 });
