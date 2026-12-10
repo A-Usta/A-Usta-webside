@@ -61,9 +61,33 @@
 @media(max-width:650px){#austaMobilePromotion .v341-store-platform{font-size:9px}#austaMobilePromotion .v341-store-state{font-size:10px}}
 #austaProfessionalFooter .v34-footer-group h2{font-size:14px!important}#austaProfessionalFooter .v34-footer-group a{font-size:14px!important}#austaV169DBrandCatalog .austa-v169d-brand{font-size:13px!important}#austaV169DBrandCatalog .austa-v169d-brand b{font-size:12px}#austaMobilePromotion .v341-store-state{font-size:11px}
 @media(max-width:650px){#austaProfessionalFooter .v34-footer-group h2,#austaProfessionalFooter .v34-footer-group a,#austaV169DBrandCatalog .austa-v169d-brand{font-size:13px!important}#austaMobilePromotion .v341-store-state{font-size:10px}}
+
 /* V3.4.3 approved contacts and owner-supplied display copy, strictly footer-scoped. */
 #austaProfessionalFooter .v343-contact-strip{border-top:1px solid #dfe6e1;margin-top:24px;padding:22px 0;display:flex;justify-content:space-between;gap:25px;align-items:flex-start}
 #austaProfessionalFooter .austa-contact-copy{min-width:0}#austaProfessionalFooter .austa-contact-copy strong{font-size:15px;color:#304a38!important}#austaProfessionalFooter .austa-contact-copy p{font-size:13px!important;line-height:1.7;margin:7px 0 0!important;color:#4d6053!important}
 #austaProfessionalFooter .austa-contact-links{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:230px}#austaProfessionalFooter .austa-contact-links a{font-size:13px!important;line-height:1.5!important;margin:0!important;color:#176244!important;overflow-wrap:anywhere}#austaProfessionalFooter .austa-contact-whatsapp{font-weight:650}#austaProfessionalFooter .austa-contact-email-note{font-size:11px;line-height:1.6;color:#617466;max-width:280px}
 #austaProfessionalFooter .v343-disclaimer{margin:24px 0 0!important;padding:16px 22px;background:#f0f2f0;border:1px solid #e2e7e3;border-radius:7px;text-align:center;font-size:12px!important;line-height:1.75!important;color:#59685e!important}
 @media(max-width:650px){#austaProfessionalFooter .v343-contact-strip{flex-direction:column;gap:16px;padding:20px 0}#austaProfessionalFooter .austa-contact-links{min-width:0;max-width:100%}#austaProfessionalFooter .austa-contact-links a{min-height:32px}#austaProfessionalFooter .v343-disclaimer{padding:15px 16px;font-size:12px!important}}
+
+/* V4.25.3 footer-only finishing pass. */
+#austaMobilePromotion .v34-mobile-copy>p:not(.v34-kicker):not(.v341-store-heading){font-size:18px!important;line-height:1.75!important;color:#68736c!important;max-width:470px}
+#austaMobilePromotion .v341-store-heading{margin-top:18px!important}
+#austaMobilePromotion .v34-qr p{font-size:15px!important;line-height:1.7!important;color:#68736c!important;margin-bottom:0!important}
+#austaMobilePromotion .v34-mobile-link{display:none!important}
+#austaMobilePromotion .v343-contact-strip{border-top:1px solid #dfe6e1;margin-top:18px;padding:18px 0 0;display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
+#austaMobilePromotion .austa-contact-copy strong{font-size:16px!important;color:#304a38!important}
+#austaMobilePromotion .austa-contact-copy p{font-size:15px!important;line-height:1.75!important;margin:7px 0 0!important;color:#737d76!important}
+#austaMobilePromotion .austa-contact-links{display:flex;flex-direction:column;gap:10px;min-width:245px}
+#austaMobilePromotion .austa-contact-links a{display:inline-flex;align-items:center;gap:9px;color:#176244!important;font-size:15px!important;line-height:1.5!important;overflow-wrap:anywhere}
+#austaMobilePromotion .austa-contact-links a svg{width:20px;height:20px;flex:0 0 20px}
+#austaProfessionalFooter{padding-bottom:0!important}
+#austaProfessionalFooter .v34-footer-intro{border:0!important;margin:0!important;padding:20px 0 8px!important}
+#austaProfessionalFooter .v34-footer-intro p{font-size:15px!important;color:#657169!important;line-height:1.6!important}
+#austaProfessionalFooter .v34-footer-nav.v4253-footer-nav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:12px!important;max-width:1380px;margin:0 auto!important;padding:18px 0!important;border-top:1px solid #dfe6e1}
+#austaProfessionalFooter .v4253-footer-nav a{display:block!important;min-width:0!important;margin:0!important;padding:10px 4px!important;color:#43564a!important;font-size:14px!important;font-weight:600!important;line-height:1.45!important;text-align:center!important;text-decoration:none!important;overflow-wrap:anywhere}
+#austaProfessionalFooter .v4253-footer-nav a:hover{color:#176244!important;text-decoration:underline!important;text-underline-offset:4px}
+#austaProfessionalFooter .v34-footer-bottom{margin-top:0!important}
+#austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-brand{font-size:15.5px!important;min-height:36px;line-height:1.5!important;padding:6px 3px!important;color:#242424!important}
+#austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-brand b{font-size:13px!important;color:#68716c!important}
+@media(max-width:900px){#austaProfessionalFooter .v4253-footer-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:650px){#austaMobilePromotion .v34-mobile-copy>p:not(.v34-kicker):not(.v341-store-heading){font-size:16px!important;line-height:1.7!important}#austaMobilePromotion .austa-contact-links{min-width:0}#austaProfessionalFooter .v34-footer-intro{padding:14px 0 8px!important}#austaProfessionalFooter .v4253-footer-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px 10px!important;padding:12px 0!important}#austaProfessionalFooter .v4253-footer-nav a{min-height:44px!important;padding:10px 4px!important;font-size:14px!important}#austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-brand{font-size:15px!important;min-height:42px!important;padding:8px 2px!important}}
