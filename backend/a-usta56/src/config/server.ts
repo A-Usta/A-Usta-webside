@@ -11,6 +11,7 @@ import { listingMediaRoutes } from "../routes/listing-media.js";
 import { googlePlacesRoutes } from "../routes/google-places.js";
 import { providerServiceTariffRoutes } from "../routes/provider-service-tariffs.js";
 import { whatsappSupportRoutes } from "../routes/whatsapp-support.js";
+import { whatsappWebhookProxyRoutes } from "../routes/whatsapp-webhook-proxy.js";
 import { startNotificationPushWorker } from "../notifications/push-worker.js";
 import { diagnosticsOptions, installDiagnostics } from "../diagnostics/foundation.js";
 
@@ -58,6 +59,8 @@ await app.register(googlePlacesRoutes);
 await app.register(providerServiceTariffRoutes);
 
 await app.register(whatsappSupportRoutes);
+
+await app.register(whatsappWebhookProxyRoutes);
 
 const port = Number(process.env.PORT || 3000);
 
