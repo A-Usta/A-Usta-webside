@@ -977,13 +977,22 @@ const v4253Files=Object.freeze({
  'tests/v4253-footer.browser.test.cjs':'8ffb5f14a8f4204f64db36c28baae73e915386ef5620f15977e498f415d5c909',
  'tests/db/seller-eligibility.test.cjs':'1f136dbdc4bbf3cc95185a3c450f684870286e51e09d10e0b39d1f5e0ce0fea8'
 });
+const v4254Files=Object.freeze({
+ 'assets/homepage/homepage.js':'02395f944cc15af10fc2ca3f505a8c0a4e6431171c5b97af1733a6d0fda6c72e',
+ 'assets/homepage/homepage.css':'3088af86a8d4925ac13839f3b2ec52465fc7175e50e6994dc57329f864bcba40',
+ 'assets/homepage/mobile-preview.webp':'8ae942b88c5194946deb1204e9c7f5bf90f73a042c552acc8edb7a373eb02b29',
+ 'tests/homepage-v34.browser.test.cjs':'b8cb3a32d7e51eb81a74660f3656e4e4d26a6dda2190f010379e8848ddfc18c9',
+ 'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da'
+});;
+exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
 exports.v4252ExactScopeExclusions=Object.freeze(Object.keys(v4252Files).map(p=>':(exclude)'+p));
 exports.v4253ExactScopeExclusions=Object.freeze(Object.keys(v4253Files).map(p=>':(exclude)'+p));
 exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files))if(!Object.hasOwn(v4252Files,file))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);};
 exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files)){if(typeof v4253Files!=='undefined'&&Object.hasOwn(v4253Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);}};
-exports.assertV4253Files=()=>{for(const [file,sha] of Object.entries(v4253Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.3 reviewed footer file: '+file);};
+exports.assertV4253Files=()=>{for(const [file,sha] of Object.entries(v4253Files)){if(Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.3 reviewed footer file: '+file);}};
+exports.assertV4254Files=()=>{for(const [file,sha] of Object.entries(v4254Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.4 reviewed file: '+file);};
 exports.normalizeV4251IndexDelta=source=>{
  const edits=[
   ["parts:[['part_name','Hissənin adı'],['part_category','Hissə kateqoriyası'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],","parts:[['part_name','Hissənin adı'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],"],
@@ -1002,9 +1011,9 @@ exports.normalizeV4251IndexDelta=source=>{
  for(const [from,to] of edits){const count=source.split(from).length-1;assert(count===0||count===1,'exact V4.25.1 reviewed index delta boundary');if(count)source=source.replace(from,to);}
  return source;
 };
-exports.assertV425Files=()=>{for(const [file,sha] of Object.entries(v425Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25 reviewed CSS: '+file);};
-exports.isReviewedFile=p=>{if(Object.hasOwn(v4253Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4253Files[p],'exact V4.25.3 reviewed footer file: '+p);return true;}if(Object.hasOwn(v4252Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4252Files[p],'exact V4.25.2 reviewed file: '+p);return true;}if(Object.hasOwn(v4251Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4251Files[p],'exact V4.25.1 reviewed file: '+p);return true;}if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){if(p==='mobile/src/components/MarketplaceScreens.tsx')return exports.isReviewedFile(p);assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
-exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();exports.assertV4251Files();exports.assertV4252Files();exports.assertV4253Files();};
+exports.assertV425Files=()=>{for(const [file,sha] of Object.entries(v425Files)){if(Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25 reviewed CSS: '+file);}};
+exports.isReviewedFile=p=>{if(Object.hasOwn(v4254Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4254Files[p],'exact V4.25.4 reviewed file: '+p);return true;}if(Object.hasOwn(v4253Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4253Files[p],'exact V4.25.3 reviewed footer file: '+p);return true;}if(Object.hasOwn(v4252Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4252Files[p],'exact V4.25.2 reviewed file: '+p);return true;}if(Object.hasOwn(v4251Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4251Files[p],'exact V4.25.1 reviewed file: '+p);return true;}if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){if(p==='mobile/src/components/MarketplaceScreens.tsx')return exports.isReviewedFile(p);assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
+exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();exports.assertV4251Files();exports.assertV4252Files();exports.assertV4253Files();exports.assertV4254Files();};
 
 const campaignFrom=" // Existing category callers retain side-only placement; Home explicitly opts into TOP.\n if(options.placements!==undefined&&!Array.isArray(options.placements))throw new Error('Reklam yerl\u0259\u015fimi d\u00fczg\u00fcn deyil.');\n const placementSlots=options.placements===undefined?slots.filter(slot=>slot!=='marketplace_top'):[...new Set(options.placements)].filter(slot=>slots.includes(slot));\n for(const slot of placementSlots){",campaignTo=" // Category pages currently mount only side placements; keep TOP campaign support for future placement.\n for(const slot of slots.filter(slot=>slot!=='marketplace_top')){";
 exports.normalizeCampaigns=text=>{if(!text.includes(campaignFrom))return text;assert.equal(text.split(campaignFrom).length,2,"exact reviewed placement opt-in");return text.replace(campaignFrom,()=>campaignTo);};
