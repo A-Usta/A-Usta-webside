@@ -33,8 +33,12 @@ function checkReviewedFiles(read = file => fs.readFileSync(path.join(root, file)
       const from="assert.equal(require('./helpers/listing-initial-baseline.cjs').normalize(fs.readFileSync(path.join(root,moduleFile),'utf8')),cp.execFileSync";
       const to="assert.equal(fs.readFileSync(path.join(root,moduleFile),'utf8'),cp.execFileSync";
       const exactV421='normalizeHistoricalV154(require("./helpers/homepage-baseline.cjs").normalizeV421Html(html))';
+      const exactV4251=" normalizedHtml=require('./helpers/homepage-baseline.cjs').normalizeV4251MarketplaceSpecs(normalizedHtml);\n";
+      const mutableV4251=' let normalizedHtml=';
       let text=body.toString();
       if(text.includes(exactV421)){assert.equal(text.split(exactV421).length,2);text=text.replace(exactV421,'normalizeHistoricalV154(html)');body=Buffer.from(text);}
+      if(text.includes(exactV4251)){assert.equal(text.split(exactV4251).length,2);text=text.replace(exactV4251,'');body=Buffer.from(text);}
+      if(text.includes(mutableV4251)){assert.equal(text.split(mutableV4251).length,2);text=text.replace(mutableV4251,' const normalizedHtml=');body=Buffer.from(text);}
       if(text.includes(from)){assert.equal(text.split(from).length,2);body=Buffer.from(text.replace(from,to));}
     }
     assert.equal(digest(body), expected, 'Reviewed tooling/browser contract changed: ' + file);
