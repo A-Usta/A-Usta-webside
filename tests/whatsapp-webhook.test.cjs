@@ -84,3 +84,10 @@ test('Coexistence history, phone echoes, BSUID contacts and account updates are 
   const mismatch=webhook.safeCoexistenceEvents(payload,expected,1796800100,'999999999999999');assert.equal(mismatch.accountUpdates.length,0);assert.equal(mismatch.messages.length,3);
   assert.equal(JSON.stringify(events).includes('raw webhook'),false);
 });
+
+test('Coexistence payloads above the sync bound fail closed instead of silently truncating history',()=>{
+  const message={id:'wamid.BOUNDARY123456',from:'994501234567',timestamp:'1796799900',type:'text',text:{body:'sync'}};
+  const payload={object:'whatsapp_business_account',entry:[{changes:[{field:'history',value:{metadata:{phone_number_id:'123456789012345'},history:[{threads:[{id:'994501234567',context:{wa_id:'994501234567'},messages:Array(10001).fill(message)}]}]}}]}]};
+  const result=webhook.safeCoexistenceEvents(payload,'123456789012345',1796800100);
+  assert.equal(result.overflow,true);assert.deepEqual(result.messages,[]);assert.deepEqual(result.contacts,[]);
+});
