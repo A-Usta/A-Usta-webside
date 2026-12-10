@@ -65,7 +65,9 @@ body:not(.austa-account-page) #austaMainHeader[data-v351],body:not(.austa-accoun
 #home #austaHomeSearch .v34-search-actions button[type=submit]{background:var(--austa-v48-green,#176244)!important;border-color:var(--austa-v48-green,#176244)!important;color:#fff!important}
 #home #austaHomeSearch .v34-search-actions button[type=submit]:hover{background:var(--austa-v48-green,#176244)!important;border-color:var(--austa-v48-green,#176244)!important}
 #home #austaV151Marketplace .austa-card-media{background:#f1f1f1!important}
-#home #austaV151Marketplace .austa-card-attribute{color:#ff0000!important;background:#fff!important}
+#home #austaV151Marketplace .austa-card-attribute{color:#fff!important}
+#home #austaV151Marketplace .austa-card-attribute.barter{background:#75B843!important}
+#home #austaV151Marketplace .austa-card-attribute.credit{background:#E6AC47!important}
 #home #austaV151Marketplace .austa-card-promotion.vip{background:#ff0000!important;color:#fff!important}
 #home #austaV151Marketplace .austa-card-promotion:not(.vip){background:#fff!important;color:#171717!important}
 #home #austaV151Marketplace .austa-card-order-badge{background:#ff0000!important;color:#fff!important}

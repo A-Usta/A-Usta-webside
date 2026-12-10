@@ -13,7 +13,7 @@ function api(){
  return window.AUSTA_LISTING_CARDS;
 }
 const examples=[
- ['cars','cars',{listing_type:'sale',brand:'Mercedes-Benz',model:'E-Class',year:2023,engine:'2.0 L',mileage:45000,price:35000,region:'Bakı',created_at:'2026-11-19T02:42:00Z'},['2023','2.0 L','45 000 km']],
+ ['cars','cars',{listing_type:'sale',brand:'Mercedes-Benz',model:'E-Class',year:2023,engine:'2.0 L / 184 a.g. / Benzin',engine_volume:'2.0',fuel_type:'petrol',horsepower:184,mileage:45000,price:35000,region:'Bakı',created_at:'2026-11-19T02:42:00Z'},['2023','2.0 L','45 000 km']],
  ['rent','rent',{listing_type:'rent',brand:'Toyota',model:'Camry',year:2022,engine:'2.5 L',mileage:50000,daily_price:80,rental_type:'Günlük',deposit:300,region:'Bakı',created_at:'2026-11-19T02:42:00Z'},['2022','Günlük','300 AZN depozit','50 000 km']],
  ['parts','parts',{title:'Ön fara',price:150,condition:'used',details:{part_name:'Ön fara',compatibility:'Toyota Camry 2020–2023',oem:'81150-06A30',stock:'Anbarda'},region:'Bakı',created_at:'2026-11-19T02:42:00Z'},['Toyota Camry 2020–2023','OEM 81150-06A30','İşlənmiş','Anbarda']],
  ['accessories','accessories',{title:'Döşəmə örtüyü',price:70,brand:'Toyota',model:'Camry',condition:'new',details:{stock:'Anbarda'},region:'Bakı',created_at:'2026-11-19T02:42:00Z'},['Toyota Camry','Yeni','Anbarda']],
@@ -76,8 +76,8 @@ test('listing card badges use compact reference icons while preserving order and
  assert.match(trade,/austa-card-promotion-group[^>]*aria-label="Premium"/);
  assert.match(trade,/<svg viewBox="0 0 20 18"/);assert.match(vip,/austa-card-promotion-group[^>]*aria-label="VIP"/);assert.match(vip,/<svg viewBox="0 0 18 18"/);
  assert.doesNotMatch(trade,/⇄|>Premium<|>VIP</);
- assert.match(css,/\.austa-card-attribute\{[^}]*width:19px;height:19px;border-radius:50%;background:#bce78f/);
- assert.match(css,/\.austa-card-attribute\.credit\{background:#ffe28a;/);
+ assert.match(css,/\.austa-card-attribute\{[^}]*width:21px;height:21px;border-radius:50%;background:#75B843;color:#fff/);
+ assert.match(css,/\.austa-card-attribute\.credit\{background:#E6AC47;color:#fff/);
  assert.match(css,/\.austa-card-promotion\.vip\{color:#df2638\}/);
  assert.match(css,/\.austa-card-promotion \.austa-crown-cutout\{fill:#fff/);
  assert.match(css,/\.austa-card-promotion \.austa-vip-letter\{fill:#fff/);
@@ -92,9 +92,10 @@ test('V4.25 listing cards open independent details and show only city',()=>{
  assert.match(rendered,/href="https:\/\/example\.test\/\?listing=qa&amp;source=vehicle&amp;austa_detail=1" target="_blank" rel="noopener"/);
  assert.match(rendered,/Bakı/);assert.doesNotMatch(rendered,/Xətai/);assert.doesNotMatch(window.AUSTA_LISTING_CARDS.locationRow({district:'Xətai'}),/Xətai/);
 });
-test('V4.25.1 public image cards use a non-destructive A-USTA.AZ watermark overlay',()=>{
- assert.match(css,/\.austa-card-media::after\{content:'A-USTA\.AZ'/);
+test('V4.25.2 public listing cards have no watermark; only fullscreen main media shows it',()=>{
+ assert.doesNotMatch(css,/\.austa-card-media::after\{content:'A-USTA\.AZ'/);
  const detailCss=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.css'),'utf8'),detailJs=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.js'),'utf8');
- assert.match(detailCss,/austa-final-thumbs \.austa-v425-watermarked::after\{content:'A-USTA\.AZ'/);
- assert.match(detailJs,/austa-final-thumbs button.*classList\.add\('austa-v425-watermarked'\)/);
+ assert.match(detailCss,/\.austa-v425-gallery-open \.austa-v425-watermarked::after\{opacity:\.72\}/);
+ assert.doesNotMatch(detailCss,/austa-final-thumbs \.austa-v425-watermarked::after/);
+ assert.match(detailJs,/querySelectorAll\('\.austa-final-thumbs button'\)\.forEach\(thumb=>thumb\.classList\.remove\('austa-v425-watermarked'\)\)/);
 });

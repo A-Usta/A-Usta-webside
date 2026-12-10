@@ -99,8 +99,7 @@ function mount(page,type,filters,onApply){
   const count=document.createElement('p');count.className='acf-count';count.setAttribute('role','status');
   const header=page.querySelector('.austa-v151-category-header');header.append(count);
   const breadcrumb=document.createElement('nav');breadcrumb.className='acf-breadcrumb';breadcrumb.setAttribute('aria-label','Səhifə yolu');header.before(breadcrumb);
-  const toolbar=document.createElement('div');toolbar.className='acf-toolbar';toolbar.textContent='Sıralama: mövcud elan prioriteti';layout.before(toolbar);
-  const chips=document.createElement('div');chips.className='acf-chips';chips.setAttribute('aria-label','Tətbiq edilmiş filtrlər');toolbar.after(chips);
+  const chips=document.createElement('div');chips.className='acf-chips';chips.setAttribute('aria-label','Tətbiq edilmiş filtrlər');layout.before(chips);
   state={panel,toggle,count,layout,breadcrumb,chips};
   chips.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;const next={...state.filters};if(button.hasAttribute('data-acf-reset'))state.onApply({});else if(button.dataset.acfChip){delete next[button.dataset.acfChip];delete next[button.dataset.acfChip+'_min'];delete next[button.dataset.acfChip+'_max'];if(button.dataset.acfChip==='brand')delete next.model;state.onApply(next);}});
   results.addEventListener('click',event=>{if(event.target.closest('[data-acf-empty-clear]'))state.onApply({});if(event.target.closest('[data-acf-retry]'))state.onApply(state.filters);});
