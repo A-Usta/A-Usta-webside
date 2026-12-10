@@ -70,6 +70,14 @@ test('message and phone actions remain wired and mobile wordmarks use approved r
   assert.match(screens, /color:RED,backgroundColor:'transparent'/);
 });
 
+test('chat conversation includes a public listing preview with image, title, price and detail route', () => {
+  assert.match(screens, /conversationListingPreview/);
+  assert.match(screens, /austa_public_listing_feed/);
+  assert.match(screens, /Söhbətin elanını aç/);
+  assert.match(screens, /selectedListing\.imageUrl/);
+  assert.match(screens, /selectedListing\._category/);
+});
+
 test('home video opens its selected item directly and closes to the retained home route', () => {
   assert.match(screens, /pathname:'\/videos',params:\{listingId:item\.id,source:item\._source,index:String\(index\),direct:'1'\}/);
   assert.match(videoFeed, /if\(directOpen\)\{safeRouterBack\(router\);return;\}setViewerOpen\(false\)/);

@@ -86,6 +86,37 @@ async function installContactAndPromotions(page,item,c){
   card.hidden=owner;
  }
 }
+function installSellerChat(page,item,c){
+ const button=page.querySelector('.austa-final-message'),side=page.querySelector('.austa-final-side-card'),db=window.AUSTA_SUPABASE;
+ if(!button||!side||button.dataset.v36Chat==='1')return;
+ button.dataset.v36Chat='1';button.removeAttribute('data-austa-detail-share');button.classList.add('austa-v36-chat-button');button.textContent='Mesaj yaz';button.setAttribute('aria-label','Satıcıya mesaj yaz');
+ button.onclick=async()=>{
+  if(!c.valid()||!db?.auth||!db?.rpc)return;
+  const auth=await db.auth.getUser();if(!c.valid())return;
+  if(auth.error||!auth.data?.user?.id){document.getElementById('headerAccountLink')?.click();return;}
+  if(auth.data.user.id===item.owner_id)return;
+  button.disabled=true;
+  try{
+   const opened=await db.rpc('austa_open_listing_conversation',{p_source:c.source,p_listing_id:c.id});if(opened.error)throw opened.error;
+   const conversationId=String(opened.data||'');if(!conversationId)throw new Error('Satıcı ilə söhbət açıla bilmədi.');
+   const modal=document.createElement('section');modal.className='austa-v36-chat-dialog';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Satıcı ilə mesajlaşma');
+   const header=document.createElement('header'),seller=document.createElement('strong'),close=actionButton('×',{'aria-label':'Mesajlaşmanı bağla'});seller.textContent=page.querySelector('.austa-final-seller')?.textContent?.trim()||'Satıcı';header.append(seller,close);
+   const preview=document.createElement('div');preview.className='austa-v36-chat-listing';preview.setAttribute('aria-label','Söhbətin aid olduğu elan');
+   const mainImage=page.querySelector('.austa-v147-main-image');if(mainImage?.src){const img=document.createElement('img');img.src=mainImage.src;img.alt='';preview.append(img);}
+   const summary=document.createElement('span'),listingTitle=document.createElement('strong'),listingPrice=document.createElement('small');listingTitle.textContent=page.querySelector('.austa-final-title')?.textContent?.trim()||'Elan';listingPrice.textContent=page.querySelector('.austa-final-price')?.textContent?.trim()||'';summary.append(listingTitle,listingPrice);preview.append(summary);
+   const messages=document.createElement('div');messages.className='austa-v36-chat-messages';messages.setAttribute('aria-live','polite');
+   const form=document.createElement('form'),input=document.createElement('textarea'),status=document.createElement('p'),send=actionButton('Göndər',{});input.maxLength=4000;input.required=true;input.placeholder='Mesajınızı yazın';input.setAttribute('aria-label','Mesajınız');status.setAttribute('role','status');form.append(input,send,status);modal.append(header,preview,messages,form);document.body.append(modal);
+   let closed=false,channel,timer;
+   const cleanup=()=>{if(closed)return;closed=true;clearInterval(timer);if(channel)void db.removeChannel(channel);modal.remove();button.focus({preventScroll:true});};
+   close.onclick=cleanup;modal.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();cleanup();}});
+   async function load(){if(closed||!c.valid())return;const result=await db.rpc('austa_get_listing_messages',{p_conversation_id:conversationId});if(result.error)throw result.error;messages.replaceChildren();for(const row of Array.isArray(result.data)?result.data:[]){const bubble=document.createElement('article'),body=document.createElement('p'),time=document.createElement('time');bubble.className=String(row.sender_id)===String(auth.data.user.id)?'is-mine':'';body.textContent=String(row.body||'');time.dateTime=String(row.created_at||'');time.textContent=row.created_at?new Date(row.created_at).toLocaleString('az-AZ'):'';bubble.append(body,time);messages.append(bubble);}messages.scrollTop=messages.scrollHeight;await db.rpc('austa_mark_listing_messages_read',{p_conversation_id:conversationId});}
+   form.onsubmit=async event=>{event.preventDefault();if(closed)return;const body=input.value.trim();if(!body)return;send.disabled=true;status.textContent='Göndərilir…';const clientId=crypto.randomUUID();try{const result=await db.rpc('austa_send_listing_message',{p_conversation_id:conversationId,p_client_message_id:clientId,p_body:body});if(result.error)throw result.error;if(!Array.isArray(result.data)||!result.data.length)throw new Error('Mesaj serverdə təsdiqlənmədi.');input.value='';status.textContent='';await load();}catch(error){status.textContent=error?.message||'Mesajı göndərmək mümkün olmadı.';}finally{send.disabled=false;}};
+   channel=db.channel(`conversation-${conversationId}`,{config:{private:true}}).on('broadcast',{event:'messages'},()=>void load().catch(()=>{})).subscribe();timer=setInterval(()=>{if(!document.hidden)void load().catch(error=>{status.textContent=error?.message||'Mesajları yeniləmək mümkün olmadı.';});},7000);
+   await load();input.focus();
+  }catch(error){button.setAttribute('aria-description',error?.message||'Mesajlaşma açılmadı.');}
+  finally{button.disabled=false;}
+ };
+}
 function installFullscreen(page,c){
  const root=page.querySelector('[data-austa-final-main-media]'),gallery=root?.closest('.austa-final-gallery');if(!root||!gallery)return;
  const close=actionButton('×',{'class':'austa-v425-gallery-close','aria-label':'Şəkil görünüşünü bağla'});close.hidden=true;
@@ -102,7 +133,7 @@ function installFullscreen(page,c){
  close.onclick=exit;
  gallery.addEventListener('keydown',event=>{if(event.key==='Escape'&&gallery.classList.contains('austa-v425-gallery-open')){event.preventDefault();event.stopPropagation();exit();}else if((event.key==='Enter'||event.key===' ')&&event.target.matches('.austa-v147-main-image')&&!gallery.classList.contains('austa-v425-gallery-open')){event.preventDefault();enter();}});
  root.addEventListener('click',e=>{if(e.target.matches('.austa-v147-main-image')&&!gallery.classList.contains('austa-v425-gallery-open')){e.preventDefault();enter();}});
- const add=()=>{const stage=root.querySelector('.austa-v147-main-stage'),image=stage?.querySelector('.austa-v147-main-image');if(image){image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label','Şəkli böyüt');stage.classList.add('austa-v425-watermarked');}};
+ const add=()=>{const stage=root.querySelector('.austa-v147-main-stage'),image=stage?.querySelector('.austa-v147-main-image');if(image){image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label','Şəkli böyüt');stage.classList.add('austa-v425-watermarked');}root.querySelectorAll('.austa-final-thumbs button').forEach(thumb=>thumb.classList.add('austa-v425-watermarked'));};
  add();new MutationObserver(add).observe(root,{childList:true,subtree:true});
  gallery.addEventListener('keydown',e=>{if(!gallery.classList.contains('austa-v425-gallery-open'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();root.querySelector(e.key==='ArrowLeft'?'[data-austa-media-prev]':'[data-austa-media-next]')?.click();}});
 }
@@ -134,7 +165,7 @@ async function priceHistory(page,c){
 async function enhance(page){
  if(activePages.has(page))return;const c=context(page);if(!c)return;activePages.add(page);
  const result=await api.lookup(c.id,c.source);if(!c.valid())return;if(!result?.listing)return;const item=result.listing;
- if(new URL(location.href).searchParams.get('austa_detail')==='1'){page.classList.add('austa-v425-independent');const header=page.querySelector('.austa-final-top');if(header){const name=document.createElement('span');name.className='austa-v425-brand';name.textContent='A-USTA.AZ';header.prepend(name);}}installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);await installContactAndPromotions(page,item,c);if(!c.valid())return;installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
+ if(new URL(location.href).searchParams.get('austa_detail')==='1'){page.classList.add('austa-v425-independent');const header=page.querySelector('.austa-final-top');if(header){const name=document.createElement('span');name.className='austa-v425-brand';name.textContent='A-USTA.AZ';header.prepend(name);}}installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);await installContactAndPromotions(page,item,c);if(!c.valid())return;installSellerChat(page,item,c);installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
 }
 document.addEventListener('click',async event=>{
  const page=event.target.closest?.('#austaFinalListingPage');if(!page)return;const c=context(page);if(!c)return;

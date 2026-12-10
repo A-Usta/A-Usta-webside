@@ -92,3 +92,9 @@ test('V4.25 listing cards open independent details and show only city',()=>{
  assert.match(rendered,/href="https:\/\/example\.test\/\?listing=qa&amp;source=vehicle&amp;austa_detail=1" target="_blank" rel="noopener"/);
  assert.match(rendered,/Bakı/);assert.doesNotMatch(rendered,/Xətai/);assert.doesNotMatch(window.AUSTA_LISTING_CARDS.locationRow({district:'Xətai'}),/Xətai/);
 });
+test('V4.25.1 public image cards use a non-destructive A-USTA.AZ watermark overlay',()=>{
+ assert.match(css,/\.austa-card-media::after\{content:'A-USTA\.AZ'/);
+ const detailCss=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.css'),'utf8'),detailJs=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.js'),'utf8');
+ assert.match(detailCss,/austa-final-thumbs \.austa-v425-watermarked::after\{content:'A-USTA\.AZ'/);
+ assert.match(detailJs,/austa-final-thumbs button.*classList\.add\('austa-v425-watermarked'\)/);
+});

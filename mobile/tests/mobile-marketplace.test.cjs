@@ -71,9 +71,10 @@ test('all 17 category galleries sign image, video, and poster media from their e
 
 test('Android listing images use Expo Image in cards, detail, thumbnails, and full-screen viewer', () => {
   assert.match(appSource, /function ListingMediaImage[\s\S]*?source=\{\{uri:url\}\}[\s\S]*?cachePolicy="memory-disk"[\s\S]*?allowDownscaling[\s\S]*?onError=/);
-  assert.match(appSource, /cover\?\.url\?<ListingMediaImage/);
-  assert.match(appSource, /entry\.media_type==='image'&&entry\.url\?<ListingMediaImage/g);
-  assert.match(appSource, /posterImage\?\.url\?<ListingMediaImage/);
+  assert.match(appSource, /function WatermarkedImage[\s\S]*?A-USTA\.AZ/);
+  assert.match(appSource, /cover\?\.url\?<WatermarkedImage/);
+  assert.match(appSource, /entry\.media_type==='image'&&entry\.url\?<WatermarkedImage/g);
+  assert.match(appSource, /posterImage\?\.url\?<WatermarkedImage/);
   assert.match(appSource, /sellerAvatarUrl\?<ListingMediaImage/);
   assert.doesNotMatch(appSource, /<Image source=\{\{uri:(?:cover\.url|posterImage\.url|entry\.url|sellerAvatarUrl)\}\}/);
 });

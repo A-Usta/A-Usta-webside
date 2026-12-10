@@ -30403,12 +30403,12 @@ function vehicleExtraLocation(item){
 // P1.1F: public Marketplace specs use explicit canonical sources only.
 function marketplaceSpecs(item){
   const fields={
-    parts:[['part_name','Hissənin adı'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],
-    accessories:[['accessory_name','Aksessuarın adı'],['stock','Stok vəziyyəti']],
+    parts:[['part_name','Hissənin adı'],['part_category','Hissə kateqoriyası'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],
+    accessories:[['accessory_name','Aksessuarın adı'],['accessory_type','Aksessuar növü'],['stock','Stok vəziyyəti']],
     moto:[['moto_type','Nəqliyyat növü'],['mileage','Yürüş']],
     special:[['special_type','Texnika növü'],['work_hours','İş saatı'],['sale_rent','Təklif növü']],
     bus:[['capacity','Sərnişin tutumu'],['sale_rent','Təklif növü']],
-    water:[['water_type','Su nəqliyyatı növü'],['engine','Mühərrik']],
+    water:[['water_type','Su nəqliyyatı növü'],['vessel_type','Qayıq / gəmi növü'],['length','Uzunluq'],['engine','Mühərrik']],
     caravan:[['caravan_type','Karavan növü'],['beds','Yataq sayı'],['sale_rent','Təklif növü']],
     trailer:[['trailer_type','Qoşqu növü'],['load_capacity','Yük tutumu']],
     plate:[['plate_number','Qeydiyyat nişanı'],['plate_series','Seriya'],['document_status','Sənəd vəziyyəti']]
@@ -30418,8 +30418,12 @@ function marketplaceSpecs(item){
   const details=item.details && typeof item.details==='object' && !Array.isArray(item.details)
     ? item.details : {};
   const text=value=>{
+    if(typeof value==='boolean')return value?'Bəli':'Xeyr';
+    if(Array.isArray(value))return value.map(text).filter(Boolean).join(', ');
     const scalar=vehicleText(value);
-    return /^(?:\{\s*\}|\[\s*\])$/.test(scalar) ? '' : scalar;
+    if(/^(?:\{\s*\}|\[\s*\])$/.test(scalar))return '';
+    const labels={sale:'Satış',rent:'İcarə',order:'Sifarişlə',new:'Yeni',used:'İşlənmiş',yes:'Bəli',no:'Xeyr',true:'Bəli',false:'Xeyr',available:'Mövcuddur',unavailable:'Mövcud deyil'};
+    return labels[scalar.toLocaleLowerCase('en-US')]||scalar;
   };
   // Common columns never fall back to legacy JSON copies. Price/location/
   // description retain their existing sidebar and description presentation.
@@ -59719,6 +59723,7 @@ if(
         )
         .eq("status","active")
         .eq("has_video",true)
+        .gt("expires_at",new Date().toISOString())
         .order(
           "created_at",
           {ascending:false}
@@ -59774,12 +59779,8 @@ if(
 
       for(const listing of listings){
 
-        const media =
-          (mediaRows || []).find(
-            row=>
-              String(row.listing_id)===
-              String(listing.id)
-          );
+        const listingMedia=(mediaRows||[]).filter(row=>String(row.listing_id)===String(listing.id));
+        const media=listingMedia[0];
 
         if(!media?.storage_path){
           continue;
@@ -59834,7 +59835,8 @@ if(
                       " AZN"
                     : ""
                 ),
-          video:signed.signedUrl
+          video:signed.signedUrl,
+          mediaCreatedAt:(()=>{const latest=listingMedia.reduce((value,row)=>Math.max(value,Date.parse(row.created_at||'')||0),0);return latest?new Date(latest).toISOString():listing.created_at;})()
         });
       }
 
@@ -59880,6 +59882,8 @@ if(
         "important"
       );
 
+      prepared.sort((a,b)=>(Date.parse(b.mediaCreatedAt)||0)-(Date.parse(a.mediaCreatedAt)||0)||String(a.listingId).localeCompare(String(b.listingId)));
+      prepared.splice(12);
       prepared.forEach(item=>{
 
         const card =
@@ -59892,6 +59896,8 @@ if(
         card.dataset.austaRealVideo="1";
         card.dataset.listingId=item.listingId;
         card.dataset.listingType=item.type;
+        card.dataset.v48Source="vehicle";
+        card.dataset.v48CreatedAt=item.mediaCreatedAt;
 
         /*
          * DƏQİQ 215 × 380

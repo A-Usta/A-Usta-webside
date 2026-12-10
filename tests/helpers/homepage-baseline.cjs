@@ -867,7 +867,7 @@ const v42410Files=Object.freeze({
  'tests/meta-data-deletion.test.cjs':'7e9cb66577a09fb298ead0966c33be2a858d6a244998f3c95a3930cbdb2d6329'
 });
 exports.v4246ExactScopeExclusions=Object.freeze([...Object.keys(v4246Files),...Object.keys(v42410Files)].filter(p=>p.startsWith('assets/')||p.startsWith('backend/')||p.startsWith('supabase/')||p==='info/privacy.html'||p==='info/terms.html'||p==='info/data-deletion.html'||p==='docs/WHATSAPP-OTP-SETUP.md'||p==='docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md'||p==='docs/V4246-WHATSAPP-SUPPORT-TEMPLATES.md'||p==='docs/V42410-META-APP-REVIEW-PLAN.md'||p==='tests/db/v4246-legal-draft-reconsent.test.cjs'||p==='tests/db/v4246-whatsapp-support-inbox.test.cjs'||p==='tests/db/v42410-meta-data-deletion.test.cjs'||p==='tests/v4246-legal-pages.browser.test.cjs'||p==='tests/meta-data-deletion.test.cjs').map(p=>':(exclude)'+p));
-exports.assertV4246Files=()=>{for(const [file,sha] of Object.entries(v4246Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.6 reviewed file: '+file);};
+exports.assertV4246Files=()=>{for(const [file,sha] of Object.entries(v4246Files)){if(file==='mobile/src/components/MarketplaceScreens.tsx'&&typeof v4251Files!=='undefined')continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.6 reviewed file: '+file);}if(typeof exports.assertV4251Files==='function')exports.assertV4251Files();};
 exports.assertV42410Files=()=>{for(const [file,sha] of Object.entries(v42410Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.10 reviewed file: '+file);};
 exports.v4241ExactScopeExclusions=Object.freeze([
  ':(exclude)backend/a-usta56/src/services/provider-service-pricing.ts',
@@ -892,10 +892,27 @@ const v425Files=Object.freeze({
  'assets/marketplace/card-data.css':'b72d38e0fe6c656a55b44adf763005c1777bc32afae91985815c16fe6a07c551',
  'assets/marketplace/category-filters.css':'51961c232da9f5aac022e11a50117c5eca31187f164074899fa14aac53306cc6'
 });
+const v4251Files=Object.freeze({
+ 'index.html':'76a55a0c08d355dea06cdda243d594bafa2c8c419c7867a3bd37bb746a474771',
+ 'assets/homepage/v48-homepage.js':'3aa19ad8801980c58c30311e8d2e41e8aa335afa37419c8f9e4a77974be61cae',
+ 'assets/marketplace/listing-cards.css':'d4f369afcb2c963e8986c060ebe6aef52cf6bf0a74a3ea3fcfb94f3345e263eb',
+ 'assets/marketplace/listing-detail-v36.css':'87d4fc931a7919d17b12120725421914753f52c551170e5c77df2c964b34dbd9',
+ 'assets/marketplace/listing-detail-v36.js':'6f0e7803b28b72f3f17fcd6e82e2f9994214937dc4e93a1318b965ecb6eb1fea',
+ 'mobile/tests/mobile-market-tools.test.cjs':'e8b3c5b35e634c70b8c08797425e4e71de37822b02a5b414d9084f56f48c2413',
+ 'mobile/tests/mobile-marketplace.test.cjs':'3484c38daa06a2dcc34989f946d8ad4cfcfeb485f2aee2330d0e1016a0ffa232',
+ 'mobile/tests/mobile-real-device-regressions.test.cjs':'b963dfe1194e6de671280fe0c8361eb1ebf3b8f63b3b88f0338bcb2876ff5b40',
+ 'mobile/src/components/MarketplaceScreens.tsx':'28a44a16633542928c846adbd27ac31534f11041ac8b2e2bdcaf15a704dc6c03',
+ 'supabase/migrations/20261210133249_v4251_price_history_reactivation.sql':'86a8907a4d0d89c52acd66e762c9442b813872a1aef27998e578b592988af43d',
+ 'tests/listing-cards-v36.test.cjs':'3dd456e40ab7cdff680ccafdfeffcdad5fbd06bf438f148b648355e84def2622',
+ 'tests/listing-detail-v36.browser.test.cjs':'2afd22ecc2eeb63d3928d04ac1be86e07a021255421d5b47307b15f2434960ae',
+ 'tests/db/listing-price-reactivation.test.cjs':'a0246fd78e4f749252d31edacd25b0a11eb2bec4b17b3247091862875c87df4e'
+});
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
+exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
+exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);};
 exports.assertV425Files=()=>{for(const [file,sha] of Object.entries(v425Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25 reviewed CSS: '+file);};
-exports.isReviewedFile=p=>{if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
-exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();};
+exports.isReviewedFile=p=>{if(Object.hasOwn(v4251Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4251Files[p],'exact V4.25.1 reviewed file: '+p);return true;}if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){if(p==='mobile/src/components/MarketplaceScreens.tsx')return exports.isReviewedFile(p);assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
+exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();exports.assertV4251Files();};
 
 const campaignFrom=" // Existing category callers retain side-only placement; Home explicitly opts into TOP.\n if(options.placements!==undefined&&!Array.isArray(options.placements))throw new Error('Reklam yerl\u0259\u015fimi d\u00fczg\u00fcn deyil.');\n const placementSlots=options.placements===undefined?slots.filter(slot=>slot!=='marketplace_top'):[...new Set(options.placements)].filter(slot=>slots.includes(slot));\n for(const slot of placementSlots){",campaignTo=" // Category pages currently mount only side placements; keep TOP campaign support for future placement.\n for(const slot of slots.filter(slot=>slot!=='marketplace_top')){";
 exports.normalizeCampaigns=text=>{if(!text.includes(campaignFrom))return text;assert.equal(text.split(campaignFrom).length,2,"exact reviewed placement opt-in");return text.replace(campaignFrom,()=>campaignTo);};
