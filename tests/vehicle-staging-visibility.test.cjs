@@ -8,7 +8,7 @@ function client(data,ops=[]){return {from(table){
  then(ok,bad){ops.push({table,filters:this.filters});const selected=data.filter(row=>this.filters.every(([k,v])=>Array.isArray(v)?v.includes(row[k]):v&&typeof v==='object'?('not' in v?row[k]!==v.not:'lte' in v?row[k]<=v.lte:row[k]>v.gt):row[k]===v));return Promise.resolve({data:this.one?selected[0]||null:selected,error:null}).then(ok,bad)}};return q;
 }};}
 // Execute the production query chains against mixed-status rows, not a copied predicate.
-for(const [name,fn] of [['Home','fetchListings'],['legacy video feed','loadSupabaseV137Items'],['video feed','loadRealHomeVideos'],['Home sale cards','loadNextHomeBatch']]){
+for(const [name,fn] of [['Home','fetchListings'],['legacy video feed','loadSupabaseV137Items'],['Home sale cards','loadNextHomeBatch']]){
  test(name==='Home sale cards'?'Home sale cards use guarded detail controller':`${name}: real Vehicle query excludes draft`,async()=>{
   let start=html.indexOf('function '+fn+'(');
   assert.ok(start>=0,'production function exists: '+fn);
@@ -45,3 +45,12 @@ for(const listing_type of ['sale','rent'])for(const mode of ['direct','cached'])
   assert.equal(await f.open('vehicle',{id:'draft',status:'active',listing_type}),true);
  });
 }
+
+test('current home video feed uses public active-listing eligibility for private media',()=>{
+ const start=html.indexOf('async function loadRealHomeVideos('),end=html.indexOf('\n  function escapeHtml(value)',start),source=html.slice(start,end);
+ assert(start>=0&&end>start,'real home video loader exists');
+ assert.match(source,/from\('listing_media'\)\.select\('id,listing_id,storage_path,poster_path,media_type,sort_order,created_at'\)\.eq\('media_type','video'\)/);
+ assert.match(source,/from\('austa_public_listing_feed'\)\.select\('\*'\)\.eq\('source','vehicle'\)\.in\('id',ids\)/,'only listings in the public active feed authorize video display');
+ assert.match(source,/storage\.from\('listing-media'\)\.createSignedUrls/,'private video storage remains signed');
+ assert.doesNotMatch(source,/\.eq\(['\"]has_video['\"]/,'legacy has_video flag cannot hide valid media');
+});

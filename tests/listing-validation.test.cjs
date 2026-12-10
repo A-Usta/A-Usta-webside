@@ -180,9 +180,13 @@ test('P0.3.1 helper, visibility, public queries and protected runtime assets rem
  assert.equal(normalized,detail(main));
 });
 test('legacy num()/integer() unchanged and no arbitrary text maximum added',()=>{
- const html=require('./helpers/account-polish-baseline.cjs').normalizeToV4315(fs.readFileSync(path.join(root,'index.html'),'utf8')),main=cp.execFileSync('git',['show','19c91a76502dad439811fa86d95af0fac922c88a:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+ const html=require('./helpers/account-polish-baseline.cjs').normalizeToV4315(fs.readFileSync(path.join(root,'index.html'),'utf8')),main=cp.execFileSync('git',['show','19c91a76502dad439811fa86d95af0fac922c88a:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7}),v4251=cp.execFileSync('git',['show','831ca693bf99819d148df44de6f1157986a4e610:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
  const part=s=>s.slice(s.indexOf('function num(value) {'),s.indexOf('function bool(value) {',s.indexOf('function num(value) {')));assert.equal(part(html),part(main));
- assert.deepEqual(html.match(/maxlength\s*=[^ >]+/g),main.match(/maxlength\s*=[^ >]+/g));
+ const currentLimits=html.match(/maxlength\s*=[^ >]+/g)||[],baselineLimits=main.match(/maxlength\s*=[^ >]+/g)||[];
+ const approvedHtml=require('./helpers/account-polish-baseline.cjs').normalizeToV4315(v4251),approvedLimits=approvedHtml.match(/maxlength\s*=[^ >]+/g)||[];
+ assert.equal(approvedLimits.filter(value=>value==='maxlength="2000"').length-currentLimits.filter(value=>value==='maxlength="2000"').length,1,'only the removed inline video-viewer comment form supplied the legacy 2000-character cap');
+ assert.deepEqual(currentLimits,approvedLimits.filter(value=>value!=='maxlength="2000"'),'the V4.25.2 change removes only the obsolete viewer form cap and preserves auth fields');
+ assert.doesNotMatch(html,/#austaV164CommentForm/,'the obsolete local comment form stays removed in favor of shared server engagement');
 });
 test('invalid actual form save cannot INSERT/upload/activate or report success',async()=>{
  const f=setup(),form=f.installForm();f.state.formType='cars';f.window.__formInput={...valid,year:'abc'};

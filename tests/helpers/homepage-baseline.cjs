@@ -939,7 +939,7 @@ const v4252Files=Object.freeze({
  'index.html':'2eae81e139a9fc9a52c3937edbc58d03f780ce841a385ad92fb0f49d3c886292',
  'tests/listing-cards-v36.test.cjs':'0d2cc0f39dd28d22b5a7d1298c2732f55213f43a0f67b6149674ea5a5b6586ce',
  'tests/listing-experience.browser.test.cjs':'b8b1ed1b8fe618a0ec66d773cdf7df832113cd5f60c728053b423ec2947a8a1c',
- 'tests/service-experience.browser.test.cjs':'bcd49a8f6c7ec99d3851277f7ae6ac4906a593abbbe1cdca67182cbf7ba43b4a',
+ 'tests/service-experience.browser.test.cjs':'0de4f3607cd9451f1358dacf0ad8fef88c25d0160a99f9808809e189e5de968f',
  'tests/homepage-v35.browser.test.cjs':'3ff2949a363cc21a326f1ca86f2f4c9ba89e3548d1beca4b23dc2bd8de4ec76b',
  'tests/homepage-v34.browser.test.cjs':'f5a904988ad866d2bc8edbaa2b186a933c778889d1167e17b749c5e6b3d15fdf',
  'tests/listing-validation.test.cjs':'6bbbcb796875ed3a82788843939a9b3c0858391af790189b9effe5d2c71324fe',
@@ -947,7 +947,19 @@ const v4252Files=Object.freeze({
  'tests/header-search-polish.browser.test.cjs':'ac979d56083018c2e4c2a2664735758d347f673d2292483d36d87ecfb199b836',
  'tests/listing-metadata-partial.test.cjs':'3c4dfb6063675690c37d409a9ff57436ef517760afbacb786ba19a9a9185b42e',
  'tests/db/seller-eligibility.test.cjs':'63da33fb9de7386be03370ed7d58f3f40fa70f048859afdb449753d8d13071c8',
- 'tests/v4252-home-regressions.test.cjs':'6c2ddcdda34d87f97b9602420431ba12d95364b723018c6d56472524b10a04a7'
+ 'tests/v4252-home-regressions.test.cjs':'6c2ddcdda34d87f97b9602420431ba12d95364b723018c6d56472524b10a04a7',
+ 'tests/automotive-map.test.cjs':'84ba18e60eb1760aa735da05673f0c4420e256a6e1706812f4a99771a546dd05',
+ 'tests/category-detail-presentation.test.cjs':'7b2aa2020a14480825cbce32fab87acc87105bc3f2d01cad1f6306c07c1b5710',
+ 'tests/helpers/listing-initial-baseline.cjs':'09e2eb9327b4c44267fe71bffd7edd0a8205270179d94c47ad4b6694f8693dff',
+ 'tests/helpers/seller-integration-baseline.cjs':'90061e3a5d678e1494929b9475e29bec04f7a3ec16e30ecf30c8fb87171e31cb',
+ 'tests/homepage-v34.browser.test.cjs':'9be2cc357cfde1b96ed8cd5796da6882fb639096e002ec8209cce1c7a49d1eec',
+ 'tests/listing-card-badges.browser.test.cjs':'bc8ade44692080f287015a8a9e385a2a23643f726d0652abdac41ce1d2f0d580',
+ 'tests/listing-validation.test.cjs':'eb82693634a53420a5d4aa7b0afa26cbb9b47f18593ffa0577fc5cf309bd4ccb',
+ 'tests/marketplace-has-video.test.cjs':'c17be51623886959e07aa00c5a7bf8146127e6d615871fe3c251fffa993f6a63',
+ 'tests/personal-account.test.cjs':'623d2cb122a892ce6f125c8983ae65870ce99db0d7a9492702a67a2865312435',
+ 'tests/protected-service-dispatch.test.cjs':'6c4f63243c3345793aaca6fb27b0ea376555b0891054198b71b90679f1f40b93',
+ 'tests/provider-location-privacy.test.cjs':'77c2a5b41de92f09d243310fec5ee61cf09a570f0a697bcc722e925daf265ea7',
+ 'tests/vehicle-staging-visibility.test.cjs':'94ab3a3db39e0b406991cac2e1f7257f04dc896e99e5f1b34f70fab93a9897de'
 });
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
