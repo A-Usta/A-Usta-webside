@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 30762)
+Total output lines: 944
+
 // Exact reviewed V3.4 and V3.7 file fingerprints. All older regression boundaries remain authoritative.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const root=path.resolve(__dirname,'../..'),digest=s=>createHash('sha256').update(s).digest('hex');
@@ -367,29 +370,7 @@ function normalizeV419ImmediateHomeInit(html){
  const end=html.indexOf('</script>',start+open.length);assert(end>start,'closed V107 home script for V4.19 baseline normalization');
  const script=html.slice(start,end);
  const immediate='\n\n    initV107Home();\n\n';
- const historical='\n\n    if(\n        document.readyState ===\n        "loading"\n    ){\n\n        document.addEventListener(\n            "DOMContentLoaded",\n            initV107Home,\n            {\n                once:true\n            }\n        );\n\n    }else{\n\n        initV107Home();\n    }\n\n';
- const immediateCount=script.split(immediate).length-1,historicalCount=script.split(historical).length-1;
- assert(immediateCount+historicalCount<=1,'at most one exact V4.19 V107 initialization block');
- if(immediateCount)html=html.slice(0,start)+script.replace(immediate,historical)+html.slice(end);
- return html;
-}
-exports.normalizeV419ImmediateHomeInit=normalizeV419ImmediateHomeInit;
-function normalizeV418FirstPaint(html){
- html=html.replaceAll('assets/homepage/header-search-polish.css?v=20261207-1','assets/homepage/header-search-polish.css?v=20261120-1');
- const theme='<html lang="az" data-v35-home="true">';if(!html.includes(theme))return html;assert.equal(html.split(theme).length-1,1,'one exact V4.18 theme bootstrap');html=html.replace(theme,'<html lang="az">');
- const css='<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">\n';const cssCount=html.split(css).length-1;assert(cssCount<=1,'at most one exact V4.18 critical stylesheet');if(cssCount)html=html.replace(css,'');
- const scripts=['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js','assets/homepage/premium-homepage.js','assets/homepage/header-ads.js','assets/homepage/header-search-polish.js','assets/homepage/service-experience.js','assets/marketplace/listing-experience.js'].map(src=>`<script defer blocking="render" src="${src}"></script>\n`);
- const restoredScripts=new Set();
- for(const script of scripts){const count=html.split(script).length-1;assert(count<=1,'at most one exact V4.18 render-blocking script: '+script);if(count){html=html.replace(script,'');restoredScripts.add(script.match(/src="([^"]+)"/)[1]);}}
- const legacyScript=src=>restoredScripts.has(src)?`<script src="${src}"></script>\n`:'';
- const atTail=(href,tags)=>{const marker=`<link rel="stylesheet" href="${href}">\n`,index=html.lastIndexOf(marker);assert(index>=0,'exact V4.18 legacy tail slot: '+href);const end=index+marker.length;html=html.slice(0,end)+tags+html.slice(end);};
- atTail('assets/homepage/homepage.css?v=20261120-1',['assets/homepage/mobile-links.js','assets/homepage/company-contact.js','assets/homepage/homepage.js'].map(legacyScript).join(''));
- atTail('assets/homepage/premium-homepage.css?v=20261120-1',legacyScript('assets/homepage/premium-homepage.js'));
- atTail('assets/homepage/header-ads.css?v=20261120-1',legacyScript('assets/homepage/header-ads.js'));
- atTail('assets/homepage/header-search-polish.css?v=20261120-1',legacyScript('assets/homepage/header-search-polish.js'));
- atTail('assets/homepage/service-experience.css?v=20261120-1',legacyScript('assets/homepage/service-experience.js'));
- atTail('assets/marketplace/listing-experience.css?v=20261120-1',legacyScript('assets/marketplace/listing-experience.js'));
- const prepare='\n\n    window.AUSTA_LISTING_EXPERIENCE?.prepare(overlay);\n\n';const prepareCount=html.split(prepare).length-1;assert(prepareCount<=1,'at most one exact V4.18 pre-attach preparation');if(prepareCount)html=html.replace(prepare,'\n\n');
+ const historical='\n\n    if(\n    …762 tokens truncated…onst prepare='\n\n    window.AUSTA_LISTING_EXPERIENCE?.prepare(overlay);\n\n';const prepareCount=html.split(prepare).length-1;assert(prepareCount<=1,'at most one exact V4.18 pre-attach preparation');if(prepareCount)html=html.replace(prepare,'\n\n');
  const currentLegacyAddListing="if(top&&!document.getElementById('austaHeaderAddListing')&&!document.getElementById('v32HeaderAddListing')){";const historicalLegacyAddListing="if(top&&!document.getElementById('v32HeaderAddListing')){";const guardCount=html.split(currentLegacyAddListing).length-1;assert(guardCount<=1,'at most one exact V4.18 legacy listing fallback guard');if(guardCount)html=html.replace(currentLegacyAddListing,historicalLegacyAddListing);
  return html;
 }
@@ -403,7 +384,7 @@ function normalizeV4228MediaHelpCopy(html){
  assert(html.split(current).length+html.split(historical).length<=3,'single V4.22.8 listing-media help sentence');
  return html.replace(current,historical);
 }
-exports.normalize=html=>normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))))));
+exports.normalize=html=>exports.normalizeV4251IndexDelta(normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html)))))));
 const files={
  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
  "backend/a-usta56/tests/provider-service-tariffs.test.ts": "3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb",
@@ -909,6 +890,10 @@ const v4251Files=Object.freeze({
  'tests/category-detail-presentation.test.cjs':'75b04b69b4a49f277dd91631dedadb28dc7bc923e15d9444fd66f0c4d313c4b2',
  'tests/listing-metadata-partial.test.cjs':'b8105c81dbd3deda2601f42f066120f0fa0bf3031a1cb7368d5efd04ecf16b20',
  'tests/listing-validation.test.cjs':'14472e4eb837f7774a44877c537ea546b16b6641971b7ff679b0be405a638bfa',
+ 'tests/marketplace-has-video.test.cjs':'721de33c249531d76be0291d54f1474ec8d62222800ba1023ecccbf43b5bbc8a',
+ 'tests/personal-account.test.cjs':'496e4ab6f511c58b2aff90c32c1ffb055c983ea1d805bec14806a170ceb29fc0',
+ 'tests/protected-service-dispatch.test.cjs':'4ffaedf2ccf58e688a8d3219d65abce59bd32a283cdd794fac03746fdb1baa1a',
+ 'tests/vehicle-staging-visibility.test.cjs':'8c3694db3ad793e8efd6a59c49ca787ebf35955f73ae779f8aa6c451dbfab452',
  'tests/db/listing-price-reactivation.test.cjs':'a0246fd78e4f749252d31edacd25b0a11eb2bec4b17b3247091862875c87df4e'
 });
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));

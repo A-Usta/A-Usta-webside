@@ -5,6 +5,7 @@ const id='11111111-1111-4111-8111-111111111111';
 const normalizeReviewedServiceUi=require('./helpers/v4224-service-flow-baseline.cjs').normalizeReviewedServiceUi;
 function normalizeHistoricalServicePage(source){
   source=require('./helpers/p2f1-baseline.cjs').normalize(require('./helpers/personal-account-baseline.cjs').normalize(normalizeReviewedServiceUi(source)));
+  source=require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(source);
   const approvedCreateDispatch=cp.execFileSync('git',['show','b36badbc5e4535975915bd0450435aa4fdb4b3d4:index.html'],{cwd:root,encoding:'utf8',maxBuffer:6e6});
   const start='async function createBackendServiceOrder(',end='function openProtected(';const currentStart=source.indexOf(start),currentEnd=source.indexOf(end,currentStart),baseStart=approvedCreateDispatch.indexOf(start),baseEnd=approvedCreateDispatch.indexOf(end,baseStart);
   assert(currentStart>=0&&currentEnd>currentStart&&baseStart>=0&&baseEnd>baseStart,'reviewed service create/dispatch wrapper boundaries');
