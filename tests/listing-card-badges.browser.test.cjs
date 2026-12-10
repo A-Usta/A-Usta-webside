@@ -45,8 +45,8 @@ test('Chromium screenshot: six listing status badges match the approved image ov
   assert.equal(await page.locator('.austa-card-status-badge.official').count(),1,'verified seller badge appears after the public identity read resolves');
   const geometry=await page.locator('.austa-card-attribute.barter').first().evaluate(node=>({width:getComputedStyle(node).width,height:getComputedStyle(node).height,background:getComputedStyle(node).backgroundColor}));
   assert.deepEqual(geometry,{width:'21px',height:'21px',background:'rgb(117, 184, 67)'});
-  const credit=await page.locator('.austa-card-attribute.credit').first().evaluate(node=>({width:getComputedStyle(node).width,height:getComputedStyle(node).height,background:getComputedStyle(node).backgroundColor,stroke:getComputedStyle(node.querySelector('svg')).stroke}));
-  assert.deepEqual(credit,{width:'21px',height:'21px',background:'rgb(230, 172, 71)',stroke:'rgb(255, 255, 255)'});
+  const credit=await page.locator('.austa-card-attribute.credit').first().evaluate(node=>({width:getComputedStyle(node).width,height:getComputedStyle(node).height,background:getComputedStyle(node).backgroundColor,percentFill:getComputedStyle(node.querySelector('svg text')).fill}));
+  assert.deepEqual(credit,{width:'21px',height:'21px',background:'rgb(230, 172, 71)',percentFill:'rgb(255, 255, 255)'});
   const output=process.env.AUSTA_V411_SCREENSHOTS||path.join(os.tmpdir(),'austa-v411-listing-card-screenshots');
   fs.mkdirSync(output,{recursive:true});
   await page.screenshot({path:path.join(output,'listing-card-status-badges-1180.png'),fullPage:true});

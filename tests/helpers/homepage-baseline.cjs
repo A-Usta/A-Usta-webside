@@ -953,7 +953,7 @@ const v4252Files=Object.freeze({
  'tests/helpers/listing-initial-baseline.cjs':'09e2eb9327b4c44267fe71bffd7edd0a8205270179d94c47ad4b6694f8693dff',
  'tests/helpers/seller-integration-baseline.cjs':'90061e3a5d678e1494929b9475e29bec04f7a3ec16e30ecf30c8fb87171e31cb',
  'tests/homepage-v34.browser.test.cjs':'9be2cc357cfde1b96ed8cd5796da6882fb639096e002ec8209cce1c7a49d1eec',
- 'tests/listing-card-badges.browser.test.cjs':'bc8ade44692080f287015a8a9e385a2a23643f726d0652abdac41ce1d2f0d580',
+ 'tests/listing-card-badges.browser.test.cjs':'f27cd69589ef04ce6e51d21722b61f7a51abdc48cadda21dc5a71a93fcc85256',
  'tests/listing-validation.test.cjs':'eb82693634a53420a5d4aa7b0afa26cbb9b47f18593ffa0577fc5cf309bd4ccb',
  'tests/marketplace-has-video.test.cjs':'c17be51623886959e07aa00c5a7bf8146127e6d615871fe3c251fffa993f6a63',
  'tests/personal-account.test.cjs':'623d2cb122a892ce6f125c8983ae65870ce99db0d7a9492702a67a2865312435',
