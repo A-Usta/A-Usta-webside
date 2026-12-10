@@ -132,7 +132,7 @@ RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $funct
 DECLARE item jsonb;
 BEGIN
   IF COALESCE(auth.role(),'')<>'service_role' THEN RAISE EXCEPTION 'Service role required' USING ERRCODE='42501'; END IF;
-  IF p_messages IS NULL OR jsonb_typeof(p_messages)<>'array' OR jsonb_array_length(p_messages)>2500 THEN RAISE EXCEPTION 'Invalid WhatsApp message batch' USING ERRCODE='22023'; END IF;
+  IF p_messages IS NULL OR jsonb_typeof(p_messages)<>'array' OR jsonb_array_length(p_messages)>10000 THEN RAISE EXCEPTION 'Invalid WhatsApp message batch' USING ERRCODE='22023'; END IF;
   FOR item IN SELECT value FROM jsonb_array_elements(p_messages) LOOP
     PERFORM public.austa_capture_whatsapp_coexistence_message(item->>'messageId',NULLIF(item->>'phone',''),NULLIF(item->>'userId',''),NULLIF(item->>'name',''),item->>'direction',item->>'type',COALESCE(item->>'body',''),NULLIF(item->>'mediaId',''),NULLIF(item->>'mimeType',''),NULLIF(item->>'filename',''),(item->>'timestamp')::timestamptz);
   END LOOP;
@@ -145,7 +145,7 @@ RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $funct
 DECLARE item jsonb;
 BEGIN
   IF COALESCE(auth.role(),'')<>'service_role' THEN RAISE EXCEPTION 'Service role required' USING ERRCODE='42501'; END IF;
-  IF p_contacts IS NULL OR jsonb_typeof(p_contacts)<>'array' OR jsonb_array_length(p_contacts)>1000 THEN RAISE EXCEPTION 'Invalid WhatsApp contact batch' USING ERRCODE='22023'; END IF;
+  IF p_contacts IS NULL OR jsonb_typeof(p_contacts)<>'array' OR jsonb_array_length(p_contacts)>5000 THEN RAISE EXCEPTION 'Invalid WhatsApp contact batch' USING ERRCODE='22023'; END IF;
   FOR item IN SELECT value FROM jsonb_array_elements(p_contacts) LOOP
     PERFORM public.austa_record_whatsapp_coexistence_contact(NULLIF(item->>'phone',''),NULLIF(item->>'userId',''),NULLIF(item->>'name',''),item->>'action',(item->>'timestamp')::timestamptz);
   END LOOP;
