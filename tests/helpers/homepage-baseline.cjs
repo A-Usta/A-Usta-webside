@@ -408,7 +408,7 @@ const files={
  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
  "backend/a-usta56/tests/provider-service-tariffs.test.ts": "3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb",
 
- "assets/homepage/v48-homepage.js": "eb0602e43b1eb1b3c9d4cce6b1feb84ad2edbc73e3d8652580d8b2b081594c21",
+ "assets/homepage/v48-homepage.js": "5579a3e97b0ddccafa94a5ccd8c51a68dd71055995696dcdae31b3737d47a522",
  "assets/homepage/v48-homepage.css": "83740b562d58b3970d43a64c7294cc30285dbcd8b0ebbcd92108fe1767d69b2d",
  "assets/runtime/environment.js": "44c719cdf9cab0a7a328d4149e025dad1abcc0a2dd55dc47700684368fcd53f4",
  "assets/marketplace/listing-publish.js": "5dfb33122d9cecf942c02a8fecf11bb15d4553f2914ec661a9052e2c43363b1a",
@@ -514,8 +514,8 @@ const files={
  "assets/marketplace/service-company-v37.css": "9564c7ae0d889cf7d2d99e3324d888f64400ebd94c4e9516932c6df58aeeecf0",
  "assets/marketplace/service-company-v37.js": "f2f6efffa58d3fc59f9e78c40bf0762ee621dfbbf898eccd242bcbd57297a4a6",
  // V3.8 reviewed assets: hashes are pinned and revalidated on every legacy protected-asset gate.
- "assets/marketplace/listing-detail-v38.css": "7936c8dd1db1bc05660ba3f374c4fa401686d864bbe73fd5f9f2fe7b46647402",
- "assets/marketplace/seller-messaging.js": "6f909e631c18d2651b8f3b6fc6a226efa96d8ce26291e5d490bd1b157922b3bf",
+ "assets/marketplace/listing-detail-v38.css": "09b61981992d09d14ffdf3a925a5049b74d1c1530efcc909d6a8fc4411846dfc",
+ "assets/marketplace/seller-messaging.js": "f67e5c71b49a164842a31fd85bb211e962e3d4a235eff8cf2ca12b80919f75f7",
  "assets/account/my-vehicles.js": "90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864",
  "assets/account/web-auth.js": "807f9e7bf7d7ff26ceaa8959bec1ffc49e63af3f7a849e40ecf5b86133a27bf5",
  "assets/account/account-page-v415.css": "d8bc5359219fb9b0d2db09581664417fe320c6b57d63ed959e049942b2bfc64f",
