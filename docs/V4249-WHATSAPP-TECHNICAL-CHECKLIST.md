@@ -6,6 +6,7 @@ This is a TEST-only deployment plan. It does not activate the Meta app, transfer
 
 - Render TEST callback after deploying the PR branch: `https://austa-v40-m7-test-api.onrender.com/webhooks/whatsapp`.
 - The Render handler is a byte-preserving proxy, allowlisted to TEST Supabase project `xnhxneziasqthkhhntkv`; it does not keep a Meta token or parse message content.
+- Signed request bodies are bounded at 8 MiB; Coexistence batches are bounded at 10,000 messages and 5,000 contact changes. An oversized sync is rejected before storage instead of acknowledging a silently truncated history.
 - Supabase TEST Edge Function target: `https://xnhxneziasqthkhhntkv.supabase.co/functions/v1/whatsapp-webhook`.
 - Render service currently tracks an older branch and auto-deploy is off. The callback is not live until the TEST service deploys this PR code. Do not point Meta at it before that deploy and the readiness checks below.
 
