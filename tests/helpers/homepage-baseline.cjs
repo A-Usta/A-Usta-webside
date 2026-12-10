@@ -906,11 +906,24 @@ const v4251Files=Object.freeze({
  'tests/listing-cards-v36.test.cjs':'3dd456e40ab7cdff680ccafdfeffcdad5fbd06bf438f148b648355e84def2622',
  'tests/listing-experience.browser.test.cjs':'407bb6511d873089c01f17318410eec16e6ae76c379973cc866d9223f05eed34',
  'tests/listing-detail-v36.browser.test.cjs':'2afd22ecc2eeb63d3928d04ac1be86e07a021255421d5b47307b15f2434960ae',
+ 'tests/category-detail-presentation.test.cjs':'547285fbde2da5d4df88b3c8ebbde1f0a878bd8f4231988218b2f776d37029d0',
+ 'tests/listing-validation.test.cjs':'1718e6cf3f29bd3db0afe8027c54dc49665e384c6d50436dc84f845d6d5e1a3e',
  'tests/db/listing-price-reactivation.test.cjs':'a0246fd78e4f749252d31edacd25b0a11eb2bec4b17b3247091862875c87df4e'
 });
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
 exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);};
+exports.normalizeV4251MarketplaceSpecs=source=>{
+ const edits=[
+  ["parts:[['part_name','Hissənin adı'],['part_category','Hissə kateqoriyası'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],","parts:[['part_name','Hissənin adı'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],"],
+  ["accessories:[['accessory_name','Aksessuarın adı'],['accessory_type','Aksessuar növü'],['stock','Stok vəziyyəti']],","accessories:[['accessory_name','Aksessuarın adı'],['stock','Stok vəziyyəti']],"],
+  ["water:[['water_type','Su nəqliyyatı növü'],['vessel_type','Qayıq / gəmi növü'],['length','Uzunluq'],['engine','Mühərrik']],","water:[['water_type','Su nəqliyyatı növü'],['engine','Mühərrik']],"],
+  [`  const text=value=>{\n    if(typeof value==='boolean')return value?'Bəli':'Xeyr';\n    if(Array.isArray(value))return value.map(text).filter(Boolean).join(', ');\n    const scalar=vehicleText(value);\n    if(/^(?:\\{\\s*\\}|\\[\\s*\\])$/.test(scalar))return '';\n    const labels={sale:'Satış',rent:'İcarə',order:'Sifarişlə',new:'Yeni',used:'İşlənmiş',yes:'Bəli',no:'Xeyr',true:'Bəli',false:'Xeyr',available:'Mövcuddur',unavailable:'Mövcud deyil'};\n    return labels[scalar.toLocaleLowerCase('en-US')]||scalar;\n  };`,
+   `  const text=value=>{\n    const scalar=vehicleText(value);\n    return /^(?:\\{\\s*\\}|\\[\\s*\\])$/.test(scalar) ? '' : scalar;\n  };`]
+ ];
+ for(const [from,to] of edits){const count=source.split(from).length-1;assert(count===0||count===1,'exact V4.25.1 category-detail metadata boundary');if(count)source=source.replace(from,to);}
+ return source;
+};
 exports.assertV425Files=()=>{for(const [file,sha] of Object.entries(v425Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25 reviewed CSS: '+file);};
 exports.isReviewedFile=p=>{if(Object.hasOwn(v4251Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4251Files[p],'exact V4.25.1 reviewed file: '+p);return true;}if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){if(p==='mobile/src/components/MarketplaceScreens.tsx')return exports.isReviewedFile(p);assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
 exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();exports.assertV4251Files();};

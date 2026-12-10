@@ -163,6 +163,8 @@ test('P0.3.1 helper, visibility, public queries and protected runtime assets rem
  // Permit only the reviewed supplemental seller block; all original detail logic remains exact.
  const detail=s=>s.match(/<script id="austa-final-full-listing-js">([\s\S]*?)<\/script>/)[1];
  let normalized=detail(require('./helpers/seller-integration-baseline.cjs').withBaselineMediaHydration(require('./helpers/seller-integration-baseline.cjs').withBaselineDetail(html,main),main))
+ normalized=require('./helpers/homepage-baseline.cjs').normalizeV4251MarketplaceSpecs(normalized);
+ normalized=normalized
   .replace('service_provider_listings:item.details?.service_category || item.provider_type','service_provider_listings:item.provider_type')
   .replace(/,\n    leasing:'Lizinq şirkətləri',insurance:'Avtomobil sığorta şirkətləri',sober_driver:'Ayıq sürücü şirkətləri'/,'')
   .replace('const sellerIdentityReady=Promise.resolve(window.AUSTA_SELLER_IDENTITY?.hydrate([item]));','void window.AUSTA_SELLER_IDENTITY?.hydrate([item]);')

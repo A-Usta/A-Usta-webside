@@ -99,7 +99,8 @@ test('P1.1F presentation preserved outside three P1.1G listing boundaries',()=>{
  const v154Raw=html.match(/<script id="austa-v154e-global-promotion-pagination">[\s\S]*?<\/script>/)?.[0];
  assert.ok(v154Raw,'V154-E remains mounted in current HTML');
  require('./helpers/v4322-feed-contract.cjs').assertCanonicalFeedIntegration(html);
- const normalizedHtml=require('./helpers/homepage-baseline.cjs').normalizeV48EscapedMarkupSeparators(require('./helpers/v4322-feed-contract.cjs').normalizeHistoricalV154(require("./helpers/homepage-baseline.cjs").normalizeV421Html(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html,{keepProtectedForms:true}))));
+ let normalizedHtml=require('./helpers/homepage-baseline.cjs').normalizeV48EscapedMarkupSeparators(require('./helpers/v4322-feed-contract.cjs').normalizeHistoricalV154(require("./helpers/homepage-baseline.cjs").normalizeV421Html(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html,{keepProtectedForms:true}))));
+ normalizedHtml=require('./helpers/homepage-baseline.cjs').normalizeV4251MarketplaceSpecs(normalizedHtml);
  const normalizedBase=baseline.withoutSellerPresentation(base);
  const normalized=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base));
  // Compare reviewed P1.1G/form/media changes directly to their immutable merged
