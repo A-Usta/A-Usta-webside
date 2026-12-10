@@ -403,7 +403,17 @@ function normalizeV4228MediaHelpCopy(html){
  assert(html.split(current).length+html.split(historical).length<=3,'single V4.22.8 listing-media help sentence');
  return html.replace(current,historical);
 }
-exports.normalize=html=>exports.normalizeV4251IndexDelta(normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html)))))));
+exports.normalizeV4252IndexDelta=source=>{
+ const pattern=/<script id="austa-v159-real-home-videos">([\s\S]*?)<\/script>/,current=source.match(pattern);
+ const baseline=require('node:child_process').execFileSync('git',['show','831ca693bf99819d148df44de6f1157986a4e610:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+ const approved=baseline.match(pattern);assert(approved,'PR #342 home video controller baseline remains available');
+ if(current&&digest(current[1])==='547eb2109f05c4a906d8b89c1fabe8879bc7fd28c4f1b73eb44aca3fdc3df8be')source=source.replace(current[0],approved[0]);
+ const obsoleteCss=baseline.match(/#austaV164CommentBackdrop\{[\s\S]*?#austaV159RealViewer #austaV164CommentForm button\{[\s\S]*?\}\n/);
+ assert(obsoleteCss&&digest(obsoleteCss[0])==='f4b592b6bb01abd0567999c0e654b834588b5a88d032cdfa43db81f66e6ca324','PR #342 obsolete local-comment CSS boundary remains exact');
+ const occurrences=source.split(obsoleteCss[0]).length-1;assert(occurrences<=1,'one exact obsolete local-comment CSS block');
+ return occurrences?source.replace(obsoleteCss[0],''):source;
+};
+exports.normalize=html=>exports.normalizeV4251IndexDelta(normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(exports.normalizeV4252IndexDelta(html))))))));
 const files={
  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
  "backend/a-usta56/tests/provider-service-tariffs.test.ts": "3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb",
@@ -928,7 +938,7 @@ const v4252Files=Object.freeze({
  'assets/marketplace/listing-detail.js':'c64f2118cfd1e6cc9b385592b7efc1a069dffa373107e2fe1b871f41bcef3f4c',
  'index.html':'2eae81e139a9fc9a52c3937edbc58d03f780ce841a385ad92fb0f49d3c886292',
  'tests/listing-cards-v36.test.cjs':'0d2cc0f39dd28d22b5a7d1298c2732f55213f43a0f67b6149674ea5a5b6586ce',
- 'tests/listing-experience.browser.test.cjs':'b3cca7e28ddb0cc64d2a2336b806a85a00c5b9e8b72e255cc848282febf41f28',
+ 'tests/listing-experience.browser.test.cjs':'b8b1ed1b8fe618a0ec66d773cdf7df832113cd5f60c728053b423ec2947a8a1c',
  'tests/service-experience.browser.test.cjs':'bcd49a8f6c7ec99d3851277f7ae6ac4906a593abbbe1cdca67182cbf7ba43b4a',
  'tests/homepage-v35.browser.test.cjs':'3ff2949a363cc21a326f1ca86f2f4c9ba89e3548d1beca4b23dc2bd8de4ec76b',
  'tests/homepage-v34.browser.test.cjs':'f5a904988ad866d2bc8edbaa2b186a933c778889d1167e17b749c5e6b3d15fdf',
