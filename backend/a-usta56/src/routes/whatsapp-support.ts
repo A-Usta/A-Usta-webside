@@ -113,6 +113,7 @@ export async function whatsappSupportRoutes(app: FastifyInstance, options: Suppo
     const conversationResult = await db.rpc("austa_admin_get_whatsapp_support_conversation", { p_conversation_id:conversationId });
     const conversation = Array.isArray(conversationResult.data) ? conversationResult.data[0] : conversationResult.data;
     if (conversationResult.error || !conversation?.id) return fail(reply, conversationResult.error ? 503 : 404, "Müraciət tapılmadı.");
+    if (typeof conversation.customer_phone !== "string" || !/^\+?[1-9]\d{7,14}$/.test(conversation.customer_phone)) return fail(reply, 409, "Bu Coexistence müştərisinin telefon nömrəsi paylaşılmayıb; paneldən API cavabı göndərmək mümkün deyil.");
     const lastInbound = Date.parse(conversation.last_inbound_at || "");
     if (!Number.isFinite(lastInbound) || Date.now() - lastInbound > 24 * 60 * 60 * 1000 || lastInbound > Date.now() + 5 * 60 * 1000) return fail(reply, 409, "WhatsApp sərbəst cavab pəncərəsi bitib. Bu paneldə yalnız müştərinin son mesajından 24 saat ərzində cavab göndərilə bilər.");
     if (!(await verifyBusinessAsset(fetchImpl, config))) return fail(reply, 503, "Rəsmi WhatsApp Business nömrəsi və Meta hesabı serverdə təsdiqlənməyib.");
