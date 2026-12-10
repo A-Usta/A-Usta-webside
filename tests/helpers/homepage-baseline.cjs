@@ -945,7 +945,7 @@ const v4252Files=Object.freeze({
  'tests/listing-validation.test.cjs':'6bbbcb796875ed3a82788843939a9b3c0858391af790189b9effe5d2c71324fe',
  'tests/header-ads.browser.test.cjs':'9e27920cb29e03f988d4a31512f4a4a90888266ac1a17061669c7aa3eadfef83',
  'tests/header-search-polish.browser.test.cjs':'ac979d56083018c2e4c2a2664735758d347f673d2292483d36d87ecfb199b836',
- 'tests/listing-metadata-partial.test.cjs':'c5cd7f2eacf8aeac0d2247ab9c853cca3570b046f8f8053e0ffbf755829e6063',
+ 'tests/listing-metadata-partial.test.cjs':'3c4dfb6063675690c37d409a9ff57436ef517760afbacb786ba19a9a9185b42e',
  'tests/db/seller-eligibility.test.cjs':'63da33fb9de7386be03370ed7d58f3f40fa70f048859afdb449753d8d13071c8',
  'tests/v4252-home-regressions.test.cjs':'6c2ddcdda34d87f97b9602420431ba12d95364b723018c6d56472524b10a04a7'
 });

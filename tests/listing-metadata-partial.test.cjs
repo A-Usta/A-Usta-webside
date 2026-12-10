@@ -87,7 +87,14 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const blocks=text=>[...text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
  let normalized=require('./helpers/seller-integration-baseline.cjs').withoutSellerPresentation(require('./helpers/seller-integration-baseline.cjs').withBaselineOwnerDelete(html,main));
  normalized=normalized.replace('service_provider_listings:item.details?.service_category || item.provider_type','service_provider_listings:item.provider_type').replace(/,\n    leasing:'Lizinq şirkətləri',insurance:'Avtomobil sığorta şirkətləri',sober_driver:'Ayıq sürücü şirkətləri'/,'');
- normalized=require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(normalized);
+ const homepageBaseline=require('./helpers/homepage-baseline.cjs');
+ const v4252VideoPattern=/<script id="austa-v159-real-home-videos">([\s\S]*?)<\/script>/;
+ const normalizedVideo=normalized.match(v4252VideoPattern),historicalVideo=main.match(v4252VideoPattern);
+ assert.ok(normalizedVideo&&historicalVideo,'V4.25.2 video controller and historical baseline are present');
+ assert.equal(require('node:crypto').createHash('sha256').update(normalizedVideo[1]).digest('hex'),'9e88c1b6ccef5600d4795152ddb01ea02394797000d1565998fb8614f184deb0','exact seller-normalized V4.25.2 video controller');
+ normalized=normalized.replace(normalizedVideo[0],historicalVideo[0]);
+ normalized=homepageBaseline.normalizeV4252IndexDelta(normalized);
+ normalized=homepageBaseline.normalizeV4251IndexDelta(normalized);
  assert.equal(normalized.includes(categoryDelta),false,'historical baseline normalization removes the verified V3.7 category delta');
  const v154Pattern=/<script id="austa-v154e-global-promotion-pagination">[\s\S]*?<\/script>/;
  const v154=normalized.match(v154Pattern)?.[0];assert.ok(v154,'V154-E script remains present');
