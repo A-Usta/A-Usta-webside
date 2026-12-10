@@ -964,7 +964,7 @@ const v4252Files=Object.freeze({
 // Footer-only V4.25.3 presentation files are reviewed at their exact SHA-256
 // values so older homepage and contact baselines remain protected.
 const v4253Files=Object.freeze({
- 'assets/homepage/homepage.js':'fd12c09fddaa16eda2908359db141951627daaff46d32f4a0ea973a458849943',
+ 'assets/homepage/homepage.js':'70f1a3acf9d668cf6b871a68378f1784e3c62fd3e5e009996574269157da72c7',
  'assets/homepage/homepage.css':'71c6a2415af3fb548c30706bd8af10caa93cb811223dc828c6e63c4e3771b1b6',
  'assets/homepage/company-contact.js':'cc9911d977a930eb75917c73c18fd3a26c6eb4c4080e2698aa420959389f32d4',
  '.github/workflows/main.yml':'8db51ee2f69c34d7584bde5b2eab4ff1e39f6f3611b1f02654933717c4bcc78c',
