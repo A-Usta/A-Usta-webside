@@ -23,7 +23,7 @@ test('web signup requires Gmail before contacting Supabase and offers Google OAu
     await page.setContent('<main id="austaAccountModal"><button data-action="login">Hesab</button></main>');
     await page.evaluate(()=>{
       window.__authCalls=[];
-      window.AUSTA_SUPABASE={auth:{
+      window.AUSTA_SUPABASE={rpc:async()=>({data:true,error:null}),auth:{
         signUp:async payload=>{window.__authCalls.push(['signup',payload.email]);return {data:{user:null,session:null},error:null};},
         signInWithOAuth:async payload=>{window.__authCalls.push(['oauth',payload.provider]);return {data:{url:'https://oauth.test/authorize'},error:null};},
       }};
