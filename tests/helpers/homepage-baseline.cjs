@@ -964,15 +964,16 @@ const v4252Files=Object.freeze({
 // Footer-only V4.25.3 presentation files are reviewed at their exact SHA-256
 // values so older homepage and contact baselines remain protected.
 const v4253Files=Object.freeze({
- 'assets/homepage/homepage.js':'b9850c88bb8988d626d84820145ea9531cd42e424b621275ea4f92f2a7bfea9e',
+ 'assets/homepage/homepage.js':'18f1d2db9ab7d4ba5b4e96ea906659b840a781450702a3a19c79826b8e1e7f7e',
  'assets/homepage/homepage.css':'71c6a2415af3fb548c30706bd8af10caa93cb811223dc828c6e63c4e3771b1b6',
  'assets/homepage/company-contact.js':'cc9911d977a930eb75917c73c18fd3a26c6eb4c4080e2698aa420959389f32d4',
  '.github/workflows/main.yml':'8db51ee2f69c34d7584bde5b2eab4ff1e39f6f3611b1f02654933717c4bcc78c',
  'tests/homepage-v34.browser.test.cjs':'db5ad8f4f808529d32aa98f6929720eae49de45e0c0115660e62fa260045eae4',
- 'tests/homepage-v35.browser.test.cjs':'480d2ac3c1a4dbeaa88f4a0e1976ac31dfa894e3bca416bff482b5b623fd9028',
+ 'tests/homepage-v35.browser.test.cjs':'dc7ad5868f1ddde102d61d6f75edcde0b774eb0db89f4db1f5d93e86f912371d',
  'tests/homepage-v494-visual.browser.test.cjs':'f95b658a7d1ef97d703ea8f7a3377be63aad318af237953ecbc4a66c513bc83f',
  'tests/listing-validation.test.cjs':'39ebb6467f38af8f180ffdcbb4226754646b0f65693ef1292555097dcd201ed8',
  'tests/listing-metadata-partial.test.cjs':'93773456160fb8431a2081e311a1e55647ed8551ea6420a05fa1d1bce0a3661f',
+ 'tests/v48-homepage-contract.test.cjs':'d891ecb7c3d461e48fa8e42212705405c04c5ef3f79ec3ab9b5212b23bad0b17',
  'tests/v4253-footer.browser.test.cjs':'a0f0c40a3287d6851a0cf7e429f307620ca5037229a08666fb1601c76f71b329',
  'tests/db/seller-eligibility.test.cjs':'e8d8c0449e70398592152cf915dc86a817489d2710b2dccf066a6f3ec592ad9e'
 });
