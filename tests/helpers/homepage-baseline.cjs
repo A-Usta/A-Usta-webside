@@ -975,7 +975,7 @@ const v4253Files=Object.freeze({
  'tests/listing-metadata-partial.test.cjs':'93773456160fb8431a2081e311a1e55647ed8551ea6420a05fa1d1bce0a3661f',
  'tests/v48-homepage-contract.test.cjs':'d891ecb7c3d461e48fa8e42212705405c04c5ef3f79ec3ab9b5212b23bad0b17',
  'tests/v4253-footer.browser.test.cjs':'8ffb5f14a8f4204f64db36c28baae73e915386ef5620f15977e498f415d5c909',
- 'tests/db/seller-eligibility.test.cjs':'e8d8c0449e70398592152cf915dc86a817489d2710b2dccf066a6f3ec592ad9e'
+ 'tests/db/seller-eligibility.test.cjs':'1f136dbdc4bbf3cc95185a3c450f684870286e51e09d10e0b39d1f5e0ce0fea8'
 });
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
