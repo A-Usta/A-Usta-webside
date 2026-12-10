@@ -904,6 +904,7 @@ const v4251Files=Object.freeze({
  'mobile/src/components/MarketplaceScreens.tsx':'28a44a16633542928c846adbd27ac31534f11041ac8b2e2bdcaf15a704dc6c03',
  'supabase/migrations/20261210133249_v4251_price_history_reactivation.sql':'86a8907a4d0d89c52acd66e762c9442b813872a1aef27998e578b592988af43d',
  'tests/listing-cards-v36.test.cjs':'3dd456e40ab7cdff680ccafdfeffcdad5fbd06bf438f148b648355e84def2622',
+ 'tests/listing-experience.browser.test.cjs':'407bb6511d873089c01f17318410eec16e6ae76c379973cc866d9223f05eed34',
  'tests/listing-detail-v36.browser.test.cjs':'2afd22ecc2eeb63d3928d04ac1be86e07a021255421d5b47307b15f2434960ae',
  'tests/db/listing-price-reactivation.test.cjs':'a0246fd78e4f749252d31edacd25b0a11eb2bec4b17b3247091862875c87df4e'
 });
