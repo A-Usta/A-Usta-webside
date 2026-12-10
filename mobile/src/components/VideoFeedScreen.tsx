@@ -12,6 +12,7 @@ import { useAppSettings } from '../lib/app-settings';
 
 const RED='#D92D20',INK='#202A35',MUTED='#7A8491',BG='#F4F6F8',LINE='#E8EBEF';
 const newVisitorId=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});
+const engagementKey=(row:Listing)=>`${row._source}:${row.id}`;
 const title=(row:Listing)=>row.brand||row.model?`${row.brand||''} ${row.model||''}`.trim():row.title||row.dealer_name||row.name||row.specialty||'A-USTA elanı';
 
 function VideoFrame({url,style,muted=true,stopAfterFirstFrame=false,controls=false,shouldPlay=true}:{url:string;style?:any;muted?:boolean;stopAfterFirstFrame?:boolean;controls?:boolean;shouldPlay?:boolean}){
@@ -68,10 +69,16 @@ export function VideoFeedScreen(){
  useEffect(()=>{let live=true;void AsyncStorage.getItem('austa:video:muted:v1').then(value=>{if(live&&value!==null)setMuted(value!=='false');}).catch(()=>{}).finally(()=>{if(live)setMuteReady(true);});const subscription=AppState.addEventListener('change',state=>setAppActive(state==='active'));return()=>{live=false;subscription.remove();};},[]);
  const toggleMute=useCallback(()=>{setMuted(current=>{const next=!current;void AsyncStorage.setItem('austa:video:muted:v1',String(next)).catch(()=>{});return next;});},[]);
  useEffect(()=>{if(loading||!params.listingId||!rows.length)return;const index=resolveHomeVideoIndex(rows,params.listingId,params.source,params.index);if(index>=0){queueMicrotask(()=>{setSelectedIndex(index);setViewerOpen(true);requestAnimationFrame(()=>listRef.current?.scrollToIndex({index,animated:false}));});}},[rows,params.listingId,params.source,params.index,loading]);
- const engagementKey=(row:Listing)=>`${row._source}:${row.id}`;
  useEffect(()=>{if(!viewerOpen||!client||!rows[selectedIndex])return;const row=rows[selectedIndex];let cancelled=false;void(async()=>{try{let visitor=await AsyncStorage.getItem('austa:video:visitor:v1');if(!visitor||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitor)){visitor=newVisitorId();await AsyncStorage.setItem('austa:video:visitor:v1',visitor);}await recordVideoView(client,row,visitor);const stats=await getVideoEngagement(client,row);if(!cancelled)setEngagements(current=>({...current,[engagementKey(row)]:stats}));}catch{if(!cancelled)Alert.alert('Video göstəriciləri yüklənmədi','İnternet bağlantısını yoxlayın və yenidən cəhd edin.');}})();return()=>{cancelled=true;};},[viewerOpen,selectedIndex,rows,client]);
  const save=async(row:Listing)=>{if(!client)return;try{const saved=await toggleFavorite(client,row);setFavoriteKeys(current=>{const next=new Set(current);const key=`${row._source}:${row.id}`;if(saved)next.add(key);else next.delete(key);return next;});Alert.alert(saved?'Seçilmişlərə əlavə edildi':'Seçilmişlərdən çıxarıldı','Dəyişiklik hesabınızda saxlanıldı.');}catch{Alert.alert('Giriş tələb olunur','Elanı yadda saxlamaq üçün A-USTA hesabınıza daxil olun.');}};
  const activeRow=rows[selectedIndex];
+ useEffect(()=>{if(!client||!activeRow||!viewerOpen||!appActive)return;let active=true;let busy=false;
+ const refresh=async()=>{if(busy)return;busy=true;try{const stats=await getVideoEngagement(client,activeRow);if(active)setEngagements(current=>({...current,[engagementKey(activeRow)]:stats}));}catch{}finally{busy=false;}};
+ void refresh();const timer=setInterval(()=>{void refresh();},8000);return()=>{active=false;clearInterval(timer);};},[client,activeRow,viewerOpen,appActive]);
+
+ useEffect(()=>{if(!client||!activeRow||!commentsOpen||commentsBusy||!appActive)return;let live=true;let busy=false;
+ const timer=setInterval(()=>{if(busy)return;busy=true;void listVideoComments(client,activeRow).then(data=>{if(live)setComments(data);}).catch(()=>{}).finally(()=>{busy=false;});},8000);
+ return()=>{live=false;clearInterval(timer);};},[client,activeRow,commentsOpen,commentsBusy,appActive]);
  const directUnavailable=directOpen&&!loading&&!viewerOpen&&!error&&(!rows.length||!params.listingId||resolveHomeVideoIndex(rows,params.listingId,params.source,params.index)<0);
  const closeViewer=useCallback(()=>{if(directOpen){safeRouterBack(router);return;}setViewerOpen(false);},[directOpen,router]);
  const like=async(row:Listing)=>{if(!client)return;try{const liked=await toggleVideoLike(client,row);const stats=await getVideoEngagement(client,row);setEngagements(current=>({...current,[engagementKey(row)]:{...stats,viewer_liked:liked}}));}catch{Alert.alert('Bəyənmə qeydə alınmadı','Bəyənmək üçün hesabınıza daxil olun və ya bağlantınızı yoxlayın.');}};

@@ -9,8 +9,8 @@
 .austa-market-card .austa-card-no-image{height:100%;display:grid;place-items:center;padding:12px;color:#78867e;font-size:12px;text-align:center;box-sizing:border-box}
 .austa-market-card .austa-favorite{top:9px;right:9px;z-index:3;width:34px;height:34px;font-size:25px}
 .austa-market-card .austa-card-attributes{position:absolute;top:8px;left:8px;right:52px;display:flex;flex-wrap:wrap;gap:3px;pointer-events:none}
-.austa-market-card .austa-card-attribute{display:grid;place-items:center;box-sizing:border-box;width:19px;height:19px;border-radius:50%;background:#16845c;color:#fff;box-shadow:0 1px 3px #0003}
-.austa-market-card .austa-card-attribute.credit{background:#c99b35}
+.austa-market-card .austa-card-attribute{display:grid;place-items:center;box-sizing:border-box;width:19px;height:19px;border-radius:50%;background:#bce78f;color:#25572c;box-shadow:0 1px 3px #0003}
+.austa-market-card .austa-card-attribute.credit{background:#ffe28a;color:#735009}
 .austa-market-card .austa-card-attribute svg{display:block;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .austa-market-card .austa-card-lower-overlay{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:flex-end;justify-content:space-between;gap:6px;padding:18px 8px 8px;background:linear-gradient(transparent,#0008);pointer-events:none;min-height:28px;box-sizing:content-box}
 .austa-market-card .austa-card-identity-group{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;min-width:0;max-width:calc(100% - 82px)}
@@ -27,15 +27,30 @@
 .austa-market-card .austa-card-promotion.vip svg{fill:#df2638;stroke:#df2638}.austa-market-card .austa-card-promotion .austa-vip-letter{fill:#fff;stroke:#fff;stroke-width:.25}
 .austa-market-card .austa-card-content{padding:11px 12px 12px;display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
 .austa-market-card .austa-card-price{font-size:19px;font-weight:800;line-height:1.25;color:#172d23;overflow-wrap:anywhere}
-.austa-market-card .austa-card-title{font-size:16px;font-weight:700;line-height:1.35;color:#293a31;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-align:left}
-.austa-market-card .austa-card-summary{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap;color:#536158;font-size:11.5px;line-height:1.5;text-align:left}
-.austa-market-card .austa-card-summary-item{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.austa-market-card .austa-card-title{font-size:16px;font-weight:700;line-height:1.35;color:#293a31;margin:0;display:block;overflow-wrap:anywhere;text-align:left}
+.austa-market-card .austa-card-summary{display:flex;align-items:center;gap:4px 6px;min-width:0;flex-wrap:wrap;white-space:normal;color:#48515a;font-size:13px;line-height:1.5;text-align:left}
+.austa-market-card .austa-card-summary-item{min-width:0;overflow-wrap:anywhere;white-space:normal;flex:0 1 auto}
 .austa-market-card .austa-card-summary-item+.austa-card-summary-item:before{content:'·';margin-right:6px;color:#98a29c}
 .austa-market-card .austa-card-location-time{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;min-width:0;margin-top:auto;padding-top:4px;font-size:11px;line-height:1.4;color:#7b857f;text-align:left}
-.austa-market-card .austa-card-city{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.austa-market-card .austa-card-city{min-width:0;overflow-wrap:anywhere}
 .austa-market-card .austa-card-posted{font-variant-numeric:tabular-nums}
 @media(max-width:480px){.austa-market-card .austa-card-content{padding:9px 8px 10px;gap:4px;align-items:flex-start}.austa-market-card .austa-card-price{font-size:17px}.austa-market-card .austa-card-title{font-size:14px}.austa-market-card .austa-card-summary{font-size:10.5px}.austa-market-card .austa-card-location-time{font-size:10px;gap:3px}}
 
 .austa-vin-detail{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;border-top:1px solid #edf0ed;font-size:13px;min-width:0}.austa-vin-detail>span{color:#79847d}.austa-vin-detail strong{overflow-wrap:anywhere}.austa-vin-detail button,.austa-vin-detail a{border:1px solid #dfe7e1;border-radius:6px;background:#fff;color:#176244;padding:6px 8px;font:inherit;text-decoration:none;cursor:pointer}.austa-vin-detail button:focus-visible,.austa-vin-detail a:focus-visible{outline:2px solid #16845c;outline-offset:2px}.austa-vin-detail small{color:#66766a}
 
 .austa-market-card .austa-card-seller-link{pointer-events:auto;border:0;padding:0;margin:0;background:none;color:inherit;font:inherit;cursor:pointer}.austa-market-card .austa-card-seller-link:focus-visible{outline:2px solid #16845c;outline-offset:2px}
+
+/* V4.25 marketplace-specific interaction and readable information. */
+.austa-market-card .austa-favorite[aria-pressed="true"]{color:#e87924}
+.austa-market-card .austa-favorite:disabled{opacity:1;cursor:default;animation:none!important}
+.austa-market-card .austa-favorite:disabled::before,.austa-market-card .austa-favorite:disabled::after{display:none!important;animation:none!important}
+.austa-market-card .austa-card-promotion-group{background:#fff;padding:4px 5px;gap:4px}
+.austa-market-card .austa-card-promotion{width:21px;height:21px}
+.austa-market-card .austa-card-promotion svg{width:17px;height:17px}
+.austa-market-card .austa-card-content{gap:4px}
+.austa-market-card .austa-card-price{color:#20252b;font-weight:750}
+.austa-market-card .austa-card-title{color:#30363d;font-weight:550}
+.austa-market-card .austa-card-summary-item+.austa-card-summary-item:before{content:',';margin-right:4px}
+.austa-market-card .austa-card-location-time{color:#646e78;font-size:12px}
+.austa-market-card .austa-card-title a{color:inherit;text-decoration:none}
+.austa-market-card .austa-card-title a:focus-visible{outline:2px solid #176244;outline-offset:2px}

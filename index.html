@@ -59429,7 +59429,7 @@ if(
   }
   function syncCard(card){
     const id=String(card.dataset.listingId);
-    ["like","save"].forEach(action=>{
+    ["save"].forEach(action=>{
       const button=card.querySelector('[data-v164-action="'+action+'"]');
       if(!button)return;
       const active=socialIds(action).includes(id);
@@ -59638,10 +59638,10 @@ if(
       if(button){
         event.preventDefault();event.stopImmediatePropagation();
         const action=button.dataset.v164Action,id=String(card.dataset.listingId);
-        if(action==='like' || action==='save'){
+        if(action==='save'){
           const values=socialIds(action);
           writeSocial(socialKeys[action],values.includes(id)?values.filter(value=>value!==id):[...values,id]);syncAll();
-        }else if(action==='comment')openComments(card);
+        }
         else if(action==='share')shareCard(card,button);
         return;
       }

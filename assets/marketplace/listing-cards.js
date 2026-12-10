@@ -25,7 +25,7 @@ function publication(item,now=Date.now()){
   const label=day===current?'Bu gün':current-day===86400000?'Dünən':`${p.day}.${p.month}.${p.year}`;
   return `${label} ${p.hour}:${p.minute}`;
 }
-function location(item){return text(item?.region)||text(item?.district);}
+function location(item){return text(item?.region);}
 function locationRow(item){
   const city=location(item),posted=publication(item);
   return city||posted?`<div class="austa-card-location-time">${city?`<span class="austa-card-city" title="${esc(city)}">${esc(city)}</span>`:''}${city&&posted?'<span class="austa-card-location-separator" aria-hidden="true">·</span>':''}${posted?`<span class="austa-card-posted">${esc(posted)}</span>`:''}</div>`:'';
@@ -73,7 +73,7 @@ function content(type,item){
 function attributes(type,item){
   if(type!=='cars'||item.listing_type!=='sale')return '';
   const icon=(kind,label,svg)=>`<span class="austa-card-attribute ${kind}" title="${label}" aria-label="${label}" role="img">${svg}</span>`;
-  const barter='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h11l-2.4-2.4M15 6l-2.4 2.4M16 14H5l2.4 2.4M5 14l2.4-2.4"/></svg>';
+  const barter='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.5-3L3 8m0 0V3m0 5h5M4 12a6 6 0 0 0 10.5 3L17 12m0 0v5m0-5h-5"/></svg>';
   const credit='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14 14 6"/><circle cx="6.5" cy="6.5" r="1.5"/><circle cx="13.5" cy="13.5" r="1.5"/></svg>';
   return `<div class="austa-card-attributes">${item.barter_available===true?icon('barter','Barter mümkündür',barter):''}${item.credit_available===true?icon('credit','Kredit mümkündür',credit):''}</div>`;
 }
@@ -118,8 +118,11 @@ function render(typeValue,item,options={}){
   const orderByRequest=type==='dealer'&&(item.details?.order_type==='order'||item.details?.order_type==='Sifarişlə'||item.order_type==='order'||item.order_by_request===true);
   const badges=statusBadges(type,item,sellerId,orderByRequest);
   const price=c.price?`<div class="austa-card-price">${esc(c.price)}</div>`:'';
-  const title=c.title?`<h3 class="austa-card-title" title="${esc(c.title)}">${esc(c.title)}</h3>`:'';
-  const summary=c.summary.length?`<div class="austa-card-summary">${c.summary.slice(0,4).map(value=>`<span class="austa-card-summary-item" title="${esc(value)}">${esc(value)}</span>`).join('')}</div>`:'';
+  const source=window.AUSTA_MARKETPLACE_CARD_DATA.source?.(type);
+  const target=source&&id&&window.AUSTA_LISTING_DETAIL?.url?new URL(window.AUSTA_LISTING_DETAIL.url(id,source)):null;
+  if(target)target.searchParams.set('austa_detail','1');
+  const title=c.title?`<h3 class="austa-card-title" title="${esc(c.title)}">${target?`<a href="${esc(target.href)}" target="_blank" rel="noopener" data-v425-detail-link>${esc(c.title)}</a>`:esc(c.title)}</h3>`:'';
+  const summary=c.summary.length?`<div class="austa-card-summary">${c.summary.map(value=>`<span class="austa-card-summary-item" title="${esc(value)}">${esc(value)}</span>`).join('')}</div>`:'';
   return `<article class="${klass} austa-market-card${orderByRequest?' order-by-request':''}" data-card-category="${esc(type)}" data-card-order="${orderByRequest}" data-card-damaged="${type==='cars'&&item.listing_type==='sale'&&hasAccident(item)}" ${connection}>
     <div class="${mediaClass} austa-card-media">
       ${image?`<img src="${esc(image)}" alt="${esc(c.title)}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="austa-card-no-image" hidden>Şəkil mövcud deyil</div>`:'<div class="austa-card-no-image">Şəkil mövcud deyil</div>'}
@@ -140,6 +143,13 @@ function refreshSellers(){
   }).catch(error=>console.warn('A-USTA card seller:',error?.message));
 }
 function start(){
+  // Non-control card clicks open the real listing link in a new tab.
+  document.addEventListener('click',event=>{
+    const card=event.target.closest?.('.austa-market-card');
+    if(!card||event.target.closest('button,a,input,select,textarea,[role="button"],[contenteditable="true"]'))return;
+    const link=card.querySelector('[data-v425-detail-link]');if(!link)return;
+    event.preventDefault();event.stopImmediatePropagation();link.click();
+  },true);
   const schedule=()=>{if(!scheduled){scheduled=true;setTimeout(refreshSellers,0);}};
   new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.austa-market-card')||n.querySelector?.('.austa-market-card')))))schedule();}).observe(document.body,{childList:true,subtree:true});
   schedule();

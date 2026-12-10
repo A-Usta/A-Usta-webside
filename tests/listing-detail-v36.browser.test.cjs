@@ -34,9 +34,15 @@ test('V3.6 listing detail layout and actions fit desktop/tablet/mobile viewports
    assert.equal(await page.locator('[data-v36-listing-metadata]').evaluate(node=>node.previousElementSibling?.classList.contains('austa-final-gallery')),true,'metadata qalereyanın dərhal altındadır');
    assert.doesNotMatch((await page.locator('#austaFinalListingPage').innerText()),/YERLƏŞMƏ|ELAN MƏLUMATI/);
    if(width===1536){
-    const favorite=page.locator('.austa-v36-favorite');await page.waitForFunction(()=>{const b=document.querySelector('.austa-v36-favorite');return b&&b.getAttribute('aria-busy')==='false';});
+    const favorite=page.locator('.austa-v36-title-actions .austa-v36-favorite');await page.waitForFunction(()=>{const b=document.querySelector('.austa-v36-favorite');return b&&b.getAttribute('aria-busy')==='false';});
     await favorite.click();await page.waitForFunction(()=>window.favoriteWrites.length===1);
     assert.equal(await favorite.getAttribute('aria-pressed'),'true');assert.equal(await favorite.isDisabled(),false);
+    await page.locator('.austa-v147-main-image').click();
+    assert.equal(await page.locator('.austa-v425-gallery-open').count(),1);
+    assert.equal(await page.locator('.austa-v425-gallery-close').isVisible(),true);
+    assert.match(await page.locator('.austa-v425-watermarked').evaluate(el=>getComputedStyle(el,'::after').content),/A-USTA.AZ/);
+    await page.locator('.austa-v425-gallery-close').click();
+    assert.equal(await page.locator('.austa-v425-gallery-open').count(),0);
     await page.locator('[data-v36-price-history]').click();await page.waitForSelector('.austa-v36-history-page [data-v36-history]');
     const history=page.locator('.austa-v36-history-page');
     assert.match(await history.locator('[data-v36-history]').innerText(),/İlkin qiymət.*17\.11\.2026.*45,000 AZN.*Qiymət yeniləndi.*18\.11\.2026.*42,000 AZN.*Əvvəlki qiymət: 45,000 AZN.*Qiymət azalıb.*-6\.67%/s);
@@ -83,7 +89,7 @@ test('V3.6 all active category cards preserve category data and align at desktop
    await page.setViewportSize({width,height:1100});
    const checks=await page.locator('.austa-market-card').evaluateAll(nodes=>nodes.map(card=>{const content=card.querySelector('.austa-card-content'),price=content.querySelector('.austa-card-price'),title=content.querySelector('.austa-card-title'),summary=content.querySelector('.austa-card-summary'),location=content.querySelector('.austa-card-location-time');return {width:card.getBoundingClientRect().width,overflow:card.scrollWidth>card.clientWidth,order:[price,title,summary,location].filter(Boolean).map(n=>n.className),align:getComputedStyle(title||content).textAlign,locationAlign:getComputedStyle(location||content).textAlign,summary:getComputedStyle(summary||content).whiteSpace};}));
    assert.equal(checks.length,cardExamples.length);
-   assert(checks.every(x=>x.width>0&&!x.overflow&&x.align==='left'&&x.locationAlign==='left'&&x.summary==='nowrap'),`card overflow/alignment at ${width}px`);
+   assert(checks.every(x=>x.width>0&&!x.overflow&&x.align==='left'&&x.locationAlign==='left'&&x.summary==='normal'),`card overflow/alignment at ${width}px`);
    assert(checks.every(x=>x.order.at(-1)==='austa-card-location-time'&&x.order.includes('austa-card-title')&&x.order.includes('austa-card-summary')),`card content order at ${width}px`);
    if(process.env.V36_SCREENSHOTS){fs.mkdirSync(process.env.V36_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.V36_SCREENSHOTS,`cards-all-categories-${width}.png`),fullPage:true});}
   }

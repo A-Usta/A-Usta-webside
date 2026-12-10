@@ -35,3 +35,13 @@
 .austa-v38-inbox-row small{color:#87928b}
 .austa-v38-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:600px){#austaFinalListingPage .austa-v38-title-facts{font-size:13px;gap:5px 0}.austa-v38-chat{max-height:calc(100dvh - 16px);border-radius:12px}.austa-v38-chat-messages{max-height:52dvh;padding:12px}.austa-v38-chat-compose{padding:10px}.austa-v38-chat-compose button{padding:0 12px}}
+/* A-USTA contact buttons and account identity. */
+#austaFinalListingPage .austa-final-message{background:#2367a8!important;border-color:#2367a8!important;min-height:52px;font-size:16px;border-radius:12px}
+#austaFinalListingPage .austa-final-message:hover{background:#194e85!important}
+#austaFinalListingPage .austa-v38-seller-joined{display:flex;align-items:center;gap:10px;color:#69727c}
+#austaFinalListingPage .austa-v425-avatar{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:50%;background:#e9edf0;color:#4f5d68;font-weight:700;font-size:17px}
+
+.austa-v425-chat-with-listing{width:min(840px,calc(100vw - 24px))}
+.austa-v425-chat-listing{display:flex;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid #e8ebef;background:#f5f8fa}
+.austa-v425-chat-listing img{width:98px;height:72px;object-fit:cover;border-radius:8px}
+.austa-v425-chat-listing p{margin:5px 0 0;color:#176244;font-weight:600}

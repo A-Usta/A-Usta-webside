@@ -70,3 +70,8 @@ html body #austaV153COverlay[hidden],html body #austaV153COverlay[data-v354][hid
   #austaV153COverlay .austa-v153c-actions{flex-direction:column!important}
   #austaV153COverlay .austa-v153c-actions button{width:100%!important}
 }
+
+/* V4.25 — A-USTA form: readable controls without changing the save contract. */
+#austaV153COverlay[data-v354] .austa-v153c-field>label{font-size:14px!important;font-weight:550!important;line-height:1.5;color:#3f4853!important}
+#austaV153COverlay[data-v354] .austa-v153c-field :is(input:not([type=checkbox]):not([type=hidden]):not([type=file]),select,textarea){min-height:46px;border-radius:8px!important;border-color:#cdd5dd!important;color:#202a35!important;font-size:14px!important}
+#austaV153COverlay[data-v354] .austa-v153c-field :is(input,select,textarea):focus-visible{outline:2px solid #18694d!important;outline-offset:2px}

@@ -201,6 +201,9 @@ function decorate(s){
   child.dataset.v354Group=group;changed=true;
    for(const input of inputs){if(!input.id)input.id='v354-field-'+input.dataset.v153cKey;const l=input.closest('.austa-v153c-field')?.querySelector('label');if(l)l.htmlFor=input.id;
     if(input.dataset.v153cKey==='year'&&input.type==='number'&&!input.hasAttribute('list')){const years=node('datalist');years.id='austaV414VehicleYears-'+input.id;const currentYear=new Date().getFullYear();for(let year=currentYear;year>=1950;year--){const option=node('option');option.value=String(year);years.append(option);}input.after(years);input.setAttribute('list',years.id);input.placeholder='İli seçin';}
+   // Suggested categorical values do not erase existing/custom values during edit.
+   const suggestions={body_type:['Sedan','SUV / krossover','Hetçbek','Universal','Kupe','Kabriolet','Miniven','Furqon','Pikap','Digər'],color:['Ağ','Qara','Boz','Gümüşü','Göy','Qırmızı','Yaşıl','Qəhvəyi','Bej','Sarı','Narıncı','Bənövşəyi','Digər'],seats:['2','4','5','6','7','8','9','10','12','16','20']};
+   const choices=suggestions[input.dataset.v153cKey];if(choices&&input.tagName==='INPUT'&&!input.hasAttribute('list')){const list=node('datalist');list.id='v425-choices-'+input.id;for(const value of choices){const option=node('option');option.value=value;list.append(option);}input.after(list);input.setAttribute('list',list.id);input.placeholder='Seçin və ya daxil edin';}
    const mandatory=(required[s.select.value]||[]).includes(input.dataset.v153cKey);if(mandatory){input.setAttribute('aria-required','true');l?.append(node('span',' *','v354-required'));}
    const hint=node('span',undefined,'v354-field-error');hint.id=input.id+'-hint';hint.hidden=true;input.after(hint);
    const described=input.getAttribute('aria-describedby');input.setAttribute('aria-describedby',[described,hint.id].filter(Boolean).join(' '));

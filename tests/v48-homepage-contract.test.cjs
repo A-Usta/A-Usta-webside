@@ -43,8 +43,8 @@ test('V4.9 keeps vehicle filters and exposes dealer order type only through the 
 test('V4.8 WEB video actions call shared RLS-protected Supabase engagement RPCs',()=>{
  const web=read('assets/homepage/v48-homepage.js');const mobile=read('mobile/src/lib/marketplace.ts');
  for(const name of ['austa_get_video_engagement','austa_record_video_view','austa_toggle_video_like','austa_list_video_comments','austa_add_video_comment']){assert.match(web,new RegExp(name));assert.match(mobile,new RegExp(name));}
- assert.match(web,/p_source:card\.dataset\.v48Source\|\|'vehicle'/);assert.match(web,/auto_dealer_media/);assert.match(web,/auto-dealer-media/);assert.match(web,/austa_public_listing_feed/);assert.match(web,/eq\('source','auto_dealer'\)/);assert.match(web,/AUSTA_LISTING_DETAIL\.open\(card\.dataset\.listingId,'dealer'\)/);assert.match(mobile,/source:'auto_dealer'/);assert.match(web,/p_visitor_id:visitor/);assert.match(web,/stopImmediatePropagation\(\)/);
- assert.doesNotMatch(web,/localStorage\.setItem\(['"]austa-v164-(liked|video-comments)/);assert.match(web,/setInterval\(refreshVisible,60000\)/);assert.match(web,/visibilitychange/);assert.match(web,/client\.auth\.getUser\(\).*?!auth\?\.user\)return/s,'Guest playback avoids the authenticated-only view RPC.');
+ assert.match(web,/p_source:card\.dataset\.v48Source\|\|'vehicle'/);assert.match(web,/auto_dealer_media/);assert.match(web,/auto-dealer-media/);assert.match(web,/austa_public_listing_feed/);assert.match(web,/eq\('source','auto_dealer'\)/);assert.match(web,/AUSTA_LISTING_DETAIL\.open\(card\.dataset\.listingId,'auto_dealer'\)/);assert.match(mobile,/source:'auto_dealer'/);assert.match(web,/p_visitor_id:visitor/);assert.match(web,/stopImmediatePropagation\(\)/);
+ assert.doesNotMatch(web,/localStorage\.setItem\(['"]austa-v164-(liked|video-comments)/);assert.match(web,/setInterval\(refreshVisible,8000\)/);assert.match(web,/visibilitychange/);assert.match(web,/client\.auth\.getUser\(\).*?!auth\?\.user\)return/s,'Guest playback avoids the authenticated-only view RPC.');
 });
 
 test('V4.8 charging UI remains backed by shared TEST-ready data and never invents charging/payment success',()=>{

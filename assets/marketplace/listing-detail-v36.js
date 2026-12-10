@@ -25,7 +25,7 @@ function installTitleActions(page,c,item){
  const group=document.createElement('div');group.className='austa-v36-title-actions';group.setAttribute('role','group');group.setAttribute('aria-label','Elan əməliyyatları');
  // Use the platform's existing authenticated listing_favorites controller.
  // Its delegated listener hydrates aria-pressed and applies per-item locking.
- const favorite=actionButton('♡',{'class':'austa-v36-favorite','data-favorite-source':c.source,'data-favorite-id':c.id,'aria-label':'Elanı yadda saxla','aria-pressed':'false','aria-busy':'true'});
+ const favorite=actionButton('♡',{'class':'austa-v36-favorite','data-favorite-source':c.source,'data-favorite-id':c.id,'aria-label':'Seçilmişlərdə saxla','aria-pressed':'false','aria-busy':'true'});
  group.append(favorite,actionButton('⚑ Şikayət et',{'data-v36-report':''}),actionButton('↗ Paylaş',{'data-v36-share':''}));
  const row=document.createElement('div');row.className='austa-v36-heading-row';title.parentNode.insertBefore(row,title);row.append(title,group);
  page.querySelector('.austa-final-id')?.remove();
@@ -44,13 +44,18 @@ function removeLegacyMetadata(page){
   if(!section.querySelector('dl > div'))section.remove();
  }
 }
-function compactSpecs(page){
+function compactSpecs(page,item){
  const grids=[...page.querySelectorAll('.austa-compact-spec-columns,.austa-final-spec-grid')];
  for(const old of grids){
   const section=old.closest('.austa-final-info-section');if(!section)continue;
   const readColumn=column=>[...column.querySelectorAll('.austa-final-spec')].map(cell=>[cell.querySelector('dt,small')?.textContent?.trim(),cell.querySelector('dd,strong')?.textContent?.trim()]).filter(pair=>pair[0]&&pair[1]);
   const columns=old.classList.contains('austa-compact-spec-columns')?[...old.querySelectorAll('.austa-compact-spec-column')].map(readColumn):[readColumn(old)];
   if(!columns.some(column=>column.length))continue;
+  if(item.listing_type==='sale'){
+   for(const [key,label] of [['barter_available','Barter'],['credit_available','Kredit']]){
+    if(item[key]===false&&!columns.some(column=>column.some(pair=>pair[0]===label)))columns[0].push([label,'Mümkün deyil']);
+   }
+  }
   const rows=[];
   if(columns.length===2){for(let i=0;i<Math.max(columns[0].length,columns[1].length);i++)rows.push([columns[0][i],columns[1][i]].filter(Boolean));}
   else for(let i=0;i<columns[0].length;i+=2)rows.push(columns[0].slice(i,i+2));
@@ -63,13 +68,13 @@ function compactSpecs(page){
 async function installContactAndPromotions(page,item,c){
  const side=page.querySelector('.austa-final-side-card');if(!side)return;
  const price=side.querySelector('.austa-final-price');
- if(price){
+ if(price&&['vehicle','marketplace'].includes(c.source)){
   let history=side.querySelector('[data-v36-price-history]');if(!history)history=actionButton('Qiymət tarixçəsi',{'class':'austa-v36-price-history','data-v36-price-history':''});
   let line=side.querySelector('.austa-v36-price-line');if(!line){line=document.createElement('div');line.className='austa-v36-price-line';price.parentNode.insertBefore(line,price);}
   line.append(price,history);
  }
  if(!price&&!side.querySelector('.austa-v36-no-price')){const note=document.createElement('div');note.className='austa-v36-no-price';note.textContent='Qiymət məlumatı əlavə edilməyib';side.prepend(note);}
- const place=[item.region,item.district].filter(Boolean).join(' / ');if(place&&!side.querySelector('.austa-v36-seller-place')){const p=document.createElement('div');p.className='austa-v36-seller-place';p.textContent=place;side.querySelector('[data-professional-seller]')?.insertAdjacentElement('afterend',p);}
+ const place=item.region||'';if(place&&!side.querySelector('.austa-v36-seller-place')){const p=document.createElement('div');p.className='austa-v36-seller-place';p.textContent=place;side.querySelector('[data-professional-seller]')?.insertAdjacentElement('afterend',p);}
  if(!page.querySelector('.austa-v36-promotion-card')){
   const card=document.createElement('section');card.className='austa-final-side-card austa-v36-promotion-card';card.innerHTML='<h2 class="austa-final-section-title">Elanı irəli çəkin</h2><p>Tariflərə baxın. Aktivləşdirmə yalnız elan sahibinin hesabı və mövcud tanıtım icazəsi ilə mümkündür.</p><button type="button" data-v36-promotion="boost"><strong>↑ İrəli çək</strong><small>Elan siyahıda yenilənsin</small><span>Tariflərə bax</span></button><button type="button" data-v36-promotion="vip"><strong>★ VIP</strong><small>VIP yerləşdirmə</small><span>Tariflərə bax</span></button><button type="button" data-v36-promotion="premium"><strong>◆ Premium</strong><small>Üstün görünürlük</small><span>Tariflərə bax</span></button>';
   side.insertAdjacentElement('afterend',card);
@@ -81,10 +86,25 @@ async function installContactAndPromotions(page,item,c){
   card.hidden=owner;
  }
 }
-function installFullscreen(page){
- const root=page.querySelector('[data-austa-final-main-media]');if(!root)return;
- const add=()=>{const stage=root.querySelector('.austa-v147-main-stage');if(stage&&!stage.querySelector('[data-v36-fullscreen]'))stage.append(actionButton('⛶ Tam ekran',{'class':'austa-v36-fullscreen','data-v36-fullscreen':'','aria-label':'Tam ekran aç'}));};
+function installFullscreen(page,c){
+ const root=page.querySelector('[data-austa-final-main-media]'),gallery=root?.closest('.austa-final-gallery');if(!root||!gallery)return;
+ const close=actionButton('×',{'class':'austa-v425-gallery-close','aria-label':'Şəkil görünüşünü bağla'});close.hidden=true;
+ const bar=document.createElement('div');bar.className='austa-v425-gallery-bar';bar.hidden=true;
+ const title=document.createElement('strong');title.textContent=[page.querySelector('.austa-final-title')?.textContent?.trim(),page.querySelector('.austa-final-price')?.textContent?.trim()].filter(Boolean).join(' · ');
+ const actions=document.createElement('div');actions.className='austa-v425-gallery-actions';
+ const phone=page.querySelector('[data-austa-phone]');
+ if(phone){const show=actionButton('Nömrəni göstər',{'class':'austa-v425-gallery-phone'});show.onclick=()=>{phone.click();show.textContent=phone.textContent;};actions.append(show);}
+ actions.append(actionButton('♡',{'class':'austa-v36-favorite austa-v425-gallery-favorite','data-favorite-source':c.source,'data-favorite-id':c.id,'aria-label':'Seçilmişlərdə saxla','aria-pressed':'false'}),close);
+ bar.append(title,actions);gallery.prepend(bar);
+ let previousFocus=null;
+ const exit=()=>{gallery.classList.remove('austa-v425-gallery-open');close.hidden=true;bar.hidden=true;previousFocus?.isConnected&&previousFocus.focus();};
+ const enter=()=>{previousFocus=document.activeElement;gallery.classList.add('austa-v425-gallery-open');close.hidden=false;bar.hidden=false;close.focus();};
+ close.onclick=exit;
+ gallery.addEventListener('keydown',event=>{if(event.key==='Escape'&&gallery.classList.contains('austa-v425-gallery-open')){event.preventDefault();event.stopPropagation();exit();}else if((event.key==='Enter'||event.key===' ')&&event.target.matches('.austa-v147-main-image')&&!gallery.classList.contains('austa-v425-gallery-open')){event.preventDefault();enter();}});
+ root.addEventListener('click',e=>{if(e.target.matches('.austa-v147-main-image')&&!gallery.classList.contains('austa-v425-gallery-open')){e.preventDefault();enter();}});
+ const add=()=>{const stage=root.querySelector('.austa-v147-main-stage'),image=stage?.querySelector('.austa-v147-main-image');if(image){image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label','Şəkli böyüt');stage.classList.add('austa-v425-watermarked');}};
  add();new MutationObserver(add).observe(root,{childList:true,subtree:true});
+ gallery.addEventListener('keydown',e=>{if(!gallery.classList.contains('austa-v425-gallery-open'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();root.querySelector(e.key==='ArrowLeft'?'[data-austa-media-prev]':'[data-austa-media-next]')?.click();}});
 }
 async function loadMetadata(page,c,item){
  const box=page.querySelector('[data-v36-listing-metadata]'),db=window.AUSTA_SUPABASE;if(!box)return;
@@ -106,15 +126,15 @@ function report(page,c){
  form.onsubmit=async e=>{e.preventDefault();const db=window.AUSTA_SUPABASE;if(!db?.auth||!db?.rpc){status.textContent='Şikayət xidməti hazırda əlçatan deyil.';return;}const submit=form.querySelector('[type=submit]');submit.disabled=true;status.textContent='Göndərilir…';try{const s=await db.auth.getSession();if(!c.valid())return;if(!s.data?.session?.user?.id){d.close();document.getElementById('headerAccountLink')?.click();return;}const r=await db.rpc('austa_report_listing',{p_source:c.source,p_listing_id:c.id,p_reason:form.elements.reason.value,p_details:form.elements.details.value.trim()});if(!c.valid())return;submit.disabled=false;status.textContent=r.error?'Şikayəti göndərmək mümkün olmadı. Yenidən cəhd edin.':'Şikayət qəbul edildi.';if(!r.error)setTimeout(()=>d.close(),900);}catch{if(c.valid()){submit.disabled=false;status.textContent='Şikayəti göndərmək mümkün olmadı. Yenidən cəhd edin.';}}};
 }
 async function priceHistory(page,c){
- const db=window.AUSTA_SUPABASE;if(!db?.rpc)return;
+ const db=window.AUSTA_SUPABASE;if(page.querySelector('[data-v36-history]')||document.querySelector('.austa-v36-history-page'))return;
  const previousOverflow=document.body.style.overflow,d=document.createElement('section');d.className='austa-v36-history-page';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','austaV36HistoryTitle');d.innerHTML='<header class="austa-v36-history-header"><button type="button" data-v36-close aria-label="Elan detalına qayıt">← Geri</button><h1 id="austaV36HistoryTitle">Qiymət tarixçəsi</h1></header><main class="austa-v36-history-content"><p class="austa-v36-history-intro">Elanın qeydə alınmış ilkin və sonrakı qiymət dəyişiklikləri.</p><div data-v36-history aria-live="polite">Yüklənir…</div></main>';
- document.body.append(d);document.body.style.overflow='hidden';const out=d.querySelector('[data-v36-history]'),close=()=>{if(!d.isConnected)return;d.remove();document.body.style.overflow=previousOverflow;};d.querySelector('[data-v36-close]').onclick=close;d.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close();}});d.querySelector('[data-v36-close]').focus();
- try{const r=await db.rpc('austa_get_listing_price_history',{p_source:c.source,p_listing_id:c.id});if(!c.valid()||!d.isConnected)return;out.replaceChildren();const rows=Array.isArray(r.data)?r.data:[];if(r.error||!rows.length){const empty=document.createElement('p');empty.className='austa-v36-history-empty';empty.textContent='Bu elan üçün qiymət tarixçəsi mövcud deyil.';out.append(empty);return;}rows.forEach((row,i)=>{const previous=rows[i-1],currentPrice=Number(row.price),previousPrice=previous?Number(previous.price):null,el=document.createElement('article'),heading=document.createElement('h2'),time=document.createElement('time'),amount=document.createElement('strong'),context=document.createElement('p'),change=document.createElement('p');el.className='austa-v36-history-item';heading.textContent=i===0?(row.initial_known?'İlkin qiymət':'İlk qeydə alınan qiym'):'Qiymət yeniləndi';time.dateTime=row.changed_at;time.textContent=date(row.changed_at)||'Tarix yoxdur';amount.textContent=`${currentPrice.toLocaleString('az-AZ')} ${row.currency||'AZN'}`;context.textContent=previous?`Əvvəlki qiymət: ${previousPrice.toLocaleString('az-AZ')} ${previous.currency||'AZN'}`:row.initial_known?'İlkin dərc edilmiş qiymət':'İlkin qiymət sistemdə qeydə alınmayıb.';if(!previous)change.textContent='İlk qiymət qeydi';else if(previous.currency!==row.currency)change.textContent='Valyuta dəyişib; qiymət fərqi müqayisə edilmir.';else{const delta=currentPrice-previousPrice,percent=previousPrice===0?null:delta/previousPrice*100;change.textContent=delta>0?'Qiymət artıb':delta<0?'Qiymət azalıb':'Qiymət dəyişməyib';if(percent!==null)change.textContent+=` · ${percent>0?'+':''}${percent.toLocaleString('az-AZ',{maximumFractionDigits:2})}%`;change.dataset.direction=delta>0?'up':delta<0?'down':'same';}el.append(heading,time,amount,context,change);out.append(el);});}catch{if(c.valid()&&d.isConnected){out.replaceChildren();const error=document.createElement('p');error.className='austa-v36-history-empty';error.textContent='Qiymət tarixçəsini yükləmək mümkün olmadı.';out.append(error);}}
+ document.body.append(d);document.body.style.overflow='hidden';const out=d.querySelector('[data-v36-history]'),close=()=>{if(!d.isConnected)return;d.remove();document.body.style.overflow=previousOverflow;};const watcher=new MutationObserver(()=>{if(!c.valid()){watcher.disconnect();close();}else if(!d.isConnected)watcher.disconnect();});watcher.observe(document.body,{childList:true,subtree:true});d.querySelector('[data-v36-close]').onclick=()=>{watcher.disconnect();close();};d.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close();}});d.querySelector('[data-v36-close]').focus();
+ try{if(!db?.rpc)throw new Error('Unavailable');const r=await db.rpc('austa_get_listing_price_history',{p_source:c.source,p_listing_id:c.id});if(!c.valid()||!d.isConnected)return;out.replaceChildren();const rows=Array.isArray(r.data)?r.data:[];if(r.error)throw r.error;if(!rows.length){const empty=document.createElement('p');empty.className='austa-v36-history-empty';empty.textContent='Bu elan üçün qiymət tarixçəsi mövcud deyil.';out.append(empty);return;}rows.forEach((row,i)=>{const previous=rows[i-1],currentPrice=Number(row.price),previousPrice=previous?Number(previous.price):null,el=document.createElement('article'),heading=document.createElement('h2'),time=document.createElement('time'),amount=document.createElement('strong'),context=document.createElement('p'),change=document.createElement('p');el.className='austa-v36-history-item';heading.textContent=i===0?(row.initial_known?'İlkin qiymət':'İlk qeydə alınan qiymət'):'Qiymət yeniləndi';time.dateTime=row.changed_at;time.textContent=date(row.changed_at)||'Tarix yoxdur';amount.textContent=`${currentPrice.toLocaleString('az-AZ')} ${row.currency||'AZN'}`;context.textContent=previous?`Əvvəlki qiymət: ${previousPrice.toLocaleString('az-AZ')} ${previous.currency||'AZN'}`:row.initial_known?'İlkin dərc edilmiş qiymət':'İlkin qiymət sistemdə qeydə alınmayıb.';if(!previous)change.textContent='İlk qiymət qeydi';else if(previous.currency!==row.currency)change.textContent='Valyuta dəyişib; qiymət fərqi müqayisə edilmir.';else{const delta=currentPrice-previousPrice,percent=previousPrice===0?null:delta/previousPrice*100;change.textContent=delta>0?'Qiymət artıb':delta<0?'Qiymət azalıb':'Qiymət dəyişməyib';if(percent!==null)change.textContent+=` · ${percent>0?'+':''}${percent.toLocaleString('az-AZ',{maximumFractionDigits:2})}%`;change.dataset.direction=delta>0?'up':delta<0?'down':'same';}el.append(heading,time,amount,context,change);out.append(el);});}catch{if(c.valid()&&d.isConnected){out.replaceChildren();const error=document.createElement('p');error.className='austa-v36-history-empty';error.textContent='Qiymət tarixçəsini yükləmək mümkün olmadı.';out.append(error);}}
 }
 async function enhance(page){
  if(activePages.has(page))return;const c=context(page);if(!c)return;activePages.add(page);
  const result=await api.lookup(c.id,c.source);if(!c.valid())return;if(!result?.listing)return;const item=result.listing;
- installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page);await installContactAndPromotions(page,item,c);if(!c.valid())return;installFullscreen(page);if(metadata)void loadMetadata(page,c,item);
+ if(new URL(location.href).searchParams.get('austa_detail')==='1'){page.classList.add('austa-v425-independent');const header=page.querySelector('.austa-final-top');if(header){const name=document.createElement('span');name.className='austa-v425-brand';name.textContent='A-USTA.AZ';header.prepend(name);}}installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);await installContactAndPromotions(page,item,c);if(!c.valid())return;installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
 }
 document.addEventListener('click',async event=>{
  const page=event.target.closest?.('#austaFinalListingPage');if(!page)return;const c=context(page);if(!c)return;
@@ -122,7 +142,6 @@ document.addEventListener('click',async event=>{
  const complaint=event.target.closest('[data-v36-report]');if(complaint){event.preventDefault();event.stopImmediatePropagation();return report(page,c);}
  const history=event.target.closest('[data-v36-price-history]');if(history){event.preventDefault();event.stopImmediatePropagation();return priceHistory(page,c);}
  const promotion=event.target.closest('[data-v36-promotion]');if(promotion){event.preventDefault();event.stopImmediatePropagation();try{const session=await window.AUSTA_SUPABASE?.auth?.getSession?.();if(!c.valid())return;if(!session?.data?.session?.user?.id){document.getElementById('headerAccountLink')?.click();return;}return api.promote(c.id,c.source,promotion.dataset.v36Promotion);}catch{if(c.valid())window.alert('Elan sahibi hesabını təsdiqləmək mümkün olmadı. Yenidən daxil olun.');return;}}
- const fullscreen=event.target.closest('[data-v36-fullscreen]');if(fullscreen){event.preventDefault();event.stopImmediatePropagation();const stage=fullscreen.closest('.austa-v147-main-stage');if(stage?.requestFullscreen)void stage.requestFullscreen().catch(()=>{});}
 },true);
 new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1){if(n.id==='austaFinalListingPage')void enhance(n);n.querySelectorAll?.('#austaFinalListingPage').forEach(page=>void enhance(page));}}).observe(document.body,{childList:true,subtree:true});
 })();

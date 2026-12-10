@@ -75,3 +75,44 @@
 #austaFinalListingPage .austa-v36-equipment li{padding:6px 10px;border:1px solid #dfe6e1;border-radius:999px;background:#f8faf9;color:#35433b;font-size:12px}
 @media(max-width:900px){.austa-v36-equipment-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.austa-v36-equipment-field{padding:11px}.austa-v36-equipment-options{grid-template-columns:minmax(0,1fr)}}
+
+/* V4.25 — original A-USTA detail typography and media treatment. */
+#austaFinalListingPage .austa-v36-spec-row{border:0}
+#austaFinalListingPage .austa-v36-spec{padding:7px 0}
+#austaFinalListingPage .austa-v36-spec dt{color:#717780;font-size:14px;font-weight:400}
+#austaFinalListingPage .austa-v36-spec dd{color:#20252b;font-size:14px;font-weight:500;text-decoration:none}
+#austaFinalListingPage.austa-v168a-detail .austa-final-info-section:has(.austa-v36-spec-table)>.austa-final-section-title,
+#austaFinalListingPage.austa-v168a-detail .austa-final-info-section:has(.austa-compact-description)>.austa-final-section-title,
+#austaFinalListingPage.austa-v168a-detail .austa-v36-equipment>.austa-final-section-title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+#austaFinalListingPage .austa-v36-favorite{font-size:19px!important;gap:8px}
+#austaFinalListingPage .austa-v36-favorite[aria-pressed=true]{color:#e87924}
+#austaFinalListingPage .austa-v36-favorite::after{font-size:13px}
+#austaFinalListingPage .austa-v36-title-actions button{font-weight:500}
+#austaFinalListingPage .austa-v147-main-image{cursor:zoom-in}
+#austaFinalListingPage .austa-v425-watermarked::after{content:'A-USTA.AZ';position:absolute;bottom:15px;right:16px;pointer-events:none;color:#fff9;text-shadow:0 1px 6px #0008;font-size:clamp(14px,2vw,27px);font-weight:700;letter-spacing:.08em}
+#austaFinalListingPage .austa-v425-gallery-close{position:absolute;top:14px;right:18px;z-index:12;width:44px;height:44px;border:1px solid #ffffff69;border-radius:50%;background:#282d36;color:white;font:28px/1 sans-serif;cursor:pointer}
+#austaFinalListingPage .austa-v425-gallery-close[hidden]{display:none!important}
+#austaFinalListingPage .austa-final-gallery.austa-v425-gallery-open{position:fixed!important;inset:0!important;z-index:100490!important;display:flex!important;flex-direction:column;justify-content:center;background:#181c24!important;border:0!important;border-radius:0!important;padding:66px 20px 20px!important;box-sizing:border-box;max-height:100dvh;overflow:auto}
+#austaFinalListingPage .austa-v425-gallery-open .austa-v147-main-stage{height:min(72dvh,880px)!important;max-height:none!important;position:relative}
+#austaFinalListingPage .austa-v425-gallery-open .austa-v147-main-image,#austaFinalListingPage .austa-v425-gallery-open .austa-v147-main-video{width:100%;height:100%;object-fit:contain}
+#austaFinalListingPage .austa-v425-gallery-open .austa-v147-main-image{cursor:default}
+#austaFinalListingPage .austa-v425-gallery-open .austa-final-thumbs{flex-shrink:0;overflow-x:auto}
+#austaFinalListingPage .austa-final-phone{background:#18765a!important;border-radius:12px;min-height:52px}
+#austaFinalListingPage.austa-v425-independent .austa-final-back{display:none}
+#austaFinalListingPage .austa-v425-gallery-bar[hidden]{display:none!important}
+#austaFinalListingPage .austa-v425-gallery-bar{display:flex;position:absolute;inset:0 0 auto;justify-content:space-between;align-items:center;gap:12px;padding:10px 20px;color:#fff;background:#252b35;z-index:12;min-height:56px}
+#austaFinalListingPage .austa-v425-gallery-bar strong{font-size:14px;font-weight:550}
+#austaFinalListingPage .austa-v425-gallery-actions{display:flex;gap:10px;align-items:center;flex-shrink:0}
+#austaFinalListingPage .austa-v425-gallery-actions button{min-height:40px;border:0;border-radius:8px;padding:5px 9px;color:#fff;background:#394250;font:inherit;cursor:pointer}
+#austaFinalListingPage .austa-v425-gallery-actions .austa-v425-gallery-close{position:static;width:40px;min-height:40px;flex-shrink:0;font-size:24px}
+#austaFinalListingPage .austa-v425-gallery-actions .austa-v425-gallery-phone{background:#18765a}
+#austaFinalListingPage .austa-v425-gallery-open .austa-v425-watermarked::after{inset:auto 0 28%;text-align:center;opacity:.65}
+@media(max-width:650px){#austaFinalListingPage .austa-v425-gallery-bar strong{display:none}#austaFinalListingPage .austa-v425-gallery-bar{justify-content:flex-end;padding:8px}#austaFinalListingPage .austa-v425-gallery-actions{gap:4px;flex-wrap:wrap}}
+
+#austaFinalListingPage.austa-v168a-detail .austa-v36-spec dt{color:#717780!important}
+#austaFinalListingPage.austa-v168a-detail .austa-v36-spec dd{color:#20252b!important;font-weight:500!important}
+#austaFinalListingPage.austa-v168a-detail .austa-final-info-section:has(.austa-v36-spec-table),#austaFinalListingPage.austa-v168a-detail .austa-final-info-section:has(.austa-compact-description),#austaFinalListingPage.austa-v168a-detail .austa-v36-equipment{border:0!important;box-shadow:none!important}
+#austaFinalListingPage .austa-v425-gallery-open .austa-final-main-media{aspect-ratio:auto!important;flex:1;min-height:0;max-height:76dvh;background:#181c24!important;border:0!important}
+#austaFinalListingPage .austa-v425-gallery-open :is(.austa-v147-main-stage,.austa-v147-main-image,.austa-v147-main-video){background:#181c24!important;border:0!important}
+
+#austaFinalListingPage .austa-v425-brand{display:block;font-size:22px;font-weight:800;color:#d92d20;letter-spacing:.015em}

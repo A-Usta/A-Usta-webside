@@ -82,6 +82,9 @@ const v421Scripts={
   ]
 };
 function normalizeV421Html(html){
+ // V4.25: reverse only the exact reviewed legacy video local-like/comment removal.
+ for(const [current,previous] of [["  function syncCard(card){\n    const id=String(card.dataset.listingId);\n    [\"save\"].forEach(action=>{\n      const button=card.querySelector('[data-v164-action=\"'+action+'\"]');\n      if(!button)return;\n      const active=socialIds(action).includes(id);\n      button.classList.toggle(\"is-active\",active);\n      button.setAttribute(\"aria-pressed\",String(active));\n      const count=button.querySelector('.austa-v164-count');\n      if(count)count.textContent=active?\"1\":\"0\";\n    });\n  }\n", "  function syncCard(card){\n    const id=String(card.dataset.listingId);\n    [\"like\",\"save\"].forEach(action=>{\n      const button=card.querySelector('[data-v164-action=\"'+action+'\"]');\n      if(!button)return;\n      const active=socialIds(action).includes(id);\n      button.classList.toggle(\"is-active\",active);\n      button.setAttribute(\"aria-pressed\",String(active));\n      const count=button.querySelector('.austa-v164-count');\n      if(count)count.textContent=active?\"1\":\"0\";\n    });\n  }\n"], ["        const action=button.dataset.v164Action,id=String(card.dataset.listingId);\n        if(action==='save'){\n          const values=socialIds(action);\n          writeSocial(socialKeys[action],values.includes(id)?values.filter(value=>value!==id):[...values,id]);syncAll();\n        }\n", "        const action=button.dataset.v164Action,id=String(card.dataset.listingId);\n        if(action==='like' || action==='save'){\n          const values=socialIds(action);\n          writeSocial(socialKeys[action],values.includes(id)?values.filter(value=>value!==id):[...values,id]);syncAll();\n        }else if(action==='comment')openComments(card);\n"]]){const count=html.split(current).length-1;assert(count<=1,"unique V4.25 video behavior change");if(count)html=html.replace(current,previous);}
+
  html=normalizeV4226Promotion(html);
  const accountRoutingGuards=[
   ["if(el.closest('#austaAccountModal')&&(el.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(el.innerText||el.textContent||'')))return;","if(el.closest('#austaAccountModal'))return;",2,"account urgent/cargo routing guards"],
@@ -405,8 +408,8 @@ const files={
  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
  "backend/a-usta56/tests/provider-service-tariffs.test.ts": "3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb",
 
- "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
- "assets/homepage/v48-homepage.css": "3dc85c10e557849a382989566c0b4644c7381af7c4126e8f90b5d593a20eb838",
+ "assets/homepage/v48-homepage.js": "eb0602e43b1eb1b3c9d4cce6b1feb84ad2edbc73e3d8652580d8b2b081594c21",
+ "assets/homepage/v48-homepage.css": "83740b562d58b3970d43a64c7294cc30285dbcd8b0ebbcd92108fe1767d69b2d",
  "assets/runtime/environment.js": "44c719cdf9cab0a7a328d4149e025dad1abcc0a2dd55dc47700684368fcd53f4",
  "assets/marketplace/listing-publish.js": "5dfb33122d9cecf942c02a8fecf11bb15d4553f2914ec661a9052e2c43363b1a",
  ".github/workflows/v356-cloudflare-test.yml": "77cbcefae544d721b6da36e341f21896052c74531c69fe8ac941b395b81325c5",
@@ -448,7 +451,7 @@ const files={
  ".github/workflows/v355-security.yml": "130e581506372ac50ed4fb4787bca3c7d92a3bf37dce1e7cdfcfd08d0b6e8966",
  "supabase/migrations/20261117090000_v355_map_publication_cas.sql": "560222a53a0840a82b98f7ca4327d37e08f00757a784bcbbf9bbbd58f1c3320d",
  "supabase/migrations/20261114132329_v355_provider_location_privacy.sql": "6819d31972685dd601cb8ada708748c75b99896c458ee543bd766a0e7dd4982a",
- "assets/marketplace/listing-detail.js": "5a53b3563bd7cc866c683fbc3b685911a6ae5bf02556b39269a51b9992b4f888",
+ "assets/marketplace/listing-detail.js": "a329cdcfa19624aff73b5cfda181586f57068f0a273a2a1485777c110278c551",
  "supabase/migrations/20261114072012_v355_public_provider_discovery.sql": "e654873b2ede0f4c393eda28a9e178fc26dcec7afbb8e3cfba9682eb593ebfd7",
  "assets/vendor/leaflet-1.9.4/leaflet.js": "4f1ac3296897403e0a84881c974dbdf36d9a8488f0ef4b5626a952b1b6190d80",
  "assets/vendor/leaflet-1.9.4/leaflet.css": "4362440f28a49a41de5b1f52f98a5d503f50ac19ffef89de3bc21178c5c6633a",
@@ -465,7 +468,7 @@ const files={
   "backend/a-usta56/tools/v414-listing-e2e.mjs": "4d30abd211ded300032c75e76cd7d2b8bf0489d2eb83223bae41f81784c18a41",
   "tests/v414-listing-e2e-runner.test.cjs": "c8f1375e9304eb0e5bc01a9a9dc12761d5aea3dd10104063786aa00ee3793a6e",
   "assets/marketplace/listing-experience.css": "017b7e9476ca065ff0df18c209bea4994fef72e7924d40cc0efca10e3f8de17d",
-  "assets/marketplace/listing-experience.js": "270d2f924f65c3a3cfc2ae0cc1d41fc1c322c268b6e1556e7e4270ac50392afd",
+  "assets/marketplace/listing-experience.js": "0704d029f71fe70f058dd6ebd16f03dd057d81fdeb37579cd4a8ad0568ee803e",
   "assets/marketplace/listing-preview.js": "1ec374b4948d08259051ce6e89e98c185257ed205bd5c69a19df705511f3fd72",
   "assets/marketplace/media-manager.js": "ce19d854d351e20421a18703f02124f17a83e6d93e0da56c6eb8dc2764bb61cd",
   "assets/homepage/service-experience.css": "4a697881b864fa54ac0238df69a8f258b2a8392ed2298e0aa258de6b29e82be4",
@@ -495,14 +498,14 @@ const files={
   "assets/homepage/mobile-links.js": "7cc65b44b999d06f70825a914e81e24d0d14d326eedc57b558a5e09abe485af6",
   "assets/homepage/mobile-preview.webp": "65ddacf11241fcfe0ed32cf21e1872e3b15cbd32a4ca3fe8b1246220d476c231",
   "assets/homepage/website-qr.png": "35cd532af33dfccaad80fa7fcf5374e7df6db50c0a0604b16c698b5bc270124f",
-  "assets/marketplace/listing-detail-v36.css": "389cea1ae492487be87a79f76c63fb44e7aafbdb94f90320ed37e393aabbdfab",
- "assets/marketplace/listing-detail-v36.js": "ab8032ae4454a233df57685e92ced2abb61ad549489ec46c4530c3604018482f",
- "assets/marketplace/listing-cards.css": "76cd68cac048a32f092189cc5c0ebb4aa86a2052eb806410e5a43619e5a468aa",
+  "assets/marketplace/listing-detail-v36.css": "2690e9a3b23ac9362835acd427461fc893bbf28a63f56ea3efef01e5537f167e",
+ "assets/marketplace/listing-detail-v36.js": "37e4a9608bc33a9c687abff1dfb7ee677807849f9e8e000afabff73285543613",
+ "assets/marketplace/listing-cards.css": "ce106aefa191aba303f764ec003bd85c5e56baf296ae9c6fb49a25615540294b",
  // V3.7 category integration is exact-file reviewed and separately exercised by tests/v37-service-company-listings.test.cjs.
- "assets/marketplace/card-data.js": "2bff7c81f2983542efd93f1554e2e40fea05d772a3369ff32680ee89f4f0f720",
- "assets/marketplace/category-filters.js": "4b1a5604acbdbd9b398836901a580c6220daea276bdc06202964209e2aa0ab7f",
- "assets/marketplace/listing-cards.js": "c7445e9745b186a8b364ad5aea7c0b992e7ce243c1ad9a8070d3c3313bbc39fa",
- "assets/marketplace/listing-detail.js": "5a53b3563bd7cc866c683fbc3b685911a6ae5bf02556b39269a51b9992b4f888",
+ "assets/marketplace/card-data.js": "50ea1ab2b99fb978a670404374a862ba1d9c72e53183e8dc4f9eade18cfc0c88",
+ "assets/marketplace/category-filters.js": "ae5229a21404954c0306622c4f7565a8c5c4411904b68d25c1b7de3ea7576d29",
+ "assets/marketplace/listing-cards.js": "b88f8bc75442708c17f5996c835b643960ee9d515fe8b0a2d80599596ffeec6f",
+ "assets/marketplace/listing-detail.js": "a329cdcfa19624aff73b5cfda181586f57068f0a273a2a1485777c110278c551",
  "assets/marketplace/listing-lifecycle.js": "7970239312f607c8e4686101f6d491d162c0b1ffd901b711e86df03cd511e138",
  "assets/marketplace/seller-intent.js": "043f8ef855069f7e70fbe57da992f24728c3b6c842ca9c1cd24d92856147a7c9",
  "assets/marketplace/seller-page.js": "54a2c4eac176ff96dc8a89eda2ffccb289f0eedcb6110d0c02d53fb326b4b20a",
@@ -511,12 +514,12 @@ const files={
  "assets/marketplace/service-company-v37.css": "9564c7ae0d889cf7d2d99e3324d888f64400ebd94c4e9516932c6df58aeeecf0",
  "assets/marketplace/service-company-v37.js": "f2f6efffa58d3fc59f9e78c40bf0762ee621dfbbf898eccd242bcbd57297a4a6",
  // V3.8 reviewed assets: hashes are pinned and revalidated on every legacy protected-asset gate.
- "assets/marketplace/listing-detail-v38.css": "393023a1d60985947870cd282167c4e6face011ea2fa99eda6078f5d728d4814",
- "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
+ "assets/marketplace/listing-detail-v38.css": "7936c8dd1db1bc05660ba3f374c4fa401686d864bbe73fd5f9f2fe7b46647402",
+ "assets/marketplace/seller-messaging.js": "6f909e631c18d2651b8f3b6fc6a226efa96d8ce26291e5d490bd1b157922b3bf",
  "assets/account/my-vehicles.js": "90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864",
  "assets/account/web-auth.js": "807f9e7bf7d7ff26ceaa8959bec1ffc49e63af3f7a849e40ecf5b86133a27bf5",
  "assets/account/account-page-v415.css": "d8bc5359219fb9b0d2db09581664417fe320c6b57d63ed959e049942b2bfc64f",
-  "assets/marketplace/listing-fullscreen.css": "90b7be1df560be653061582359ef3b8034b74f6ca831ad04f1c6bd3fc59dd284",
+  "assets/marketplace/listing-fullscreen.css": "6f7ba6b6f70de97b48e0a46d65f125298789fb4049d77fe00c54c7325d5c0411",
  "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
  "assets/austa-home/lizinq-sirketleri.webp": "a90babc595339b3aa850fa56efedbae01c0313d5416f82063ed58ad161e3692c",
  "assets/austa-home/sigorta-sirketleri.webp": "3d1f3e45ba2dbd2db960bd22e6751563ee4dae572f3748208084990820b21c44",
