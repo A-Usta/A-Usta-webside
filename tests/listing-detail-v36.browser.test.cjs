@@ -39,9 +39,9 @@ test('V3.6 listing detail layout and actions fit desktop/tablet/mobile viewports
     assert.equal(await favorite.getAttribute('aria-pressed'),'true');assert.equal(await favorite.isDisabled(),false);
     await page.locator('.austa-v147-main-image').click();
     assert.equal(await page.locator('.austa-v425-gallery-open').count(),1);
-    assert.equal(await page.locator('.austa-v425-gallery-close').isVisible(),true);
+    assert.equal(await page.locator('.austa-v425-gallery-close:visible').isVisible(),true);
     assert.match(await page.locator('.austa-v425-watermarked').evaluate(el=>getComputedStyle(el,'::after').content),/A-USTA.AZ/);
-    await page.locator('.austa-v425-gallery-close').click();
+    await page.locator('.austa-v425-gallery-close:visible').click();
     assert.equal(await page.locator('.austa-v425-gallery-open').count(),0);
     await page.locator('[data-v36-price-history]').click();await page.waitForSelector('.austa-v36-history-page [data-v36-history]');
     const history=page.locator('.austa-v36-history-page');

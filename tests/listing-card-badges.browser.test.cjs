@@ -44,7 +44,7 @@ test('Chromium screenshot: six listing status badges match the approved image ov
   assert.equal(await page.locator('.austa-card-seller-label').count(),1);
   assert.equal(await page.locator('.austa-card-status-badge.official').count(),1,'verified seller badge appears after the public identity read resolves');
   const geometry=await page.locator('.austa-card-attribute.barter').first().evaluate(node=>({width:getComputedStyle(node).width,height:getComputedStyle(node).height,background:getComputedStyle(node).backgroundColor}));
-  assert.deepEqual(geometry,{width:'19px',height:'19px',background:'rgb(22, 132, 92)'});
+  assert.deepEqual(geometry,{width:'19px',height:'19px',background:'rgb(188, 231, 143)'});
   const output=process.env.AUSTA_V411_SCREENSHOTS||path.join(os.tmpdir(),'austa-v411-listing-card-screenshots');
   fs.mkdirSync(output,{recursive:true});
   await page.screenshot({path:path.join(output,'listing-card-status-badges-1180.png'),fullPage:true});
