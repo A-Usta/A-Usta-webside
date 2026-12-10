@@ -94,15 +94,18 @@ export function safeInboundMessages(payload, expectedPhoneNumberId, nowSeconds =
 // Coexistence history and phone-app echoes use the same private support inbox.
 // Messages without a phone number are retained only when a valid BSUID is available.
 export function safeCoexistenceEvents(payload, expectedPhoneNumberId, nowSeconds = Math.floor(Date.now() / 1000), expectedWabaId = '') {
-  if (!payload || payload.object !== 'whatsapp_business_account' || !/^\d{6,30}$/.test(expectedPhoneNumberId || '') || !Array.isArray(payload.entry) || payload.entry.length > 100) return { messages:[], contacts:[], accountUpdates:[], historyProgress:[] };
-  const result = { messages:[], contacts:[], accountUpdates:[], historyProgress:[], historyNotices:[] };
+  if (!payload || payload.object !== 'whatsapp_business_account' || !/^\d{6,30}$/.test(expectedPhoneNumberId || '') || !Array.isArray(payload.entry) || payload.entry.length > 100) return { messages:[], contacts:[], accountUpdates:[], historyProgress:[], historyNotices:[], overflow:false };
+  const result = { messages:[], contacts:[], accountUpdates:[], historyProgress:[], historyNotices:[], overflow:false };
+  const pushMessage=message=>{if(!message)return;if(result.messages.length>=10000){result.overflow=true;return;}result.messages.push(message);};
+  const pushContact=contact=>{if(result.contacts.length>=5000){result.overflow=true;return;}result.contacts.push(contact);};
   for (const entry of payload.entry) {
     if (!Array.isArray(entry?.changes) || entry.changes.length > 50) continue;
     for (const change of entry.changes) {
       const value = change?.value || {};
       if (['messages','history','smb_message_echoes','smb_app_state_sync'].includes(change?.field) && value.metadata?.phone_number_id !== expectedPhoneNumberId) continue;
       if (change?.field === 'history' && Array.isArray(value.history)) {
-        for (const chunk of value.history.slice(0,20)) {
+        if(value.history.length>100)result.overflow=true;
+        for (const chunk of value.history) {
           const meta=chunk?.metadata||{};
           if (Array.isArray(chunk?.errors) && chunk.errors.some(error=>error?.code===2593109)) result.historyNotices.push({wabaId:/^\d{6,30}$/.test(entry?.id||'')?entry.id:null,code:2593109});
           if ([0,1,2].includes(meta.phase) && Number.isInteger(meta.chunk_order) && meta.chunk_order >= 0 && Number.isInteger(meta.progress) && meta.progress >= 0 && meta.progress <= 100) result.historyProgress.push({wabaId:/^\d{6,30}$/.test(entry?.id||'')?entry.id:null,phase:meta.phase,chunkOrder:meta.chunk_order,progress:meta.progress});
@@ -111,38 +114,38 @@ export function safeCoexistenceEvents(payload, expectedPhoneNumberId, nowSeconds
             const context=thread?.context||{}, rawPhone=thread?.id||context.wa_id, phone=validPhone(rawPhone)?normalizedPhone(rawPhone):null;
             const userId=cleanUserId(context.user_id), name=cleanName(context.username);
             if (!Array.isArray(thread?.messages)) continue;
-            for (const raw of thread.messages.slice(0,1000)) {
+            for (const raw of thread.messages) {
               const outbound=typeof raw?.to==='string' && validPhone(raw.to);
               const msg=cleanMessage(raw,{direction:outbound?'outbound':'inbound',phone:outbound?normalizedPhone(raw.to):phone,name,nowSeconds,allowMediaPlaceholder:true});
-              if (msg) { msg.userId=userId; result.messages.push(msg); }
-              if (result.messages.length>=2000) break;
+              if (msg) { msg.userId=userId; pushMessage(msg); }
             }
           }
         }
       } else if (change?.field === 'smb_message_echoes' && Array.isArray(value.message_echoes)) {
         const contacts=Array.isArray(value.contacts)?value.contacts:[];
-        for (const raw of value.message_echoes.slice(0,1000)) {
+        for (const raw of value.message_echoes) {
           const to=validPhone(raw?.to)?raw.to:null, contact=contacts.find(c=>c?.wa_id===to||c?.user_id===raw?.to_user_id);
           const msg=cleanMessage(raw,{direction:'outbound',phone:to?normalizedPhone(to):null,name:cleanName(contact?.profile?.name||contact?.profile?.username),nowSeconds});
-          if (msg) { msg.userId=cleanUserId(raw?.to_user_id)||cleanUserId(contact?.user_id); result.messages.push(msg); }
+          if (msg) { msg.userId=cleanUserId(raw?.to_user_id)||cleanUserId(contact?.user_id); pushMessage(msg); }
         }
       } else if (change?.field === 'messages' && Array.isArray(value.messages)) {
         const contacts=Array.isArray(value.contacts)?value.contacts:[];
-        for (const raw of value.messages.slice(0,1000)) {
+        for (const raw of value.messages) {
           if (!validPhone(raw?.from)) continue;
           const waId=raw.from, contact=contacts.find(c=>c?.wa_id===waId);
           const msg=cleanMessage(raw,{direction:'inbound',phone:normalizedPhone(waId),name:cleanName(contact?.profile?.name),nowSeconds});
-          if (msg) result.messages.push(msg);
+          if (msg) pushMessage(msg);
         }
       } else if (change?.field === 'smb_app_state_sync' && Array.isArray(value.state_sync)) {
-        for (const state of value.state_sync.slice(0,1000)) {
+        if(value.state_sync.length>5000)result.overflow=true;
+        for (const state of value.state_sync) {
           if (state?.type!=='contact' || !['add','remove'].includes(state.action)) continue;
           const contact=state.contact||{}, stamp=state.metadata?.timestamp||'';
           if (!/^\d{1,12}$/.test(String(stamp))) continue;
           const seconds=Number(stamp); if (!Number.isSafeInteger(seconds)||seconds<946684800||seconds>nowSeconds+300) continue;
           const phone=validPhone(contact.phone_number)?normalizedPhone(contact.phone_number):null, userId=cleanUserId(contact.user_id);
           if (!phone&&!userId) continue;
-          result.contacts.push({phone,userId,name:cleanName(contact.full_name||contact.first_name||contact.username),action:state.action,timestamp:new Date(seconds*1000).toISOString()});
+          pushContact({phone,userId,name:cleanName(contact.full_name||contact.first_name||contact.username),action:state.action,timestamp:new Date(seconds*1000).toISOString()});
         }
       } else if (change?.field === 'account_update' && typeof value.event==='string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(value.event)) {
         const wabaId=value.waba_info?.waba_id;
@@ -153,7 +156,9 @@ export function safeCoexistenceEvents(payload, expectedPhoneNumberId, nowSeconds
       }
     }
   }
-  result.messages=result.messages.slice(0,2500); result.contacts=result.contacts.slice(0,1000); result.accountUpdates=result.accountUpdates.slice(0,100); result.historyProgress=result.historyProgress.slice(0,100); result.historyNotices=result.historyNotices.slice(0,20);
+  if(result.accountUpdates.length>100||result.historyProgress.length>100||result.historyNotices.length>20)result.overflow=true;
+  result.accountUpdates=result.accountUpdates.slice(0,100); result.historyProgress=result.historyProgress.slice(0,100); result.historyNotices=result.historyNotices.slice(0,20);
+  if(result.overflow)return {messages:[],contacts:[],accountUpdates:[],historyProgress:[],historyNotices:[],overflow:true};
   return result;
 }
 
