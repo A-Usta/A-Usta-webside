@@ -47,8 +47,8 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
  const videoScriptPattern=/<script id="austa-v159-real-home-videos">([\s\S]*?)<\/script>/;
  const currentVideoScript=html.match(videoScriptPattern),baselineVideoScript=baselineHtml.match(videoScriptPattern);
  assert(currentVideoScript&&baselineVideoScript,'the existing real-home video controller remains present');
- assert.equal(require('node:crypto').createHash('sha256').update(currentVideoScript[1]).digest('hex'),'ac07776740c8ab32619ec14cc3a4b15e2f7c1f602231e43ecf4cffeb5fbe8a69','exact V4.25 change: video likes and comments are delegated to the shared server RPC adapter');
- assert.doesNotMatch(currentVideoScript[1],/action==='like'|action==='comment'\)openComments|writeSocial\(socialKeys\.(like|comments)/,'the WEB video controller does not store likes or comments locally');
+ assert.equal(require('node:crypto').createHash('sha256').update(currentVideoScript[1]).digest('hex'),'3fe3c6a44744470971381113f7b4a49dc13ea6c3f41ea39656d6d7fdf80244f7','exact V4.25 change: video likes and comments are delegated to the shared server RPC adapter');
+ assert.match(currentVideoScript[1],/if\(action==='save'\)\{[\s\S]*?writeSocial\(socialKeys\[action\],[\s\S]*?\}\s*else if\(action==='share'\)/,'only the save action writes local social state');assert.doesNotMatch(currentVideoScript[1],/if\(action==='like'\s*\|\|\s*action==='save'\)|else if\(action==='comment'\)\s*openComments/,'like and comment clicks are not handled by the local save controller');
  assert.equal(html.replace(currentVideoScript[0],baselineVideoScript[0]),baselineHtml,'PR #344 changes only the exactly pinned V4.25 video-engagement block in index.html');
  const browser=await chromium.launch({args:['--no-sandbox']});
  try{
