@@ -87,7 +87,7 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const blocks=text=>[...text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
  let normalized=require('./helpers/seller-integration-baseline.cjs').withoutSellerPresentation(require('./helpers/seller-integration-baseline.cjs').withBaselineOwnerDelete(html,main));
  normalized=normalized.replace('service_provider_listings:item.details?.service_category || item.provider_type','service_provider_listings:item.provider_type').replace(/,\n    leasing:'Lizinq şirkətləri',insurance:'Avtomobil sığorta şirkətləri',sober_driver:'Ayıq sürücü şirkətləri'/,'');
- normalized=require('./helpers/homepage-baseline.cjs').normalizeV4251MarketplaceSpecs(normalized);
+ normalized=require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(normalized);
  assert.equal(normalized.includes(categoryDelta),false,'historical baseline normalization removes the verified V3.7 category delta');
  const v154Pattern=/<script id="austa-v154e-global-promotion-pagination">[\s\S]*?<\/script>/;
  const v154=normalized.match(v154Pattern)?.[0];assert.ok(v154,'V154-E script remains present');

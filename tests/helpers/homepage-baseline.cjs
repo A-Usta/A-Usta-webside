@@ -904,25 +904,32 @@ const v4251Files=Object.freeze({
  'mobile/src/components/MarketplaceScreens.tsx':'28a44a16633542928c846adbd27ac31534f11041ac8b2e2bdcaf15a704dc6c03',
  'supabase/migrations/20261210133249_v4251_price_history_reactivation.sql':'86a8907a4d0d89c52acd66e762c9442b813872a1aef27998e578b592988af43d',
  'tests/listing-cards-v36.test.cjs':'3dd456e40ab7cdff680ccafdfeffcdad5fbd06bf438f148b648355e84def2622',
- 'tests/listing-experience.browser.test.cjs':'8f78fa97b908f4f6f036d1f330e5bf6620e0a72d725cc133fac276a3e661f450',
+ 'tests/listing-experience.browser.test.cjs':'3a83c91a78dfc9cfd1ffeb3246b3264c99eeb0d3e3a9217d5e5fc19cece2638d',
  'tests/listing-detail-v36.browser.test.cjs':'2afd22ecc2eeb63d3928d04ac1be86e07a021255421d5b47307b15f2434960ae',
- 'tests/category-detail-presentation.test.cjs':'547285fbde2da5d4df88b3c8ebbde1f0a878bd8f4231988218b2f776d37029d0',
- 'tests/listing-metadata-partial.test.cjs':'0d9459e2880a1bf6e39c2f664d521dbd04f100044af9865bc49034a98047b9a1',
- 'tests/listing-validation.test.cjs':'1718e6cf3f29bd3db0afe8027c54dc49665e384c6d50436dc84f845d6d5e1a3e',
+ 'tests/category-detail-presentation.test.cjs':'75b04b69b4a49f277dd91631dedadb28dc7bc923e15d9444fd66f0c4d313c4b2',
+ 'tests/listing-metadata-partial.test.cjs':'b8105c81dbd3deda2601f42f066120f0fa0bf3031a1cb7368d5efd04ecf16b20',
+ 'tests/listing-validation.test.cjs':'14472e4eb837f7774a44877c537ea546b16b6641971b7ff679b0be405a638bfa',
  'tests/db/listing-price-reactivation.test.cjs':'a0246fd78e4f749252d31edacd25b0a11eb2bec4b17b3247091862875c87df4e'
 });
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
 exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);};
-exports.normalizeV4251MarketplaceSpecs=source=>{
+exports.normalizeV4251IndexDelta=source=>{
  const edits=[
   ["parts:[['part_name','Hissənin adı'],['part_category','Hissə kateqoriyası'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],","parts:[['part_name','Hissənin adı'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],"],
   ["accessories:[['accessory_name','Aksessuarın adı'],['accessory_type','Aksessuar növü'],['stock','Stok vəziyyəti']],","accessories:[['accessory_name','Aksessuarın adı'],['stock','Stok vəziyyəti']],"],
   ["water:[['water_type','Su nəqliyyatı növü'],['vessel_type','Qayıq / gəmi növü'],['length','Uzunluq'],['engine','Mühərrik']],","water:[['water_type','Su nəqliyyatı növü'],['engine','Mühərrik']],"],
   [`  const text=value=>{\n    if(typeof value==='boolean')return value?'Bəli':'Xeyr';\n    if(Array.isArray(value))return value.map(text).filter(Boolean).join(', ');\n    const scalar=vehicleText(value);\n    if(/^(?:\\{\\s*\\}|\\[\\s*\\])$/.test(scalar))return '';\n    const labels={sale:'Satış',rent:'İcarə',order:'Sifarişlə',new:'Yeni',used:'İşlənmiş',yes:'Bəli',no:'Xeyr',true:'Bəli',false:'Xeyr',available:'Mövcuddur',unavailable:'Mövcud deyil'};\n    return labels[scalar.toLocaleLowerCase('en-US')]||scalar;\n  };`,
-   `  const text=value=>{\n    const scalar=vehicleText(value);\n    return /^(?:\\{\\s*\\}|\\[\\s*\\])$/.test(scalar) ? '' : scalar;\n  };`]
+   `  const text=value=>{\n    const scalar=vehicleText(value);\n    return /^(?:\\{\\s*\\}|\\[\\s*\\])$/.test(scalar) ? '' : scalar;\n  };`],
+  [`.eq("has_video",true)\n        .gt("expires_at",new Date().toISOString())\n        .order(`,`.eq("has_video",true)\n        .order(`],
+  [`        const listingMedia=(mediaRows||[]).filter(row=>String(row.listing_id)===String(listing.id));\n        const media=listingMedia[0];`,
+   `        const media =\n          (mediaRows || []).find(\n            row=>\n              String(row.listing_id)===\n              String(listing.id)\n          );`],
+  [`          video:signed.signedUrl,\n          mediaCreatedAt:(()=>{const latest=listingMedia.reduce((value,row)=>Math.max(value,Date.parse(row.created_at||'')||0),0);return latest?new Date(latest).toISOString():listing.created_at;})()`,
+   `          video:signed.signedUrl`],
+  [`      prepared.sort((a,b)=>(Date.parse(b.mediaCreatedAt)||0)-(Date.parse(a.mediaCreatedAt)||0)||String(a.listingId).localeCompare(String(b.listingId)));\n      prepared.splice(12);\n`,``],
+  [`        card.dataset.v48Source="vehicle";\n        card.dataset.v48CreatedAt=item.mediaCreatedAt;\n`,``]
  ];
- for(const [from,to] of edits){const count=source.split(from).length-1;assert(count===0||count===1,'exact V4.25.1 category-detail metadata boundary');if(count)source=source.replace(from,to);}
+ for(const [from,to] of edits){const count=source.split(from).length-1;assert(count===0||count===1,'exact V4.25.1 reviewed index delta boundary');if(count)source=source.replace(from,to);}
  return source;
 };
 exports.assertV425Files=()=>{for(const [file,sha] of Object.entries(v425Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25 reviewed CSS: '+file);};

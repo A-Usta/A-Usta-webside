@@ -73,10 +73,15 @@ for(const [category,fields] of Object.entries(definitions)){
   assert.equal(f.c.window.attacked,undefined);
  });
 }
-for(const value of [null,undefined,'','   ','null','undefined','N/A','n/a','[object Object]','{}','{ }','[]','[ ]',[],{},['value'],{nested:'value'},true,false,NaN,Infinity])test('unusable detail scalar hidden: '+String(value),()=>{
+for(const value of [null,undefined,'','   ','null','undefined','N/A','n/a','[object Object]','{}','{ }','[]','[ ]',[],{}, {nested:'value'},NaN,Infinity])test('unusable detail scalar hidden: '+String(value),()=>{
  for(const [category,fields] of Object.entries(definitions)){
   const details=Object.fromEntries(fields.map(([key])=>[key,value]));assert.deepEqual(fixture().rows({category,details}),[]);
  }
+});
+test('public boolean and array values are localized without exposing object structure',()=>{
+ assert.deepEqual(fixture().rows({category:'parts',details:{part_name:'alternator',oem:false,compatibility:true,stock:['available','used']}}),[
+  ['Hissənin adı','alternator'],['OEM / kod','Xeyr'],['Uyğunluq','Bəli'],['Stok vəziyyəti','Mövcuddur, İşlənmiş']
+ ]);
 });
 for(const details of [null,undefined,[],['value'],'{"oem":"wrong"}',123])test('malformed details container hidden: '+JSON.stringify(details),()=>{
  assert.deepEqual(fixture().rows({category:'parts',details}),[]);
@@ -100,7 +105,7 @@ test('P1.1F presentation preserved outside three P1.1G listing boundaries',()=>{
  assert.ok(v154Raw,'V154-E remains mounted in current HTML');
  require('./helpers/v4322-feed-contract.cjs').assertCanonicalFeedIntegration(html);
  let normalizedHtml=require('./helpers/homepage-baseline.cjs').normalizeV48EscapedMarkupSeparators(require('./helpers/v4322-feed-contract.cjs').normalizeHistoricalV154(require("./helpers/homepage-baseline.cjs").normalizeV421Html(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html,{keepProtectedForms:true}))));
- normalizedHtml=require('./helpers/homepage-baseline.cjs').normalizeV4251MarketplaceSpecs(normalizedHtml);
+ normalizedHtml=require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(normalizedHtml);
  const normalizedBase=baseline.withoutSellerPresentation(base);
  const normalized=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base));
  // Compare reviewed P1.1G/form/media changes directly to their immutable merged
