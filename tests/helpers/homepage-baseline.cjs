@@ -842,7 +842,7 @@ const v4246Files=Object.freeze({
  'mobile/src/components/ServiceScreens.tsx':'303d320dce75bcbec73418568c4ad4d18f497748b5f79528db5efd3527e457ee',
  'mobile/tests/mobile-account.test.cjs':'6a0634b368161a7c98a81acfac7ae693862c31a494c84e42e024614b90f9baf7',
  'supabase/functions/_shared/whatsapp-webhook.mjs':'5f1658be9d34ae14e89bb96455d8c6573e4af9c6ecc64ca0ff409e55deea7132',
- 'supabase/functions/whatsapp-webhook/index.ts':'42b167e0b9ba00a396bcef5a41d711a083cbef2e7ec07bf2b72e84a76e309439',
+ 'supabase/functions/whatsapp-webhook/index.ts':'40fa1b64b6541b32c92bd4a3b5a36d64e6440db4da15feee42ccaf86e8a177c3',
  'supabase/migrations/20261210130000_v4249_whatsapp_coexistence.sql':'8682f869e0a1b6b5e6a2021ab22a6d954f1b2b8172d867613a23dba2e50510f2',
  'supabase/migrations/20261210100000_v4246_whatsapp_support_inbox.sql':'22c19a47b2b339c88cac72e3841543ec1a6595b3756b192ce9c7b24afe89ca16',
  'supabase/migrations/20261210110000_v4246_legal_draft_review_reconsent.sql':'996cbfb58650c7a50905c5cedfaf40df82ac2829a1dd8743152e45d4c4bf7cbc',
@@ -851,11 +851,21 @@ const v4246Files=Object.freeze({
  'tests/v4246-legal-pages.browser.test.cjs':'e016793ef9dc1ed7b64be00615e22881f825071014245ccc92e9fa2c1d3249a9',
  'tests/whatsapp-webhook.test.cjs':'ac50c7214ad40f67a52e8836623ae9eaa8ea328a3f2921381ea231c2433976db',
  'docs/WHATSAPP-OTP-SETUP.md':'f7a8ba20b43f1afd1d7f513efb44f1616f17b0ca8ec0971c180149ca11cbce4b',
- 'docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md':'bf22662b17d708e9d6adc8ce6d856dacca0b4f743dac04f44a076e7b882164b8',
+ 'docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md':'d5dbeb3bc6b125c91947ac5d94d51624923c3c6f7587551a79e6ab3baf7ec0ff',
  'docs/V4246-WHATSAPP-SUPPORT-TEMPLATES.md':'9fa5ab0d15548d041d0f4450be5009446be0b16edbc71d130a18cd0d838a6f0f'
 });
-exports.v4246ExactScopeExclusions=Object.freeze(Object.keys(v4246Files).filter(p=>p.startsWith('assets/')||p.startsWith('backend/')||p.startsWith('supabase/')||p==='info/privacy.html'||p==='info/terms.html'||p==='docs/WHATSAPP-OTP-SETUP.md'||p==='docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md').map(p=>':(exclude)'+p));
+const v42410Files=Object.freeze({
+ 'docs/V42410-META-APP-REVIEW-PLAN.md':'7f7314d6baffbc949ffc09012aaf880052bf1575a107a01c7ecf6d3d82f5aee2',
+ 'info/data-deletion.html':'3d6beebe6b89be5ab8f7226d14bd493b70458c9dd024bcd28b55c7a796307267',
+ 'supabase/functions/_shared/meta-data-deletion.mjs':'a3ab9a1ed530369999ad1022026ccfa6fbf37536966e914222958e0987d77618',
+ 'supabase/functions/meta-data-deletion/index.ts':'ba1d99e55589ef96e5cab7eb7307dc7761b75e946645a290b1ea1dee0e58c9bd',
+ 'supabase/migrations/20261210150000_v42410_meta_data_deletion_callback.sql':'63ddd49d41afde03778f1c1891fdc678f714f03ec4ebc10243954a72a6a64045',
+ 'tests/db/v42410-meta-data-deletion.test.cjs':'fb81731fcf2edb1930430b1b11634680b396d5eb8ee0b0b70a0ae524d7da43d8',
+ 'tests/meta-data-deletion.test.cjs':'7e9cb66577a09fb298ead0966c33be2a858d6a244998f3c95a3930cbdb2d6329'
+});
+exports.v4246ExactScopeExclusions=Object.freeze([...Object.keys(v4246Files),...Object.keys(v42410Files)].filter(p=>p.startsWith('assets/')||p.startsWith('backend/')||p.startsWith('supabase/')||p==='info/privacy.html'||p==='info/terms.html'||p==='info/data-deletion.html'||p==='docs/WHATSAPP-OTP-SETUP.md'||p==='docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md'||p==='docs/V4246-WHATSAPP-SUPPORT-TEMPLATES.md'||p==='docs/V42410-META-APP-REVIEW-PLAN.md'||p==='tests/db/v4246-legal-draft-reconsent.test.cjs'||p==='tests/db/v4246-whatsapp-support-inbox.test.cjs'||p==='tests/db/v42410-meta-data-deletion.test.cjs'||p==='tests/v4246-legal-pages.browser.test.cjs'||p==='tests/meta-data-deletion.test.cjs').map(p=>':(exclude)'+p));
 exports.assertV4246Files=()=>{for(const [file,sha] of Object.entries(v4246Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.6 reviewed file: '+file);};
+exports.assertV42410Files=()=>{for(const [file,sha] of Object.entries(v42410Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.10 reviewed file: '+file);};
 exports.v4241ExactScopeExclusions=Object.freeze([
  ':(exclude)backend/a-usta56/src/services/provider-service-pricing.ts',
  ':(exclude)assets/account/provider-tariffs-admin.js',
@@ -875,8 +885,8 @@ files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2b
 files["supabase/migrations/20261205150000_v420_vehicle_maintenance_reminders.sql"]="cbbc862ba6ab65d8a8c9b7090a6bfdc050586f35baf90d3fb3132da3c05b5b31";
 files["supabase/migrations/20261205160000_v420_maintenance_completion_push_order.sql"]="f4262d5c6d08f93d2fab0ab1ba3af69dadb14526098b67e8cfbe10d8a697c2ed";
 files["assets/account/provider-tariffs-admin.js"]="5fdde43daf468304347160f4df8da7739aa30e2e60c987fb72332947d24a04f1";
-exports.isReviewedFile=p=>{if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}return false;};
-exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();};
+exports.isReviewedFile=p=>{if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}return false;};
+exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();};
 
 const campaignFrom=" // Existing category callers retain side-only placement; Home explicitly opts into TOP.\n if(options.placements!==undefined&&!Array.isArray(options.placements))throw new Error('Reklam yerl\u0259\u015fimi d\u00fczg\u00fcn deyil.');\n const placementSlots=options.placements===undefined?slots.filter(slot=>slot!=='marketplace_top'):[...new Set(options.placements)].filter(slot=>slots.includes(slot));\n for(const slot of placementSlots){",campaignTo=" // Category pages currently mount only side placements; keep TOP campaign support for future placement.\n for(const slot of slots.filter(slot=>slot!=='marketplace_top')){";
 exports.normalizeCampaigns=text=>{if(!text.includes(campaignFrom))return text;assert.equal(text.split(campaignFrom).length,2,"exact reviewed placement opt-in");return text.replace(campaignFrom,()=>campaignTo);};

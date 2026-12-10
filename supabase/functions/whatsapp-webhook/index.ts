@@ -8,7 +8,7 @@ const response = (status: number, body: string, contentType = 'application/json;
 
 Deno.serve(async (request: Request) => {
   if (request.method === 'GET') {
-    const token=Deno.env.get('META_WA_WEBHOOK_VERIFY_TOKEN')||'';
+    const token=Deno.env.get('AUSTA_TEST_META_WEBHOOK_VERIFY_TOKEN')||'';
     if (!isSecureWebhookVerifyToken(token)) return response(503, JSON.stringify({ error: 'verification_not_configured' }));
     const challenge = safeWebhookChallenge(new URL(request.url).searchParams, token);
     return challenge === null ? response(403, JSON.stringify({ error: 'verification_failed' })) : response(200, challenge, 'text/plain; charset=utf-8');
@@ -19,7 +19,7 @@ Deno.serve(async (request: Request) => {
 
   const rawBody = await request.text().catch(() => '');
   if (!rawBody || new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) return response(413, JSON.stringify({ error: 'payload_too_large' }));
-  const appSecret = Deno.env.get('META_WA_APP_SECRET') || '';
+  const appSecret = Deno.env.get('AUSTA_TEST_META_APP_SECRET') || '';
   if (!(await verifyMetaSignature(rawBody, request.headers.get('x-hub-signature-256') || '', appSecret))) {
     return response(401, JSON.stringify({ error: 'invalid_signature' }));
   }
@@ -27,8 +27,8 @@ Deno.serve(async (request: Request) => {
   let payload: unknown;
   try { payload = JSON.parse(rawBody); } catch { return response(400, JSON.stringify({ error: 'invalid_payload' })); }
   const events = safeStatusEvents(payload);
-  const phoneNumberId = Deno.env.get('META_WA_PHONE_NUMBER_ID') || '';
-  const expectedWabaId=Deno.env.get('META_WA_WABA_ID')||'';
+  const phoneNumberId = Deno.env.get('AUSTA_TEST_META_PHONE_NUMBER_ID') || '';
+  const expectedWabaId=Deno.env.get('AUSTA_TEST_META_WABA_ID')||'';
   const coexistence = safeCoexistenceEvents(payload, phoneNumberId, Math.floor(Date.now()/1000), expectedWabaId);
   if (coexistence.overflow) return response(413, JSON.stringify({ error: 'coexistence_payload_over_sync_limit' }));
   if (!events.length && !coexistence.messages.length && !coexistence.contacts.length && !coexistence.accountUpdates.length && !coexistence.historyProgress.length && !coexistence.historyNotices.length) return response(200, 'EVENT_RECEIVED', 'text/plain; charset=utf-8');

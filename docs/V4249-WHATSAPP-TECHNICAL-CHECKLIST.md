@@ -14,7 +14,7 @@ This is a TEST-only deployment plan. It does not activate the Meta app, transfer
 
 Set values only in the TEST secret manager. Never commit or return their values.
 
-1. TEST Supabase Edge Function `whatsapp-webhook`: `META_WA_WEBHOOK_VERIFY_TOKEN` (random URL-safe value, at least 32 characters), `META_WA_APP_SECRET`, `META_WA_PHONE_NUMBER_ID`, `META_WA_WABA_ID`; retain its existing TEST-only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` configuration.
+1. TEST Supabase Edge Function `whatsapp-webhook`: `AUSTA_TEST_META_WEBHOOK_VERIFY_TOKEN` (random URL-safe value, at least 32 characters), `AUSTA_TEST_META_APP_SECRET`, `AUSTA_TEST_META_PHONE_NUMBER_ID`, and `AUSTA_TEST_META_WABA_ID`; retain the existing OTP-only `META_WA_*` settings without reusing them for webhook verification.
 2. Render TEST backend: `AUSTA_ENV=test` and `SUPABASE_URL=https://xnhxneziasqthkhhntkv.supabase.co`. The proxy intentionally refuses all other Supabase project hosts. It does not need the Meta App Secret, Verify token, or Cloud API access token.
 3. Apply migration `20261210130000_v4249_whatsapp_coexistence.sql` to TEST after the existing V4.24.6 WhatsApp inbox migration; run DB contracts before using the callback.
 4. Deploy only the `whatsapp-webhook` Edge Function and the TEST Render service from this PR branch. Do not change production settings.
@@ -22,7 +22,7 @@ Set values only in the TEST secret manager. Never commit or return their values.
 ## Meta owner checklist — after TEST deployment is ready
 
 - Verify the WhatsApp account ID/WABA and Phone Number ID independently in Meta; they are distinct IDs.
-- Set Callback URL to the Render TEST callback above and enter the same Verify token set in TEST Supabase secrets. Verify & Save from the Meta dashboard.
+- Set Callback URL to the Render TEST callback above and enter the `AUSTA_TEST_META_WEBHOOK_VERIFY_TOKEN` value from TEST Supabase secrets. The webhook uses TEST-only `AUSTA_TEST_META_APP_SECRET`, `AUSTA_TEST_META_PHONE_NUMBER_ID`, and `AUSTA_TEST_META_WABA_ID`; OTP's existing Meta credentials are untouched. Do not configure or activate the live Meta callback during this TEST readiness task.
 - Subscribe the app to `messages`, `account_update`, `history`, `smb_app_state_sync`, and `smb_message_echoes`.
 - Complete Embedded Signup v4/v5 Coexistence for the existing number, then request contacts and history sync only after the owner accepts sharing. Meta documents that history sync is time-limited after onboarding and must not be started until this receiver is ready.
 - Use a specifically approved TEST recipient for any future live message. No live send or receive is part of this code-only readiness work.
