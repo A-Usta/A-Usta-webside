@@ -825,11 +825,13 @@ const v4246Files=Object.freeze({
  '.github/workflows/main.yml':'64d76647870bc522b08eab30db45af486852d8c5240986715ba483d3e27fcd78',
  'assets/account/personal-account.js':'095b3a4e2da4657f8f6966a803947e80550e6f941c6e25c7f9fca46b414405d6',
  'assets/account/web-auth.js':'807f9e7bf7d7ff26ceaa8959bec1ffc49e63af3f7a849e40ecf5b86133a27bf5',
- 'assets/account/whatsapp-support-admin.js':'be15d88c49d220809761c8b2e05dd47b753bb1d67501c5ed28961c72eee8de7c',
+ 'assets/account/whatsapp-support-admin.js':'baaeaaee2cae3965d0e6b92ee4444f2d7a072e128a2d429af8383af4a2d98f4b',
  'backend/a-usta56/.env.example':'e3276a55607be05845459071a8dd2f2b533467076be857e46dc33c810f278119',
  'backend/a-usta56/package.json':'1c16f02cd03ff87c5f86071f7b4cc205f8f072fc78f2cc697b9edb8d5dba6e46',
- 'backend/a-usta56/src/config/server.ts':'5f002a080111787b40457b13b3c762298caa6c17c3c620f2450c2bab100d4832',
- 'backend/a-usta56/src/routes/whatsapp-support.ts':'88e4a3399024e5098d7fad12aa6748df3a7295176d45c3aadbf37be21c0a873c',
+ 'backend/a-usta56/src/config/server.ts':'9be7bfa1675b8ef85e9f4ca662a9c79ec05b32474fd2d69c1b6eb1b1b402ed33',
+ 'backend/a-usta56/src/routes/whatsapp-support.ts':'7ca5f6c004b0762c0a5963dcd051af2960504c351398444a1a5a7a3f4d3a5b52',
+ 'backend/a-usta56/src/routes/whatsapp-webhook-proxy.ts':'567fa0abb2beb376f6558d23c6ed2f7be69ebf925f23840ce7f425a1b4f8ca7f',
+ 'backend/a-usta56/tests/whatsapp-webhook-proxy.test.ts':'cebe9faf1419c2422ffcb71221de90617b6e3a08008cd4fd76e19c4218102d96',
  'backend/a-usta56/tests/whatsapp-support.test.ts':'71feb0334fa16bd51bfe6a769e279e201c9e3820403f64aa0a02a977c46de4a2',
  'info/index.html':'fbcebbcf5389016f7c7f42ea7a057ad3a9c465ba192ef7b2691c729fb60f42bc',
  'info/privacy.html':'c25ec631d202aa00560ebed0ad1774ea42a87b2c45f158af904c02e66d21bb0b',
@@ -839,17 +841,20 @@ const v4246Files=Object.freeze({
  'mobile/src/components/MarketplaceScreens.tsx':'bd0477701d5fd9c804615bf9bb49f22657e6b7c461e8f694cc49d69474ea77dc',
  'mobile/src/components/ServiceScreens.tsx':'303d320dce75bcbec73418568c4ad4d18f497748b5f79528db5efd3527e457ee',
  'mobile/tests/mobile-account.test.cjs':'6a0634b368161a7c98a81acfac7ae693862c31a494c84e42e024614b90f9baf7',
- 'supabase/functions/_shared/whatsapp-webhook.mjs':'59797740488430e16c1af498684ae894a86964a6b484630ec79424ac0bf36d7b',
- 'supabase/functions/whatsapp-webhook/index.ts':'ad06ec75d0b7d96abc7e2cca5feb2025863096909dfd290dddd5b8f7a2a462f9',
+ 'supabase/functions/_shared/whatsapp-webhook.mjs':'146cc341606802c1a9acbf57a498f6dadf0e99984746fafbbec6dca728bdf1f0',
+ 'supabase/functions/whatsapp-webhook/index.ts':'f6a8cbd770ceefa70c5ca8e17179e57ccdc44ef72102be16b3e12cf57fd1f318',
+ 'supabase/migrations/20261210130000_v4249_whatsapp_coexistence.sql':'193fef8be6b8b4fe6e51f8719fef4b4294607b07ab47c4a2fe9ca467c165fca5',
  'supabase/migrations/20261210100000_v4246_whatsapp_support_inbox.sql':'22c19a47b2b339c88cac72e3841543ec1a6595b3756b192ce9c7b24afe89ca16',
  'supabase/migrations/20261210110000_v4246_legal_draft_review_reconsent.sql':'996cbfb58650c7a50905c5cedfaf40df82ac2829a1dd8743152e45d4c4bf7cbc',
  'tests/db/v4246-legal-draft-reconsent.test.cjs':'7c0c1246834d8f3352fe14595ebaba6fe0df875851b75f26bb13109e30d0b3c0',
- 'tests/db/v4246-whatsapp-support-inbox.test.cjs':'5b85a8b01a913fc58892f76086ad0da338558783fbdcf13a0005a869877d1857',
+ 'tests/db/v4246-whatsapp-support-inbox.test.cjs':'44083841937247f9f4c06e6a880438e311ac98710d86d84ee05f86128c9d7cdb',
  'tests/v4246-legal-pages.browser.test.cjs':'e016793ef9dc1ed7b64be00615e22881f825071014245ccc92e9fa2c1d3249a9',
- 'tests/whatsapp-webhook.test.cjs':'2ab3642888197265287b32a30a8af86a44a8631c1fe38349d63f37590f561d62',
+ 'tests/whatsapp-webhook.test.cjs':'0c307bbb1e4bca454d9c24c4e98643a199dff2e86dd310da28e29ce0352e813c',
+ 'docs/WHATSAPP-OTP-SETUP.md':'f7a8ba20b43f1afd1d7f513efb44f1616f17b0ca8ec0971c180149ca11cbce4b',
+ 'docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md':'ffa98c2f8d04898e64a56279cef0d9e9e3528a80100e559dfd4a2ca330baf9d6',
  'docs/V4246-WHATSAPP-SUPPORT-TEMPLATES.md':'9fa5ab0d15548d041d0f4450be5009446be0b16edbc71d130a18cd0d838a6f0f'
 });
-exports.v4246ExactScopeExclusions=Object.freeze(Object.keys(v4246Files).filter(p=>p.startsWith('assets/')||p.startsWith('backend/')||p.startsWith('supabase/')||p==='info/privacy.html'||p==='info/terms.html').map(p=>':(exclude)'+p));
+exports.v4246ExactScopeExclusions=Object.freeze(Object.keys(v4246Files).filter(p=>p.startsWith('assets/')||p.startsWith('backend/')||p.startsWith('supabase/')||p==='info/privacy.html'||p==='info/terms.html'||p==='docs/WHATSAPP-OTP-SETUP.md'||p==='docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md').map(p=>':(exclude)'+p));
 exports.assertV4246Files=()=>{for(const [file,sha] of Object.entries(v4246Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.6 reviewed file: '+file);};
 exports.v4241ExactScopeExclusions=Object.freeze([
  ':(exclude)backend/a-usta56/src/services/provider-service-pricing.ts',
