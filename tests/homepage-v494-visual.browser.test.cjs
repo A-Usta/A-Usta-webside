@@ -73,8 +73,8 @@ test('V4.9.4 compact search, legal contact and five functional service cards at 
   assert.deepEqual(await promotion.locator('.v341-store-name').allTextContents(),['App Store','Google Play']);assert.deepEqual(await promotion.locator('.v341-store-state').allTextContents(),['Tətbiq hələ mağazada yayımlanmayıb','Tətbiq hələ mağazada yayımlanmayıb']);
   const contact=promotion.locator('[data-company-contact="promotion"]');
   assert.equal(await contact.locator('strong').innerText(),'USTALINE MMC');
-  assert.equal(await contact.locator('.austa-contact-whatsapp').innerText(),'WhatsApp: +994 99 234 27 62');
-  assert.equal(await contact.locator('.austa-contact-email').innerText(),'E-poçt: austa@a-usta.az');
+  assert.equal(await contact.locator('.austa-contact-whatsapp').innerText(),'+994 99 234 27 62');
+  assert.equal(await contact.locator('.austa-contact-email').innerText(),'austa@a-usta.az');assert.equal(await contact.locator('.austa-contact-whatsapp svg').count(),1);assert.equal(await contact.locator('.austa-contact-email svg').count(),1);
   assert.equal(await contact.locator('.austa-contact-copy p').innerText(),'Yalnız WhatsApp vasitəsilə — bizə yazın, sizə köməklik göstərək!');
   assert.equal(await page.locator('.v343-contact-strip').count(),0);
   const storesBox=await promotion.locator('.v34-stores').boundingBox(),contactBox=await contact.boundingBox();

@@ -967,14 +967,21 @@ const v4253Files=Object.freeze({
  'assets/homepage/homepage.js':'fd12c09fddaa16eda2908359db141951627daaff46d32f4a0ea973a458849943',
  'assets/homepage/homepage.css':'71c6a2415af3fb548c30706bd8af10caa93cb811223dc828c6e63c4e3771b1b6',
  'assets/homepage/company-contact.js':'cc9911d977a930eb75917c73c18fd3a26c6eb4c4080e2698aa420959389f32d4',
- '.github/workflows/main.yml':'8db51ee2f69c34d7584bde5b2eab4ff1e39f6f3611b1f02654933717c4bcc78c'
+ '.github/workflows/main.yml':'8db51ee2f69c34d7584bde5b2eab4ff1e39f6f3611b1f02654933717c4bcc78c',
+ 'tests/homepage-v34.browser.test.cjs':'db5ad8f4f808529d32aa98f6929720eae49de45e0c0115660e62fa260045eae4',
+ 'tests/homepage-v35.browser.test.cjs':'480d2ac3c1a4dbeaa88f4a0e1976ac31dfa894e3bca416bff482b5b623fd9028',
+ 'tests/homepage-v494-visual.browser.test.cjs':'f95b658a7d1ef97d703ea8f7a3377be63aad318af237953ecbc4a66c513bc83f',
+ 'tests/listing-validation.test.cjs':'39ebb6467f38af8f180ffdcbb4226754646b0f65693ef1292555097dcd201ed8',
+ 'tests/listing-metadata-partial.test.cjs':'93773456160fb8431a2081e311a1e55647ed8551ea6420a05fa1d1bce0a3661f',
+ 'tests/v4253-footer.browser.test.cjs':'a0f0c40a3287d6851a0cf7e429f307620ca5037229a08666fb1601c76f71b329',
+ 'tests/db/seller-eligibility.test.cjs':'e8d8c0449e70398592152cf915dc86a817489d2710b2dccf066a6f3ec592ad9e'
 });
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
 exports.v4252ExactScopeExclusions=Object.freeze(Object.keys(v4252Files).map(p=>':(exclude)'+p));
 exports.v4253ExactScopeExclusions=Object.freeze(Object.keys(v4253Files).map(p=>':(exclude)'+p));
 exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files))if(!Object.hasOwn(v4252Files,file))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);};
-exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);};
+exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files)){if(typeof v4253Files!=='undefined'&&Object.hasOwn(v4253Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);}};
 exports.assertV4253Files=()=>{for(const [file,sha] of Object.entries(v4253Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.3 reviewed footer file: '+file);};
 exports.normalizeV4251IndexDelta=source=>{
  const edits=[
