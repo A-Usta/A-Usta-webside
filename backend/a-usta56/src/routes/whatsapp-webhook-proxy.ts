@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 type ProxyOptions = { fetchImpl?: typeof fetch; env?: NodeJS.ProcessEnv };
-const BODY_LIMIT = 2 * 1024 * 1024;
+const BODY_LIMIT = 8 * 1024 * 1024;
 const TEST_SUPABASE_HOST = "xnhxneziasqthkhhntkv.supabase.co";
 
 function testWebhookTarget(env: NodeJS.ProcessEnv) {
