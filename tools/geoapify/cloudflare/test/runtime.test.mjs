@@ -179,17 +179,17 @@ test("actual SQLite concurrent global budget, many principals, persistent restar
     240,
   );
 });
-test("cookie reset cannot reset principal daily budget; session issuance is bounded", async () => {
-  const r = await mf.dispatchFetch(origin + "/map-api/session", {
+test("cookie-free session issuance is bounded for an isolated principal", async () => {
+  const peer = "192.0.2.77";
+  const issue = () => mf.dispatchFetch(origin + "/map-api/session", {
     method: "POST",
-    headers: { ...common, "X-AUSTA-Map-Session": "1" },
+    headers: { ...common, "CF-Connecting-IP": peer, "X-AUSTA-Map-Session": "1" },
   });
-  assert.equal(r.status, 200);
-  const blocked = await mf.dispatchFetch(origin + "/map-api/session", {
-    method: "POST",
-    headers: { ...common, "X-AUSTA-Map-Session": "1" },
-  });
-  assert.equal(blocked.status, 429);
+  assert.equal((await issue()).status, 200);
+  assert.equal((await issue()).status, 200);
+  assert.equal((await issue()).status, 429);
+  // Clearing cookies cannot reset the peer's issuance allowance.
+  assert.equal((await issue()).status, 429);
 });
 test("per-principal daily cap rejects the eleventh concurrent 12-unit reservation", async()=>{
  const requests=Array.from({length:20},(_,i)=>mf.dispatchFetch(origin+'/__perpeer?key='+String(i).padStart(64,'a')+'&subject='+'c'.repeat(64)));

@@ -5,6 +5,17 @@ const id='11111111-1111-4111-8111-111111111111';
 const normalizeReviewedServiceUi=require('./helpers/v4224-service-flow-baseline.cjs').normalizeReviewedServiceUi;
 function normalizeHistoricalServicePage(source){
   source=require('./helpers/p2f1-baseline.cjs').normalize(require('./helpers/personal-account-baseline.cjs').normalize(normalizeReviewedServiceUi(source)));
+  const approvedCreateDispatch=cp.execFileSync('git',['show','b36badbc5e4535975915bd0450435aa4fdb4b3d4:index.html'],{cwd:root,encoding:'utf8',maxBuffer:6e6});
+  const start='async function createBackendServiceOrder(',end='function openProtected(';const currentStart=source.indexOf(start),currentEnd=source.indexOf(end,currentStart),baseStart=approvedCreateDispatch.indexOf(start),baseEnd=approvedCreateDispatch.indexOf(end,baseStart);
+  assert(currentStart>=0&&currentEnd>currentStart&&baseStart>=0&&baseEnd>baseStart,'reviewed service create/dispatch wrapper boundaries');
+  const current=source.slice(currentStart,currentEnd),baseline=approvedCreateDispatch.slice(baseStart,baseEnd);
+  assert.equal(require('node:crypto').createHash('sha256').update(current).digest('hex'),'5d6218fd870ea1b46f30f031eddcb0e4b232ce41a9cf953a47551c91732bcb93','exact V4.22.4 service create/dispatch wrapper');
+  source=source.replace(current,baseline);
+  const formStart='function openProtected(',formEnd='function lockOldUstaUI(',currentFormStart=source.indexOf(formStart),currentFormEnd=source.indexOf(formEnd,currentFormStart),baseFormStart=approvedCreateDispatch.indexOf(formStart),baseFormEnd=approvedCreateDispatch.indexOf(formEnd,baseFormStart);
+  assert(currentFormStart>=0&&currentFormEnd>currentFormStart&&baseFormStart>=0&&baseFormEnd>baseFormStart,'reviewed protected-service form boundaries');
+  const currentForm=source.slice(currentFormStart,currentFormEnd),baselineForm=approvedCreateDispatch.slice(baseFormStart,baseFormEnd);
+  assert.equal(require('node:crypto').createHash('sha256').update(currentForm).digest('hex'),'5664f6901b81d8c7f53844e74ccce130231c9af94798fe9b44b64848227a81ab','exact V4.22.4 protected form after selector removal');
+  source=source.replace(currentForm,baselineForm);
   const legacyRoutingGuard="if(!b||b.closest('#austaAccountModal'))return;";
   const reviewedOrdersGuard="if(b.closest('#austaAccountModal')&&(b.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(b.innerText||b.textContent||'')))return;";
   if(source.includes(legacyRoutingGuard)){
@@ -27,6 +38,7 @@ function fixture({create=()=>reply({order:{id}},201),dispatch=()=>reply(offered)
   const calls=[],result={innerHTML:''},button={disabled:false},target={querySelector:()=>null};
   const c={qs:[['Question','text']],name:'Usta çağır',N:String,E:s=>String(s).replace(/[<>&]/g,'_'),
     AUSTA_API_BASE:'https://isolated.invalid',crypto:{randomUUID:()=> '55555555-5555-4555-8555-555555555555'},FormData:class{get(){return value;}},
+    selectedTariff:null,selectedEstimate:null,selectedQuantity:null,
     o:{querySelector:s=>s.startsWith('button')?button:result},
     window:{AUSTA_SUPABASE:{auth:{getUser:async()=>({data:{user:{id:'fixture-user'}}}),getSession:async()=>({data:{session:session?{access_token:'fixture-token'}:null}})}},AUSTA_LOCATION_CORE:{getCurrentPosition:async()=>({latitude:40,longitude:49})}},
     fetch:async(url,options)=>{calls.push({url,options});return url.endsWith('/dispatch')?dispatch():create();},console:{error(){}}};

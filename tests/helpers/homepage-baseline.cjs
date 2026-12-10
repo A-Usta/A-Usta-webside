@@ -59,7 +59,7 @@ function normalizeV412ListingPublish(html){
 const v421Scripts={
   "austa-v26-final-fix": ["f5e2fd6d053ac0ab4fd3944e72ebbfd27161fb3d75a17414b23b99fb294399c8","33ca571c27fa7faa442e2b906ac21732127c81504f1a95320ce788e069ae79c3"],
   "austa-v31-final-repair": ["7c2a20a785c69d65aeb7401c55ad8ae19f2ea2da79fda829b589eb6875251f51","b60e84efcd4e6696800f368e3f6a485c5f0daaaacaec8af4d732aca7219c8515"],
-  "austa-v55-protected-service-forms": ["0d8eecadb550dfca24818c32c9035d4710b9513e96243ac11bcc8e5ed7084976","04bfc881c2c94f5425d1fd56484baacb78cc2b77bab053765986e2336399fc4b"],
+  "austa-v55-protected-service-forms": ["d77bfc9db4a2a95295f3b207c812ae0c3ce18c4b2c27b869d5f811a9bf69bbe0","04bfc881c2c94f5425d1fd56484baacb78cc2b77bab053765986e2336399fc4b"],
   "austa-real-provider-service-flow": [
     "bc918ba35bc09a250740473741b642ce021ac7273c47871ba6e62104c7fdd4d0",
     "5e341ab386fdbb45ba547d880c77d55f65c2db735e40d5fdfa3962707f463235"
@@ -402,6 +402,9 @@ function normalizeV4228MediaHelpCopy(html){
 }
 exports.normalize=html=>normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html))))));
 const files={
+ "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
+ "backend/a-usta56/tests/provider-service-tariffs.test.ts": "3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb",
+
  "assets/homepage/v48-homepage.js": "323385d4466fe6abc02e7e3f9fd24bb461c44ce01eabe99e89052fbfecb300cb",
  "assets/homepage/v48-homepage.css": "3dc85c10e557849a382989566c0b4644c7381af7c4126e8f90b5d593a20eb838",
  "assets/runtime/environment.js": "44c719cdf9cab0a7a328d4149e025dad1abcc0a2dd55dc47700684368fcd53f4",
@@ -415,7 +418,7 @@ const files={
  "tools/geoapify/cloudflare/package.json": "87806f4ff58f064988e93a4192a385b40a414144d16bcc8752685b4ad3368cf9",
  "tools/geoapify/cloudflare/policy.mjs": "9ea15cfd7c5ae600c835308caf45147b09bf6fbdc5d5eddbcbf6c030d477ef5a",
  "tools/geoapify/cloudflare/test/policy.test.mjs": "b0897362d8e59d748ed7b1129d43342617ca1394b75a7fd7f5eb668a00da0093",
- "tools/geoapify/cloudflare/test/runtime.test.mjs": "592a3e86154ce643f331e79128abad0777551e624dad9453ddfde4fd0c322f3d",
+ "tools/geoapify/cloudflare/test/runtime.test.mjs": "b776434a1634407e2cc174bf71f9edab914e0975b561e2190f95ccef8b167ff4",
  "tools/geoapify/cloudflare/test-providers.js": "83641ae7c08f87711839b720a87285edac67b363edf68e3a70f6dc55763dd1f9",
  "tools/geoapify/cloudflare/test/hosted-provider-rollback.sql": "87a26bfeddbeefef53496f0868c38294ab38c7365d80fcca799d73d002af6a81",
  "tools/geoapify/cloudflare/PAGES-RELEASE.md": "c54b1bf15269327450c2025038d9d90d95d5542ef461997e7f65d5a6118db76d",
@@ -511,7 +514,7 @@ const files={
  "assets/marketplace/listing-detail-v38.css": "393023a1d60985947870cd282167c4e6face011ea2fa99eda6078f5d728d4814",
  "assets/marketplace/seller-messaging.js": "60d7aed55f260bceee70f8f35f4fe1a5c77efd898525f0bfc2151dc9b560d157",
  "assets/account/my-vehicles.js": "90b0e2ea04ad2c602dc804d0a9e18fd19b93eaf8c29e22b8c794a2a3c0483864",
- "assets/account/web-auth.js": "63ed307e224ab0c584fd94f56c0c307f7b65d20c55c6594a4c8c66eb5bb07f2e",
+ "assets/account/web-auth.js": "807f9e7bf7d7ff26ceaa8959bec1ffc49e63af3f7a849e40ecf5b86133a27bf5",
  "assets/account/account-page-v415.css": "d8bc5359219fb9b0d2db09581664417fe320c6b57d63ed959e049942b2bfc64f",
   "assets/marketplace/listing-fullscreen.css": "90b7be1df560be653061582359ef3b8034b74f6ca831ad04f1c6bd3fc59dd284",
  "assets/vehicle/selector.js": "ae0abca3e23abb1d3db29d0b48d4e20c78a42a8f31709387312ca1764f2027fe",
@@ -813,11 +816,77 @@ exports.v4224ExactScopeExclusions=Object.freeze([
  ':(exclude)tests/marketplace-has-video.test.cjs',
  ':(exclude)tests/personal-account.test.cjs'
 ]);
+exports.v4245ExactScopeExclusions=Object.freeze([
+ ':(exclude)backend/a-usta56/src/notifications/whatsapp-business.ts',
+ ':(exclude)backend/a-usta56/tests/whatsapp-business.test.ts'
+]);
+const v4246Files=Object.freeze({
+ '.github/workflows/frontend-click-first-paint.yml':'54f95c259e211f5aa15e6e8b4f25b477df107c7bcaf1870fede63478e02d1473',
+ '.github/workflows/main.yml':'64d76647870bc522b08eab30db45af486852d8c5240986715ba483d3e27fcd78',
+ 'assets/account/personal-account.js':'095b3a4e2da4657f8f6966a803947e80550e6f941c6e25c7f9fca46b414405d6',
+ 'assets/account/web-auth.js':'807f9e7bf7d7ff26ceaa8959bec1ffc49e63af3f7a849e40ecf5b86133a27bf5',
+ 'assets/account/whatsapp-support-admin.js':'baaeaaee2cae3965d0e6b92ee4444f2d7a072e128a2d429af8383af4a2d98f4b',
+ 'backend/a-usta56/.env.example':'e3276a55607be05845459071a8dd2f2b533467076be857e46dc33c810f278119',
+ 'backend/a-usta56/package.json':'1c16f02cd03ff87c5f86071f7b4cc205f8f072fc78f2cc697b9edb8d5dba6e46',
+ 'backend/a-usta56/src/config/server.ts':'9be7bfa1675b8ef85e9f4ca662a9c79ec05b32474fd2d69c1b6eb1b1b402ed33',
+ 'backend/a-usta56/src/routes/whatsapp-support.ts':'7ca5f6c004b0762c0a5963dcd051af2960504c351398444a1a5a7a3f4d3a5b52',
+ 'backend/a-usta56/src/routes/whatsapp-webhook-proxy.ts':'7a4ff7f010aa643935d03fdd9e9b1b7f6efd2acb28bc774edd77ecc925a50138',
+ 'backend/a-usta56/tests/whatsapp-webhook-proxy.test.ts':'cebe9faf1419c2422ffcb71221de90617b6e3a08008cd4fd76e19c4218102d96',
+ 'backend/a-usta56/tests/whatsapp-support.test.ts':'71feb0334fa16bd51bfe6a769e279e201c9e3820403f64aa0a02a977c46de4a2',
+ 'info/index.html':'fbcebbcf5389016f7c7f42ea7a057ad3a9c465ba192ef7b2691c729fb60f42bc',
+ 'info/privacy.html':'c25ec631d202aa00560ebed0ad1774ea42a87b2c45f158af904c02e66d21bb0b',
+ 'info/terms.html':'220f0179ce9f93981748fb14cffbb273a595eb83b9e64b90097529bcc3cd8766',
+ 'mobile/src/components/AccountScreens.tsx':'a3d08cd42458c72570d2c9da90f20137b39456ca504fed12462f2788f0b198b0',
+ 'mobile/src/components/ChargingScreen.tsx':'1210ce35f19f6639ebf3f71265f206c8b5922203f6259936e41b6b3964d2ce33',
+ 'mobile/src/components/MarketplaceScreens.tsx':'bd0477701d5fd9c804615bf9bb49f22657e6b7c461e8f694cc49d69474ea77dc',
+ 'mobile/src/components/ServiceScreens.tsx':'303d320dce75bcbec73418568c4ad4d18f497748b5f79528db5efd3527e457ee',
+ 'mobile/tests/mobile-account.test.cjs':'6a0634b368161a7c98a81acfac7ae693862c31a494c84e42e024614b90f9baf7',
+ 'supabase/functions/_shared/whatsapp-webhook.mjs':'5f1658be9d34ae14e89bb96455d8c6573e4af9c6ecc64ca0ff409e55deea7132',
+ 'supabase/functions/whatsapp-webhook/index.ts':'40fa1b64b6541b32c92bd4a3b5a36d64e6440db4da15feee42ccaf86e8a177c3',
+ 'supabase/migrations/20261210130000_v4249_whatsapp_coexistence.sql':'8682f869e0a1b6b5e6a2021ab22a6d954f1b2b8172d867613a23dba2e50510f2',
+ 'supabase/migrations/20261210100000_v4246_whatsapp_support_inbox.sql':'22c19a47b2b339c88cac72e3841543ec1a6595b3756b192ce9c7b24afe89ca16',
+ 'supabase/migrations/20261210110000_v4246_legal_draft_review_reconsent.sql':'996cbfb58650c7a50905c5cedfaf40df82ac2829a1dd8743152e45d4c4bf7cbc',
+ 'tests/db/v4246-legal-draft-reconsent.test.cjs':'7c0c1246834d8f3352fe14595ebaba6fe0df875851b75f26bb13109e30d0b3c0',
+ 'tests/db/v4246-whatsapp-support-inbox.test.cjs':'44083841937247f9f4c06e6a880438e311ac98710d86d84ee05f86128c9d7cdb',
+ 'tests/v4246-legal-pages.browser.test.cjs':'e016793ef9dc1ed7b64be00615e22881f825071014245ccc92e9fa2c1d3249a9',
+ 'tests/whatsapp-webhook.test.cjs':'ac50c7214ad40f67a52e8836623ae9eaa8ea328a3f2921381ea231c2433976db',
+ 'docs/WHATSAPP-OTP-SETUP.md':'f7a8ba20b43f1afd1d7f513efb44f1616f17b0ca8ec0971c180149ca11cbce4b',
+ 'docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md':'d5dbeb3bc6b125c91947ac5d94d51624923c3c6f7587551a79e6ab3baf7ec0ff',
+ 'docs/V4246-WHATSAPP-SUPPORT-TEMPLATES.md':'9fa5ab0d15548d041d0f4450be5009446be0b16edbc71d130a18cd0d838a6f0f'
+});
+const v42410Files=Object.freeze({
+ 'docs/V42410-META-APP-REVIEW-PLAN.md':'7f7314d6baffbc949ffc09012aaf880052bf1575a107a01c7ecf6d3d82f5aee2',
+ 'info/data-deletion.html':'3d6beebe6b89be5ab8f7226d14bd493b70458c9dd024bcd28b55c7a796307267',
+ 'supabase/functions/_shared/meta-data-deletion.mjs':'a3ab9a1ed530369999ad1022026ccfa6fbf37536966e914222958e0987d77618',
+ 'supabase/functions/meta-data-deletion/index.ts':'ba1d99e55589ef96e5cab7eb7307dc7761b75e946645a290b1ea1dee0e58c9bd',
+ 'supabase/migrations/20261210150000_v42410_meta_data_deletion_callback.sql':'63ddd49d41afde03778f1c1891fdc678f714f03ec4ebc10243954a72a6a64045',
+ 'tests/db/v42410-meta-data-deletion.test.cjs':'fb81731fcf2edb1930430b1b11634680b396d5eb8ee0b0b70a0ae524d7da43d8',
+ 'tests/meta-data-deletion.test.cjs':'7e9cb66577a09fb298ead0966c33be2a858d6a244998f3c95a3930cbdb2d6329'
+});
+exports.v4246ExactScopeExclusions=Object.freeze([...Object.keys(v4246Files),...Object.keys(v42410Files)].filter(p=>p.startsWith('assets/')||p.startsWith('backend/')||p.startsWith('supabase/')||p==='info/privacy.html'||p==='info/terms.html'||p==='info/data-deletion.html'||p==='docs/WHATSAPP-OTP-SETUP.md'||p==='docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md'||p==='docs/V4246-WHATSAPP-SUPPORT-TEMPLATES.md'||p==='docs/V42410-META-APP-REVIEW-PLAN.md'||p==='tests/db/v4246-legal-draft-reconsent.test.cjs'||p==='tests/db/v4246-whatsapp-support-inbox.test.cjs'||p==='tests/db/v42410-meta-data-deletion.test.cjs'||p==='tests/v4246-legal-pages.browser.test.cjs'||p==='tests/meta-data-deletion.test.cjs').map(p=>':(exclude)'+p));
+exports.assertV4246Files=()=>{for(const [file,sha] of Object.entries(v4246Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.6 reviewed file: '+file);};
+exports.assertV42410Files=()=>{for(const [file,sha] of Object.entries(v42410Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.10 reviewed file: '+file);};
+exports.v4241ExactScopeExclusions=Object.freeze([
+ ':(exclude)backend/a-usta56/src/services/provider-service-pricing.ts',
+ ':(exclude)assets/account/provider-tariffs-admin.js',
+ ':(exclude)backend/a-usta56/src/routes/provider-service-tariffs.ts',
+ ':(exclude)info/index.html',
+ ':(exclude)supabase/config.toml',
+ ':(exclude)supabase/functions/_shared/whatsapp-webhook.mjs',
+ ':(exclude)supabase/functions/whatsapp-webhook/index.ts',
+ ':(exclude)supabase/migrations/20261209100000_v424_legal_document_acknowledgements.sql',
+ ':(exclude)supabase/migrations/20261209110000_v424_whatsapp_delivery_status.sql',
+ ':(exclude)supabase/migrations/20261209120000_v424_provider_service_tariffs.sql',
+ ':(exclude)supabase/migrations/20261209140000_v4242_provider_tariff_estimates.sql',
+ ':(exclude)backend/a-usta56/tests/provider-service-tariffs.test.ts',
+ ':(exclude)tests/provider-tariff-order-flow.test.cjs'
+]);
 files["supabase/migrations/20261118100000_v36_listing_detail_metrics.sql"]="ee2be4047eabcad19afb25cd10ce900b4c199673502c828f53d4987ddcf836c3";
 files["supabase/migrations/20261205150000_v420_vehicle_maintenance_reminders.sql"]="cbbc862ba6ab65d8a8c9b7090a6bfdc050586f35baf90d3fb3132da3c05b5b31";
 files["supabase/migrations/20261205160000_v420_maintenance_completion_push_order.sql"]="f4262d5c6d08f93d2fab0ab1ba3af69dadb14526098b67e8cfbe10d8a697c2ed";
-exports.isReviewedFile=p=>{if(!Object.hasOwn(files,p))return false;assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;};
-exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);};
+files["assets/account/provider-tariffs-admin.js"]="5fdde43daf468304347160f4df8da7739aa30e2e60c987fb72332947d24a04f1";
+exports.isReviewedFile=p=>{if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}return false;};
+exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();};
 
 const campaignFrom=" // Existing category callers retain side-only placement; Home explicitly opts into TOP.\n if(options.placements!==undefined&&!Array.isArray(options.placements))throw new Error('Reklam yerl\u0259\u015fimi d\u00fczg\u00fcn deyil.');\n const placementSlots=options.placements===undefined?slots.filter(slot=>slot!=='marketplace_top'):[...new Set(options.placements)].filter(slot=>slots.includes(slot));\n for(const slot of placementSlots){",campaignTo=" // Category pages currently mount only side placements; keep TOP campaign support for future placement.\n for(const slot of slots.filter(slot=>slot!=='marketplace_top')){";
 exports.normalizeCampaigns=text=>{if(!text.includes(campaignFrom))return text;assert.equal(text.split(campaignFrom).length,2,"exact reviewed placement opt-in");return text.replace(campaignFrom,()=>campaignTo);};

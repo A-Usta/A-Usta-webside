@@ -18,3 +18,11 @@ SEND_SMS_HOOK_SECRET, WHATSAPP_OTP_ENABLED, WHATSAPP_OTP_TEMPLATE_STATUS, META_G
 Veb və mobil tətbiqlər `GET /functions/v1/whatsapp-send-sms` readiness cavabını oxuyur. Yalnız `enabled: true` olanda WhatsApp OTP giriş UI-si görünür; status söndürülmüş və ya əldə olunmamış halda e-poçt/parol girişində dəyişiklik olmur. Buna görə təsdiqdən sonra activation server-side `WHATSAPP_OTP_ENABLED=true`, `WHATSAPP_OTP_TEMPLATE_STATUS=APPROVED`, Meta template/provider secrets və Supabase Phone Auth konfiqurasiyası ilə edilir; mobil APK yenidən build edilmir. Readiness endpoint açar/token dəyərlərini qaytarmır.
 
 Meta real nömrə, təsdiqlənmiş şablon və server sirləri hazır olmadan canlı OTP göndərilməyəcək. Dəyişənlər çatışmazsa funksiyadan mesaj getməyəcək.
+
+## V4.24.1 webhook və canlı nömrə blokları
+
+`whatsapp-webhook` GET challenge sorğusunu serverdəki `META_WA_WEBHOOK_VERIFY_TOKEN` ilə yoxlayır, POST sorğusunda isə xam HTTP body üçün Meta `X-Hub-Signature-256` HMAC imzasını `META_WA_APP_SECRET` ilə təsdiqləyir. İmza təsdiqlənmədən payload emal edilmir. Funksiya yalnız WAMID, `sent/delivered/read/failed` statusu və timestamp saxlayır; telefon, mesaj mətni, OTP və xam payload saxlanmır. `austa_private.whatsapp_delivery_status_events` üçün browser rollarının girişi bağlıdır; yazı server-only RPC ilə edilir.
+
+V4.24.9 kodu `docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md` sənədində təsvir olunan TEST-only callback planını, imzalanmış dəstək mesajlarının inbox-a yazılmasını və Coexistence history/contact/phone echo sinxronizasiyasını təmin edir. Bu kodun özü Edge Function-u və Render service-i deploy etmir. Test Render callback-i həmin Edge Function-a raw signed body-ni ötürür; HMAC yoxlaması və Supabase yazıları yalnız Edge Function-da baş verir.
+
+Meta Business tətbiqinin canlı Coexistence aktivləşdirilməsi, Webhook verify/save, `smb_app_data` tarixçə/kontakt sync başlanması, real mesajların qəbulu və Cloud API cavabı **BLOCKED** qalır: Meta nömrəsi hazırda offline, API Setup-da production nömrə yoxdur və uyğun server secrets/deploy təsdiqi yoxdur. Meta-ya test callback və webhook subscriptions yalnız aktivləşdirmə zamanı sahib tərəfindən edilir. Real nömrə daşınmayıb və mesaj göndərilməyib. WhatsApp sifariş və xidmət bildirişləri yaratmır; OTP axını dəyişdirilməyib.

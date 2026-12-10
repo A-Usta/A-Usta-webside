@@ -13,12 +13,15 @@ import * as validationAPI from "../src/validation/service-orders.js";
 import { randomUUID } from "node:crypto";
 import { diagnosticsOptions, installDiagnostics } from "../src/diagnostics/foundation.js";
 import { serviceNumber, serviceOrderInputError } from "../src/validation/service-orders.js";
+import { calculateTariffEstimate } from "../src/services/provider-service-pricing.js";
 process.env.SUPABASE_URL="https://example.invalid";
 process.env.SUPABASE_SERVICE_ROLE_KEY="test-only-not-a-secret";
 const {supabase}=await import("../src/config/supabase.js");
 const durableAPI=await import("../src/authority/durable-quotas.js");
 const uploadAPI=await import("../src/authority/upload-reservations.js");
 const {serviceOrderRoutes,appendEvidenceSafely}=await import("../src/routes/service-orders.js");
+const providerTariffAPI=await import("../src/routes/provider-service-tariffs.js");
+const providerServicePricingAPI=await import("../src/services/provider-service-pricing.js");
 const {authRoutes}=await import("../src/routes/auth.js");
 const authAPI=await import("../src/middleware/auth.js");
 const customer="11111111-1111-4111-8111-111111111111",provider="22222222-2222-4222-8222-222222222222",id="33333333-3333-4333-8333-333333333333",aid="44444444-4444-4444-8444-444444444444";
@@ -88,7 +91,8 @@ async function request(url:string,payload?:any,s:Scenario={},method:'POST'|'PATC
 }
 for(const action of ['offer','approve','reject'])test('F03 runtime '+action+' uses authenticated actor and exact snapshot RPC',async()=>{
  const url=action==='offer'?`/service-order-assignments/${aid}/price-offer`:`/service-orders/${id}/price/${action}`;
- const f=await request(url,action==='offer'?{proposed_price:'30.12',actor_id:customer}:undefined,{actor:action==='offer'?provider:customer,order:action==='offer'?{price_status:'estimated',proposed_price:null,final_price:null,price_offered_at:null,price_responded_at:null}:{}});assert.equal(f.response.statusCode,200);
+ const pricingSnapshot={pricing_tariff_id:'55555555-5555-4555-8555-555555555555',pricing_service_code:'tow_service',pricing_model:'hourly',pricing_quantity:2,pricing_unit_code:'hour',pricing_currency:'AZN',pricing_calculated_at:'2026-12-09T00:00:00.000Z'};
+ const f=await request(url,action==='offer'?{proposed_price:'30.12',actor_id:customer}:undefined,{actor:action==='offer'?provider:customer,order:{...pricingSnapshot,...(action==='offer'?{price_status:'estimated',proposed_price:null,final_price:null,price_offered_at:null,price_responded_at:null}:{})}});assert.equal(f.response.statusCode,200);
  const rpc=f.calls.find(c=>c[0]==='rpc');assert.equal(rpc[1],'austa_p2c_price_transition');assert.equal(rpc[2].p_actor_id,action==='offer'?provider:customer);assert.equal(rpc[2].p_expected.price_offered_at,f.order.price_offered_at);assert.deepEqual(Object.keys(rpc[2].p_expected).sort(),['final_price','price_offered_at','price_responded_at','price_status','proposed_price']);assert.ok(f.response.json().order);assert.ok(f.response.json().price);
 });
 test('F03 provider cannot replace a quote while the customer decision is pending',async()=>{
@@ -121,7 +125,16 @@ test('F05 work report is saved only by the assigned provider during mechanic wor
  assert.equal(f.response.statusCode,200);const write=f.calls.find(c=>c[0]==='update');assert.equal(write[1],'service_orders');assert.deepEqual(write[2].work_report.parts_replaced,['Yağ filtri','Mühərrik yağı']);assert.equal(write[2].work_report.assignment_id,aid);
 });
 test('F06 supplied invalid completion enum rejected even with confirmed price',async()=>{const f=await request(`/service-order-assignments/${aid}/complete`,{price_status:'invalid'},{order:{price_status:'confirmed'}});assert.equal(f.response.statusCode,400);assert.deepEqual(f.calls,[]);});
-test('F06 mechanic CREATE ignores client estimates and managed extras',async()=>{const f=await request('/service-orders',{service_category:'mechanic_service',estimated_price_min:'1.234',estimated_price_max:'2.345',price_status:'estimated',customer_id:provider,status:'completed',customer_note:'  note  '},{actor:customer},'POST');assert.equal(f.response.statusCode,201);const row=f.calls.find(c=>c[0]==='insert')[2];assert.equal(row.customer_id,customer);assert.equal(row.estimated_price_min,null);assert.equal(row.estimated_price_max,null);assert.equal(row.price_status,'unknown');assert.equal(row.customer_note,'note');assert.ok(!Object.hasOwn(row,'status'));});
+for(const category of ['mechanic_service','tow_service','cargo_service'])test('F06 '+category+' CREATE preserves legacy estimates without accepting client confirmation',async()=>{const f=await request('/service-orders',{service_category:category,estimated_price_min:12.34,estimated_price_max:23.45,price_status:'final',customer_id:provider,status:'completed',customer_note:'  note  '},{actor:customer},'POST');assert.equal(f.response.statusCode,201);const row=f.calls.find(c=>c[0]==='insert')[2];assert.equal(row.customer_id,customer);assert.equal(row.estimated_price_min,category==='mechanic_service'?null:12.34);assert.equal(row.estimated_price_max,category==='mechanic_service'?null:23.45);assert.equal(row.price_status,category==='mechanic_service'?'unknown':'estimated');assert.equal(row.pricing_tariff_id,null);assert.equal(row.pricing_calculated_at,null);assert.equal(row.customer_note,'note');assert.ok(!Object.hasOwn(row,'status'));assert.equal(f.calls.some(c=>c[0]==='read'&&['provider_service_tariffs','service_provider_listings'].includes(c[1])),false);});
+for(const category of ['tow_service','cargo_service'])test('F06 '+category+' CREATE cannot claim confirmed/final without price data',async()=>{const f=await request('/service-orders',{service_category:category,price_status:'confirmed'},{actor:customer},'POST');assert.equal(f.response.statusCode,201);const row=f.calls.find(c=>c[0]==='insert')[2];assert.equal(row.price_status,'unknown');assert.equal(row.estimated_price_min,null);assert.equal(row.estimated_price_max,null);});
+test('V4.24.2 tariff calculator supports fixed, range, hourly, distance and daily estimates in minor units',()=>{
+ assert.deepEqual(calculateTariffEstimate({pricing_model:'fixed',minimum_minor:1250,maximum_minor:1250,unit_code:null,currency:'AZN'}),{minimum_minor:1250,maximum_minor:1250,quantity:null,unit_code:null,currency:'AZN'});
+ assert.deepEqual(calculateTariffEstimate({pricing_model:'range',minimum_minor:1000,maximum_minor:2000,unit_code:null,currency:'AZN'}),{minimum_minor:1000,maximum_minor:2000,quantity:null,unit_code:null,currency:'AZN'});
+ for(const [model,unit] of [['hourly','hour'],['per_km','km'],['daily','day']] as const)assert.deepEqual(calculateTariffEstimate({pricing_model:model,minimum_minor:125,maximum_minor:200,unit_code:unit,currency:'AZN'},2.5),{minimum_minor:313,maximum_minor:500,quantity:2.5,unit_code:unit,currency:'AZN'});
+ assert.equal(calculateTariffEstimate({pricing_model:'quote',minimum_minor:null,maximum_minor:null,unit_code:null,currency:'AZN'},2),null);
+ assert.equal(calculateTariffEstimate({pricing_model:'per_km',minimum_minor:125,maximum_minor:null,unit_code:'hour',currency:'AZN'},2),null);
+ assert.equal(calculateTariffEstimate({pricing_model:'daily',minimum_minor:125,maximum_minor:null,unit_code:'day',currency:'AZN'},undefined),null);
+});
 for(const code of ['40001','55P03'])test('F05 assignment INSERT guard maps '+code+' to conflict',async()=>{const f=await request(`/service-orders/${id}/assignments`,{provider_id:provider,provider_type:'mechanic'},{actor:customer,order:{status:'pending',service_category:'mechanic_service',service_mode:'mobile'},insertError:{code}},'POST');assert.equal(f.response.statusCode,409);});
 
 // Runtime evidence route, including actual multipart parsing and attempt-scoped cleanup.
@@ -403,7 +416,7 @@ async function uploadRejectedContract(installer=installAdmission){
 test('E2A upload global rejection precedes multipart parser and every DB/Storage call',()=>uploadRejectedContract());
 function loadRoutes(change:(s:string)=>string){
  const source=change(readFileSync(new URL('../src/routes/service-orders.ts',import.meta.url),'utf8'));
- const exports:any={};const imports:any={'../authority/durable-quotas.js':durableAPI,'../authority/upload-reservations.js':uploadAPI,'../diagnostics/admission.js':admissionAPI,'../diagnostics/foundation.js':foundationAPI,'../validation/service-orders.js':validationAPI,'node:crypto':{randomUUID},'../config/supabase.js':{supabase},'../middleware/auth.js':authAPI};
+ const exports:any={};const imports:any={'../authority/durable-quotas.js':durableAPI,'../authority/upload-reservations.js':uploadAPI,'../diagnostics/admission.js':admissionAPI,'../diagnostics/foundation.js':foundationAPI,'../validation/service-orders.js':validationAPI,'./provider-service-tariffs.js':providerTariffAPI,'../services/provider-service-pricing.js':providerServicePricingAPI,'node:crypto':{randomUUID},'../config/supabase.js':{supabase},'../middleware/auth.js':authAPI};
  runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,Buffer,require:(name:string)=>{assert.ok(imports[name],name);return imports[name];}});return exports.serviceOrderRoutes;
 }
 async function resourceAuthorizationContract(routes=serviceOrderRoutes){

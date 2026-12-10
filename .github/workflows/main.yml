@@ -138,6 +138,10 @@ jobs:
         working-directory: backend/a-usta56
         run: npm run typecheck
 
+      - name: WhatsApp support API regression tests
+        working-directory: backend/a-usta56
+        run: npm run test:whatsapp-support
+
       - name: Test authenticated Google Places proxy contract
         working-directory: backend/a-usta56
         run: node --import tsx --test --test-reporter=tap tests/google-places.test.ts

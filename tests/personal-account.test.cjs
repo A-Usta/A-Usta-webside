@@ -16,7 +16,7 @@ test('role normalization handles server roles and rejects unknown/prototype keys
  assert.equal(api.normalizeRole('__proto__'),'customer');assert.equal(api.normalizeRole(null),'customer');
 });
 test('Account dashboard keeps four primary tabs and all existing modules in the compact Other menu',()=>{
- const {api}=fixture();const expected=['orders','vehicles','reminders','charging-reservations','rental-reservations','favorites','messages','ratings','registration','kyc','business','wallet','notifications','security','app-settings'];
+ const {api}=fixture();const expected=['orders','vehicles','reminders','charging-reservations','rental-reservations','favorites','messages','ratings','registration','kyc','business','wallet','notifications','whatsapp-admin','security','app-settings'];
  assert.deepEqual([...api.items].map(([id])=>id),expected);
  assert.match(source,/const accountCategories=\[\['cars','Avtomobillər'\],[\s\S]*?\['sober_driver','Ayıq sürücü'\]\]/);assert.match(source,/accountCategoryNav\.append\(button\)/);assert.match(source,/window\.AUSTA_V151_MARKETPLACE\?\.openCategory\?\.\(key\)/);assert.match(source,/previousHelpLabel/);
  assert.match(source,/if\(window\.AUSTA_SELLER_MESSAGING\?\.mountInbox\)window\.AUSTA_SELLER_MESSAGING\.mountInbox\(host\)/);const messageHandler=source.split('function bindMessages(root){')[1].split('\nfunction notificationsPage')[0];assert.doesNotMatch(messageHandler,/openInboxDialog/);
@@ -43,7 +43,7 @@ test('V4.15 footer social/store links use approved destinations and brand mouse 
 });
 test('V4.15 screenshot workflow pins the account/footer artifact to the responsive test output',()=>{
  const workflow=fs.readFileSync(path.join(root,'.github/workflows/frontend-click-first-paint.yml'),'utf8');
- assert.equal(createHash('sha256').update(workflow).digest('hex'),'fa3928550a54ec6944ca9eede46b60bf95afb30e0ae75726d40d0abdd8b3c03d');
+ assert.equal(createHash('sha256').update(workflow).digest('hex'),'54f95c259e211f5aa15e6e8b4f25b477df107c7bcaf1870fede63478e02d1473');
  assert.match(workflow,/AUSTA_V415_SCREENSHOTS: \$\{\{ runner\.temp \}\}\/austa-v415-account-footer/);
  assert.match(workflow,/name: v416-account-listing-responsive[\s\S]*?path: \$\{\{ runner\.temp \}\}\/austa-v415-account-footer\/\*\.png/);
 });
@@ -76,7 +76,7 @@ test('all CSS selectors are scoped to Account or its generated account dialogs',
 });
 test('index outside approved V39 controller and new asset references is byte-identical to approved baseline',()=>{
  const body=require('./helpers/vehicle-history-baseline.cjs').normalize(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html)).replace(/<script id="austa-v39-account-js">[\s\S]*?<\/script>/,'ACCOUNT_CONTROLLER').replace('<script src="assets/account/personal-account.js"></script>\n','').replace('<link rel="stylesheet" href="assets/account/personal-account.css">\n','').trim();
- assert.equal(createHash('sha256').update(body).digest('hex'),'f1e504b83ca03415b92da25ad533097cf14e0ba9ab05358b5ec8dd18720fb0d9');
+ assert.equal(createHash('sha256').update(body).digest('hex'),'90ab5f20d56aeeff35670ebf9f1989accf337c479752433850fbc9006bf95c4d');
 });
 test('Seller Verification only changes Account mount target and exposes mount lifecycle',()=>{
  const seller=fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8');

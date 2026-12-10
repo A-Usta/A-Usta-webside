@@ -3,6 +3,8 @@ import { managedUpload } from "../authority/upload-reservations.js";
 import { installAdmission, admitResource, admissionPolicy } from "../diagnostics/admission.js";
 import { logDiagnostic } from "../diagnostics/foundation.js";
 import { serviceNumber, validateServiceOrderRequest } from "../validation/service-orders.js";
+import { readActiveApprovedTariff, verifiedProviderListing } from "./provider-service-tariffs.js";
+import { calculateTariffEstimate, type ProviderTariff } from "../services/provider-service-pricing.js";
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { supabase } from "../config/supabase.js";
@@ -146,6 +148,9 @@ type CreateServiceOrderBody = {
   form_version?: unknown;
   answers?: unknown;
   evidence_files?: unknown;
+  provider_listing_id?: unknown;
+  pricing_service_code?: unknown;
+  pricing_quantity?: unknown;
 };
 
 type AssignmentBody = {
@@ -863,12 +868,26 @@ export async function serviceOrderRoutes(
         );
       }
 
-      // Mechanic estimates must come from an approved server-side rate source.
-      // None is configured yet; never persist a client-supplied estimate as an
-      // A-USTA calculation. Provider offers remain available through the price RPC.
-      const priceStatus: PriceStatus = serviceCategory === "mechanic_service"
-        ? "unknown"
-        : requestedPriceStatus;
+      // Approved tariff snapshots are calculated by the server. Legacy
+      // tow/cargo estimates may be retained as estimates but never confirmed
+      // from client-supplied price/status fields.
+      const pricingSelectionProvided = body.provider_listing_id !== undefined || body.pricing_service_code !== undefined || body.pricing_quantity !== undefined;
+      let tariffSnapshot: { id: string; service_code: string; pricing_model: string; unit_code: string | null; currency: string; quantity: number | null; minimum_minor: number; maximum_minor: number; calculated_at: string } | null = null;
+      let tariffSelectionVerified = false;
+      if (pricingSelectionProvided) {
+        if (typeof body.provider_listing_id !== "string" || typeof body.pricing_service_code !== "string" || body.pricing_service_code !== serviceCategory || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.provider_listing_id)) {
+          return sendBadRequest(reply, "Təsdiqli tarif seçimi üçün təminatçı və sifariş kateqoriyası uyğun göstərilməlidir.");
+        }
+        const listing = await verifiedProviderListing(body.provider_listing_id);
+        if (!listing) return sendBadRequest(reply, "Yalnız aktiv və təsdiqlənmiş təminatçı üçün qiymət hesablana bilər.");
+        const { data: tariff, error: tariffError } = await readActiveApprovedTariff(body.provider_listing_id, serviceCategory);
+        if (tariffError) return reply.code(503).send({ error: "Service Unavailable", message: "Təsdiqlənmiş tarif yoxlanıla bilmədi." });
+        if (!tariff) return reply.code(409).send({ error: "Conflict", message: "Bu sifariş üçün təsdiqlənmiş və qüvvədə olan tarif yoxdur; təminatçının təklifini gözləyin." });
+        tariffSelectionVerified = true;
+        const estimate = calculateTariffEstimate(tariff as ProviderTariff, body.pricing_quantity);
+        if (tariff.pricing_model !== "quote" && !estimate) return sendBadRequest(reply, "Tarif modeli üçün uyğun miqdar daxil edilməlidir.");
+        if (estimate) tariffSnapshot = { id: tariff.id, service_code: tariff.service_code, pricing_model: tariff.pricing_model, unit_code: estimate.unit_code, currency: tariff.currency, quantity: estimate.quantity, minimum_minor: estimate.minimum_minor, maximum_minor: estimate.maximum_minor, calculated_at: new Date().toISOString() };
+      }
 
       const clientOrderId =
   optionalString(
@@ -961,10 +980,28 @@ if (evidenceFiles === null) {
           body.estimated_price_max,
         );
 
-      const estimatedPriceMin = serviceCategory === "mechanic_service"
-        ? null : requestedEstimatedPriceMin;
-      const estimatedPriceMax = serviceCategory === "mechanic_service"
-        ? null : requestedEstimatedPriceMax;
+      const hasRequestedEstimate = requestedEstimatedPriceMin !== null || requestedEstimatedPriceMax !== null;
+      const estimatedPriceMin = tariffSnapshot
+        ? tariffSnapshot.minimum_minor / 100
+        : tariffSelectionVerified || serviceCategory === "mechanic_service"
+          ? null
+          : requestedEstimatedPriceMin;
+      const estimatedPriceMax = tariffSnapshot
+        ? tariffSnapshot.maximum_minor / 100
+        : tariffSelectionVerified || serviceCategory === "mechanic_service"
+          ? null
+          : requestedEstimatedPriceMax;
+      // Preserve the legacy tow/cargo estimate fields while preventing a caller
+      // from promoting a payload value to a confirmed/final server price.
+      const priceStatus: PriceStatus = tariffSnapshot
+        ? "estimated"
+        : serviceCategory === "mechanic_service" || tariffSelectionVerified
+          ? "unknown"
+          : hasRequestedEstimate
+            ? "estimated"
+            : requestedPriceStatus === "confirmed" || requestedPriceStatus === "final"
+              ? "unknown"
+              : requestedPriceStatus;
 
       const numericFields: Array<
         [string, unknown]
@@ -1056,18 +1093,6 @@ if (evidenceFiles === null) {
         );
       }
 
-      if (
-        (priceStatus === "confirmed" ||
-          priceStatus === "final") &&
-        estimatedPriceMin === null &&
-        estimatedPriceMax === null
-      ) {
-        return sendBadRequest(
-          reply,
-          "A price estimate is required when price_status is confirmed or final",
-        );
-      }
-
       const { data, error } =
         await supabase
           .from("service_orders")
@@ -1085,6 +1110,14 @@ if (evidenceFiles === null) {
 
   evidence_files:
     evidenceFiles ?? [],
+
+  pricing_tariff_id: tariffSnapshot?.id ?? null,
+  pricing_service_code: tariffSnapshot?.service_code ?? null,
+  pricing_model: tariffSnapshot?.pricing_model ?? null,
+  pricing_quantity: tariffSnapshot?.quantity ?? null,
+  pricing_unit_code: tariffSnapshot?.unit_code ?? null,
+  pricing_currency: tariffSnapshot?.currency ?? null,
+  pricing_calculated_at: tariffSnapshot?.calculated_at ?? null,
 
   vehicle_id:
     optionalString(

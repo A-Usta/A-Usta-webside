@@ -7,6 +7,9 @@ on:
       - 'index.html'
       - 'assets/homepage/**'
       - 'assets/account/**'
+      - 'info/index.html'
+      - 'info/privacy.html'
+      - 'info/terms.html'
       - 'assets/marketplace/listing-experience.js'
       - 'assets/marketplace/listing-experience.css'
       - 'assets/marketplace/listing-fullscreen.css'
@@ -14,6 +17,7 @@ on:
       - 'assets/map/map.css'
       - 'tests/frontend-click-first-paint.browser.test.cjs'
       - 'tests/account-polish.browser.test.cjs'
+      - 'tests/v4246-legal-pages.browser.test.cjs'
       - 'tests/v416-account-listing.test.cjs'
       - 'tests/listing-experience.browser.test.cjs'
       - '.github/workflows/frontend-click-first-paint.yml'
@@ -55,11 +59,25 @@ jobs:
           AUSTA_V415_SCREENSHOTS: ${{ runner.temp }}/austa-v415-account-footer
         run: node --test --test-reporter=tap tests/account-polish.browser.test.cjs tests/listing-experience.browser.test.cjs
 
+      - name: Run legal document responsive checks
+        env:
+          AUSTA_V4246_LEGAL_SCREENSHOTS: ${{ runner.temp }}/austa-v4246-legal
+        run: node --test --test-reporter=tap tests/v4246-legal-pages.browser.test.cjs
+
       - name: Upload V4.15 account and footer responsive screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: v416-account-listing-responsive
           path: ${{ runner.temp }}/austa-v415-account-footer/*.png
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload V4.24.6 legal responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v4246-legal-responsive-screenshots
+          path: ${{ runner.temp }}/austa-v4246-legal/*.png
           if-no-files-found: error
           retention-days: 7
