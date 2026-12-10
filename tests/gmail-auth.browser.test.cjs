@@ -70,7 +70,7 @@ test('Google OAuth returns to the exact TEST entry and opens account only after 
     const pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.message));
     await page.addInitScript(providerUrl=>{
       const verified=location.hash.includes('synthetic-test-callback');
-      window.AUSTA_SUPABASE={auth:{
+      window.AUSTA_SUPABASE={rpc:async()=>({data:true,error:null}),auth:{
         signInWithOAuth:async payload=>{
           sessionStorage.setItem('test:redirect',payload.options.redirectTo);
           return {data:{url:providerUrl},error:null};
