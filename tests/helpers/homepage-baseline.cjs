@@ -907,6 +907,7 @@ const v4251Files=Object.freeze({
  'tests/listing-experience.browser.test.cjs':'407bb6511d873089c01f17318410eec16e6ae76c379973cc866d9223f05eed34',
  'tests/listing-detail-v36.browser.test.cjs':'2afd22ecc2eeb63d3928d04ac1be86e07a021255421d5b47307b15f2434960ae',
  'tests/category-detail-presentation.test.cjs':'547285fbde2da5d4df88b3c8ebbde1f0a878bd8f4231988218b2f776d37029d0',
+ 'tests/listing-metadata-partial.test.cjs':'0d9459e2880a1bf6e39c2f664d521dbd04f100044af9865bc49034a98047b9a1',
  'tests/listing-validation.test.cjs':'1718e6cf3f29bd3db0afe8027c54dc49665e384c6d50436dc84f845d6d5e1a3e',
  'tests/db/listing-price-reactivation.test.cjs':'a0246fd78e4f749252d31edacd25b0a11eb2bec4b17b3247091862875c87df4e'
 });
