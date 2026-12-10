@@ -59414,9 +59414,8 @@ if(
 (function(){
   "use strict";
 
-  /* V164 social actions belong exclusively to V159 real Home cards.
-     State is local to this browser; no backend writes are performed. */
-  const socialKeys={like:"austa-v164-liked-videos",save:"austa-v164-saved-videos",comments:"austa-v164-video-comments"};
+  /* Likes and comments use the shared V4.8 RPC adapter; only save state stays local. */
+  const socialKeys={save:"austa-v164-saved-videos"};
   const memoryState={};
   let commentReturnFocus=null;
   function readSocial(key,fallback){
@@ -59444,61 +59443,6 @@ if(
     });
   }
   function syncAll(){document.querySelectorAll('#austaV22VideoGrid .austa-v159-real-video-card,#austaV159RealViewer .austa-v159-viewer-card').forEach(syncCard);}
-  function commentsFor(id){
-    const all=readSocial(socialKeys.comments,{});
-    return all && Array.isArray(all[id])?all[id]:[];
-  }
-  function renderComments(id){
-    const list=document.getElementById('austaV164CommentsList');
-    if(!list)return;
-    list.replaceChildren();
-    const rows=commentsFor(id);
-    if(!rows.length){list.textContent="Hələ şərh yoxdur. İlk şərhi sən yaz.";return;}
-    rows.forEach(row=>{
-      const entry=document.createElement('p');
-      entry.className='austa-v164-comment';
-      const author=document.createElement('strong');author.textContent='Siz';
-      const body=document.createElement('span');body.textContent=String(row.text || '');
-      entry.append(author,body);list.appendChild(entry);
-    });
-    list.scrollTop=list.scrollHeight;
-  }
-  function closeComments(){
-    const backdrop=document.getElementById('austaV164CommentBackdrop');
-    if(!backdrop)return;
-    backdrop.remove();
-    if(commentReturnFocus?.isConnected)commentReturnFocus.focus({preventScroll:true});
-    commentReturnFocus=null;
-  }
-  function openComments(card){
-    closeComments();
-    commentReturnFocus=document.activeElement;
-    const backdrop=document.createElement('div');
-    backdrop.id='austaV164CommentBackdrop';
-    backdrop.dataset.listingId=card.dataset.listingId;
-    backdrop.innerHTML='<section id="austaV164CommentSheet" role="dialog" aria-labelledby="austaV164CommentTitle">'+
-      '<header><h3 id="austaV164CommentTitle">Şərhlər</h3><button type="button" class="austa-v164-close" aria-label="Bağla">×</button></header>'+
-      '<div id="austaV164CommentsList" aria-live="polite"></div>'+
-      '<form id="austaV164CommentForm"><span class="austa-v164-avatar" aria-hidden="true">👤</span><input id="austaV164CommentInput" aria-label="Şərhiniz" placeholder="Şərh əlavə et..." maxlength="2000" required autocomplete="off"><button type="submit" aria-label="Göndər">↑</button></form></section>';
-    card.appendChild(backdrop);
-    backdrop.querySelector('.austa-v164-close').addEventListener('click',closeComments);
-    backdrop.addEventListener('click',event=>{if(event.target===backdrop)closeComments();});
-    backdrop.addEventListener('keydown',event=>{
-      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeComments();}
-    });
-    backdrop.querySelector('form').addEventListener('submit',event=>{
-      event.preventDefault();event.stopPropagation();
-      const input=backdrop.querySelector('input'),text=input.value.trim();
-      if(!text)return;
-      const id=backdrop.dataset.listingId;
-      let all=readSocial(socialKeys.comments,{});
-      if(!all || typeof all!=='object' || Array.isArray(all))all={};
-      all[id]=[...commentsFor(id),{text,createdAt:new Date().toISOString()}];
-      writeSocial(socialKeys.comments,all);input.value='';renderComments(id);input.focus({preventScroll:true});
-    });
-    renderComments(card.dataset.listingId);
-    backdrop.querySelector('input').focus({preventScroll:true});
-  }
   async function shareCard(card,button){
     const url=new URL(location.href);url.searchParams.set('listing',card.dataset.listingId);url.searchParams.set('source','vehicle');url.hash='';
     const title=card.querySelector('.austa-v159-info b')?.textContent || 'A-USTA elanı';
@@ -59555,7 +59499,7 @@ if(
   function closeRealVideoViewer(){
     const root=document.getElementById('austaV159RealViewer');
     if(!root)return;
-    closeComments();
+    document.getElementById('v48VideoComments')?.remove();
     root._austaViewerCleanup?.();
     root.querySelectorAll('video').forEach(video=>video.pause());
     root.remove();
@@ -59593,7 +59537,7 @@ if(
     function activate(index){
       index=Math.max(0,Math.min(videos.length-1,index));
       if(closed || index===activeIndex)return;
-      closeComments();activeIndex=index;
+      document.getElementById('v48VideoComments')?.remove();activeIndex=index;
       root.dataset.activeIndex=String(index);
       root.setAttribute('aria-label',homeVideoItems.get(sources[index]).title+' — video');
       videos.forEach((video,i)=>{
@@ -59634,7 +59578,7 @@ if(
     root.addEventListener('click',event=>{
       event.stopPropagation();
       if(event.target.closest('.austa-v159-viewer-close')){closeRealVideoViewer();return;}
-      if(event.target.closest('#austaV164CommentBackdrop'))return;
+      if(event.target.closest('#v48VideoComments'))return;
       const card=event.target.closest('.austa-v159-viewer-card');
       if(!card || Number(card.dataset.viewerIndex)!==activeIndex)return;
       const video=card.querySelector('video');
@@ -59656,7 +59600,7 @@ if(
     root.addEventListener('keydown',event=>{
       event.stopPropagation();
       if(event.key==='Escape'){event.preventDefault();closeRealVideoViewer();return;}
-      if(!event.target.closest('input,textarea,#austaV164CommentBackdrop') && ['ArrowDown','ArrowUp','PageDown','PageUp'].includes(event.key)){
+      if(!event.target.closest('input,textarea,#v48VideoComments') && ['ArrowDown','ArrowUp','PageDown','PageUp'].includes(event.key)){
         event.preventDefault();const direction=['ArrowDown','PageDown'].includes(event.key)?1:-1;
         feed.scrollTo({top:Math.max(0,Math.min(cards.length-1,activeIndex+direction))*feed.clientHeight,behavior:'smooth'});return;
       }
@@ -59681,270 +59625,62 @@ if(
       event.preventDefault();event.stopImmediatePropagation();
       openRealVideoViewer(card);
     },true);
-    window.addEventListener('storage',event=>{if(event.key===socialKeys.like || event.key===socialKeys.save){delete memoryState[event.key];syncAll();}});
+    window.addEventListener('storage',event=>{if(event.key===socialKeys.save){delete memoryState[event.key];syncAll();}});
   }
-  window.AUSTA_VIDEO_V164={sync:syncAll,closeComments};
+  window.AUSTA_VIDEO_V164={sync:syncAll};
 
   async function loadRealHomeVideos(){
-
-    const grid =
-      document.getElementById("austaV22VideoGrid");
-
-    const sb =
-      window.AUSTA_SUPABASE;
-
-    if(!grid){
-      console.error(
-        "[A-USTA V159] Video grid tapılmadı."
-      );
-      return;
-    }
-
-    if(!sb){
-      console.error(
-        "[A-USTA V159] Supabase client tapılmadı."
-      );
-      return;
-    }
-
+    const grid=document.getElementById('austaV22VideoGrid'),sb=window.AUSTA_SUPABASE;
+    if(!grid||!sb?.from||!sb?.storage)return;
     try{
-
-      /*
-       * Aktiv + videosu olan
-       * Avtomobil / Rent a Car elanları
-       */
-      const {
-        data:listings,
-        error:listingsError
-      } = await sb
-        .from("vehicle_listings")
-        .select(
-          "id,listing_type,status,brand,model,year,price,daily_price,has_video,created_at"
-        )
-        .eq("status","active")
-        .eq("has_video",true)
-        .gt("expires_at",new Date().toISOString())
-        .order(
-          "created_at",
-          {ascending:false}
-        );
-
-      if(listingsError){
-        throw listingsError;
-      }
-
-      if(!listings?.length){
-
-        grid.innerHTML="";
-
-        console.log(
-          "[A-USTA V159] Aktiv real video elanı yoxdur."
-        );
-
-        return;
-      }
-
-      const listingIds =
-        listings.map(item=>item.id);
-
-      /*
-       * Real video media
-       */
-      const {
-        data:mediaRows,
-        error:mediaError
-      } = await sb
-        .from("listing_media")
-        .select(
-          "id,listing_id,storage_path,media_type,sort_order,created_at"
-        )
-        .in(
-          "listing_id",
-          listingIds
-        )
-        .eq(
-          "media_type",
-          "video"
-        )
-        .order(
-          "sort_order",
-          {ascending:true}
-        );
-
-      if(mediaError){
-        throw mediaError;
-      }
-
-      const prepared=[];
-
-      for(const listing of listings){
-
-        const listingMedia=(mediaRows||[]).filter(row=>String(row.listing_id)===String(listing.id));
-        const media=listingMedia[0];
-
-        if(!media?.storage_path){
-          continue;
+      const found=new Map();let offset=0;
+      while(offset<1280&&found.size<12){
+        const result=await sb.from('listing_media').select('id,listing_id,storage_path,poster_path,media_type,sort_order,created_at').eq('media_type','video').order('created_at',{ascending:false}).range(offset,offset+79);
+        if(result.error)throw result.error;const rows=result.data||[];if(!rows.length)break;offset+=80;
+        const media=rows.filter(row=>typeof row.listing_id==='string'&&typeof row.storage_path==='string'&&!found.has(String(row.listing_id)));
+        if(media.length){
+          const ids=[...new Set(media.map(row=>String(row.listing_id)))];
+          const parentResult=await sb.from('austa_public_listing_feed').select('*').eq('source','vehicle').in('id',ids);
+          if(parentResult.error)throw parentResult.error;
+          const parents=new Map((parentResult.data||[]).map(row=>[String(row.id),row]));
+          const eligible=media.filter(row=>parents.has(String(row.listing_id)));
+          const videoPaths=[...new Set(eligible.map(row=>row.storage_path))],posterPaths=[...new Set(eligible.map(row=>row.poster_path).filter(Boolean))];
+          const [videoResult,posterResult]=await Promise.all([
+            videoPaths.length?sb.storage.from('listing-media').createSignedUrls(videoPaths,3600):Promise.resolve({data:[],error:null}),
+            posterPaths.length?sb.storage.from('listing-media').createSignedUrls(posterPaths,3600):Promise.resolve({data:[],error:null})
+          ]);
+          if(videoResult.error)throw videoResult.error;
+          const videos=new Map((videoResult.data||[]).filter(row=>row.signedUrl).map(row=>[row.path,row.signedUrl]));
+          const posters=new Map((posterResult.data||[]).filter(row=>row.signedUrl).map(row=>[row.path,row.signedUrl]));
+          const grouped=new Map();
+          for(const row of eligible){const id=String(row.listing_id),url=videos.get(row.storage_path);if(!url)continue;const list=grouped.get(id)||[];list.push({...row,url,posterUrl:posters.get(row.poster_path)||''});grouped.set(id,list);}
+          for(const [id,list] of grouped){
+            if(found.has(id))continue;
+            list.sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)||(Date.parse(a.created_at||'')||0)-(Date.parse(b.created_at||'')||0)||String(a.id).localeCompare(String(b.id)));
+            const parent=parents.get(id),listing=parent?.payload||{},selected=list[0];if(!selected)continue;
+            found.set(id,{listing,media:selected,latest:list.reduce((value,row)=>Math.max(value,Date.parse(row.created_at||'')||0),0)});
+          }
         }
-
-        const {
-          data:signed,
-          error:signedError
-        } = await sb
-          .storage
-          .from("listing-media")
-          .createSignedUrl(
-            media.storage_path,
-            3600
-          );
-
-        if(
-          signedError ||
-          !signed?.signedUrl
-        ){
-          console.error(
-            "[A-USTA V159] Video URL:",
-            listing.id,
-            signedError
-          );
-
-          continue;
-        }
-
-        prepared.push({
-          id:media.id,
-          listingId:listing.id,
-          type:listing.listing_type,
-          headline:[listing.brand,listing.model].filter(Boolean).join(" "),
-          year:listing.year,
-          title:[
-            listing.year,
-            listing.brand,
-            listing.model
-          ].filter(Boolean).join(" "),
-          price:
-            listing.listing_type==="rent"
-              ? (
-                  listing.daily_price != null
-                    ? listing.daily_price+
-                      " AZN / gün"
-                    : ""
-                )
-              : (
-                  listing.price != null
-                    ? listing.price+
-                      " AZN"
-                    : ""
-                ),
-          video:signed.signedUrl,
-          mediaCreatedAt:(()=>{const latest=listingMedia.reduce((value,row)=>Math.max(value,Date.parse(row.created_at||'')||0),0);return latest?new Date(latest).toISOString():listing.created_at;})()
-        });
+        if(rows.length<80)break;
       }
-
-      /*
-       * Demo/internet kartları burada
-       * qətiyyən istifadə olunmur.
-       */
-      grid.innerHTML="";
-
-      if(!prepared.length){
-
-        console.log(
-          "[A-USTA V159] Video media tapılmadı."
-        );
-
-        return;
-      }
-
-      /*
-       * Köhnə grid CSS-lərini üstələyirik.
-       */
-      grid.style.setProperty(
-        "display",
-        "flex",
-        "important"
-      );
-
-      grid.style.setProperty(
-        "flex-wrap",
-        "wrap",
-        "important"
-      );
-
-      grid.style.setProperty(
-        "grid-template-columns",
-        "none",
-        "important"
-      );
-
-      grid.style.setProperty(
-        "gap",
-        "12px",
-        "important"
-      );
-
-      prepared.sort((a,b)=>(Date.parse(b.mediaCreatedAt)||0)-(Date.parse(a.mediaCreatedAt)||0)||String(a.listingId).localeCompare(String(b.listingId)));
-      prepared.splice(12);
+      const prepared=[...found].map(([id,value])=>{const {listing,media,latest}=value;return {
+        id:media.id,listingId:id,type:listing.listing_type==='rent'?'rent':'sale',headline:[listing.brand,listing.model].filter(Boolean).join(' ')||'Avtomobil',
+        year:listing.year,title:[listing.brand,listing.model,listing.year].filter(Boolean).join(' ')||'Avtomobil elanı',price:listing.listing_type==='rent'?(listing.daily_price!=null?listing.daily_price+' AZN / gün':''):(listing.price!=null?listing.price+' AZN':''),video:media.url,poster:media.posterUrl,
+        mediaCreatedAt:latest?new Date(latest).toISOString():media.created_at||listing.published_at||listing.created_at
+      };}).sort((a,b)=>(Date.parse(b.mediaCreatedAt)||0)-(Date.parse(a.mediaCreatedAt)||0)||String(a.listingId).localeCompare(String(b.listingId))).slice(0,12);
+      grid.innerHTML='';if(!prepared.length)return;
+      grid.style.setProperty('display','flex','important');grid.style.setProperty('flex-wrap','wrap','important');grid.style.setProperty('grid-template-columns','none','important');grid.style.setProperty('gap','12px','important');
       prepared.forEach(item=>{
-
-        const card =
-          document.createElement("article");
-
-        card.className =
-          "austa-v22-video-card "+
-          "austa-v159-real-video-card";
-
-        card.dataset.austaRealVideo="1";
-        card.dataset.listingId=item.listingId;
-        card.dataset.listingType=item.type;
-        card.dataset.v48Source="vehicle";
-        card.dataset.v48CreatedAt=item.mediaCreatedAt;
-
-        /*
-         * DƏQİQ 215 × 380
-         */
-        card.style.cssText =
-          "position:relative !important;"+
-          "display:block !important;"+
-          "flex:0 0 215px !important;"+
-          "width:215px !important;"+
-          "min-width:215px !important;"+
-          "max-width:215px !important;"+
-          "height:380px !important;"+
-          "min-height:380px !important;"+
-          "max-height:380px !important;"+
-          "aspect-ratio:auto !important;"+
-          "padding:0 !important;"+
-          "margin:0 !important;"+
-          "overflow:hidden !important;"+
-          "border-radius:16px !important;"+
-          "background:#000 !important;"+
-          "box-sizing:border-box !important;";
-
-        const video=document.createElement('video');
-        video.src=item.video;video.preload='metadata';video.muted=true;video.playsInline=true;
-        video.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#000;';
-        const preview=document.createElement('button');
-        preview.type='button';preview.className='austa-v159-open-viewer';
-        preview.setAttribute('aria-label',item.title+' — videoya bax');
-        homeVideoItems.set(card,item);
-        card.append(video,preview,createRealVideoInfo(item));
-        grid.appendChild(card);
+        const card=document.createElement('article');card.className='austa-v22-video-card austa-v159-real-video-card';card.dataset.austaRealVideo='1';card.dataset.listingId=item.listingId;card.dataset.listingType=item.type;card.dataset.v48Source='vehicle';card.dataset.v48CreatedAt=item.mediaCreatedAt;
+        card.style.cssText='position:relative!important;display:block!important;flex:0 0 215px!important;width:215px!important;min-width:215px!important;max-width:215px!important;height:380px!important;min-height:380px!important;max-height:380px!important;aspect-ratio:auto!important;padding:0!important;margin:0!important;overflow:hidden!important;border-radius:16px!important;background:#000!important;box-sizing:border-box!important;';
+        const video=document.createElement('video');video.src=item.video;if(item.poster)video.poster=item.poster;video.preload='metadata';video.muted=true;video.playsInline=true;video.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#000;';
+        const preview=document.createElement('button');preview.type='button';preview.className='austa-v159-open-viewer';preview.setAttribute('aria-label',item.title+' — videoya bax');
+        homeVideoItems.set(card,item);card.append(video,preview,createRealVideoInfo(item));grid.appendChild(card);
       });
-
-      console.log(
-        "[A-USTA V159] REAL HOME VIDEOS:",
-        prepared.length
-      );
-    }
-    catch(error){
-
-      console.error(
-        "[A-USTA V159] Real video xətası:",
-        error
-      );
-    }
+      window.AUSTA_V48_VIDEO?.bind?.();
+      console.info('[A-USTA V159] Media-first real home videos:',prepared.length);
+    }catch(error){console.error('[A-USTA V159] Real video yüklənmədi.');}
   }
-
 
   function escapeHtml(value){
 
@@ -60153,60 +59889,6 @@ if(
 #austaV159RealViewer .austa-v159-viewer-close{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:50;font-size:29px;line-height:1}
 #austaV159RealViewer .austa-v159-viewer-mute{left:12px;font-size:21px}
 #austaV159RealViewer button:focus-visible,#austaV22VideoGrid .austa-v159-open-viewer:focus-visible{outline:2px solid #fff;outline-offset:-3px}
-#austaV164CommentBackdrop{
-  position:absolute!important;inset:0!important;z-index:20!important;
-  background:rgba(0,0,0,.18)!important;display:flex!important;
-  align-items:flex-end!important;justify-content:center!important;
-  border-radius:inherit;overflow:hidden;overscroll-behavior:contain;
-}
-#austaV164CommentSheet{
-  width:100%!important;max-width:100%!important;height:290px!important;
-  max-height:100%!important;min-height:0;box-sizing:border-box!important;
-  border-radius:16px 16px 0 0!important;background:#fff!important;color:#172033!important;
-  display:flex!important;flex-direction:column!important;padding:10px 8px!important;
-  overflow:hidden;box-shadow:0 -6px 20px #0002;animation:austaV164SheetUp .2s ease-out;
-}
-@keyframes austaV164SheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
-#austaV164CommentSheet header{
-  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
-  gap:6px;padding-bottom:7px;border-bottom:1px solid #eaecf0;
-}
-#austaV164CommentSheet h3{margin:0;color:#172033;font-size:13px;line-height:20px}
-#austaV164CommentSheet .austa-v164-close{
-  border:0;background:#f0f2f5;color:#172033;border-radius:50%;
-  width:28px;height:28px;flex:0 0 28px;font-size:21px;cursor:pointer;
-}
-#austaV164CommentsList{
-  flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
-  padding:10px 0;color:#475467;font-size:12px;line-height:17px;
-}
-#austaV164CommentSheet .austa-v164-comment{margin:0 0 12px;overflow-wrap:anywhere;white-space:pre-wrap}
-#austaV164CommentSheet .austa-v164-comment strong{display:block;font-size:10px;color:#667085;margin-bottom:3px}
-#austaV164CommentSheet .austa-v164-comment span{color:#172033}
-#austaV164CommentForm{
-  display:flex;align-items:center;gap:4px;border-top:1px solid #eaecf0;
-  padding-top:8px;flex-shrink:0;min-width:0;
-}
-#austaV164CommentForm .austa-v164-avatar{
-  flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center;
-  border-radius:50%;background:#f0f2f5;font-size:13px;
-}
-#austaV164CommentInput{
-  flex:1;width:0;min-width:0;box-sizing:border-box;border:1px solid #d0d5dd;
-  border-radius:18px;background:#f7f8fa;color:#172033;padding:8px 6px;
-  font-size:11px;line-height:16px;
-}
-#austaV164CommentForm button{
-  flex:0 0 28px;width:28px;height:30px;border:0;border-radius:50%;padding:0;
-  background:#e31b3d;color:#fff;font-size:20px;font-weight:700;cursor:pointer;
-}
-
-#austaV159RealViewer #austaV164CommentSheet{height:340px!important;max-height:75%!important;padding:14px 12px!important}
-#austaV159RealViewer #austaV164CommentSheet h3{font-size:16px}
-#austaV159RealViewer #austaV164CommentsList{font-size:14px;line-height:20px}
-#austaV159RealViewer #austaV164CommentInput{font-size:16px;line-height:20px;padding:9px 8px}
-#austaV159RealViewer #austaV164CommentForm{gap:7px}
-#austaV159RealViewer #austaV164CommentForm button{flex-basis:34px;width:34px;height:34px}
 </style>
 
 <link rel="stylesheet" href="assets/account/personal-account.css?v=20261120-1">

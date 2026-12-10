@@ -25,16 +25,15 @@ function publication(item,now=Date.now()){
   const label=day===current?'Bu gün':current-day===86400000?'Dünən':`${p.day}.${p.month}.${p.year}`;
   return `${label} ${p.hour}:${p.minute}`;
 }
-function location(item){return text(item?.region);}
+function location(item){return text(item?.region).split(/[|,]/,1)[0].trim();}
 function locationRow(item){
   const city=location(item),posted=publication(item);
   return city||posted?`<div class="austa-card-location-time">${city?`<span class="austa-card-city" title="${esc(city)}">${esc(city)}</span>`:''}${city&&posted?'<span class="austa-card-location-separator" aria-hidden="true">·</span>':''}${posted?`<span class="austa-card-posted">${esc(posted)}</span>`:''}</div>`:'';
 }
 function mileage(value){return number(value)&&Number.isInteger(Number(value))&&Number(value)>=0?digits(value)+' km':'';}
 function vehicleSummary(item){
-  const fuels={petrol:'Benzin',gasoline:'Benzin',diesel:'Dizel',hybrid:'Hibrid',electric:'Elektrik',lpg:'Qaz'};
-  const fuel=fuels[String(item.fuel_type).toLowerCase()]||text(item.fuel_type);
-  const engine=window.AUSTA_VEHICLE_TECHNICAL?.engineLabel(item,fuel)?.text||text(item.engine);
+  const volume=text(item.engine_volume),rawVolume=Number(volume.replace(',','.'));
+  const engine=Number.isFinite(rawVolume)&&rawVolume>0?`${volume.replace(',','.')} L`:text(item.engine).match(/\b\d+(?:[.,]\d+)?\s*L\b/i)?.[0]?.replace(/\s+/g,' ')||'';
   return [text(item.year),engine,mileage(item.mileage)].filter(Boolean);
 }
 function deposit(value){return number(value)&&Number(value)>=0?digits(value)+' AZN depozit':'';}
@@ -74,7 +73,7 @@ function attributes(type,item){
   if(type!=='cars'||item.listing_type!=='sale')return '';
   const icon=(kind,label,svg)=>`<span class="austa-card-attribute ${kind}" title="${label}" aria-label="${label}" role="img">${svg}</span>`;
   const barter='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.5-3L3 8m0 0V3m0 5h5M4 12a6 6 0 0 0 10.5 3L17 12m0 0v5m0-5h-5"/></svg>';
-  const credit='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14 14 6"/><circle cx="6.5" cy="6.5" r="1.5"/><circle cx="13.5" cy="13.5" r="1.5"/></svg>';
+  const credit='<svg viewBox="0 0 20 20" aria-hidden="true"><text x="10" y="15" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" font-weight="800" fill="currentColor">%</text></svg>';
   return `<div class="austa-card-attributes">${item.barter_available===true?icon('barter','Barter mümkündür',barter):''}${item.credit_available===true?icon('credit','Kredit mümkündür',credit):''}</div>`;
 }
 function promotion(item,candidate){
@@ -143,6 +142,17 @@ function refreshSellers(){
   }).catch(error=>console.warn('A-USTA card seller:',error?.message));
 }
 function start(){
+  document.addEventListener('click',event=>{
+    const link=event.target.closest?.('a[data-v425-detail-link]');if(!link)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const target=window.open('about:blank','_blank');if(!target)return;
+    try{
+      if(new URL(link.href,location.href).searchParams.get('austa_env')==='test'){
+        const key=sessionStorage.getItem('austa:test:anon-key:v1');if(key)target.sessionStorage.setItem('austa:test:anon-key:v1',key);
+      }
+      target.opener=null;target.location.replace(link.href);
+    }catch{target.close();}
+  },true);
   // Non-control card clicks open the real listing link in a new tab.
   document.addEventListener('click',event=>{
     const card=event.target.closest?.('.austa-market-card');

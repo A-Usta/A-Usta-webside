@@ -28,13 +28,15 @@ function close(event){
 }
 function bind(){
  const next=window.AUSTA_SUPABASE;if(client===next)return;
- subscription?.unsubscribe?.();client=next;authKey=undefined;authEpoch++;close();
+ const wasBound=Boolean(client);subscription?.unsubscribe?.();client=next;authKey=undefined;authEpoch++;if(wasBound)close();
  const observed=client;
  subscription=client?.auth?.onAuthStateChange?.((_event,session)=>{
   if(client!==observed||window.AUSTA_SUPABASE!==observed)return;
   const nextKey=key(session);
   // Initial delivery establishes identity; later changes invalidate in-flight reads.
-  if(authKey!==nextKey&&!(_event==='INITIAL_SESSION'&&authKey===undefined)){authEpoch++;close();}
+  // The first auth callback establishes the tab's session; it must not erase a
+  // listing route before the detail hooks have consumed its query parameters.
+  if(authKey!==nextKey&&authKey!==undefined){authEpoch++;close();}
   authKey=nextKey;
  })?.data?.subscription;
 }
@@ -133,13 +135,15 @@ async function promote(id,source,type){
  if(!['boost','vip','premium'].includes(type))return;
  try{const found=await lookup(id,source);if(found)await window.AUSTA_PROMOTION_V157?.open(management(found.listing),type);}catch{}
 }
+let linkWaits=0,linkTimer=null;
 function openLink(){
- if(!hooks||linkSeen===location.href)return;
- const value=new URL(location.href),fragment=new URLSearchParams(value.hash.replace(/^#/,''));
+ const href=location.href;if(linkSeen===href)return;
+ const value=new URL(href),fragment=new URLSearchParams(value.hash.replace(/^#/,''));
  const id=value.searchParams.get('listing')||fragment.get('listing');if(!id)return;
- linkSeen=location.href;return open(id,value.searchParams.get('source')||fragment.get('source')||'vehicle');
+ if(!hooks||!window.AUSTA_SUPABASE){if(linkWaits++<80){clearTimeout(linkTimer);linkTimer=setTimeout(openLink,100);}return;}
+ linkWaits=0;linkSeen=href;return open(id,value.searchParams.get('source')||fragment.get('source')||'vehicle');
 }
-function install(value){hooks=value;installation++;}
+function install(value){hooks=value;installation++;if(new URL(location.href).searchParams.has('listing'))setTimeout(openLink,0);}
 window.AUSTA_LISTING_DETAIL=Object.freeze({install,open,lookup,close,url,share,promote,openLink});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',openLink,{once:true});else setTimeout(openLink,0);
 window.addEventListener('hashchange',openLink);

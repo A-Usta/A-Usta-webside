@@ -35,7 +35,7 @@ function read(container,editing){
 const fk={vehicle:'vehicle_listing_id',marketplace:'marketplace_listing_id',service_provider:'service_provider_listing_id',auto_dealer:'auto_dealer_listing_id'};
 function source(type){return ['cars','rent'].includes(type)?'vehicle':['service','usta','mechanic','leasing','insurance','sober_driver'].includes(type)?'service_provider':type==='dealer'?'auto_dealer':['parts','accessories','moto','special','bus','water','caravan','trailer','plate'].includes(type)?'marketplace':null;}
 function attributes(type,item){return type==='cars'&&item?.listing_type==='sale'?`<div class="austa-sale-badges">${item.barter_available===true?'<span>Barter</span>':''}${item.credit_available===true?'<span>Kredit</span>':''}</div>`:'';}
-function heart(type,item){const s=source(type);return s&&item?.id?`<button type="button" class="austa-favorite" data-favorite-source="${s}" data-favorite-id="${esc(item.id)}" aria-label="Seçilmişlərdə saxla" aria-pressed="false" aria-busy="true" disabled>♡</button>`:'';}
+function heart(type,item){const s=source(type);return s&&item?.id?`<button type="button" class="austa-favorite" data-favorite-source="${s}" data-favorite-id="${esc(item.id)}" aria-label="Seçilmişlərdə saxla" aria-pressed="false" aria-busy="false">♡</button>`:'';}
 let client=null,userId=null,generation=0,ready=false,initializing=null,timer=null,reading=false,queued=false;
 const state=new Map(),locks=new Map(),revisions=new Map();
 const keyOf=(s,id)=>s+':'+id;
@@ -43,7 +43,7 @@ const buttons=()=>[...document.querySelectorAll('button[data-favorite-source][da
 function paint(){buttons().forEach(b=>{
   const key=keyOf(b.dataset.favoriteSource,b.dataset.favoriteId),saved=state.get(key)===true;
   b.textContent=saved?'♥':'♡';b.setAttribute('aria-pressed',String(saved));b.setAttribute('aria-label',saved?'Seçilmişlərdən çıxar':'Seçilmişlərdə saxla');
-  b.disabled=!ready||locks.has(key);b.setAttribute('aria-busy',String(!ready||locks.has(key)));
+  b.disabled=locks.has(key);b.setAttribute('aria-busy',String(locks.has(key)));
 });}
 function setUser(id){generation++;userId=id||null;state.clear();locks.clear();revisions.clear();ready=true;paint();schedule();}
 async function session(){
@@ -71,8 +71,7 @@ async function hydrate(){
   }catch(e){console.warn('A-USTA favorites:',e.message);}finally{reading=false;paint();if(queued){queued=false;schedule();}}
 }
 async function toggle(button){
-  await session();if(!ready)return;
-  if(!userId){document.getElementById('headerAccountLink')?.click();return;}
+  await session();if(!ready||!client||!userId){window.AUSTA_ACCOUNT_FEEDBACK?.openAuth?.();return;}
   const s=button.dataset.favoriteSource,id=button.dataset.favoriteId,key=keyOf(s,id);
   if(!fk[s]||!id||locks.has(key))return;
   const gen=generation,uid=userId,token={};locks.set(key,token);revisions.set(key,(revisions.get(key)||0)+1);paint();

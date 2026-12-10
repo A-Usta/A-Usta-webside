@@ -89,7 +89,8 @@
 #austaFinalListingPage .austa-v36-favorite::after{font-size:13px}
 #austaFinalListingPage .austa-v36-title-actions button{font-weight:500}
 #austaFinalListingPage .austa-v147-main-image{cursor:zoom-in}
-#austaFinalListingPage .austa-v425-watermarked::after{content:'A-USTA.AZ';position:absolute;bottom:15px;right:16px;pointer-events:none;color:#fff9;text-shadow:0 1px 6px #0008;font-size:clamp(14px,2vw,27px);font-weight:700;letter-spacing:.08em}
+#austaFinalListingPage .austa-v425-watermarked::after{content:'A-USTA.AZ';position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);pointer-events:none;color:#ffffffb8;text-shadow:0 2px 8px #000b;font-size:clamp(20px,4vw,48px);font-weight:750;letter-spacing:.08em;opacity:0}
+#austaFinalListingPage .austa-v425-gallery-open .austa-v425-watermarked::after{opacity:.72}
 #austaFinalListingPage .austa-v425-gallery-close{position:absolute;top:14px;right:18px;z-index:12;width:44px;height:44px;border:1px solid #ffffff69;border-radius:50%;background:#282d36;color:white;font:28px/1 sans-serif;cursor:pointer}
 #austaFinalListingPage .austa-v425-gallery-close[hidden]{display:none!important}
 #austaFinalListingPage .austa-final-gallery.austa-v425-gallery-open{position:fixed!important;inset:0!important;z-index:100490!important;display:flex!important;flex-direction:column;justify-content:center;background:#181c24!important;border:0!important;border-radius:0!important;padding:66px 20px 20px!important;box-sizing:border-box;max-height:100dvh;overflow:auto}
@@ -106,7 +107,6 @@
 #austaFinalListingPage .austa-v425-gallery-actions button{min-height:40px;border:0;border-radius:8px;padding:5px 9px;color:#fff;background:#394250;font:inherit;cursor:pointer}
 #austaFinalListingPage .austa-v425-gallery-actions .austa-v425-gallery-close{position:static;width:40px;min-height:40px;flex-shrink:0;font-size:24px}
 #austaFinalListingPage .austa-v425-gallery-actions .austa-v425-gallery-phone{background:#18765a}
-#austaFinalListingPage .austa-v425-gallery-open .austa-v425-watermarked::after{inset:auto 0 28%;text-align:center;opacity:.65}
 @media(max-width:650px){#austaFinalListingPage .austa-v425-gallery-bar strong{display:none}#austaFinalListingPage .austa-v425-gallery-bar{justify-content:flex-end;padding:8px}#austaFinalListingPage .austa-v425-gallery-actions{gap:4px;flex-wrap:wrap}}
 
 #austaFinalListingPage.austa-v168a-detail .austa-v36-spec dt{color:#717780!important}
@@ -117,10 +117,7 @@
 
 #austaFinalListingPage .austa-v425-brand{display:block;font-size:22px;font-weight:800;color:#d92d20;letter-spacing:.015em}
 
-/* V4.25.1: watermark gallery thumbnails as well as the main and fullscreen image. */
-#austaFinalListingPage .austa-final-thumbs img{position:relative}
-#austaFinalListingPage .austa-final-thumbs .austa-v425-watermarked{position:relative;overflow:hidden}
-#austaFinalListingPage .austa-final-thumbs .austa-v425-watermarked::after{content:'A-USTA.AZ';position:absolute;right:5px;bottom:5px;z-index:2;pointer-events:none;color:#ffffffe8;font-size:9px;font-weight:800;letter-spacing:.06em;text-shadow:0 1px 4px #000b}
+/* Watermark appears only on the enlarged main image, never on thumbnails. */
 
 /* V4.25.1 seller chat uses the existing participant RPCs and conversation store. */
 #austaFinalListingPage .austa-v36-chat-button{background:#4884ef!important;border:0!important;color:#fff!important;min-height:54px!important;border-radius:11px!important;font-size:16px!important;font-weight:750!important}

@@ -1,3 +1,16 @@
 const assert=require('node:assert/strict'),{createHash}=require('crypto');
 exports.withoutPrivacyRead=source=>source;
-exports.normalize=source=>{assert.equal(createHash('sha256').update(source).digest('hex'),'a329cdcfa19624aff73b5cfda181586f57068f0a273a2a1485777c110278c551','exact reviewed V4.6.1 public VIN and provider-safe feed implementation');return source.replace("  // Initial delivery establishes identity; later changes invalidate in-flight reads.\n  if(authKey!==nextKey&&!(_event==='INITIAL_SESSION'&&authKey===undefined)){authEpoch++;close();}",'  if(authKey!==nextKey){authEpoch++;close();}');};
+exports.normalize=source=>{
+ assert.equal(createHash('sha256').update(source).digest('hex'),'c64f2118cfd1e6cc9b385592b7efc1a069dffa373107e2fe1b871f41bcef3f4c','exact V4.25.2 TEST-aware listing route implementation');
+ const edits=[
+  [" const wasBound=Boolean(client);subscription?.unsubscribe?.();client=next;authKey=undefined;authEpoch++;if(wasBound)close();"," subscription?.unsubscribe?.();client=next;authKey=undefined;authEpoch++;close();"],
+  ["  // The first auth callback establishes the tab's session; it must not erase a\n  // listing route before the detail hooks have consumed its query parameters.\n  if(authKey!==nextKey&&authKey!==undefined){authEpoch++;close();}","  if(authKey!==nextKey&&!(_event==='INITIAL_SESSION'&&authKey===undefined)){authEpoch++;close();}"],
+  ["let linkWaits=0,linkTimer=null;\n",""],
+  [" const href=location.href;if(linkSeen===href)return;\n const value=new URL(href),fragment=new URLSearchParams(value.hash.replace(/^#/,'')"," if(!hooks||linkSeen===location.href)return;\n const value=new URL(location.href),fragment=new URLSearchParams(value.hash.replace(/^#/,'')"],
+  [" if(!hooks||!window.AUSTA_SUPABASE){if(linkWaits++<80){clearTimeout(linkTimer);linkTimer=setTimeout(openLink,100);}return;}\n linkWaits=0;linkSeen=href;return open(id,value.searchParams.get('source')||fragment.get('source')||'vehicle');"," linkSeen=location.href;return open(id,value.searchParams.get('source')||fragment.get('source')||'vehicle');"],
+  ["function install(value){hooks=value;installation++;if(new URL(location.href).searchParams.has('listing'))setTimeout(openLink,0);}","function install(value){hooks=value;installation++;}"]
+ ];
+ for(const [from,to] of edits){assert.equal(source.split(from).length,2,'one exact V4.25.2 listing route hunk');source=source.replace(from,to);}
+ assert.equal(createHash('sha256').update(source).digest('hex'),'a329cdcfa19624aff73b5cfda181586f57068f0a273a2a1485777c110278c551','PR #342 listing detail implementation restored after exact route normalization');
+ return source.replace("  // Initial delivery establishes identity; later changes invalidate in-flight reads.\n  if(authKey!==nextKey&&!(_event==='INITIAL_SESSION'&&authKey===undefined)){authEpoch++;close();}",'  if(authKey!==nextKey){authEpoch++;close();}');
+};

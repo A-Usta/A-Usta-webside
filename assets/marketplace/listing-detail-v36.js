@@ -133,7 +133,7 @@ function installFullscreen(page,c){
  close.onclick=exit;
  gallery.addEventListener('keydown',event=>{if(event.key==='Escape'&&gallery.classList.contains('austa-v425-gallery-open')){event.preventDefault();event.stopPropagation();exit();}else if((event.key==='Enter'||event.key===' ')&&event.target.matches('.austa-v147-main-image')&&!gallery.classList.contains('austa-v425-gallery-open')){event.preventDefault();enter();}});
  root.addEventListener('click',e=>{if(e.target.matches('.austa-v147-main-image')&&!gallery.classList.contains('austa-v425-gallery-open')){e.preventDefault();enter();}});
- const add=()=>{const stage=root.querySelector('.austa-v147-main-stage'),image=stage?.querySelector('.austa-v147-main-image');if(image){image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label','Şəkli böyüt');stage.classList.add('austa-v425-watermarked');}root.querySelectorAll('.austa-final-thumbs button').forEach(thumb=>thumb.classList.add('austa-v425-watermarked'));};
+ const add=()=>{const stage=root.querySelector('.austa-v147-main-stage'),image=stage?.querySelector('.austa-v147-main-image');if(image){image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label','Şəkli böyüt');stage.classList.add('austa-v425-watermarked');}root.querySelectorAll('.austa-final-thumbs button').forEach(thumb=>thumb.classList.remove('austa-v425-watermarked'));};
  add();new MutationObserver(add).observe(root,{childList:true,subtree:true});
  gallery.addEventListener('keydown',e=>{if(!gallery.classList.contains('austa-v425-gallery-open'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();root.querySelector(e.key==='ArrowLeft'?'[data-austa-media-prev]':'[data-austa-media-next]')?.click();}});
 }

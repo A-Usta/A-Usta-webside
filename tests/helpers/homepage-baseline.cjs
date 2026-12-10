@@ -403,7 +403,17 @@ function normalizeV4228MediaHelpCopy(html){
  assert(html.split(current).length+html.split(historical).length<=3,'single V4.22.8 listing-media help sentence');
  return html.replace(current,historical);
 }
-exports.normalize=html=>exports.normalizeV4251IndexDelta(normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(html)))))));
+exports.normalizeV4252IndexDelta=source=>{
+ const pattern=/<script id="austa-v159-real-home-videos">([\s\S]*?)<\/script>/,current=source.match(pattern);
+ const baseline=require('node:child_process').execFileSync('git',['show','831ca693bf99819d148df44de6f1157986a4e610:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+ const approved=baseline.match(pattern);assert(approved,'PR #342 home video controller baseline remains available');
+ if(current&&digest(current[1])==='547eb2109f05c4a906d8b89c1fabe8879bc7fd28c4f1b73eb44aca3fdc3df8be')source=source.replace(current[0],approved[0]);
+ const obsoleteCss=baseline.match(/#austaV164CommentBackdrop\{[\s\S]*?#austaV159RealViewer #austaV164CommentForm button\{[\s\S]*?\}\n/);
+ assert(obsoleteCss&&digest(obsoleteCss[0])==='f4b592b6bb01abd0567999c0e654b834588b5a88d032cdfa43db81f66e6ca324','PR #342 obsolete local-comment CSS boundary remains exact');
+ const occurrences=source.split(obsoleteCss[0]).length-1;assert(occurrences<=1,'one exact obsolete local-comment CSS block');
+ return occurrences?source.replace(obsoleteCss[0],''):source;
+};
+exports.normalize=html=>exports.normalizeV4251IndexDelta(normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(exports.normalizeV4252IndexDelta(html))))))));
 const files={
  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
  "backend/a-usta56/tests/provider-service-tariffs.test.ts": "3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb",
@@ -916,9 +926,46 @@ const v4251Files=Object.freeze({
  'tests/db/listing-price-reactivation.test.cjs':'a0246fd78e4f749252d31edacd25b0a11eb2bec4b17b3247091862875c87df4e'
  ,'tests/homepage-v34.browser.test.cjs':'1bcb74708cc7e644b166f5d8863e98a8cd08c2d46106212983e2dce3edb2006d'
 });
+const v4252Files=Object.freeze({
+ 'assets/homepage/premium-homepage.js':'9da82805e7147f8fd875af4f8fc1979f25674bc779e4862ee2ad293e0fdf599a',
+ 'assets/homepage/v48-homepage.css':'9c41d99924631878cb428c4d004eca1446946e25f3d923556601a6f23544cf6f',
+ 'assets/marketplace/card-data.js':'26ffbe1aa8b7bbf57b0803773e8a71074850a18f834bf74d01a89443434eb30d',
+ 'assets/marketplace/category-filters.js':'5501a69c1eda5105bc0196763ff6822d3765a9e515145dd0d80c67ec2158dd37',
+ 'assets/marketplace/listing-cards.css':'04be96089683dadaf940f9a1a3cc11eef77be257acf3398ac5520dd65d7ce0e5',
+ 'assets/marketplace/listing-cards.js':'891e3363a9e1aac857392c3a61a0a3d9aedccf5bcfcf38f7f078bcaaa196a151',
+ 'assets/marketplace/listing-detail-v36.css':'cc025509b12a2a797ef8fd8fb27b2e866830df9e68ac7a45a7038f2dee337774',
+ 'assets/marketplace/listing-detail-v36.js':'5b65c4c3ec49b00e69101a0055e25d391962485cafd3269b06cb0dff16609e7d',
+ 'assets/marketplace/listing-detail.js':'c64f2118cfd1e6cc9b385592b7efc1a069dffa373107e2fe1b871f41bcef3f4c',
+ 'index.html':'2eae81e139a9fc9a52c3937edbc58d03f780ce841a385ad92fb0f49d3c886292',
+ 'tests/listing-cards-v36.test.cjs':'0d2cc0f39dd28d22b5a7d1298c2732f55213f43a0f67b6149674ea5a5b6586ce',
+ 'tests/listing-experience.browser.test.cjs':'b8b1ed1b8fe618a0ec66d773cdf7df832113cd5f60c728053b423ec2947a8a1c',
+ 'tests/service-experience.browser.test.cjs':'0de4f3607cd9451f1358dacf0ad8fef88c25d0160a99f9808809e189e5de968f',
+ 'tests/homepage-v35.browser.test.cjs':'3ff2949a363cc21a326f1ca86f2f4c9ba89e3548d1beca4b23dc2bd8de4ec76b',
+ 'tests/homepage-v34.browser.test.cjs':'f5a904988ad866d2bc8edbaa2b186a933c778889d1167e17b749c5e6b3d15fdf',
+ 'tests/listing-validation.test.cjs':'6bbbcb796875ed3a82788843939a9b3c0858391af790189b9effe5d2c71324fe',
+ 'tests/header-ads.browser.test.cjs':'9e27920cb29e03f988d4a31512f4a4a90888266ac1a17061669c7aa3eadfef83',
+ 'tests/header-search-polish.browser.test.cjs':'ac979d56083018c2e4c2a2664735758d347f673d2292483d36d87ecfb199b836',
+ 'tests/listing-metadata-partial.test.cjs':'3c4dfb6063675690c37d409a9ff57436ef517760afbacb786ba19a9a9185b42e',
+ 'tests/db/seller-eligibility.test.cjs':'63da33fb9de7386be03370ed7d58f3f40fa70f048859afdb449753d8d13071c8',
+ 'tests/v4252-home-regressions.test.cjs':'6c2ddcdda34d87f97b9602420431ba12d95364b723018c6d56472524b10a04a7',
+ 'tests/automotive-map.test.cjs':'84ba18e60eb1760aa735da05673f0c4420e256a6e1706812f4a99771a546dd05',
+ 'tests/category-detail-presentation.test.cjs':'7b2aa2020a14480825cbce32fab87acc87105bc3f2d01cad1f6306c07c1b5710',
+ 'tests/helpers/listing-initial-baseline.cjs':'09e2eb9327b4c44267fe71bffd7edd0a8205270179d94c47ad4b6694f8693dff',
+ 'tests/helpers/seller-integration-baseline.cjs':'90061e3a5d678e1494929b9475e29bec04f7a3ec16e30ecf30c8fb87171e31cb',
+ 'tests/homepage-v34.browser.test.cjs':'9be2cc357cfde1b96ed8cd5796da6882fb639096e002ec8209cce1c7a49d1eec',
+ 'tests/listing-card-badges.browser.test.cjs':'f27cd69589ef04ce6e51d21722b61f7a51abdc48cadda21dc5a71a93fcc85256',
+ 'tests/listing-validation.test.cjs':'eb82693634a53420a5d4aa7b0afa26cbb9b47f18593ffa0577fc5cf309bd4ccb',
+ 'tests/marketplace-has-video.test.cjs':'c17be51623886959e07aa00c5a7bf8146127e6d615871fe3c251fffa993f6a63',
+ 'tests/personal-account.test.cjs':'623d2cb122a892ce6f125c8983ae65870ce99db0d7a9492702a67a2865312435',
+ 'tests/protected-service-dispatch.test.cjs':'6c4f63243c3345793aaca6fb27b0ea376555b0891054198b71b90679f1f40b93',
+ 'tests/provider-location-privacy.test.cjs':'77c2a5b41de92f09d243310fec5ee61cf09a570f0a697bcc722e925daf265ea7',
+ 'tests/vehicle-staging-visibility.test.cjs':'94ab3a3db39e0b406991cac2e1f7257f04dc896e99e5f1b34f70fab93a9897de'
+});
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
-exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);};
+exports.v4252ExactScopeExclusions=Object.freeze(Object.keys(v4252Files).map(p=>':(exclude)'+p));
+exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files))if(!Object.hasOwn(v4252Files,file))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);};
+exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);};
 exports.normalizeV4251IndexDelta=source=>{
  const edits=[
   ["parts:[['part_name','Hissənin adı'],['part_category','Hissə kateqoriyası'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],","parts:[['part_name','Hissənin adı'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],"],
@@ -938,8 +985,8 @@ exports.normalizeV4251IndexDelta=source=>{
  return source;
 };
 exports.assertV425Files=()=>{for(const [file,sha] of Object.entries(v425Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25 reviewed CSS: '+file);};
-exports.isReviewedFile=p=>{if(Object.hasOwn(v4251Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4251Files[p],'exact V4.25.1 reviewed file: '+p);return true;}if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){if(p==='mobile/src/components/MarketplaceScreens.tsx')return exports.isReviewedFile(p);assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
-exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();exports.assertV4251Files();};
+exports.isReviewedFile=p=>{if(Object.hasOwn(v4252Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4252Files[p],'exact V4.25.2 reviewed file: '+p);return true;}if(Object.hasOwn(v4251Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4251Files[p],'exact V4.25.1 reviewed file: '+p);return true;}if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){if(p==='mobile/src/components/MarketplaceScreens.tsx')return exports.isReviewedFile(p);assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
+exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();exports.assertV4251Files();exports.assertV4252Files();};
 
 const campaignFrom=" // Existing category callers retain side-only placement; Home explicitly opts into TOP.\n if(options.placements!==undefined&&!Array.isArray(options.placements))throw new Error('Reklam yerl\u0259\u015fimi d\u00fczg\u00fcn deyil.');\n const placementSlots=options.placements===undefined?slots.filter(slot=>slot!=='marketplace_top'):[...new Set(options.placements)].filter(slot=>slots.includes(slot));\n for(const slot of placementSlots){",campaignTo=" // Category pages currently mount only side placements; keep TOP campaign support for future placement.\n for(const slot of slots.filter(slot=>slot!=='marketplace_top')){";
 exports.normalizeCampaigns=text=>{if(!text.includes(campaignFrom))return text;assert.equal(text.split(campaignFrom).length,2,"exact reviewed placement opt-in");return text.replace(campaignFrom,()=>campaignTo);};

@@ -4,7 +4,8 @@ const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'ind
 const id='11111111-1111-4111-8111-111111111111';
 const normalizeReviewedServiceUi=require('./helpers/v4224-service-flow-baseline.cjs').normalizeReviewedServiceUi;
 function normalizeHistoricalServicePage(source){
-  source=require('./helpers/p2f1-baseline.cjs').normalize(require('./helpers/personal-account-baseline.cjs').normalize(normalizeReviewedServiceUi(source)));
+  source=require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(source);
+  source=require('./helpers/p2f1-baseline.cjs').normalize(require('./helpers/personal-account-baseline.cjs').normalize(normalizeReviewedServiceUi(require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(source))));
   source=require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(source);
   const approvedCreateDispatch=cp.execFileSync('git',['show','b36badbc5e4535975915bd0450435aa4fdb4b3d4:index.html'],{cwd:root,encoding:'utf8',maxBuffer:6e6});
   const start='async function createBackendServiceOrder(',end='function openProtected(';const currentStart=source.indexOf(start),currentEnd=source.indexOf(end,currentStart),baseStart=approvedCreateDispatch.indexOf(start),baseEnd=approvedCreateDispatch.indexOf(end,baseStart);
@@ -85,12 +86,13 @@ test('legacy form and F1 acceptance/evidence region stay byte-identical',()=>{
   const prefix=s=>s.slice(0,s.indexOf('<script id="austa-v55-protected-service-forms">'));
   assert.equal(prefix(normalized),prefix(base));
   const tail=s=>s.slice(s.indexOf('<!-- =========================================================\n     A-USTA REAL PROVIDER SERVICE ORDER FLOW'));
-  assert.equal(tail(normalized),tail(base));
+  const baselineTail=require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(base);
+  assert.equal(tail(normalized),tail(baselineTail));
 });
 
 test('historical normalization allows exact hotfix only; removed dispatch is detected',()=>{
   const normalize=require('./helpers/p2f1-baseline.cjs').normalize;
   const base=cp.execFileSync('git',['show','b36badbc5e4535975915bd0450435aa4fdb4b3d4:index.html'],{cwd:root,encoding:'utf8',maxBuffer:6e6});
-  assert.equal(normalizeHistoricalServicePage(html),base);
+  assert.equal(normalizeHistoricalServicePage(html),require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(base));
   assert.throws(()=>normalize(html.replace('const dispatchOutcome=await dispatchProtectedServiceOrder(backendResult.order.id);',"const dispatchOutcome='none';")),/exact P2.F1 protected-form scope/);
 });
