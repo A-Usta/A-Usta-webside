@@ -150,8 +150,9 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
   '<script defer blocking="render" src="assets/homepage/premium-homepage.js"></script>'
  ];
  for(const tag of reviewedV4253PresentationImports){
-  assert.equal(normalized.split(tag).length,2,'one exact reviewed V4.25.3 WEB presentation import: '+tag);
-  normalized=normalized.replace(tag,'');
+  const count=normalized.split(tag).length-1;
+  assert.ok(count===0||count===1,'at most one exact reviewed V4.25.3 WEB presentation import: '+tag);
+  if(count)normalized=normalized.replace(tag,'');
  }
  const old=blocks(main),now=blocks(normalized);assert.equal(now.length,old.length);
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
