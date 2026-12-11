@@ -173,3 +173,12 @@ body:not(.austa-account-page) #austaMainHeader[data-v351],body:not(.austa-accoun
 
 /* Equal Home previews fill the available row; all source cards remain in the viewer. */
 #home #austaV22VideoGrid .austa-v159-real-video-card{width:var(--v4258-preview-width,215px)!important;min-width:var(--v4258-preview-width,215px)!important;max-width:var(--v4258-preview-width,215px)!important;flex:0 0 var(--v4258-preview-width,215px)!important}
+
+/* V4.25.8: mobile-style comment bottom sheet; only the comment dialog. */
+@keyframes v48-comment-slide-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.v48-comments-backdrop>section{animation:v48-comment-slide-up .24s ease-out both}
+.v48-comments-backdrop header,.v48-comments-backdrop form{flex-shrink:0}
+.v48-comments-backdrop .v48-comment-row{border-bottom-color:#E8EBEF}
+.v48-comments-backdrop textarea{border-radius:12px;background:#F4F6F8}
+.v48-comments-backdrop button[type=submit]{background:#D92D20}
+@media(prefers-reduced-motion:reduce){.v48-comments-backdrop>section{animation:none}}

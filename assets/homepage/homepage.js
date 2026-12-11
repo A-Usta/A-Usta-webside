@@ -4,7 +4,7 @@
 const script=document.currentScript,asset=path=>new URL(path,script.src).href;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
 function loadV48Assets(){
- const js=el('script');js.src=asset('v48-homepage.js');js.defer=true;document.head.append(js);
+ const js=el('script');js.src=asset('v48-homepage.js?v=20261211-v4258');js.defer=true;document.head.append(js);
 }
 const infoURL=key=>new URL('../../info/index.html#'+key,script.src).href;
 function link(text,key){const a=el('a','',text);a.href=infoURL(key);return a;}

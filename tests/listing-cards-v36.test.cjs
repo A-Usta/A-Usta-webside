@@ -7,9 +7,10 @@ const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'assets/marketplace/listing-cards.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'assets/marketplace/listing-cards.css'),'utf8');
-function api(){
+function api(now='2026-12-11T10:00:00Z'){
+ class FixedDate extends Date{static now(){return Date.parse(now);}}
  const window={AUSTA_VEHICLE_TECHNICAL:{engineLabel(item){return {text:item.engine||'',fuelIncluded:false};}},AUSTA_MARKETPLACE_CARD_DATA:{heart:()=>''},AUSTA_VEHICLE_VIN:{valid:()=>false}};
- vm.runInNewContext(source,{window,document:{readyState:'loading',addEventListener(){}}});
+ vm.runInNewContext(source,{window,Date:FixedDate,document:{readyState:'loading',addEventListener(){}}});
  return window.AUSTA_LISTING_CARDS;
 }
 const examples=[
@@ -107,7 +108,7 @@ test('V4.25.4 card fields use DD.MM.YYYY, normalized engine volume and city-only
   assert(card.summary.includes(expected),`missing normalized engine ${expected}`);
   assert(!card.summary.some(value=>/petrol|585|a\.g\./i.test(value)),'fuel and horsepower remain absent from vehicle card');
  }
- assert.equal(cards.publication({created_at:'2026-12-09T14:53:00Z'}),'09.12.2026');
+ assert.equal(cards.publication({created_at:'2026-12-09T14:53:00Z'}),'09.12.2026, 18:53');
  assert.equal(cards.locationRow({city:'Bakı',region:'Bakı, Yasamal',district:'Yasamal',created_at:'2026-12-09T14:53:00Z'}).includes('Bakı'),true);
  assert.doesNotMatch(cards.locationRow({city:'Bakı',region:'Bakı, Yasamal',district:'Yasamal',created_at:'2026-12-09T14:53:00Z'}),/Yasamal/);
 });
@@ -116,13 +117,24 @@ test('all 17 marketplace categories share readable city/date rows without fabric
  for(const category of categories){
   const markup=api().render(category,{id:'real-shape',title:'Elan',city:'Bakı',region:'Bakı, Yasamal',district:'Yasamal',created_at:'2026-12-09T14:53:00Z'});
   assert.match(markup,/class="[^"]*austa-market-card/,`${category} uses shared marketplace card`);
-  assert.match(markup,/09\.12\.2026/,`${category} uses the real dated card field`);
+  assert.match(markup,/09\.12\.2026, 18:53/,`${category} uses the real dated card field`);
   assert.doesNotMatch(markup,/Yasamal/,`${category} omits district data`);
   if(category!=='cars'&&category!=='rent')assert.doesNotMatch(markup,/\b\d+(?:\.\d+)? L\b|km/,`${category} does not invent vehicle details`);
  }
 });
 test('V4.25.4 shared card typography improves summary weight and city/date readability',()=>{
  assert.match(css,/\.austa-card-summary\{[^}]*font-weight:550/);
- assert.match(css,/\.austa-card-location-time\{[^}]*font-size:13px;font-weight:600/);
- assert.match(css,/\.austa-card-location-time\{font-size:11px;font-weight:600;gap:3px/);
+ assert.match(css,/\.austa-card-location-time\{[^}]*font-size:13px;font-weight:400/);
+ assert.match(css,/\.austa-card-location-time\{font-size:10px;font-weight:400;gap:3px/);
+});
+
+test('Baku calendar rollover, publication/update precedence, missing/invalid server times',()=>{
+ const cards=api('2026-12-10T22:30:00Z'); // Dec 11, 02:30 in Baku, not UTC.
+ assert.equal(cards.publication({created_at:'2026-12-10T20:00:00Z'}),'bugün 00:00');
+ assert.equal(cards.publication({created_at:'2026-12-10T19:59:00Z'}),'dünən 23:59');
+ assert.equal(cards.publication({created_at:'2026-12-09T12:25:00Z',published_at:'2026-12-09T12:30:00Z',updated_at:'2026-12-10T22:12:00Z'}),'bugün 02:12');
+ assert.equal(cards.publication({published_at:'2026-12-09T12:25:00Z',updated_at:'2026-12-08T12:00:00Z'}),'09.12.2026, 16:25');
+ assert.equal(cards.publication({created_at:'invalid',updated_at:null}),'');
+ assert.equal(cards.publication({created_at:'2026-12-10',updated_at:'2026-12-10T12:00:00'}),'');
+ assert.match(cards.locationRow({city:'Bakı',published_at:'2026-12-10T20:00:00Z'}),/Bakı<\/span><span class="austa-card-location-separator" aria-hidden="true">,<\/span><span class="austa-card-posted">bugün 00:00/);
 });

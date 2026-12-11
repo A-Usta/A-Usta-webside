@@ -844,10 +844,10 @@
 <link rel="stylesheet" href="assets/map/map.css?v=20261120-1">
 <link rel="stylesheet" href="assets/marketplace/service-company-v37.css?v=20261120-1">
 <link rel="stylesheet" href="assets/charging/charging.css">
-<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261205-1">
+<link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261211-v4258">
 <script defer blocking="render" src="assets/homepage/mobile-links.js"></script>
 <script defer blocking="render" src="assets/homepage/company-contact.js"></script>
-<script defer blocking="render" src="assets/homepage/homepage.js"></script>
+<script defer blocking="render" src="assets/homepage/homepage.js?v=20261211-v4258"></script>
 <script defer blocking="render" src="assets/homepage/premium-homepage.js"></script>
 <script defer blocking="render" src="assets/homepage/header-ads.js"></script>
 <script defer blocking="render" src="assets/homepage/header-search-polish.js"></script>
@@ -9877,17 +9877,17 @@ window.addEventListener("austa:servicerequest:ready",()=>{});
 <script src="assets/vehicle/assets.js"></script>
 <script src="assets/vehicle/technical.js"></script>
 <link rel="stylesheet" href="assets/marketplace/card-data.css">
-<script src="assets/marketplace/card-data.js"></script>
+<script src="assets/marketplace/card-data.js?v=20261211-v4258"></script>
 <script src="assets/marketplace/listing-publish.js"></script>
 <script src="assets/marketplace/seller-identity.js"></script>
 <script src="assets/marketplace/seller-intent.js"></script>
 <script src="assets/marketplace/listing-preview.js"></script>
 <script src="assets/marketplace/listing-lifecycle.js"></script>
 <script src="assets/marketplace/listing-detail.js"></script>
-<link rel="stylesheet" href="assets/marketplace/listing-cards.css">
+<link rel="stylesheet" href="assets/marketplace/listing-cards.css?v=20261211-v4258">
 <script src="assets/vehicle/vin.js"></script>
 <script src="assets/runtime/environment.js"></script>
-<script src="assets/marketplace/listing-cards.js"></script>
+<script src="assets/marketplace/listing-cards.js?v=20261211-v4258"></script>
 <link rel="stylesheet" href="assets/marketplace/seller-page.css">
 <script src="assets/marketplace/seller-page.js"></script>
 <script src="assets/marketplace/seller-verification.js"></script>
@@ -59621,6 +59621,12 @@ if(
         if(action==='save'){
           const values=socialIds(action);
           writeSocial(socialKeys[action],values.includes(id)?values.filter(value=>value!==id):[...values,id]);syncAll();
+        }
+        else if(action==='like'||action==='comment'){
+          // Delegate directly from the active viewer, not from a competing global click handler.
+          const adapter=window.AUSTA_V48_VIDEO;
+          if(adapter?.handleAction)void adapter.handleAction(card,button);
+          else card.querySelector('.v48-video-status').textContent='Video xidməti yüklənir. Yenidən cəhd edin.';
         }
         else if(action==='share')shareCard(card,button);
         else if(action==='profile'&&homeVideoItems.get(sources[activeIndex])?.sellerProfileId){const item=homeVideoItems.get(sources[activeIndex]);window.AUSTA_SELLER_PAGE?.open(item.sellerProfileId,item.type==='rent'?'rent':'sale');}

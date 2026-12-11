@@ -459,6 +459,14 @@ exports.normalizeV4252HomeGrouping=(normalized,main)=>{
  return normalized;
 };
 exports.normalizeV4254IndexDelta=source=>{
+ const v4258VersionedAssets=[
+  ['assets/homepage/v48-homepage.css?v=20261211-v4258','assets/homepage/v48-homepage.css?v=20261205-1'],
+  ['assets/homepage/homepage.js?v=20261211-v4258','assets/homepage/homepage.js'],
+  ['assets/marketplace/card-data.js?v=20261211-v4258','assets/marketplace/card-data.js'],
+  ['assets/marketplace/listing-cards.js?v=20261211-v4258','assets/marketplace/listing-cards.js'],
+  ['assets/marketplace/listing-cards.css?v=20261211-v4258','assets/marketplace/listing-cards.css']
+ ];
+ for(const [from,to] of v4258VersionedAssets){const count=source.split(from).length-1;assert(count===0||count===1,'exact V4.25.8 versioned asset');if(count)source=source.replace(from,to);}
  const v4258Edits=[["let homeFilters = {};\n", ""], ["            const pageFilters=category===\"cars\"?{...homeFilters}:{};\n            const min=pageFilters.price_min,max=pageFilters.price_max;\n            delete pageFilters.price_min;delete pageFilters.price_max;\n", ""], ["p_page_size:HOME_BATCH_SIZE,p_search:null,p_filters:pageFilters,p_price_field:\"price\",p_price_bounds:min!=null||max!=null?{AZN:{...(min!=null?{min:Number(min)}:{}),...(max!=null?{max:Number(max)}:{})}}:{},p_promotions_only:false", "p_page_size:HOME_BATCH_SIZE,p_search:null,p_filters:{},p_price_field:\"price\",p_price_bounds:{},p_promotions_only:false"], ["for(const [category,stream] of homeStreams){stream.cursor=null;stream.more=category===\"cars\"||!Object.keys(homeFilters).length;}", "for(const stream of homeStreams.values()){stream.cursor=null;stream.more=true;}"], ["    setHomeFilters(filters){\n        homeFilters=window.AUSTA_CATEGORY_FILTERS.normalize(\"cars\",filters);\n        refreshHomeFeed();\n    },\n", ""]];
  for(const [from,to] of v4258Edits){const count=source.split(from).length-1;assert(count===0||count===1,"exact V4.25.8 Home filter delta");if(count)source=source.replace(from,to);}
 
@@ -1010,7 +1018,7 @@ const v4251Files=Object.freeze({
  'supabase/migrations/20261210133249_v4251_price_history_reactivation.sql':'86a8907a4d0d89c52acd66e762c9442b813872a1aef27998e578b592988af43d',
  'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
  'tests/listing-experience.browser.test.cjs':'3a83c91a78dfc9cfd1ffeb3246b3264c99eeb0d3e3a9217d5e5fc19cece2638d',
- 'tests/listing-detail-v36.browser.test.cjs':'2afd22ecc2eeb63d3928d04ac1be86e07a021255421d5b47307b15f2434960ae',
+ 'tests/listing-detail-v36.browser.test.cjs':'5b95b9537ba28addb46e405ee72d47666e623c4639852af936cb4db72b9c8c33',
  'tests/category-detail-presentation.test.cjs':'75b04b69b4a49f277dd91631dedadb28dc7bc923e15d9444fd66f0c4d313c4b2',
  'tests/listing-metadata-partial.test.cjs':'b8105c81dbd3deda2601f42f066120f0fa0bf3031a1cb7368d5efd04ecf16b20',
  'tests/listing-validation.test.cjs':'14472e4eb837f7774a44877c537ea546b16b6641971b7ff679b0be405a638bfa',
@@ -1080,28 +1088,28 @@ const v4254Files=Object.freeze({
  'tests/category-detail-presentation.test.cjs':'6e018d7576f10684c99343f821c0679bbed56defe4ac18270e3f4320e21bc81b',
  'tests/helpers/seller-integration-baseline.cjs':'29818ea2a8fe089c50d7ce578cf6dfe04f348185771455b6d0fbd63185a805e1',
  'tests/listing-metadata-partial.test.cjs':'d8b9bf60f5c7045bc65136807630328590786e6cd584db4a394e009723ae3d99',
- 'assets/homepage/homepage.js':'db85713b64b9377e3d73fcb7c6fd5c094f9da23f179721a7a76eb4f3a4e38709',
+ 'assets/homepage/homepage.js':'0bd0e1e4dadb894cdd7872c0e5382ae44643e54521040aa2d5e1f3aa161953ea',
  'assets/homepage/homepage.css':'760df7c5a3042c7b972ca3026b3a4196effee57a22b934f1ac8b9650c77b7a3c',
  'assets/homepage/mobile-preview.webp':'8ae942b88c5194946deb1204e9c7f5bf90f73a042c552acc8edb7a373eb02b29',
- 'tests/homepage-v34.browser.test.cjs':'b8cb3a32d7e51eb81a74660f3656e4e4d26a6dda2190f010379e8848ddfc18c9',
+ 'tests/homepage-v34.browser.test.cjs':'a3ee4bd98c168673e9f941cc1a66df1f4eff67b7c7e5c8bf1db47414b164a566',
  'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da',
- 'index.html':'d631ca54b151b417c0a64a840def8acc851f13676bec6bd9bb248016ab4a246d',
- 'assets/homepage/v48-homepage.js':'c5c4ed367746da9a0a6e7460c10267e6f831f16728311b01cf5420ca0e8b4105',
- 'tests/v48-homepage-contract.test.cjs':'5fdd46a0c10d2a47eedd5a2cb7f6d0b5306b1f6e26bf1bd7ef3b654754101356',
+ 'index.html':'b27d022a1db2ce3c97c2113534cebde44c5bf5767119bb869a4fbed126f951b3',
+ 'assets/homepage/v48-homepage.js':'e1a162ab1965f026cba3e68fa23ccc84e9e3fecbd1cf176e572249c72b41df23',
+ 'tests/v48-homepage-contract.test.cjs':'212471bfefb8c22be5fad3056bd89d434aec6b3aceaea0a5cb720b8109e3a52d',
  'assets/homepage/premium-homepage.js':'11df10bf3977cfbaae66f1bf3fd9df247e77a4377bd9894e27dc88650c99d1a5',
- 'assets/marketplace/listing-cards.js':'60b4c1167c92935630833ff4e66a1e0cad97e9cf31642e48f226e746b539ecdb',
- 'assets/marketplace/listing-cards.css':'9d54d1fcf12bde361a030f9ea8202c85647922d4f90b8b75a52327d8c1395c12',
- 'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
- 'assets/marketplace/card-data.js':'ce707555709bb325092e387155188c5e9177a500afc30ca81f5bedefb3eed162',
- 'tests/marketplace-favorites.test.cjs':'272d45ceb75c96f3fb85b4fee99f222c60268b9972f9f345fea04d0d0214e7de',
+ 'assets/marketplace/listing-cards.js':'3df2fa9fd489980954ef6f3e04b6629343f2e1775b146bb9865e5a3793290edc',
+ 'assets/marketplace/listing-cards.css':'2205d04da6bc3f6838fc1c831196f8b43afd867d728d3d1c64a6833113891b3a',
+ 'tests/listing-cards-v36.test.cjs':'c2a04e96bf9be8bbd6ad36119d8a9743e484f74387126d1b83307aacb1ceb3eb',
+ 'assets/marketplace/card-data.js':'5417cbcefb6f66298e61a53ea7754620dfd38cb5af8373e0ef5cd1fc4cd980a1',
+ 'tests/marketplace-favorites.test.cjs':'26163333ab4ef00655ab2eb2ae86bd585c5e94d7da3824f74cd39698639b78d1',
  'tests/listing-experience.browser.test.cjs':'4f3ff2cd19e1cedc4a57c0cb702ad742236bfa75bb5626730054956a45b32eeb',
  'tests/marketplace-has-video.test.cjs':'a7e5be4b369d3c75a67908b61ef6bd5f5f1bac28c94cdc64ba59b9b77a011822',
  'assets/homepage/company-contact.js':'e83fa1d1af66d984a96ceff1b5a4e211c8ffc61c61e5773b0e32781fdb8a1b0c',
  'assets/homepage/service-experience.css':'0a918eeb471074a84b0dc604fd4e3c6d17df3bee7658431a87d566dd7994b694',
- 'assets/homepage/v48-homepage.css':'002753c92e2afde3379093324ea5fcb7d8cc307efb4bf10ab5d93f8351e296ac',
+ 'assets/homepage/v48-homepage.css':'1d866004d8a959a4999a47db4988b6f9741239949521c6bc5d26abb562b5da1d',
  'tests/service-experience.browser.test.cjs':'d6c395d3577961974853d71fef1f96f46b8c73ed1878a22f17586f4ffa5ab543',
  'tests/v4253-footer.browser.test.cjs':'72ae9f206716800c081b1df7ee3a43f794dc58d78bb9a83154e92de206ee0cbc',
- 'tests/v4255-home.browser.test.cjs':'b71fa495a645e2f78f7095276d93235901387e0b7afeb785ad7c3a077b2ff943'
+ 'tests/v4255-home.browser.test.cjs':'de977902bc3d4dff0b6e04db89489e1f938bdc3274415a71edd748534e13f410'
  ,
  'assets/homepage/premium-homepage.css':'51bbc1275f848a8ea7a2cf5d97c9628491e4b938d5522d1c125173f1508d7920' ,
  'assets/marketplace/category-filters.css':'736967a44503e8da87804e0ea1b4902984b26f59190bc8e95ba2f5f01dc45c43' ,

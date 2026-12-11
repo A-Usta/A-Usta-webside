@@ -83,3 +83,16 @@ test('V4.22.8 red category strips and matching green action buttons',()=>{
 });
 
 test('V4.25.4 Home premium feed title is the sole premium heading',()=>{const source=read('assets/homepage/premium-homepage.js');assert.match(source,/h\.textContent='PREMİUM ELANLAR'/);assert.doesNotMatch(source,/h\.textContent='PREMİUM';/);});
+
+test('V4.25.8 viewer routes Like and Comment directly from the active card and accepts server-confirmed replies',()=>{
+ const index=read('index.html'),web=read('assets/homepage/v48-homepage.js'),css=read('assets/homepage/v48-homepage.css');
+ assert.match(index,/else if\(action==='like'\|\|action==='comment'\)\{[\s\S]*?adapter\.handleAction\(card,button\)/);
+ assert.match(web,/async function handleAction\(card,actionButton\)/);
+ assert.match(web,/typeof data!=='boolean'\)throw new Error/);
+ assert.match(web,/if\(!saved\?\.comment_id\)throw new Error/);
+ assert.match(css,/@keyframes v48-comment-slide-up\{from\{transform:translateY\(100%\)\}to\{transform:translateY\(0\)\}\}/);
+ assert.match(css,/\.v48-comments-backdrop \.v48-comment-list\{flex:1;min-height:0;overflow:auto/);
+ assert.match(css,/\.v48-comments-backdrop header,\.v48-comments-backdrop form\{flex-shrink:0\}/);
+ assert.match(web,/const scrollTop=list.scrollTop/);
+ assert.match(web,/row\.is_mine\?'Siz':'İstifadəçi'/);
+});

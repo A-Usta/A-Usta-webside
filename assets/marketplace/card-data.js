@@ -36,7 +36,7 @@ const fk={vehicle:'vehicle_listing_id',marketplace:'marketplace_listing_id',serv
 function source(type){return ['cars','rent'].includes(type)?'vehicle':['service','usta','mechanic','leasing','insurance','sober_driver'].includes(type)?'service_provider':type==='dealer'?'auto_dealer':['parts','accessories','moto','special','bus','water','caravan','trailer','plate'].includes(type)?'marketplace':null;}
 function attributes(type,item){return type==='cars'&&item?.listing_type==='sale'?`<div class="austa-sale-badges">${item.barter_available===true?'<span>Barter</span>':''}${item.credit_available===true?'<span>Kredit</span>':''}</div>`:'';}
 function heart(type,item){const s=source(type);return s&&item?.id?`<button type="button" class="austa-favorite" data-favorite-source="${s}" data-favorite-id="${esc(item.id)}" aria-label="Seçilmişlərdə saxla" aria-pressed="false" aria-busy="false"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" focusable="false"><path d="M12 21 3.5 12.6C-2.3 6.8 6.4 0 12 6.4c5.6-6.4 14.3.4 8.5 6.2Z"/></svg></button>`:'';}
-let client=null,userId=null,generation=0,ready=false,initializing=null,timer=null,reading=false,queued=false;
+let client=null,userId=null,generation=0,ready=false,initializing=null,timer=null,reading=false,queued=false,refreshKnown=false;
 const state=new Map(),locks=new Map(),revisions=new Map();
 const keyOf=(s,id)=>s+':'+id;
 const buttons=()=>[...document.querySelectorAll('button[data-favorite-source][data-favorite-id]')];
@@ -55,12 +55,13 @@ async function session(){
   return initializing;
 }
 function schedule(){clearTimeout(timer);timer=setTimeout(hydrate,20);}
+function refreshFavorites(){if(!document.hidden){refreshKnown=true;schedule();}}
 async function hydrate(){
   await session();if(!ready||!client)return;
   if(reading){queued=true;return;}if(!userId){paint();return;}
-  reading=true;const gen=generation,uid=userId;
+  reading=true;const gen=generation,uid=userId,force=refreshKnown;refreshKnown=false;
   try{
-    const groups=new Map();buttons().forEach(b=>{const s=b.dataset.favoriteSource,id=b.dataset.favoriteId,key=keyOf(s,id);if(fk[s]&&!state.has(key)&&!locks.has(key)){if(!groups.has(s))groups.set(s,new Set());groups.get(s).add(id);}});
+    const groups=new Map();buttons().forEach(b=>{const s=b.dataset.favoriteSource,id=b.dataset.favoriteId,key=keyOf(s,id);if(fk[s]&&(force||!state.has(key))&&!locks.has(key)){if(!groups.has(s))groups.set(s,new Set());groups.get(s).add(id);}});
     await Promise.all([...groups].map(async([s,set])=>{
       const ids=[...set],versions=new Map(ids.map(id=>[id,revisions.get(keyOf(s,id))||0]));
       const r=await client.from('listing_favorites').select('listing_id').eq('user_id',uid).eq('listing_source',s).in('listing_id',ids);
@@ -72,14 +73,16 @@ async function hydrate(){
 }
 async function toggle(button){
   await session();
-  // Account restoration may finish after the initial favorite snapshot. Never route
-  // an authenticated click based on a cached, earlier signed-out session.
+  // Like MOBILE, verify the user with the auth server before any mutation.
+  // A cached account snapshot must not decide whether to open sign-in.
   try{
     const sb=window.AUSTA_SUPABASE,before=generation;
-    if(!sb?.auth||sb!==client)throw new Error('Session unavailable');
-    const r=await sb.auth.getSession();if(r.error)throw r.error;
-    if(sb!==client||sb!==window.AUSTA_SUPABASE)throw new Error('Session changed');
-    if(before===generation&&(!ready||userId!==(r.data?.session?.user?.id||null)))setUser(r.data?.session?.user?.id);
+    if(!sb?.auth?.getUser||sb!==client)throw new Error('Session unavailable');
+    const r=await sb.auth.getUser();
+    if(r.error&&r.error.name!=='AuthSessionMissingError')throw r.error;
+    const uid=r.data?.user?.id||null;
+    if(sb!==client||sb!==window.AUSTA_SUPABASE||(before!==generation&&uid!==userId))return;
+    if(!ready||userId!==uid)setUser(uid);
   }catch(e){window.alert('Giriş vəziyyətini yoxlamaq mümkün olmadı. Yenidən cəhd edin.');return;}
   if(!ready||!client){window.alert('Giriş vəziyyətini yoxlamaq mümkün olmadı. Yenidən cəhd edin.');return;}if(!userId){window.AUSTA_ACCOUNT_FEEDBACK?.openAuth?.({mode:'signin'});return;}
   const s=button.dataset.favoriteSource,id=button.dataset.favoriteId,key=keyOf(s,id);
@@ -100,10 +103,20 @@ async function toggle(button){
   finally{if(gen===generation&&locks.get(key)===token){locks.delete(key);paint();}}
 }
 // Capture before the legacy document/account routing handlers.
-window.addEventListener?.('click',e=>{const b=e.target.closest?.('button[data-favorite-source]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(!b.disabled)void toggle(b);},true);
+const pendingGestures=new Set();
+window.addEventListener?.('click',e=>{
+  const b=e.target.closest?.('button[data-favorite-source]');if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const key=keyOf(b.dataset.favoriteSource,b.dataset.favoriteId);
+  if(b.disabled||pendingGestures.has(key))return;
+  pendingGestures.add(key);void toggle(b).finally(()=>pendingGestures.delete(key));
+},true);
 function start(){
   new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('[data-favorite-source]')||n.querySelector?.('[data-favorite-source]')))))schedule();}).observe(document.body,{childList:true,subtree:true});
   schedule();
+  document.addEventListener('visibilitychange',refreshFavorites);
+  window.addEventListener?.('focus',refreshFavorites);
+  window.setInterval?.(refreshFavorites,8000);
 }
 window.AUSTA_MARKETPLACE_CARD_DATA=Object.freeze({salePayload,mount,remember,read,attributes,heart,source});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();

@@ -65,30 +65,46 @@ function showComments(card){
  document.body.append(root);
  const list=root.querySelector('.v48-comment-list'),error=root.querySelector('.v48-comment-error'),input=root.querySelector('textarea'),submit=root.querySelector('button[type=submit]'),title=root.querySelector('h3');
  let sending=false,loadRevision=0;
- const close=()=>{root.remove();opener?.focus();};
+ const close=()=>{clearInterval(timer);root.remove();opener?.focus();};
  root.querySelector('[data-close]').addEventListener('click',close);root.addEventListener('click',e=>{if(e.target===root)close();});root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}});
  const syncInput=()=>{submit.disabled=sending||!input.value.trim();};input.addEventListener('input',syncInput);
  async function load(){
   const revision=++loadRevision;const {data,error:failure}=await rpc('comments',args(card));if(revision!==loadRevision||!root.isConnected)return;
   if(failure){list.textContent=failure.message||'Şərhləri yükləmək mümkün olmadı.';return;}
-  const rows=Array.isArray(data)?data:[];list.replaceChildren();
+  const rows=Array.isArray(data)?data:[];const scrollTop=list.scrollTop;list.replaceChildren();
   if(!rows.length)list.textContent='Hələ şərh yoxdur.';
   for(const row of rows){
    const entry=document.createElement('div');entry.className='v48-comment-row';
    const avatar=document.createElement('span');avatar.className='v48-comment-avatar';avatar.setAttribute('aria-hidden','true');avatar.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>';
    // The existing shared RPC intentionally exposes no author identity or avatar.
    const content=document.createElement('div');content.className='v48-comment-body';const name=document.createElement('strong');name.textContent=row.is_mine?'Siz':'İstifadəçi';
-   const body=document.createElement('span');body.textContent=row.body;const time=document.createElement('time');time.dateTime=row.created_at;time.textContent=new Date(row.created_at).toLocaleString('az-AZ');content.append(name,body,time);entry.append(avatar,content);list.append(entry);
+   const body=document.createElement('span');body.textContent=row.body;const time=document.createElement('time');time.dateTime=row.created_at;time.textContent=Number.isFinite(Date.parse(row.created_at))?new Date(row.created_at).toLocaleString('az-AZ',{timeZone:'Asia/Baku'}):'';content.append(name,body,time);entry.append(avatar,content);list.append(entry);
   }
-  try{const stats=await rpc('get',args(card));if(revision!==loadRevision||!root.isConnected)return;const summary=Array.isArray(stats.data)?stats.data[0]:stats.data;if(!stats.error&&summary)title.textContent='Şərhlər ('+Number(summary.comment_count)+')';}catch{}
+  list.scrollTop=scrollTop;
+  try{const stats=await rpc('get',args(card));if(revision!==loadRevision||!root.isConnected)return;const summary=Array.isArray(stats.data)?stats.data[0]:stats.data;if(!stats.error&&summary){title.textContent='Şərhlər ('+Number(summary.comment_count)+')';const counter=card.querySelector('[data-v164-action="comment"] small');if(counter)counter.textContent=Number(summary.comment_count)+' şərh';}}catch{}
  }
- root.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const body=input.value.trim();if(sending||!body)return;error.textContent='';sending=true;syncInput();try{const {error:failure}=await rpc('add',{...args(card),p_body:body});if(failure)throw failure;input.value='';await load();await refresh(card);}catch(failure){error.textContent=failure?.message||'Şərhi göndərmək mümkün olmadı.';}finally{sending=false;syncInput();}});
+ root.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const body=input.value.trim();if(sending||!body)return;error.textContent='';sending=true;syncInput();try{const {data,error:failure}=await rpc('add',{...args(card),p_body:body});if(failure)throw failure;const saved=Array.isArray(data)?data[0]:data;if(!saved?.comment_id)throw new Error('Şərh göndərilmədi. Yenidən cəhd edin.');input.value='';await load();await refresh(card);}catch(failure){error.textContent=failure?.message||'Şərhi göndərmək mümkün olmadı.';}finally{sending=false;syncInput();}});
  let refreshing=false;const tick=async()=>{if(!root.isConnected){clearInterval(timer);return;}if(document.hidden||refreshing||sending)return;refreshing=true;try{await load();}catch{}finally{refreshing=false;}};
  const timer=setInterval(tick,8000);void load().catch(()=>{list.textContent='Şərhləri yükləmək mümkün olmadı.';});root.querySelector('[data-close]').focus();
 }
-window.addEventListener('click',async event=>{const card=event.target.closest(cardSelector);if(!card||card.inert)return;if(card.closest('#austaV22VideoGrid'))return;const actionButton=event.target.closest('[data-v164-action]');if(!actionButton){const openButton=event.target.closest('[data-v48-open-listing]');if(!card.classList.contains('v48-dealer-video')||!openButton)return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();try{await window.AUSTA_LISTING_DETAIL.open(card.dataset.listingId,'auto_dealer');}catch(error){statusNode(card).textContent='Elan detalını açmaq mümkün olmadı.';}return;}const action=actionButton.dataset.v164Action;if(action!=='like'&&action!=='comment')return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();if(action==='comment'){showComments(card);return;}const key=engagementKey(card);if(pendingLikes.has(key))return;pendingLikes.add(key);likeRevisions.set(key,(likeRevisions.get(key)||0)+1);actionButton.disabled=true;const status=statusNode(card);status.textContent='Yenilənir…';try{const {data,error}=await rpc('like',args(card));if(error)throw error;likeRevisions.set(key,(likeRevisions.get(key)||0)+1);if(typeof data==='boolean'){actionButton.setAttribute('aria-pressed',String(data));actionButton.classList.toggle('is-active',data);}await refresh(card,data);void Promise.all(cards().filter(other=>other!==card&&other.dataset.listingId===card.dataset.listingId&&(other.dataset.v48Source||'vehicle')===(card.dataset.v48Source||'vehicle')).map(other=>refresh(other).catch(()=>{})));}catch(failure){status.textContent=failure?.message||'Bəyənmə qeydə alınmadı.';}finally{pendingLikes.delete(key);actionButton.disabled=false;}},true);
+// The actual viewer owns the active-card click; do not compete with legacy
+// capture listeners or depend on the asynchronously loaded adapter's order.
+async function handleAction(card,actionButton){
+ if(!card.matches('#austaV159RealViewer .austa-v159-viewer-card')||card.inert||!actionButton||!card.contains(actionButton))return;
+ const action=actionButton.dataset.v164Action;
+ if(action==='comment'){showComments(card);return;}
+ if(action!=='like')return;
+ const key=engagementKey(card);if(pendingLikes.has(key))return;pendingLikes.add(key);likeRevisions.set(key,(likeRevisions.get(key)||0)+1);actionButton.disabled=true;const status=statusNode(card);status.textContent='Yenilənir…';try{const {data,error}=await rpc('like',args(card));if(error)throw error;likeRevisions.set(key,(likeRevisions.get(key)||0)+1);if(typeof data!=='boolean')throw new Error('Bəyənmə təsdiqlənmədi.');actionButton.setAttribute('aria-pressed',String(data));actionButton.classList.toggle('is-active',data);await refresh(card,data);void Promise.all(cards().filter(other=>other!==card&&other.dataset.listingId===card.dataset.listingId&&(other.dataset.v48Source||'vehicle')===(card.dataset.v48Source||'vehicle')).map(other=>refresh(other).catch(()=>{})));}catch(failure){status.textContent=failure?.message||'Bəyənmə qeydə alınmadı.';}finally{pendingLikes.delete(key);actionButton.disabled=false;}
+}
+window.addEventListener('click',async event=>{
+ const card=event.target.closest(cardSelector);if(!card||card.inert||card.closest('#austaV22VideoGrid'))return;
+ const openButton=event.target.closest('[data-v48-open-listing]');
+ if(!card.classList.contains('v48-dealer-video')||!openButton)return;
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ try{await window.AUSTA_LISTING_DETAIL.open(card.dataset.listingId,'auto_dealer');}catch(error){statusNode(card).textContent='Elan detalını açmaq mümkün olmadı.';}
+},true);
 function refreshVisible(){if(document.hidden)return;cards().filter(card=>{const r=card.getBoundingClientRect();return !card.inert&&r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;}).filter(card=>!pendingLikes.has(engagementKey(card))&&!card.querySelector('[data-v164-action="like"]:disabled')).forEach(card=>{void refresh(card).catch(()=>{});});}
 function mount(){cards().forEach(bindCard);const root=document.getElementById('austaV22VideoGrid');if(root){const fit=()=>fitHomePreviews(root);new MutationObserver(()=>{cards().forEach(bindCard);const missing=dealerCards.filter(card=>!card.isConnected);if(missing.length)root.append(...missing);sortHomeCards();fit();}).observe(root,{childList:true,subtree:true});new MutationObserver(fit).observe(root,{attributes:true,attributeFilter:['style']});new ResizeObserver(fit).observe(root);window.addEventListener('resize',fit,{passive:true});fit();}const title=document.querySelector('#austaSectorShowcases .austa-v22-video-head h3');if(title)title.textContent='Sizin üçün videolar';void loadDealerVideos();new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.id==='austaV159RealViewer'||n.querySelector?.('#austaV159RealViewer'))))){cards().forEach(bindCard);}}).observe(document.body,{childList:true,subtree:true});document.addEventListener('visibilitychange',refreshVisible);window.addEventListener('focus',refreshVisible);window.setInterval(refreshVisible,8000);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
-window.AUSTA_V48_VIDEO={refresh,recordView};
+window.AUSTA_V48_VIDEO={refresh,recordView,handleAction};
 })();

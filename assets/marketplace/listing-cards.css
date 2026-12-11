@@ -32,10 +32,11 @@
 .austa-market-card .austa-card-summary{display:flex;align-items:center;gap:4px 6px;min-width:0;flex-wrap:wrap;white-space:normal;color:#48515a;font-size:13px;line-height:1.5;text-align:left;font-weight:550}
 .austa-market-card .austa-card-summary-item{min-width:0;overflow-wrap:anywhere;white-space:normal;flex:0 1 auto}
 .austa-market-card .austa-card-summary-item+.austa-card-summary-item:before{content:'·';margin-right:6px;color:#98a29c}
-.austa-market-card .austa-card-location-time{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;min-width:0;margin-top:auto;padding-top:4px;font-size:13px;line-height:1.4;color:#646e78;text-align:left}
-.austa-market-card .austa-card-city{min-width:0;overflow-wrap:anywhere}
-.austa-market-card .austa-card-posted{font-variant-numeric:tabular-nums}
-@media(max-width:480px){.austa-market-card .austa-card-content{padding:9px 8px 10px;gap:4px;align-items:flex-start}.austa-market-card .austa-card-price{font-size:17px}.austa-market-card .austa-card-title{font-size:14px}.austa-market-card .austa-card-summary{font-size:10.5px}.austa-market-card .austa-card-location-time{font-size:11px;font-weight:600;gap:3px}}
+.austa-market-card .austa-card-location-time{display:flex;align-items:baseline;flex-wrap:nowrap;gap:4px;min-width:0;margin-top:auto;padding-top:4px;font-size:13px;line-height:1.4;color:#646e78;text-align:left}
+.austa-market-card .austa-card-city{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.austa-market-card .austa-card-location-separator{margin-left:-4px;flex-shrink:0}
+.austa-market-card .austa-card-posted{font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0}
+@media(max-width:480px){.austa-market-card .austa-card-content{padding:9px 8px 10px;gap:4px;align-items:flex-start}.austa-market-card .austa-card-price{font-size:17px}.austa-market-card .austa-card-title{font-size:14px}.austa-market-card .austa-card-summary{font-size:10.5px}.austa-market-card .austa-card-location-time{font-size:10px;font-weight:400;gap:3px}}
 
 .austa-vin-detail{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;border-top:1px solid #edf0ed;font-size:13px;min-width:0}.austa-vin-detail>span{color:#79847d}.austa-vin-detail strong{overflow-wrap:anywhere}.austa-vin-detail button,.austa-vin-detail a{border:1px solid #dfe7e1;border-radius:6px;background:#fff;color:#176244;padding:6px 8px;font:inherit;text-decoration:none;cursor:pointer}.austa-vin-detail button:focus-visible,.austa-vin-detail a:focus-visible{outline:2px solid #16845c;outline-offset:2px}.austa-vin-detail small{color:#66766a}
 
@@ -53,10 +54,12 @@
 .austa-market-card .austa-card-price{color:#000000;font-weight:750}
 .austa-market-card .austa-card-title{color:#30363d;font-weight:550}
 .austa-market-card .austa-card-summary-item+.austa-card-summary-item:before{content:',';margin-right:4px}
-.austa-market-card .austa-card-location-time{color:#7b858f;font-size:13px;font-weight:600}
+.austa-market-card .austa-card-location-time{color:#7b858f;font-size:13px;font-weight:400}
 .austa-market-card .austa-card-title a{color:inherit;text-decoration:none}
 .austa-market-card .austa-card-title a:focus-visible{outline:2px solid #176244;outline-offset:2px}
 
 /* V4.25.1: readable overlay on public card previews; source media remains untouched. */
 
 .austa-market-card:is([data-card-category="cars"],[data-card-category="rent"]) .austa-card-title{color:#6B7280;font-weight:450}
+
+@media(max-width:480px){.austa-market-card .austa-card-location-time{font-size:10px;font-weight:400;gap:3px}.austa-market-card .austa-card-location-separator{margin-left:-3px}}
