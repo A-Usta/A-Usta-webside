@@ -150,3 +150,7 @@ body:not(.austa-account-page) #austaMainHeader[data-v351],body:not(.austa-accoun
 .v48-comments-backdrop .v48-comment-row time{color:#727b86}
 .v48-comments-backdrop .v48-comment-error{color:#b42318}
 .v48-comments-backdrop textarea{border-color:#cbd5df}
+
+/* Home previews that do not fit are kept for the existing vertical viewer. */
+#austaV22VideoGrid .v4255-preview-clipped{visibility:hidden!important;pointer-events:none!important}
+#austaV22VideoGrid::-webkit-scrollbar{display:none!important}

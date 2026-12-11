@@ -27,8 +27,8 @@ function setup({signedIn=true,saved=false,failMutation=false}={}){
 }
 test('authenticated favorite toggles in place using the shared listing_favorites table',async()=>{
  const h=setup(),first=await h.click();
- assert.deepEqual(first,{prevented:true,stopped:true});assert.equal(h.stored,true);assert.equal(h.button.textContent,'♥');assert.equal(h.attrs.get('aria-pressed'),'true');assert.equal(h.button.disabled,false);assert.equal(h.attrs.get('aria-busy'),'false');
- await h.click();assert.equal(h.stored,false);assert.equal(h.button.textContent,'♡');assert.equal(h.attrs.get('aria-pressed'),'false');assert.equal(h.authOpens,0);assert.equal(h.navigations,0);
+ assert.deepEqual(first,{prevented:true,stopped:true});assert.equal(h.stored,true);assert.equal(h.attrs.get('aria-pressed'),'true');assert.equal(h.button.disabled,false);assert.equal(h.attrs.get('aria-busy'),'false');
+ await h.click();assert.equal(h.stored,false);assert.equal(h.attrs.get('aria-pressed'),'false');assert.equal(h.authOpens,0);assert.equal(h.navigations,0);
 });
 test('guest favorite click stays on the page and opens the existing sign-in modal',async()=>{
  const h=setup({signedIn:false}),r=await h.click();
@@ -36,10 +36,10 @@ test('guest favorite click stays on the page and opens the existing sign-in moda
 });
 test('a failed favorite write restores its previous server state and has no blue busy lock',async()=>{
  const h=setup({failMutation:true});
- await h.click();assert.equal(h.stored,false);assert.equal(h.button.textContent,'♡');assert.equal(h.attrs.get('aria-pressed'),'false');assert.equal(h.button.disabled,false);assert.equal(h.attrs.get('aria-busy'),'false');
+ await h.click();assert.equal(h.stored,false);assert.equal(h.attrs.get('aria-pressed'),'false');assert.equal(h.button.disabled,false);assert.equal(h.attrs.get('aria-busy'),'false');
 });
 test('favorite button remains a real button and uses the requested orange filled heart',()=>{
  const api=harnessCardApi();const html=api.heart('cars',{id:'listing-1'});
- assert.match(html,/<button type="button" class="austa-favorite"/);assert.match(html,/aria-pressed="false"/);assert.match(css,/aria-pressed="true"\]\{color:#F28C28/);assert.match(css,/\.austa-market-card \.austa-favorite\{[^}]*-webkit-text-fill-color:transparent/);
+ assert.match(html,/<button type="button" class="austa-favorite"/);assert.match(html,/aria-pressed="false"/);assert.match(html,/<svg[^>]*aria-hidden="true"/);assert.match(css,/aria-pressed="true"\] svg\{fill:#F28C28/);assert.match(css,/\.austa-market-card \.austa-favorite svg\{[^}]*fill:none;stroke:#fff/);
 });
 function harnessCardApi(){const window={};vm.runInNewContext(source,{window,document:{readyState:'loading',addEventListener(){}}});return window.AUSTA_MARKETPLACE_CARD_DATA;}

@@ -91,3 +91,15 @@
 #austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-brand b{font-size:13px!important;color:#68716c!important}
 @media(max-width:900px){#austaProfessionalFooter .v4253-footer-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:650px){#austaMobilePromotion .v34-mobile-copy>p:not(.v34-kicker):not(.v341-store-heading){font-size:16px!important;line-height:1.7!important}#austaMobilePromotion .austa-contact-links{min-width:0}#austaProfessionalFooter .v34-footer-intro{padding:14px 0 8px!important}#austaProfessionalFooter .v4253-footer-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px 10px!important;padding:12px 0!important}#austaProfessionalFooter .v4253-footer-nav a{min-height:44px!important;padding:10px 4px!important;font-size:14px!important}#austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-brand{font-size:15px!important;min-height:42px!important;padding:8px 2px!important}}
+
+/* V4.25.5 — only promotional copy, adjacent contacts and brand labels. */
+#austaMobilePromotion .v34-mobile-copy{container-type:inline-size}
+#austaMobilePromotion .v34-mobile-copy>p.v4255-promotion-copy:not(.v34-kicker):not(.v341-store-heading){max-width:none;overflow-wrap:anywhere}
+@media(min-width:1101px){#austaMobilePromotion .v34-mobile-copy>p.v4255-promotion-copy:not(.v34-kicker):not(.v341-store-heading){font-size:clamp(10px,2.35cqi,16px)!important;white-space:nowrap}}
+#austaMobilePromotion [data-company-contact="promotion"] .austa-contact-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:10px;min-width:0}
+#austaMobilePromotion .austa-contact-links a{min-width:0}
+#austaProfessionalFooter .v34-footer-intro{display:none!important}
+#austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-brand{font-size:17px!important;color:#737980!important;font-weight:500!important}
+@media(max-width:650px){#austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-brand{font-size:15px!important}}
+#austaMobilePromotion [data-company-contact="promotion"] .austa-contact-links{align-items:start}
+#austaMobilePromotion [data-company-contact="promotion"] .austa-contact-links a{align-items:flex-start}
