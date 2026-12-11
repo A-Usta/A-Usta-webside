@@ -99,7 +99,7 @@
 #austaMobilePromotion [data-company-contact="promotion"] .austa-contact-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:10px;min-width:0}
 #austaMobilePromotion .austa-contact-links a{min-width:0}
 #austaProfessionalFooter .v34-footer-intro{display:none!important}
-#austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand{font-size:17px!important;color:#737980!important;font-weight:500!important}
+#austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand{font-size:17px!important;color:#737980!important;font-weight:400!important}
 @media(max-width:650px){#austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand{font-size:16px!important}}
 #austaMobilePromotion [data-company-contact="promotion"] .austa-contact-links{align-items:start}
 #austaMobilePromotion [data-company-contact="promotion"] .austa-contact-links a{align-items:flex-start}
