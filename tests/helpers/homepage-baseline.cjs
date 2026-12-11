@@ -1094,7 +1094,7 @@ const v4254Files=Object.freeze({
  'tests/homepage-v34.browser.test.cjs':'a3ee4bd98c168673e9f941cc1a66df1f4eff67b7c7e5c8bf1db47414b164a566',
  'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da',
  'index.html':'b27d022a1db2ce3c97c2113534cebde44c5bf5767119bb869a4fbed126f951b3',
- 'assets/homepage/v48-homepage.js':'e1a162ab1965f026cba3e68fa23ccc84e9e3fecbd1cf176e572249c72b41df23',
+ 'assets/homepage/v48-homepage.js':'1cc5d153f55d0bebe8688e33bedd68fc481c47cfe07c541449dbd76816fe7077',
  'tests/v48-homepage-contract.test.cjs':'212471bfefb8c22be5fad3056bd89d434aec6b3aceaea0a5cb720b8109e3a52d',
  'assets/homepage/premium-homepage.js':'11df10bf3977cfbaae66f1bf3fd9df247e77a4377bd9894e27dc88650c99d1a5',
  'assets/marketplace/listing-cards.js':'3df2fa9fd489980954ef6f3e04b6629343f2e1775b146bb9865e5a3793290edc',
@@ -1109,7 +1109,7 @@ const v4254Files=Object.freeze({
  'assets/homepage/v48-homepage.css':'1d866004d8a959a4999a47db4988b6f9741239949521c6bc5d26abb562b5da1d',
  'tests/service-experience.browser.test.cjs':'d6c395d3577961974853d71fef1f96f46b8c73ed1878a22f17586f4ffa5ab543',
  'tests/v4253-footer.browser.test.cjs':'72ae9f206716800c081b1df7ee3a43f794dc58d78bb9a83154e92de206ee0cbc',
- 'tests/v4255-home.browser.test.cjs':'de977902bc3d4dff0b6e04db89489e1f938bdc3274415a71edd748534e13f410'
+ 'tests/v4255-home.browser.test.cjs':'56b9793f8a4db59c48133260f71674c042ddf240c1467783922681af0ad7b8ef'
  ,
  'assets/homepage/premium-homepage.css':'51bbc1275f848a8ea7a2cf5d97c9628491e4b938d5522d1c125173f1508d7920' ,
  'assets/marketplace/category-filters.css':'736967a44503e8da87804e0ea1b4902984b26f59190bc8e95ba2f5f01dc45c43' ,
