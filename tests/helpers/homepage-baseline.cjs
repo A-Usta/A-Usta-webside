@@ -1086,7 +1086,7 @@ const v4254Files=Object.freeze({
  'tests/personal-account.test.cjs':'5a602ca6fdcd343c21d881f118b5515334965e2ef28943dccfdff6a80bd99f89',
  'tests/protected-service-dispatch.test.cjs':'c4f1240d12af684397bb002e6e6b4ec098438ecbef88a569fee2b2d6779e714e',
  'tests/category-detail-presentation.test.cjs':'6e018d7576f10684c99343f821c0679bbed56defe4ac18270e3f4320e21bc81b',
- 'tests/helpers/seller-integration-baseline.cjs':'ca2eb9a1bbf66911eef57d16089b19ff577863772af5be9dbc1c0deb5302c706',
+ 'tests/helpers/seller-integration-baseline.cjs':'008ad84ccf242be643a3bd0c1fc60dc7383aae4d2ae2d0067cd012631a35205c',
  'tests/listing-metadata-partial.test.cjs':'d8b9bf60f5c7045bc65136807630328590786e6cd584db4a394e009723ae3d99',
  'assets/homepage/homepage.js':'0bd0e1e4dadb894cdd7872c0e5382ae44643e54521040aa2d5e1f3aa161953ea',
  'assets/homepage/homepage.css':'760df7c5a3042c7b972ca3026b3a4196effee57a22b934f1ac8b9650c77b7a3c',
