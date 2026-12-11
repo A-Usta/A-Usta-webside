@@ -58,6 +58,7 @@ html,body{margin-top:0!important}
 #austaV159RealViewer [data-v164-action="like"] svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;pointer-events:none}
 #austaV159RealViewer [data-v164-action="like"].is-active{color:#fff;background:#0005;text-shadow:0 1px 4px #000}
 #austaV159RealViewer [data-v164-action="like"].is-active svg{fill:#FF4D5A;stroke:#FF4D5A}
+.v48-video-status{display:block;min-height:1.25em;margin:.25rem 0;color:#fff;font-size:12px;line-height:1.35}
 #austaV164CommentsList .v48-comment-row{padding:9px 0;border-bottom:1px solid #ffffff22;color:#fff;overflow-wrap:anywhere}
 #austaV164CommentsList .v48-comment-row time{display:block;color:#c4c4c4;font-size:11px;margin-top:3px}
 #austaV164CommentsList .v48-comment-error{color:#ffd0d0}
