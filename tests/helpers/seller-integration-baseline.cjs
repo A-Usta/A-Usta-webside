@@ -2902,6 +2902,7 @@ const currentUnits=[
   "name": "detailModuleImport",
   "start": "<script src=\"assets/marketplace/listing-detail.js\">",
   "end": "\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-cards.css\">",
+  "reviewedEnd": "\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-cards.css?v=20261211-v4258\">",
   "sha256": "8bdec13fba39e7119dc553abc5dfbe518aea426ab620c0a918f900c7f9f42e4f"
  },
  {
@@ -2929,7 +2930,12 @@ function partitionCurrent(html){
  const scriptStart=html.indexOf('<script id="austa-final-full-listing-js">');
  const scriptEnd=html.indexOf('</script>',scriptStart);
  const parts=currentUnits.map(spec=>{
-  const start=html.indexOf(spec.start),end=html.indexOf(spec.end,start);
+  const start=html.indexOf(spec.start);
+  // Raw V4.25.8 and the historical normalization pipeline differ only by this
+  // exact cache-busting URL. Require one of the two pinned boundaries, not a wildcard.
+  const boundaries=[spec.end,...(spec.reviewedEnd?[spec.reviewedEnd]:[])];
+  if(spec.reviewedEnd)assert.equal(boundaries.reduce((count,value)=>count+html.split(value).length-1,0),1,'P2.A current exact boundary '+spec.name);
+  const end=html.indexOf(spec.reviewedEnd&&html.includes(spec.reviewedEnd)?spec.reviewedEnd:spec.end,start);
   assert.ok(start>=0&&html.indexOf(spec.start,start+1)<0&&end>start,'P2.A current boundary '+spec.name);
   if(!['detailModuleImport','detailStyle'].includes(spec.name))assert.ok(start>scriptStart&&end<scriptEnd,'P2.A current placement '+spec.name);
   const source=html.slice(start,end);

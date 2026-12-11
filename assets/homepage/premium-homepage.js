@@ -17,7 +17,12 @@ function mount(){
   if(!document.getElementById('v35PremiumTitle')){const h=document.createElement('h2');h.id='v35PremiumTitle';h.textContent='PREMİUM ELANLAR';market.prepend(h);const state=document.createElement('p');state.className='v35-premium-state';state.setAttribute('role','status');h.after(state);
    const update=()=>{const grids=market.querySelectorAll('.austa-v151-grid'),loader=document.getElementById('austaV151Loader'),retry=document.getElementById('austaV169ERetry'),end=document.getElementById('austaV151End');const loading=loader?.classList.contains('show'),failed=retry&&!retry.hidden,finished=end?.classList.contains('show');const text=[...grids].some(grid=>grid.children.length)||loading?'':failed?'Elanlar yüklənə bilmədi. Yenidən cəhd edin.':finished?'Hazırda göstəriləcək elan yoxdur.':'';if(state.textContent!==text)state.textContent=text;if(state.hidden!==!text)state.hidden=!text;};
    new MutationObserver(update).observe(market,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class','hidden']});update();
-  }return true;
+  }
+  if(window.AUSTA_V151_MARKETPLACE?.setHomeFilters&&window.AUSTA_CATEGORY_FILTERS&&!market.querySelector('#austaHomeCarFilters')){
+   const apply=filters=>{window.AUSTA_CATEGORY_FILTERS.mount(market,'cars',filters,apply);window.AUSTA_V151_MARKETPLACE.setHomeFilters(filters);};
+   window.AUSTA_CATEGORY_FILTERS.mount(market,'cars',{},apply);
+  }
+  return true;
  }
  if(!arrange()){const wait=new MutationObserver(()=>{if(arrange())wait.disconnect();});wait.observe(document.body,{childList:true,subtree:true});}
  function scope(){const category=document.getElementById('austaV151CategoryPage');document.documentElement.dataset.v35Home=category?.classList.contains('open')?'false':'true';}

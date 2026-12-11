@@ -14,12 +14,16 @@ function money(value,currency){return number(value)&&Number(value)>0?digits(valu
 const partsFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baku',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function dateParts(date){return Object.fromEntries(partsFormat.formatToParts(date).map(p=>[p.type,p.value]));}
 function publication(item){
-  let time=NaN;
-  for(const value of [item?.published_at,item?.created_at]){
-    if(typeof value==='string'&&value.trim()&&Number.isFinite(Date.parse(value))){time=Date.parse(value);break;}
-  }
-  if(!Number.isFinite(time))return '';
-  const p=dateParts(time);return `${p.day}.${p.month}.${p.year}`;
+  // All timestamps come from the public server listing DTO. Use the most recent
+  // actual publication/update, never the browser clock as a listing timestamp.
+  const times=[item?.updated_at,item?.published_at,item?.created_at]
+    .filter(value=>typeof value==='string'&&/\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(value.trim())).map(value=>Date.parse(value)).filter(Number.isFinite);
+  if(!times.length)return '';
+  const p=dateParts(Math.max(...times)),today=dateParts(Date.now());
+  const day=value=>Date.UTC(Number(value.year),Number(value.month)-1,Number(value.day));
+  const elapsed=(day(today)-day(p))/86400000;
+  const label=elapsed===0?'bugün':elapsed===1?'dünən':`${p.day}.${p.month}.${p.year},`;
+  return `${label} ${p.hour}:${p.minute}`;
 }
 function location(item){
   const details=item?.details&&typeof item.details==='object'&&!Array.isArray(item.details)?item.details:{};
@@ -29,7 +33,7 @@ function location(item){
 }
 function locationRow(item){
   const city=location(item),posted=publication(item);
-  return city||posted?`<div class="austa-card-location-time">${city?`<span class="austa-card-city" title="${esc(city)}">${esc(city)}</span>`:''}${city&&posted?'<span class="austa-card-location-separator" aria-hidden="true">·</span>':''}${posted?`<span class="austa-card-posted">${esc(posted)}</span>`:''}</div>`:'';
+  return city||posted?`<div class="austa-card-location-time">${city?`<span class="austa-card-city" title="${esc(city)}">${esc(city)}</span>`:''}${city&&posted?'<span class="austa-card-location-separator" aria-hidden="true">,</span>':''}${posted?`<span class="austa-card-posted">${esc(posted)}</span>`:''}</div>`:'';
 }
 function mileage(value){return number(value)&&Number.isInteger(Number(value))&&Number(value)>=0?digits(value)+' km':'';}
 function vehicleSummary(item){

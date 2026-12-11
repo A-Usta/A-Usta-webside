@@ -7,11 +7,11 @@ const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'assets/marketplace/card-data.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'assets/marketplace/listing-cards.css'),'utf8');
-function setup({signedIn=true,saved=false,failMutation=false}={}){
+function setup({signedIn=true,saved=false,failMutation=false,staleSession=false,authFailure=false}={}){
  let clickHandler,authOpens=0,navigations=0,stored=saved,currentSignIn=signedIn;
  const attrs=new Map();
  const button={dataset:{favoriteSource:'vehicle',favoriteId:'listing-1'},textContent:'♡',disabled:false,setAttribute:(k,v)=>attrs.set(k,String(v)),getAttribute:k=>attrs.get(k),closest(selector){return selector==='button[data-favorite-source]'?this:null;}};
- const auth={getSession:async()=>({data:{session:currentSignIn?{user:{id:'user-1'}}:null},error:null}),onAuthStateChange:()=>({unsubscribe(){}})};
+ const auth={getSession:async()=>({data:{session:currentSignIn&&!staleSession?{user:{id:'user-1'}}:null},error:null}),getUser:async()=>authFailure?{data:{user:null},error:{name:'AuthRetryableFetchError'}}:({data:{user:currentSignIn?{id:'user-1'}:null},error:null}),onAuthStateChange:()=>({unsubscribe(){}})};
  const client={auth,from(table){assert.equal(table,'listing_favorites');return{
   select(){const q={count:0,eq(){this.count++;return this;},in(){return Promise.resolve({data:stored?[{listing_id:'listing-1'}]:[],error:null});}};return q;},
   insert:async()=>{if(failMutation)return{error:{message:'TEST failure'}};stored=true;return{error:null};},
@@ -47,3 +47,13 @@ test('favorite button remains a real button and uses the requested orange filled
  assert.match(html,/<button type="button" class="austa-favorite"/);assert.match(html,/aria-pressed="false"/);assert.match(html,/<svg[^>]*aria-hidden="true"/);assert.match(css,/aria-pressed="true"\] svg\{fill:#F28C28/);assert.match(css,/\.austa-market-card \.austa-favorite\{[^}]*background:#fff/);assert.match(css,/\.austa-market-card \.austa-favorite svg\{[^}]*fill:none;stroke:#25342b/);
 });
 function harnessCardApi(){const window={};vm.runInNewContext(source,{window,document:{readyState:'loading',addEventListener(){}}});return window.AUSTA_MARKETPLACE_CARD_DATA;}
+
+test('verified user supersedes a stale guest snapshot; network auth failures never mutate or route',async()=>{
+ const h=setup({staleSession:true});await h.click();assert.equal(h.stored,true);assert.equal(h.authOpens,0);assert.equal(h.navigations,0);
+ const failed=setup({authFailure:true});await failed.click();assert.equal(failed.stored,false);assert.equal(failed.authOpens,0);assert.equal(failed.navigations,0);
+});
+test('all 17 categories use the same real server-backed favorite control and correct source',()=>{
+ const api=harnessCardApi(),sources={cars:'vehicle',rent:'vehicle',dealer:'auto_dealer',service:'service_provider',usta:'service_provider',leasing:'service_provider',insurance:'service_provider',sober_driver:'service_provider',parts:'marketplace',accessories:'marketplace',moto:'marketplace',special:'marketplace',bus:'marketplace',water:'marketplace',caravan:'marketplace',trailer:'marketplace',plate:'marketplace'};
+ assert.equal(Object.keys(sources).length,17);
+ for(const [category,source] of Object.entries(sources))assert.match(api.heart(category,{id:'fixture'}),new RegExp('data-favorite-source="'+source+'" data-favorite-id="fixture"'));
+});
