@@ -141,7 +141,17 @@ exports.normalizeV461Runtime=html=>{
  const vehicleProjection='id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details';
  const doubleProjection=`.select(\"${vehicleProjection}\")`,singleProjection=`.select(\'${vehicleProjection}\')`;
  if(html.includes(doubleProjection)){assert.equal(html.split(doubleProjection).length,3,'exact two V4.6 Vehicle detail column allowlists');html=html.replaceAll(doubleProjection,'.select(\"*\")');}
- if(html.includes(singleProjection)){assert.equal(html.split(singleProjection).length,3,'exact two V4.6 Vehicle detail click column allowlists');html=html.replaceAll(singleProjection,".select('*')");}
+ if(html.includes(singleProjection)){
+  const singleCount=html.split(singleProjection).length-1;
+  if(singleCount===1){
+   const viewerStart=html.indexOf('async function austaV157Open('),viewerEnd=html.indexOf('/*\n * Public API.',viewerStart);
+   assert(viewerStart>=0&&viewerEnd>viewerStart,'pinned V4.22.6 detail viewer boundary for normalized single projection');
+   assert.equal(digest(html.slice(viewerStart,viewerEnd)),'cb2ea9fd617fab6078b1af3b83ac22b53aaa9912ff3d23a076364afca7015575','exact V4.22.6 viewer before accepting the normalized single allowlist');
+  }else{
+   assert.equal(singleCount,2,'exact two V4.6 Vehicle detail click column allowlists');
+  }
+  html=html.replaceAll(singleProjection,".select('*')");
+}
  const queryGuards=[
   [".select('id,status')",'.select()',1,'owner status guard'],
   [".select(table==='vehicle_listings'?'id,status':'*')",'.select()',1,'table-specific status guard'],
@@ -334,8 +344,14 @@ function reverseV39DealerCompletion(html){
   html=html.replace(allow,baseAllow);
  }
  const condition='!item?.id || (item._austaHomeType !== "dealer" && item.listing_type !== "sale") || item.status !== "active" ||';
- assert.equal(html.split(condition).length,2,'one V3.9 homepage Premium Dealer eligibility condition');
- html=html.replace(condition,'!item?.id || item.listing_type !== "sale" || item.status !== "active" ||');
+ const compactCondition='if(!item?.id || (item._austaHomeType!=="dealer" && item.listing_type!=="sale") || item.status!=="active")continue;';
+ const spacedCount=html.split(condition).length-1,compactCount=html.split(compactCondition).length-1;
+ assert.equal(spacedCount+compactCount,1,'one exact V3.9 homepage Premium Dealer eligibility condition');
+ if(spacedCount){
+  html=html.replace(condition,'!item?.id || item.listing_type !== "sale" || item.status !== "active" ||');
+ }else{
+  html=html.replace(compactCondition,'if(!item?.id || item.listing_type!=="sale" || item.status!=="active")continue;');
+ }
  assert(html.includes('homeDealerOffset')===false,'all V3.9 dealer pagination references normalized');
  return html;
 }
