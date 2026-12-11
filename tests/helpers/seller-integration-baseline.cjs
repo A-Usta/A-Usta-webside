@@ -2572,7 +2572,7 @@ const recipes={
    "left": " : ''])\n  ].filter(([,value])=>value!=='');\n}\n\n\n",
    "from": "window.AUSTA_LISTING_PRESENTATION=Object.freeze({vehicleSpecs:carSpecs,marketplaceSpecs});\n",
    "to": "",
-   "right": "function genericSpecs(item){\n\n  const ignored=ne"
+   "right": "function genericSpecs(item){\n"
   },
   {
    "left": "baseListingMedia(\n        item\n      );\n  }\n\n\n  ",
