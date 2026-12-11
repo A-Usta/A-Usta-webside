@@ -7,7 +7,7 @@
 .austa-market-card .austa-card-status-badge{display:inline-flex;align-items:center;min-height:19px;border-radius:4px;padding:3px 6px;background:#2563eb;color:#fff;font-size:9px;font-weight:800;line-height:1;letter-spacing:.01em;white-space:nowrap;box-shadow:0 1px 4px #0004}
 .austa-market-card .austa-card-status-badge.order{background:#eab308}.austa-market-card .austa-card-status-badge.official{background:#2563eb}.austa-market-card .austa-card-status-badge.damaged{background:#e00000}
 .austa-market-card .austa-card-no-image{height:100%;display:grid;place-items:center;padding:12px;color:#78867e;font-size:12px;text-align:center;box-sizing:border-box}
-.austa-market-card .austa-favorite{top:9px;right:9px;z-index:3;width:34px;height:34px;font-size:25px;color:#fff;-webkit-text-fill-color:transparent;-webkit-text-stroke:1.4px currentColor}
+.austa-market-card .austa-favorite{top:9px;right:9px;z-index:3;width:34px;height:34px;background:#fff;color:#25342b}
 .austa-market-card .austa-card-attributes{position:absolute;top:8px;left:8px;right:52px;display:flex;flex-wrap:wrap;gap:3px;pointer-events:none}
 .austa-market-card .austa-card-attribute{display:grid;place-items:center;box-sizing:border-box;width:21px;height:21px;border-radius:50%;background:#75B843;color:#fff;box-shadow:0 1px 3px #0003}
 .austa-market-card .austa-card-attribute.credit{background:#E6AC47;color:#fff}
@@ -42,7 +42,8 @@
 .austa-market-card .austa-card-seller-link{pointer-events:auto;border:0;padding:0;margin:0;background:none;color:inherit;font:inherit;cursor:pointer}.austa-market-card .austa-card-seller-link:focus-visible{outline:2px solid #16845c;outline-offset:2px}
 
 /* V4.25 marketplace-specific interaction and readable information. */
-.austa-market-card .austa-favorite[aria-pressed="true"]{color:#F28C28;-webkit-text-fill-color:#F28C28;-webkit-text-stroke:.5px #F28C28}
+.austa-market-card .austa-favorite svg{display:block;pointer-events:none;fill:none;stroke:#25342b;stroke-width:1.8;stroke-linejoin:round}
+.austa-market-card .austa-favorite[aria-pressed="true"] svg{fill:#F28C28;stroke:#F28C28}
 .austa-market-card .austa-favorite:disabled{opacity:1;cursor:default;animation:none!important}
 .austa-market-card .austa-favorite:disabled::before,.austa-market-card .austa-favorite:disabled::after{display:none!important;animation:none!important}
 .austa-market-card .austa-card-promotion-group{background:#fff;padding:4px 5px;gap:4px}
