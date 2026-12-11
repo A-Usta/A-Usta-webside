@@ -2901,7 +2901,7 @@ const currentUnits=[
  {
   "name": "detailModuleImport",
   "start": "<script src=\"assets/marketplace/listing-detail.js\">",
-  "end": "\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-cards.css\">",
+  "end": "\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-cards.css?v=20261211-v4258\">",
   "sha256": "8bdec13fba39e7119dc553abc5dfbe518aea426ab620c0a918f900c7f9f42e4f"
  },
  {
