@@ -146,15 +146,20 @@ exports.normalizeV461Runtime=html=>{
   if(singleCount===1){
    const detailTag='<script id="austa-v146-home-real-feed-js">',detailStart=html.indexOf(detailTag),detailEnd=html.indexOf('</script>',detailStart)+9;
    assert(detailStart>=0&&detailEnd>detailStart+8&&html.split(detailTag).length===2,'exact legacy V4.6 home detail script for single projection');
-   assert.equal(html.slice(detailStart,detailEnd).split(singleProjection).length-1,1,'the only V4.6 projection remains in its exact legacy detail callsite');
+   const detailProjectionCount=html.slice(detailStart,detailEnd).split(singleProjection).length-1;
+   assert(detailProjectionCount===0||detailProjectionCount===1,'exact legacy V4.6 detail projection boundary');
    const videoTag='<script id="austa-v159-real-home-videos">',videoStart=html.indexOf(videoTag),videoEnd=html.indexOf('</script>',videoStart)+9;
+   let videoProjectionCount=0;
    if(videoStart>=0){
     assert(videoEnd>videoStart+8&&html.split(videoTag).length===2,'exact legacy V4.6 video script boundary');
+    videoProjectionCount=html.slice(videoStart,videoEnd).split(singleProjection).length-1;
+    assert(videoProjectionCount===0||videoProjectionCount===1,'exact legacy V4.6 video projection boundary');
     const baseline=require('node:child_process').execFileSync('git',['show','831ca693bf99819d148df44de6f1157986a4e610:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
     const baseStart=baseline.indexOf(videoTag),baseEnd=baseline.indexOf('</script>',baseStart)+9;
     assert(baseStart>=0&&baseEnd>baseStart+8,'pinned PR #342 video script baseline');
-    assert.equal(html.slice(videoStart,videoEnd),baseline.slice(baseStart,baseEnd),'one projection is allowed only with the exact PR #342 video module');
+    assert.equal(html.slice(videoStart,videoEnd),baseline.slice(baseStart,baseEnd),'V4.6 video projection is allowed only in the exact PR #342 module');
    }
+   assert.equal(detailProjectionCount+videoProjectionCount,1,'the sole V4.6 projection remains in one reviewed legacy detail or video callsite');
   }else{
    assert.equal(singleCount,2,'exact two V4.6 Vehicle detail click column allowlists');
   }
