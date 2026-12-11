@@ -154,7 +154,10 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
   assert.ok(count===0||count===1,'at most one exact reviewed V4.25.3 WEB presentation import: '+tag);
   if(count)normalized=normalized.replace(tag,'');
  }
- const old=blocks(main),now=blocks(normalized);assert.equal(now.length,old.length);
+ const old=blocks(main),now=blocks(normalized);
+ const scriptCounts=list=>{const counts=new Map();for(const block of list){const label=block[1].match(/\\bid="([^"]+)"/)?.[1]||block[1].match(/\\bsrc="([^"]+)"/)?.[1]||'(anonymous)';counts.set(label,(counts.get(label)||0)+1);}return counts;};
+ const oldCounts=scriptCounts(old),nowCounts=scriptCounts(now),scriptDelta=[...new Set([...oldCounts.keys(),...nowCounts.keys()])].map(key=>[key,oldCounts.get(key)||0,nowCounts.get(key)||0]).filter(([,before,after])=>before!==after);
+ assert.equal(now.length,old.length,'historical script-block count delta: '+JSON.stringify(scriptDelta));
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
  assert.ok(accountController,'reviewed Account controller is present');
  assert.equal(require('node:crypto').createHash('sha256').update(accountController[2]).digest('hex'),'123cc5a925eac0cb62027f42884177cf71de0215a10832a4872a159f7d350825','exact Account controller after OTP-only normalization to V4.3.15 history');
