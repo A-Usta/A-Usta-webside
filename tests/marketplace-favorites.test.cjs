@@ -40,6 +40,6 @@ test('a failed favorite write restores its previous server state and has no blue
 });
 test('favorite button remains a real button and uses the requested orange filled heart',()=>{
  const api=harnessCardApi();const html=api.heart('cars',{id:'listing-1'});
- assert.match(html,/<button type="button" class="austa-favorite"/);assert.match(html,/aria-pressed="false"/);assert.match(html,/<svg[^>]*aria-hidden="true"/);assert.match(css,/aria-pressed="true"\] svg\{fill:#F28C28/);assert.match(css,/\.austa-market-card \.austa-favorite svg\{[^}]*fill:none;stroke:#fff/);
+ assert.match(html,/<button type="button" class="austa-favorite"/);assert.match(html,/aria-pressed="false"/);assert.match(html,/<svg[^>]*aria-hidden="true"/);assert.match(css,/aria-pressed="true"\] svg\{fill:#F28C28/);assert.match(css,/\.austa-market-card \.austa-favorite\{[^}]*background:#fff/);assert.match(css,/\.austa-market-card \.austa-favorite svg\{[^}]*fill:none;stroke:#25342b/);
 });
 function harnessCardApi(){const window={};vm.runInNewContext(source,{window,document:{readyState:'loading',addEventListener(){}}});return window.AUSTA_MARKETPLACE_CARD_DATA;}

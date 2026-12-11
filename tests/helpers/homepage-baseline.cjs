@@ -1078,27 +1078,27 @@ const v4254Files=Object.freeze({
  'tests/helpers/seller-integration-baseline.cjs':'29818ea2a8fe089c50d7ce578cf6dfe04f348185771455b6d0fbd63185a805e1',
  'tests/listing-metadata-partial.test.cjs':'d8b9bf60f5c7045bc65136807630328590786e6cd584db4a394e009723ae3d99',
  'assets/homepage/homepage.js':'db85713b64b9377e3d73fcb7c6fd5c094f9da23f179721a7a76eb4f3a4e38709',
- 'assets/homepage/homepage.css':'b7d9fbbff17d03a1a3d012d6ed7d4a69bbe9a0232cfcc6681ac8962ccb69a0ae',
+ 'assets/homepage/homepage.css':'760df7c5a3042c7b972ca3026b3a4196effee57a22b934f1ac8b9650c77b7a3c',
  'assets/homepage/mobile-preview.webp':'8ae942b88c5194946deb1204e9c7f5bf90f73a042c552acc8edb7a373eb02b29',
  'tests/homepage-v34.browser.test.cjs':'b8cb3a32d7e51eb81a74660f3656e4e4d26a6dda2190f010379e8848ddfc18c9',
  'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da',
  'index.html':'3c21887ef23d1219700a825f49ccf9a7116bcad25ea25b2eb2b88fb70f72227c',
- 'assets/homepage/v48-homepage.js':'49eb274a1d5abb3a806ae3da2ebb31c1e29fa053b9986d45140ee525d4c3a5bb',
+ 'assets/homepage/v48-homepage.js':'2f4d48d548a698f5a254c940943916ef70d4b08c8b8b67d76a954d7c9f399809',
  'tests/v48-homepage-contract.test.cjs':'5fdd46a0c10d2a47eedd5a2cb7f6d0b5306b1f6e26bf1bd7ef3b654754101356',
  'assets/homepage/premium-homepage.js':'43250417b3b3406a893976a4af1b2d2e1b4929c748f894e7daf346f7e34e4e9a',
  'assets/marketplace/listing-cards.js':'60b4c1167c92935630833ff4e66a1e0cad97e9cf31642e48f226e746b539ecdb',
- 'assets/marketplace/listing-cards.css':'c933bd547b3a66c7eebbe0859b9aafd735fab0b195dce5d459ce0ecb510da7fe',
+ 'assets/marketplace/listing-cards.css':'570bd9064658a866013dc1d83c02867cb797b04ab33efb0e9e831cf0fcc1ca87',
  'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
  'assets/marketplace/card-data.js':'75ead3d2f1180bb3d48f3c628e94a4c2dfa5a39d126e71536d40277e26f5c192',
- 'tests/marketplace-favorites.test.cjs':'23a554b36f32435f8a09330ae7d62cc29f169c9c8de595a83d4310b957fec1d2',
+ 'tests/marketplace-favorites.test.cjs':'788027c733640e95ba152209def73955c9bb61b2ba23a02860fcda0559ce301a',
  'tests/listing-experience.browser.test.cjs':'4f3ff2cd19e1cedc4a57c0cb702ad742236bfa75bb5626730054956a45b32eeb',
  'tests/marketplace-has-video.test.cjs':'a7e5be4b369d3c75a67908b61ef6bd5f5f1bac28c94cdc64ba59b9b77a011822',
  'assets/homepage/company-contact.js':'e83fa1d1af66d984a96ceff1b5a4e211c8ffc61c61e5773b0e32781fdb8a1b0c',
  'assets/homepage/service-experience.css':'0a918eeb471074a84b0dc604fd4e3c6d17df3bee7658431a87d566dd7994b694',
  'assets/homepage/v48-homepage.css':'c33a43cb51224dc2bc3d77cd5ac5c42e9828ad48e3847ebc098a8a097ebd56c2',
  'tests/service-experience.browser.test.cjs':'d6c395d3577961974853d71fef1f96f46b8c73ed1878a22f17586f4ffa5ab543',
- 'tests/v4253-footer.browser.test.cjs':'02ef0e493e2d0fd6b6d16f9aad1ba5b8bb716d8ad5cee5e1c85871efdfd9dfb9',
- 'tests/v4255-home.browser.test.cjs':'afb70e582d97fc9cd7ac93d88b3b0e827fc6c7816a84254ba3db9446061d44f3'
+ 'tests/v4253-footer.browser.test.cjs':'72ae9f206716800c081b1df7ee3a43f794dc58d78bb9a83154e92de206ee0cbc',
+ 'tests/v4255-home.browser.test.cjs':'31747febd7a360226f19d48cac0b59bda90dc41c4150603ad57b8e79d622b21b'
 });;
 exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
