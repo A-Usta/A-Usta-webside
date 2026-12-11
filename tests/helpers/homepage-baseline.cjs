@@ -415,7 +415,11 @@ exports.normalizeV4252IndexDelta=source=>{
  return occurrences?source.replace(obsoleteCss[0],''):source;
 };
 exports.normalizeV4254IndexDelta=source=>{
- const current=`    const home = ensureHome();
+ const normalizedVideoLayout=/^([ \t]*)g\.style\.setProperty\('flex-wrap','nowrap','important'\);\n[ \t]*g\.style\.setProperty\('overflow-x','auto','important'\);\n[ \t]*g\.style\.setProperty\('overflow-y','hidden','important'\);/gm;
+ const videoLayouts=[...source.matchAll(normalizedVideoLayout)];
+ assert(videoLayouts.length===0||videoLayouts.length===3,'exact three V4.25.4 late video layout handlers');
+ if(videoLayouts.length)source=source.replace(normalizedVideoLayout,(_all,indent)=>indent+"g.style.setProperty('flex-wrap','wrap','important');");
+  const current=`    const home = ensureHome();
     // The Home feed loader intentionally skips hidden marketplace sections. Establish the
     // default Home state before its first query so a prior category state cannot gate it.
     home.style.display = "";
@@ -1023,22 +1027,24 @@ const v4254Files=Object.freeze({
  'assets/homepage/mobile-preview.webp':'8ae942b88c5194946deb1204e9c7f5bf90f73a042c552acc8edb7a373eb02b29',
  'tests/homepage-v34.browser.test.cjs':'b8cb3a32d7e51eb81a74660f3656e4e4d26a6dda2190f010379e8848ddfc18c9',
  'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da',
- 'index.html':'ecab14219e9aede8f36d8b5b269821d8d9b1d9a2a072ffcc6fba947a9a4ce8f2',
+ 'index.html':'3c21887ef23d1219700a825f49ccf9a7116bcad25ea25b2eb2b88fb70f72227c',
  'assets/homepage/v48-homepage.js':'91e4ed187dbc3ac6b7164d1abe6dc651541dc177188320de7233bdccc0322e03',
- 'tests/v48-homepage-contract.test.cjs':'42256b31d57229cf330898bdfdaf61630d0f4996065dfd03a65dc9733f81dcf9',
+ 'tests/v48-homepage-contract.test.cjs':'e88f9878df8328151b5a6529f218eccb8786576e1db39b24d7598b040d90f768',
  'assets/homepage/premium-homepage.js':'43250417b3b3406a893976a4af1b2d2e1b4929c748f894e7daf346f7e34e4e9a',
  'assets/marketplace/listing-cards.js':'60b4c1167c92935630833ff4e66a1e0cad97e9cf31642e48f226e746b539ecdb',
  'assets/marketplace/listing-cards.css':'7ae9a16ca9ee484ea01f51e9a31e6037fa97f13c35cc656a56ca34d9624714a7',
  'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
  'assets/marketplace/card-data.js':'ed6a43aa3935bc9a0e9cc92c785cd983b723e9406e6554c812d0a8a7dee276fe',
- 'tests/marketplace-favorites.test.cjs':'94e2b383628a4aa47111aa2e3eeb8ea44c12e9a71a2c21e7340f871ca5369a90'
+ 'tests/marketplace-favorites.test.cjs':'94e2b383628a4aa47111aa2e3eeb8ea44c12e9a71a2c21e7340f871ca5369a90',
+ 'tests/listing-experience.browser.test.cjs':'4f3ff2cd19e1cedc4a57c0cb702ad742236bfa75bb5626730054956a45b32eeb',
+ 'tests/marketplace-has-video.test.cjs':'e03718635ef9789ab89fd5b1683516117908c7e7e47fc213bf15df592c75f99c'
 });;
 exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
 exports.v4252ExactScopeExclusions=Object.freeze(Object.keys(v4252Files).map(p=>':(exclude)'+p));
 exports.v4253ExactScopeExclusions=Object.freeze(Object.keys(v4253Files).map(p=>':(exclude)'+p));
-exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files))if(!Object.hasOwn(v4252Files,file))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);};
+exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files)){if(Object.hasOwn(v4252Files,file)||Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);}};
 exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files)){if(typeof v4253Files!=='undefined'&&Object.hasOwn(v4253Files,file)||typeof v4254Files!=='undefined'&&Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);}};
 exports.assertV4253Files=()=>{for(const [file,sha] of Object.entries(v4253Files)){if(Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.3 reviewed footer file: '+file);}};
 exports.assertV4254Files=()=>{for(const [file,sha] of Object.entries(v4254Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.4 reviewed file: '+file);};
