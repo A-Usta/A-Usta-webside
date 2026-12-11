@@ -50053,6 +50053,17 @@ async function loadNextHomeBatch(){
     }
 }
 
+function startHomeFeedWhenAvailable(){
+    const home=document.getElementById("austaV151Marketplace");
+    const categoryPage=document.getElementById("austaV151CategoryPage");
+    if(!home||!window.AUSTA_SUPABASE||categoryPage?.classList.contains("open")||document.body.classList.contains("austa-account-page"))return false;
+    home.style.display="";
+    updateSectionVisibility();
+    observeHomePremium();
+    if(!homeLoading&&!homeItems.size&&homeHasMore)void loadNextHomeBatch();
+    return true;
+}
+
 function checkHomeScroll(){
     const home = document.getElementById("austaV151Marketplace");
     const sentinel = document.getElementById("austaV169ESentinel");
@@ -51247,6 +51258,7 @@ function closeCategoryPage(){
 
         home.style.display =
             "";
+        startHomeFeedWhenAvailable();
 
         home.scrollIntoView({
             behavior:"smooth",
@@ -51467,7 +51479,7 @@ window.addEventListener("pagehide", () => {
     homeLoading = false;
 });
 window.addEventListener("pageshow", event => {
-    if(event.persisted){observeHomePremium();checkHomeScroll();}
+    if(event.persisted){startHomeFeedWhenAvailable();checkHomeScroll();}
 });
 
 /* =========================================================
@@ -51520,7 +51532,10 @@ function boot(){
         true;
 
 
-    ensureHome();
+    const home = ensureHome();
+    // The Home feed loader intentionally skips hidden marketplace sections. Establish the
+    // default Home state before its first query so a prior category state cannot gate it.
+    home.style.display = "";
     window.AUSTA_V169D?.mount();
 
     ensureCategoryPage();
@@ -51539,8 +51554,9 @@ function boot(){
         );
 
 
+    updateSectionVisibility();
     observeHomePremium();
-    loadNextHomeBatch();
+    startHomeFeedWhenAvailable();
 
 
     console.log(

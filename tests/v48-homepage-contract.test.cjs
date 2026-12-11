@@ -64,6 +64,14 @@ test('V4.9 dealer order filter validates choices and applies the shared public D
  const polish=read('assets/homepage/header-search-polish.js');assert.match(polish,/quickGrid\.after\(actions,details\)/);
 });
 
+test('V4.25.4 Home marketplace feed starts from the default homepage without a category click',()=>{
+ const index=read('index.html');
+ assert.match(index,/function startHomeFeedWhenAvailable\(\)[\s\S]*?home\.style\.display=""[\s\S]*?loadNextHomeBatch\(\)/);
+ assert.match(index,/const home = ensureHome\(\);[\s\S]*?home\.style\.display = "";[\s\S]*?startHomeFeedWhenAvailable\(\);/);
+ assert.match(index,/if\(event\.persisted\)\{startHomeFeedWhenAvailable\(\);checkHomeScroll\(\);\}/);
+ assert.match(index,/function openCategory\([\s\S]*?loadCategoryPage\(/);
+});
+
 test('V4.22.8 red category strips and matching green action buttons',()=>{
  const home=read('assets/homepage/v48-homepage.css'),account=read('assets/account/account-page-v415.css');
  assert.match(home,/body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\],body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\] \.v351-main-row\{background:#d92d20!important\}/);

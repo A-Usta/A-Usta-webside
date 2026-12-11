@@ -413,7 +413,33 @@ exports.normalizeV4252IndexDelta=source=>{
  const occurrences=source.split(obsoleteCss[0]).length-1;assert(occurrences<=1,'one exact obsolete local-comment CSS block');
  return occurrences?source.replace(obsoleteCss[0],''):source;
 };
-exports.normalize=html=>exports.normalizeV4251IndexDelta(normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(exports.normalizeV4252IndexDelta(html))))))));
+exports.normalizeV4254IndexDelta=source=>{
+ const current=`    const home = ensureHome();
+    // The Home feed loader intentionally skips hidden marketplace sections. Establish the
+    // default Home state before its first query so a prior category state cannot gate it.
+    home.style.display = "";
+    window.AUSTA_V169D?.mount();`;
+ const previous=`    ensureHome();
+    window.AUSTA_V169D?.mount();`;
+ const n=source.split(current).length-1;assert(n===0||n===1,'exact V4.25.4 initial Home visibility');if(n)source=source.replace(current,previous);
+ const helper=`function startHomeFeedWhenAvailable(){
+    const home=document.getElementById("austaV151Marketplace");
+    const categoryPage=document.getElementById("austaV151CategoryPage");
+    if(!home||!window.AUSTA_SUPABASE||categoryPage?.classList.contains("open")||document.body.classList.contains("austa-account-page"))return false;
+    home.style.display="";
+    updateSectionVisibility();
+    observeHomePremium();
+    if(!homeLoading&&!homeItems.size&&homeHasMore)void loadNextHomeBatch();
+    return true;
+}
+`;const hn=source.split(helper).length-1;assert(hn===0||hn===1,'exact V4.25.4 feed restart helper');if(hn)source=source.replace(helper,'');
+ const edits=[
+  [`        home.style.display =\n            "";\n        startHomeFeedWhenAvailable();\n\n        home.scrollIntoView({`,`        home.style.display =\n            "";\n\n        home.scrollIntoView({`,'category-return restart'],
+  [`    updateSectionVisibility();\n    observeHomePremium();\n    startHomeFeedWhenAvailable();\n\n\n    console.log(`,`    observeHomePremium();\n    loadNextHomeBatch();\n\n\n    console.log(`,'boot feed start'],
+  [`window.addEventListener("pageshow", event => {\n    if(event.persisted){startHomeFeedWhenAvailable();checkHomeScroll();}\n});`,`window.addEventListener("pageshow", event => {\n    if(event.persisted){observeHomePremium();checkHomeScroll();}\n});`,'pageshow restart']
+ ];for(const [a,b,label]of edits){const c=source.split(a).length-1;assert(c===0||c===1,'exact V4.25.4 '+label);if(c)source=source.replace(a,b);}return source;
+};
+exports.normalize=html=>exports.normalizeV4251IndexDelta(normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(exports.normalizeV4252IndexDelta(exports.normalizeV4254IndexDelta(html)))))))));
 const files={
  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
  "backend/a-usta56/tests/provider-service-tariffs.test.ts": "3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb",
@@ -982,7 +1008,9 @@ const v4254Files=Object.freeze({
  'assets/homepage/homepage.css':'3088af86a8d4925ac13839f3b2ec52465fc7175e50e6994dc57329f864bcba40',
  'assets/homepage/mobile-preview.webp':'8ae942b88c5194946deb1204e9c7f5bf90f73a042c552acc8edb7a373eb02b29',
  'tests/homepage-v34.browser.test.cjs':'b8cb3a32d7e51eb81a74660f3656e4e4d26a6dda2190f010379e8848ddfc18c9',
- 'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da'
+ 'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da',
+ 'index.html':'1f51ca138d7bf2e6015e3cd3a4a55b6a18ff56bf27627809fb5dcbc36c0967ae',
+ 'tests/v48-homepage-contract.test.cjs':'e50d405ed47c13aabc221c0f9079a69cb0166abed5e062ed246ac75c00ceeadd'
 });;
 exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
@@ -990,7 +1018,7 @@ exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>'
 exports.v4252ExactScopeExclusions=Object.freeze(Object.keys(v4252Files).map(p=>':(exclude)'+p));
 exports.v4253ExactScopeExclusions=Object.freeze(Object.keys(v4253Files).map(p=>':(exclude)'+p));
 exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files))if(!Object.hasOwn(v4252Files,file))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);};
-exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files)){if(typeof v4253Files!=='undefined'&&Object.hasOwn(v4253Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);}};
+exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files)){if(typeof v4253Files!=='undefined'&&Object.hasOwn(v4253Files,file)||typeof v4254Files!=='undefined'&&Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);}};
 exports.assertV4253Files=()=>{for(const [file,sha] of Object.entries(v4253Files)){if(Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.3 reviewed footer file: '+file);}};
 exports.assertV4254Files=()=>{for(const [file,sha] of Object.entries(v4254Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.4 reviewed file: '+file);};
 exports.normalizeV4251IndexDelta=source=>{
