@@ -8,7 +8,12 @@ function mount(){
  if(promotion){promotion.querySelector('h2').textContent='Hər şey bir tətbiqdə!';promotion.querySelector('.v34-mobile-copy>p:not(.v34-kicker)').textContent='A-USTA ilə elanları, avtomobillərinizi və servis tarixçənizi bir yerdən idarə edin.';}
  function arrange(){
   const market=document.getElementById('austaV151Marketplace');if(!market)return false;
-  search.after(market);market.setAttribute('aria-labelledby','v35PremiumTitle');
+  const videos=document.getElementById('austaSectorShowcases');
+  if(!videos?.querySelector('#austaV22VideoGrid'))return false;
+  // Keep Home's card styling while retaining the video section and its existing loaders.
+  if(videos.parentElement!==home)home.append(videos);
+  if(videos.nextElementSibling!==market)videos.after(market);
+  market.setAttribute('aria-labelledby','v35PremiumTitle');
   if(!document.getElementById('v35PremiumTitle')){const h=document.createElement('h2');h.id='v35PremiumTitle';h.textContent='PREMİUM ELANLAR';market.prepend(h);const state=document.createElement('p');state.className='v35-premium-state';state.setAttribute('role','status');h.after(state);
    const update=()=>{const grids=market.querySelectorAll('.austa-v151-grid'),loader=document.getElementById('austaV151Loader'),retry=document.getElementById('austaV169ERetry'),end=document.getElementById('austaV151End');const loading=loader?.classList.contains('show'),failed=retry&&!retry.hidden,finished=end?.classList.contains('show');const text=[...grids].some(grid=>grid.children.length)||loading?'':failed?'Elanlar yüklənə bilmədi. Yenidən cəhd edin.':finished?'Hazırda göstəriləcək elan yoxdur.':'';if(state.textContent!==text)state.textContent=text;if(state.hidden!==!text)state.hidden=!text;};
    new MutationObserver(update).observe(market,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class','hidden']});update();

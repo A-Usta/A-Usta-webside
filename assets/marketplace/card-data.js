@@ -47,11 +47,11 @@ function paint(){buttons().forEach(b=>{
 });}
 function setUser(id){generation++;userId=id||null;state.clear();locks.clear();revisions.clear();ready=true;paint();schedule();}
 async function session(){
-  if(client)return initializing;
   const sb=window.AUSTA_SUPABASE;if(!sb?.auth)return;
-  client=sb;const before=generation;
-  client.auth.onAuthStateChange((_event,s)=>{if(!ready||userId!==(s?.user?.id||null))setUser(s?.user?.id);});
-  initializing=(async()=>{try{const r=await client.auth.getSession();if(r.error)throw r.error;if(before===generation)setUser(r.data?.session?.user?.id);}catch(e){client=null;ready=false;paint();console.warn('A-USTA favorites session:',e.message);}})();
+  if(client===sb)return initializing;
+  client=sb;ready=false;const before=++generation;
+  client.auth.onAuthStateChange((_event,s)=>{if(client===sb&&(!ready||userId!==(s?.user?.id||null)))setUser(s?.user?.id);});
+  initializing=(async()=>{try{const r=await sb.auth.getSession();if(r.error)throw r.error;if(client===sb&&before===generation)setUser(r.data?.session?.user?.id);}catch(e){if(client===sb){client=null;ready=false;paint();}console.warn('A-USTA favorites session:',e.message);}})();
   return initializing;
 }
 function schedule(){clearTimeout(timer);timer=setTimeout(hydrate,20);}
@@ -71,13 +71,23 @@ async function hydrate(){
   }catch(e){console.warn('A-USTA favorites:',e.message);}finally{reading=false;paint();if(queued){queued=false;schedule();}}
 }
 async function toggle(button){
-  await session();if(!ready||!client){window.alert('Giriş vəziyyətini yoxlamaq mümkün olmadı. Yenidən cəhd edin.');return;}if(!userId){window.AUSTA_ACCOUNT_FEEDBACK?.openAuth?.({mode:'signin'});return;}
+  await session();
+  // Account restoration may finish after the initial favorite snapshot. Never route
+  // an authenticated click based on a cached, earlier signed-out session.
+  try{
+    const sb=window.AUSTA_SUPABASE,before=generation;
+    if(!sb?.auth||sb!==client)throw new Error('Session unavailable');
+    const r=await sb.auth.getSession();if(r.error)throw r.error;
+    if(sb!==client||sb!==window.AUSTA_SUPABASE)throw new Error('Session changed');
+    if(before===generation&&(!ready||userId!==(r.data?.session?.user?.id||null)))setUser(r.data?.session?.user?.id);
+  }catch(e){window.alert('Giriş vəziyyətini yoxlamaq mümkün olmadı. Yenidən cəhd edin.');return;}
+  if(!ready||!client){window.alert('Giriş vəziyyətini yoxlamaq mümkün olmadı. Yenidən cəhd edin.');return;}if(!userId){window.AUSTA_ACCOUNT_FEEDBACK?.openAuth?.({mode:'signin'});return;}
   const s=button.dataset.favoriteSource,id=button.dataset.favoriteId,key=keyOf(s,id);
   if(!fk[s]||!id||locks.has(key))return;
   const gen=generation,uid=userId,token={};locks.set(key,token);revisions.set(key,(revisions.get(key)||0)+1);paint();
   let previous=state.get(key),optimistic=false;
   try{
-    if(previous===undefined){
+    {
       const r=await client.from('listing_favorites').select('listing_id').eq('user_id',uid).eq('listing_source',s).in('listing_id',[id]);
       if(r.error)throw r.error;if(gen!==generation)return;previous=(r.data||[]).length>0;
     }
