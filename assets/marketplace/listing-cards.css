@@ -58,3 +58,5 @@
 .austa-market-card .austa-card-title a:focus-visible{outline:2px solid #176244;outline-offset:2px}
 
 /* V4.25.1: readable overlay on public card previews; source media remains untouched. */
+
+.austa-market-card:is([data-card-category="cars"],[data-card-category="rent"]) .austa-card-title{color:#6B7280;font-weight:450}

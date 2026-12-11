@@ -48932,6 +48932,7 @@ const MEDIA_BUCKET =
     "listing-media";
 
 
+let homeFilters = {};
 const homeStreams = new Map([["cars",{cursor:null,more:true}],["dealer",{cursor:null,more:true}]]);
 const homeItems = new Map();
 
@@ -50024,9 +50025,12 @@ async function loadNextHomeBatch(){
     try{
         const pages=await Promise.all([...homeStreams].filter(([,stream])=>stream.more).map(async ([category,stream])=>{
             const cursor=stream.cursor;
+            const pageFilters=category==="cars"?{...homeFilters}:{};
+            const min=pageFilters.price_min,max=pageFilters.price_max;
+            delete pageFilters.price_min;delete pageFilters.price_max;
             let query=supabase.rpc("austa_public_listing_page",{
                 p_category:category,p_after_bucket:cursor?.sort_bucket??null,p_after_at:cursor?.sort_at??null,p_after_source:cursor?.source??null,p_after_id:cursor?.id??null,
-                p_page_size:HOME_BATCH_SIZE,p_search:null,p_filters:{},p_price_field:"price",p_price_bounds:{},p_promotions_only:false
+                p_page_size:HOME_BATCH_SIZE,p_search:null,p_filters:pageFilters,p_price_field:"price",p_price_bounds:min!=null||max!=null?{AZN:{...(min!=null?{min:Number(min)}:{}),...(max!=null?{max:Number(max)}:{})}}:{},p_promotions_only:false
             });
             if(typeof query.abortSignal==="function")query=query.abortSignal(controller.signal);
             const {data,error}=await query;
@@ -51472,7 +51476,7 @@ function refreshHomeFeed(){
     ++homeGeneration;
     homeAbort?.abort();homeObserver?.disconnect();homeLoading=false;homeError=false;homeHasMore=true;
     homeSeenIds.clear();homeItems.clear();
-    for(const stream of homeStreams.values()){stream.cursor=null;stream.more=true;}
+    for(const [category,stream] of homeStreams){stream.cursor=null;stream.more=category==="cars"||!Object.keys(homeFilters).length;}
     for(const id of ["Premium","Vip","Normal"])document.getElementById("austaV151"+id+"Grid")?.replaceChildren();
     homeRefreshedAt=Date.now();updateSectionVisibility();observeHomePremium();void loadNextHomeBatch();
 }
@@ -51496,6 +51500,10 @@ window.AUSTA_V151_MARKETPLACE = {
 
     hydrateVehicleCardMedia: listings => attachImages(window.AUSTA_SUPABASE, listings),
     vehicleCardHtml: item => v154CardHtml("cars", item),
+    setHomeFilters(filters){
+        homeFilters=window.AUSTA_CATEGORY_FILTERS.normalize("cars",filters);
+        refreshHomeFeed();
+    },
 
     openCategory,
 

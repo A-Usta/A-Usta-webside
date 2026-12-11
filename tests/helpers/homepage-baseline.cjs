@@ -459,6 +459,9 @@ exports.normalizeV4252HomeGrouping=(normalized,main)=>{
  return normalized;
 };
 exports.normalizeV4254IndexDelta=source=>{
+ const v4258Edits=[["let homeFilters = {};\n", ""], ["            const pageFilters=category===\"cars\"?{...homeFilters}:{};\n            const min=pageFilters.price_min,max=pageFilters.price_max;\n            delete pageFilters.price_min;delete pageFilters.price_max;\n", ""], ["p_page_size:HOME_BATCH_SIZE,p_search:null,p_filters:pageFilters,p_price_field:\"price\",p_price_bounds:min!=null||max!=null?{AZN:{...(min!=null?{min:Number(min)}:{}),...(max!=null?{max:Number(max)}:{})}}:{},p_promotions_only:false", "p_page_size:HOME_BATCH_SIZE,p_search:null,p_filters:{},p_price_field:\"price\",p_price_bounds:{},p_promotions_only:false"], ["for(const [category,stream] of homeStreams){stream.cursor=null;stream.more=category===\"cars\"||!Object.keys(homeFilters).length;}", "for(const stream of homeStreams.values()){stream.cursor=null;stream.more=true;}"], ["    setHomeFilters(filters){\n        homeFilters=window.AUSTA_CATEGORY_FILTERS.normalize(\"cars\",filters);\n        refreshHomeFeed();\n    },\n", ""]];
+ for(const [from,to] of v4258Edits){const count=source.split(from).length-1;assert(count===0||count===1,"exact V4.25.8 Home filter delta");if(count)source=source.replace(from,to);}
+
  const normalizedVideoLayout=/^([ \t]*)g\.style\.setProperty\('flex-wrap','nowrap','important'\);\n[ \t]*g\.style\.setProperty\('overflow-x','auto','important'\);\n[ \t]*g\.style\.setProperty\('overflow-y','hidden','important'\);/gm;
  const videoLayouts=[...source.matchAll(normalizedVideoLayout)];
  assert(videoLayouts.length===0||videoLayouts.length===3,'exact three V4.25.4 late video layout handlers');
@@ -1082,12 +1085,12 @@ const v4254Files=Object.freeze({
  'assets/homepage/mobile-preview.webp':'8ae942b88c5194946deb1204e9c7f5bf90f73a042c552acc8edb7a373eb02b29',
  'tests/homepage-v34.browser.test.cjs':'b8cb3a32d7e51eb81a74660f3656e4e4d26a6dda2190f010379e8848ddfc18c9',
  'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da',
- 'index.html':'3c21887ef23d1219700a825f49ccf9a7116bcad25ea25b2eb2b88fb70f72227c',
- 'assets/homepage/v48-homepage.js':'3c74131acf7ddb094f64da11c2b61895cd0d13cbabb16f6fc804b3142d931d23',
+ 'index.html':'d631ca54b151b417c0a64a840def8acc851f13676bec6bd9bb248016ab4a246d',
+ 'assets/homepage/v48-homepage.js':'b92cba23b469e33d0b19d98e8a506a29da1491d549186809822542d9e1a34bbb',
  'tests/v48-homepage-contract.test.cjs':'5fdd46a0c10d2a47eedd5a2cb7f6d0b5306b1f6e26bf1bd7ef3b654754101356',
- 'assets/homepage/premium-homepage.js':'1d0f855504630ec2610939625bfcf325ac1c8ae9f5a2aa4d2c7b3af6c593d111',
+ 'assets/homepage/premium-homepage.js':'11df10bf3977cfbaae66f1bf3fd9df247e77a4377bd9894e27dc88650c99d1a5',
  'assets/marketplace/listing-cards.js':'60b4c1167c92935630833ff4e66a1e0cad97e9cf31642e48f226e746b539ecdb',
- 'assets/marketplace/listing-cards.css':'c6b27b43a12cb531777ef6be5ab745de3994b4b7bb4dd1816f55dba5556fec14',
+ 'assets/marketplace/listing-cards.css':'9d54d1fcf12bde361a030f9ea8202c85647922d4f90b8b75a52327d8c1395c12',
  'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
  'assets/marketplace/card-data.js':'ce707555709bb325092e387155188c5e9177a500afc30ca81f5bedefb3eed162',
  'tests/marketplace-favorites.test.cjs':'272d45ceb75c96f3fb85b4fee99f222c60268b9972f9f345fea04d0d0214e7de',
@@ -1095,11 +1098,14 @@ const v4254Files=Object.freeze({
  'tests/marketplace-has-video.test.cjs':'a7e5be4b369d3c75a67908b61ef6bd5f5f1bac28c94cdc64ba59b9b77a011822',
  'assets/homepage/company-contact.js':'e83fa1d1af66d984a96ceff1b5a4e211c8ffc61c61e5773b0e32781fdb8a1b0c',
  'assets/homepage/service-experience.css':'0a918eeb471074a84b0dc604fd4e3c6d17df3bee7658431a87d566dd7994b694',
- 'assets/homepage/v48-homepage.css':'e2f1686409402162c4a4db36adf452781bbcc7901c12d906880e7f9778437f28',
+ 'assets/homepage/v48-homepage.css':'002753c92e2afde3379093324ea5fcb7d8cc307efb4bf10ab5d93f8351e296ac',
  'tests/service-experience.browser.test.cjs':'d6c395d3577961974853d71fef1f96f46b8c73ed1878a22f17586f4ffa5ab543',
  'tests/v4253-footer.browser.test.cjs':'72ae9f206716800c081b1df7ee3a43f794dc58d78bb9a83154e92de206ee0cbc',
- 'tests/v4255-home.browser.test.cjs':'2aba096b016a935fef874b39e26026a40c775215647afec6502711f02e28c47f'
-});;
+ 'tests/v4255-home.browser.test.cjs':'b71fa495a645e2f78f7095276d93235901387e0b7afeb785ad7c3a077b2ff943'
+ ,
+ 'assets/homepage/premium-homepage.css':'55e9428b198e8f9a3218a4d3259a38f7be58f1c7fc4c4917a038dd87fa88bb49' ,
+ 'assets/marketplace/category-filters.css':'736967a44503e8da87804e0ea1b4902984b26f59190bc8e95ba2f5f01dc45c43' ,
+ 'assets/marketplace/category-filters.js':'73503afef02cb6d557ecd55197fa6027729c96677a17ed149c94febf22e1e423'});;
 exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));

@@ -71,11 +71,12 @@ function applyQuery(query,type,input){
 }
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const states=new WeakMap();
-function fieldHtml(field,filters){
- const id='austaFilter-'+field.key;
+const homeModelList=prefix=>prefix==='austaFilter-'?'austaFilterModels':'austaHomeFilterModels';
+function fieldHtml(field,filters,prefix){
+ const id=prefix+field.key;
  if(field.kind==='range')return `<fieldset><legend>${esc(field.label)}</legend><div class="acf-range">${['min','max'].map((side,i)=>`<label><span>${i?'Maksimum':'Minimum'}</span><input aria-label="${esc(field.label)} ${i?'Maksimum':'Minimum'}" name="${field.key}_${side}" type="number" min="0" step="${field.integer?'1':'any'}" value="${esc(filters[field.key+'_'+side])}"></label>`).join('')}</div></fieldset>`;
  if(field.kind==='choice')return `<label for="${id}">${esc(field.label)}</label><select id="${id}" name="${field.key}"><option value="">Hamısı</option>${values(field).map(([value,label])=>`<option value="${esc(value)}" ${String(filters[field.key])===String(value)?'selected':''}>${esc(label)}</option>`).join('')}</select>`;
- return `<label for="${id}">${esc(field.label)}</label><input id="${id}" name="${field.key}" type="text" maxlength="150" value="${esc(filters[field.key])}" ${field.key==='model'?'list="austaFilterModels"':''}>`;
+ return `<label for="${id}">${esc(field.label)}</label><input id="${id}" name="${field.key}" type="text" maxlength="150" value="${esc(filters[field.key])}" ${field.key==='model'?'list="'+homeModelList(prefix)+'"':''}>`;
 }
 function chipsHtml(def,filters){
  if(!def)return '';
@@ -88,17 +89,19 @@ function chipsHtml(def,filters){
  }).join('')+(Object.keys(filters).length?'<button type="button" data-acf-reset>Filtrləri təmizlə</button>':'');
 }
 function mount(page,type,filters,onApply){
+ const home=page.id==='austaV151Marketplace',prefix=home?'austaHomeFilter-':'austaFilter-';
  const def=schema(type);let state=states.get(page);
  if(!state){
   const layout=document.createElement('div');layout.className='acf-layout';
   const results=document.createElement('div');results.className='acf-results';
   const grid=page.querySelector('#austaV151CategoryGrid'),pagination=page.querySelector('#austaV151Pagination');
-  grid.before(layout);layout.append(results);results.append(grid,pagination);
-  const panel=document.createElement('aside');panel.className='acf-panel';panel.id='austaCategoryFilters';panel.setAttribute('aria-label','Filtrlər');layout.prepend(panel);
+  if(home){const sections=[...page.children].filter(node=>node.matches('.austa-v151-section,#austaV169ESentinel,#austaV151Loader,#austaV151End,.austa-v169c-controls'));sections[0].before(layout);layout.append(results);results.append(...sections);}
+  else{grid.before(layout);layout.append(results);results.append(grid,pagination);}
+  const panel=document.createElement('aside');panel.className='acf-panel';panel.id=home?'austaHomeCarFilters':'austaCategoryFilters';panel.setAttribute('aria-label','Filtrlər');layout.prepend(panel);
   const toggle=document.createElement('button');toggle.type='button';toggle.className='acf-toggle';toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');layout.before(toggle);
   const count=document.createElement('p');count.className='acf-count';count.setAttribute('role','status');
-  const header=page.querySelector('.austa-v151-category-header');header.append(count);
-  const breadcrumb=document.createElement('nav');breadcrumb.className='acf-breadcrumb';breadcrumb.setAttribute('aria-label','Səhifə yolu');header.before(breadcrumb);
+  const header=page.querySelector('.austa-v151-category-header');if(!home)header.append(count);
+  const breadcrumb=document.createElement('nav');breadcrumb.className='acf-breadcrumb';breadcrumb.setAttribute('aria-label','Səhifə yolu');if(!home)header.before(breadcrumb);
   const chips=document.createElement('div');chips.className='acf-chips';chips.setAttribute('aria-label','Tətbiq edilmiş filtrlər');layout.before(chips);
   state={panel,toggle,count,layout,breadcrumb,chips};
   chips.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;const next={...state.filters};if(button.hasAttribute('data-acf-reset'))state.onApply({});else if(button.dataset.acfChip){delete next[button.dataset.acfChip];delete next[button.dataset.acfChip+'_min'];delete next[button.dataset.acfChip+'_max'];if(button.dataset.acfChip==='brand')delete next.model;state.onApply(next);}});
@@ -110,13 +113,13 @@ function mount(page,type,filters,onApply){
  }
  if(state.type!==type){page.classList.remove('acf-filters-open');state.toggle.setAttribute('aria-expanded','false');}state.type=type;
  state.filters={...filters};state.onApply=onApply;
- state.crumb.textContent=page.querySelector('#austaV151CategoryTitle').textContent;
+ if(!home)state.crumb.textContent=page.querySelector('#austaV151CategoryTitle').textContent;
  state.chips.innerHTML=chipsHtml(def,filters);
- try{window.AUSTA_CATEGORY_CAMPAIGNS?.mount(page,{onAction:()=>window.AUSTA_V151_MARKETPLACE.openCategory('cars')});}catch(error){console.warn('A-USTA category campaign:',error?.message);}
+ if(!home)try{window.AUSTA_CATEGORY_CAMPAIGNS?.mount(page,{onAction:()=>window.AUSTA_V151_MARKETPLACE.openCategory('cars')});}catch(error){console.warn('A-USTA category campaign:',error?.message);}
  state.panel.hidden=!def;state.toggle.hidden=!def;state.layout.classList.toggle('acf-with-filters',Boolean(def));state.count.textContent='Elanlar yüklənir…';
  if(!def)return;
  state.toggle.textContent='Filtrlər · '+Object.keys(filters).length;
- state.panel.innerHTML=`<form><p class="acf-panel-label">Filtrlər</p><h3>${esc(def.title)}</h3>${def.fields.map(f=>fieldHtml(f,filters)).join('')}<datalist id="austaFilterModels"></datalist><p class="acf-error" role="alert"></p><div class="acf-actions"><button type="submit">Tətbiq et</button><button type="button" data-acf-clear>Filtrləri təmizlə</button></div></form>`;
+ state.panel.innerHTML=`<form><p class="acf-panel-label">Filtrlər</p><h3>${esc(def.title)}</h3>${def.fields.map(f=>fieldHtml(f,filters,prefix)).join('')}<datalist id="${homeModelList(prefix)}"></datalist><p class="acf-error" role="alert"></p><div class="acf-actions"><button type="submit">Tətbiq et</button><button type="button" data-acf-clear>Filtrləri təmizlə</button></div></form>`;
  const form=state.panel.querySelector('form');
  const models=()=>{const brand=form.elements.namedItem('brand')?.value;form.querySelector('datalist').innerHTML=(window.AUSTA_VEHICLE_CATALOG?.models[brand]||[]).map(model=>`<option value="${esc(model)}"></option>`).join('');};models();
  form.elements.namedItem('brand')?.addEventListener('change',()=>{const model=form.elements.namedItem('model');if(model)model.value='';models();});

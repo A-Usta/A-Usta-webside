@@ -13,10 +13,15 @@ function sortHomeCards(){const grid=document.getElementById('austaV22VideoGrid')
 function fitHomePreviews(grid){
  const rules={'flex-wrap':'nowrap','overflow-x':'clip','overflow-y':'clip','scrollbar-width':'none','scroll-snap-type':'none','touch-action':'pan-y'};
  for(const [property,value] of Object.entries(rules))if(grid.style.getPropertyValue(property)!==value||grid.style.getPropertyPriority(property)!=='important')grid.style.setProperty(property,value,'important');
- const bounds=grid.getBoundingClientRect(),style=getComputedStyle(grid),edge=bounds.right-parseFloat(style.paddingRight||0)-parseFloat(style.borderRightWidth||0);
- if(!bounds.width)return;
- for(const card of grid.querySelectorAll('.austa-v159-real-video-card')){
-  const rect=card.getBoundingClientRect(),clipped=rect.right>edge+0.5;
+ const bounds=grid.getBoundingClientRect(),style=getComputedStyle(grid);
+ const width=bounds.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth),gap=parseFloat(style.columnGap)||0;
+ const previews=[...grid.querySelectorAll('.austa-v159-real-video-card')];
+ if(width<=0||!previews.length)return;
+ const slots=Math.min(previews.length,Math.max(1,Math.ceil((width+gap)/(215+gap))));
+ const size=Math.floor((width-gap*(slots-1))/slots*100)/100+'px';
+ if(grid.style.getPropertyValue('--v4258-preview-width')!==size)grid.style.setProperty('--v4258-preview-width',size);
+ for(const [index,card] of previews.entries()){
+  const clipped=index>=slots;
   if(card.inert!==clipped)card.inert=clipped;
   card.classList.toggle('v4255-preview-clipped',clipped);
  }
