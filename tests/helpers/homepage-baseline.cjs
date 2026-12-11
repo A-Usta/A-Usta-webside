@@ -144,9 +144,9 @@ exports.normalizeV461Runtime=html=>{
  if(html.includes(singleProjection)){
   const singleCount=html.split(singleProjection).length-1;
   if(singleCount===1){
-   const viewerStart=html.indexOf('async function austaV157Open('),viewerEnd=html.indexOf('/*\n * Public API.',viewerStart);
-   assert(viewerStart>=0&&viewerEnd>viewerStart,'pinned V4.22.6 detail viewer boundary for normalized single projection');
-   assert.equal(digest(html.slice(viewerStart,viewerEnd)),'cb2ea9fd617fab6078b1af3b83ac22b53aaa9912ff3d23a076364afca7015572','exact V4.22.6 viewer before accepting the normalized single allowlist');
+   const scriptTag='<script id="austa-v151-marketplace-js">',scriptStart=html.indexOf(scriptTag),scriptEnd=html.indexOf('</script>',scriptStart)+9;
+   assert(scriptStart>=0&&scriptEnd>scriptStart+8&&html.split(scriptTag).length===2,'pinned V4.21 marketplace boundary for normalized single projection');
+   assert.equal(digest(html.slice(scriptStart,scriptEnd)),'dfa868cbb638f42e3b806b8bec6807174f0fd4681330b2a0a5028c0695209e35','exact V4.21 marketplace script before accepting the normalized single allowlist');
   }else{
    assert.equal(singleCount,2,'exact two V4.6 Vehicle detail click column allowlists');
   }
