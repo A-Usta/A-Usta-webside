@@ -99,3 +99,30 @@ test('V4.25.2 public listing cards have no watermark; only fullscreen main media
  assert.doesNotMatch(detailCss,/austa-final-thumbs \.austa-v425-watermarked::after/);
  assert.match(detailJs,/querySelectorAll\('\.austa-final-thumbs button'\)\.forEach\(thumb=>thumb\.classList\.remove\('austa-v425-watermarked'\)\)/);
 });
+
+test('V4.25.4 card fields use DD.MM.YYYY, normalized engine volume and city-only location',()=>{
+ const cards=api();
+ for(const [input,expected] of [['6L','6.0 L'],['2L','2.0 L'],['1.6L','1.6 L'],['3L','3.0 L']]){
+  const card=cards.content('cars',{brand:'Mercedes-Benz',model:'G-Class',year:2026,engine:input,mileage:6000,fuel_type:'petrol',horsepower:585});
+  assert(card.summary.includes(expected),`missing normalized engine ${expected}`);
+  assert(!card.summary.some(value=>/petrol|585|a\.g\./i.test(value)),'fuel and horsepower remain absent from vehicle card');
+ }
+ assert.equal(cards.publication({created_at:'2026-12-09T14:53:00Z'}),'09.12.2026');
+ assert.equal(cards.locationRow({city:'Bakı',region:'Bakı, Yasamal',district:'Yasamal',created_at:'2026-12-09T14:53:00Z'}).includes('Bakı'),true);
+ assert.doesNotMatch(cards.locationRow({city:'Bakı',region:'Bakı, Yasamal',district:'Yasamal',created_at:'2026-12-09T14:53:00Z'}),/Yasamal/);
+});
+test('all 17 marketplace categories share readable city/date rows without fabricated vehicle metadata',()=>{
+ const categories=['cars','dealer','service','rent','parts','accessories','moto','special','bus','water','caravan','trailer','plate','usta','leasing','insurance','sober_driver'];
+ for(const category of categories){
+  const markup=api().render(category,{id:'real-shape',title:'Elan',city:'Bakı',region:'Bakı, Yasamal',district:'Yasamal',created_at:'2026-12-09T14:53:00Z'});
+  assert.match(markup,/class="[^"]*austa-market-card/,`${category} uses shared marketplace card`);
+  assert.match(markup,/09\.12\.2026/,`${category} uses the real dated card field`);
+  assert.doesNotMatch(markup,/Yasamal/,`${category} omits district data`);
+  if(category!=='cars'&&category!=='rent')assert.doesNotMatch(markup,/\b\d+(?:\.\d+)? L\b|km/,`${category} does not invent vehicle details`);
+ }
+});
+test('V4.25.4 shared card typography improves summary weight and city/date readability',()=>{
+ assert.match(css,/\.austa-card-summary\{[^}]*font-weight:550/);
+ assert.match(css,/\.austa-card-location-time\{[^}]*font-size:13px;font-weight:600/);
+ assert.match(css,/\.austa-card-location-time\{font-size:11px;font-weight:600;gap:3px/);
+});

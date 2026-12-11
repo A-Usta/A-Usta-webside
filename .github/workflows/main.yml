@@ -349,6 +349,7 @@ jobs:
           AUSTA_V412_SCREENSHOTS: ${{ runner.temp }}/austa-v412-listing-media-screenshots
           V414_SCREENSHOTS: ${{ runner.temp }}/austa-v414-listing-forms
           AUSTA_V415_SCREENSHOTS: ${{ runner.temp }}/austa-v415-account-footer
+          AUSTA_V4253_SCREENSHOTS: ${{ runner.temp }}/austa-v4253-footer
         run: |
           set -euo pipefail
           npm test --prefix tests | tee "$RUNNER_TEMP/frontend-regression.tap"
@@ -413,6 +414,15 @@ jobs:
         with:
           name: v415-account-footer-responsive
           path: ${{ runner.temp }}/austa-v415-account-footer/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.25.3 footer before and responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v4253-footer-before-and-responsive
+          path: ${{ runner.temp }}/austa-v4253-footer/*.png
           if-no-files-found: ignore
           retention-days: 7
 

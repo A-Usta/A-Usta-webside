@@ -11028,7 +11028,9 @@ showCat('cars');
 
     if(hasV159RealVideos){
       g.style.setProperty('display','flex','important');
-      g.style.setProperty('flex-wrap','wrap','important');
+      g.style.setProperty('flex-wrap','nowrap','important');
+      g.style.setProperty('overflow-x','auto','important');
+      g.style.setProperty('overflow-y','hidden','important');
       g.style.setProperty('grid-template-columns','none','important');
       g.style.setProperty('gap','12px','important');
 
@@ -17622,7 +17624,9 @@ window.addEventListener('resize',()=>{const g=document.getElementById('austaV22V
   /* V159 real videolarına köhnə V30 ölçüsü tətbiq olunmur */
   if(realCards.length){
     g.style.setProperty('display','flex','important');
-    g.style.setProperty('flex-wrap','wrap','important');
+    g.style.setProperty('flex-wrap','nowrap','important');
+    g.style.setProperty('overflow-x','auto','important');
+    g.style.setProperty('overflow-y','hidden','important');
     g.style.setProperty('grid-template-columns','none','important');
     g.style.setProperty('overflow','visible','important');
     g.style.setProperty('gap','12px','important');
@@ -21910,7 +21914,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
    if(realCards.length){
      g.style.setProperty('display','flex','important');
-     g.style.setProperty('flex-wrap','wrap','important');
+     g.style.setProperty('flex-wrap','nowrap','important');
+     g.style.setProperty('overflow-x','auto','important');
+     g.style.setProperty('overflow-y','hidden','important');
      g.style.setProperty('grid-template-columns','none','important');
      g.style.setProperty('grid-auto-columns','unset','important');
      g.style.setProperty('gap','12px','important');
@@ -50053,6 +50059,17 @@ async function loadNextHomeBatch(){
     }
 }
 
+function startHomeFeedWhenAvailable(){
+    const home=document.getElementById("austaV151Marketplace");
+    const categoryPage=document.getElementById("austaV151CategoryPage");
+    if(!home||!window.AUSTA_SUPABASE||categoryPage?.classList.contains("open")||document.body.classList.contains("austa-account-page"))return false;
+    home.style.display="";
+    updateSectionVisibility();
+    observeHomePremium();
+    if(!homeLoading&&!homeItems.size&&homeHasMore)void loadNextHomeBatch();
+    return true;
+}
+
 function checkHomeScroll(){
     const home = document.getElementById("austaV151Marketplace");
     const sentinel = document.getElementById("austaV169ESentinel");
@@ -51247,6 +51264,7 @@ function closeCategoryPage(){
 
         home.style.display =
             "";
+        startHomeFeedWhenAvailable();
 
         home.scrollIntoView({
             behavior:"smooth",
@@ -51467,7 +51485,7 @@ window.addEventListener("pagehide", () => {
     homeLoading = false;
 });
 window.addEventListener("pageshow", event => {
-    if(event.persisted){observeHomePremium();checkHomeScroll();}
+    if(event.persisted){startHomeFeedWhenAvailable();checkHomeScroll();}
 });
 
 /* =========================================================
@@ -51520,7 +51538,10 @@ function boot(){
         true;
 
 
-    ensureHome();
+    const home = ensureHome();
+    // The Home feed loader intentionally skips hidden marketplace sections. Establish the
+    // default Home state before its first query so a prior category state cannot gate it.
+    home.style.display = "";
     window.AUSTA_V169D?.mount();
 
     ensureCategoryPage();
@@ -51539,8 +51560,9 @@ function boot(){
         );
 
 
+    updateSectionVisibility();
     observeHomePremium();
-    loadNextHomeBatch();
+    startHomeFeedWhenAvailable();
 
 
     console.log(
@@ -59410,8 +59432,7 @@ if(
 })();
 </script>
 
-<script id="austa-v159-real-home-videos">
-(function(){
+<script id="austa-v159-real-home-videos">(function(){
   "use strict";
 
   /* Likes and comments use the shared V4.8 RPC adapter; only save state stays local. */
@@ -59444,7 +59465,7 @@ if(
   }
   function syncAll(){document.querySelectorAll('#austaV22VideoGrid .austa-v159-real-video-card,#austaV159RealViewer .austa-v159-viewer-card').forEach(syncCard);}
   async function shareCard(card,button){
-    const url=new URL(location.href);url.searchParams.set('listing',card.dataset.listingId);url.searchParams.set('source','vehicle');url.hash='';
+    const url=new URL(location.href);url.searchParams.set('listing',card.dataset.listingId);url.searchParams.set('source',card.dataset.v48Source==='auto_dealer'?'auto_dealer':'vehicle');url.hash='';
     const title=card.querySelector('.austa-v159-info b')?.textContent || 'A-USTA elanı';
     try{
       if(navigator.share){
@@ -59483,17 +59504,20 @@ if(
     const price=String(item.price || '').replace(/^(\d+)(?=\s|$)/,digits=>digits.replace(/\B(?=(\d{3})+(?!\d))/g,' '));
     info.innerHTML='<span class="austa-v159-kind">'+(item.type==='rent'?'RENT A CAR':'AVTOMOBİL')+'</span>'+
       '<b title="'+escapeHtml(item.headline)+'">'+escapeHtml(item.headline)+'</b>'+
-      '<span class="austa-v159-meta">'+escapeHtml(item.year ?? '')+'</span>'+
+      '<span class="austa-v159-meta">'+escapeHtml([item.city,item.year,item.mileage!=null?Number(item.mileage).toLocaleString("az-AZ")+' km':''].filter(Boolean).join(' · '))+'</span>'+
       '<strong>'+escapeHtml(price)+'</strong>';
     return info;
   }
-  function createViewerActions(){
+  function createViewerActions(item){
     const actions=document.createElement('div');
     actions.className='austa-v164-video-actions';
-    actions.innerHTML='<button type="button" data-v164-action="like" aria-label="Bəyən" aria-pressed="false"><span aria-hidden="true">♥</span><small class="austa-v164-count">0</small></button>'+
-      '<button type="button" data-v164-action="comment" aria-label="Şərhlər"><span aria-hidden="true">💬</span><small>Şərh</small></button>'+
-      '<button type="button" data-v164-action="save" aria-label="Yadda saxla" aria-pressed="false"><span aria-hidden="true">🔖</span><small>Saxla</small></button>'+
-      '<button type="button" data-v164-action="share" aria-label="Paylaş"><span aria-hidden="true">↗</span><small>Paylaş</small></button>';
+    const profile=item.sellerProfileId?'<button type="button" data-v164-action="profile" aria-label="Satıcı profili"><span aria-hidden="true">♙</span><small>Profil</small></button>':'<button type="button" data-v164-action="profile" aria-label="Satıcı profili əlçatan deyil" disabled><span aria-hidden="true">♙</span><small>Profil</small></button>';
+    actions.innerHTML=profile+
+      '<button type="button" data-v164-action="like" aria-label="Bəyən" aria-pressed="false"><span aria-hidden="true">♥</span><small class="austa-v164-count">0</small></button>'+
+      '<button type="button" data-v164-action="comment" aria-label="Şərhlər"><span aria-hidden="true">▢</span><small>Şərh</small></button>'+
+      '<button type="button" data-v164-action="share" aria-label="Paylaş"><span aria-hidden="true">↗</span><small>Paylaş</small></button>'+
+      '<button type="button" data-v164-action="save" aria-label="Seçilmişlərdə saxla" aria-pressed="false"><span aria-hidden="true">♡</span><small>Saxla</small></button>'+
+      '<small class="v48-video-status" role="status" aria-live="polite">Baxış yüklənir…</small>';
     return actions;
   }
   function closeRealVideoViewer(){
@@ -59551,7 +59575,7 @@ if(
       const item=homeVideoItems.get(source);
       const slide=document.createElement('section');slide.className='austa-v159-viewer-slide';
       const card=document.createElement('div');card.className='austa-v159-viewer-card';
-      card.dataset.listingId=item.listingId;card.dataset.listingType=item.type;card.dataset.viewerIndex=String(index);
+      card.dataset.listingId=item.listingId;card.dataset.listingType=item.type;card.dataset.v48Source=item.type==='dealer'?'auto_dealer':'vehicle';card.dataset.viewerIndex=String(index);
       const video=document.createElement('video');
       video.src=source.querySelector('video').src;
       video.controls=true;video.muted=viewerMuted;video.loop=true;video.playsInline=true;video.preload=index===startIndex?'metadata':'none';
@@ -59565,7 +59589,7 @@ if(
       const mute=document.createElement('button');mute.type='button';mute.className='austa-v159-viewer-mute';
       function syncMute(){mute.textContent=video.muted?'🔇':'🔊';mute.setAttribute('aria-label',video.muted?'Səsi aç':'Səsi bağla');mute.setAttribute('aria-pressed',String(!video.muted));}
       video.addEventListener('volumechange',syncMute);syncMute();
-      card.append(video,playback,info,createViewerActions(),mute);slide.appendChild(card);feed.appendChild(slide);
+      card.append(video,playback,info,createViewerActions(item),mute);slide.appendChild(card);feed.appendChild(slide);
       cards.push(card);videos.push(video);
     });
     root.append(feed,close);
@@ -59591,11 +59615,12 @@ if(
           writeSocial(socialKeys[action],values.includes(id)?values.filter(value=>value!==id):[...values,id]);syncAll();
         }
         else if(action==='share')shareCard(card,button);
+        else if(action==='profile'&&homeVideoItems.get(sources[activeIndex])?.sellerProfileId){const item=homeVideoItems.get(sources[activeIndex]);window.AUSTA_SELLER_PAGE?.open(item.sellerProfileId,item.type==='rent'?'rent':'sale');}
         return;
       }
       if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});try{localStorage.setItem('austa:video:muted:v1',String(viewerMuted));}catch{}return;}
       if(event.target.closest('.austa-v159-play-toggle')){if(video.paused)playActive(activeIndex);else video.pause();return;}
-      if(event.target.closest('.austa-v159-detail')){const id=card.dataset.listingId;closeRealVideoViewer();openRealListing(id);}
+      if(event.target.closest('.austa-v159-detail')){const id=card.dataset.listingId,item=homeVideoItems.get(sources[activeIndex]);closeRealVideoViewer();if(item?.type==='dealer')window.AUSTA_LISTING_DETAIL?.open(id,'auto_dealer');else openRealListing(id);}
     });
     root.addEventListener('keydown',event=>{
       event.stopPropagation();
@@ -59634,7 +59659,7 @@ if(
     if(!grid||!sb?.from||!sb?.storage)return;
     try{
       const found=new Map();let offset=0;
-      while(offset<1280&&found.size<12){
+      while(true){
         const result=await sb.from('listing_media').select('id,listing_id,storage_path,poster_path,media_type,sort_order,created_at').eq('media_type','video').order('created_at',{ascending:false}).range(offset,offset+79);
         if(result.error)throw result.error;const rows=result.data||[];if(!rows.length)break;offset+=80;
         const media=rows.filter(row=>typeof row.listing_id==='string'&&typeof row.storage_path==='string'&&!found.has(String(row.listing_id)));
@@ -59665,13 +59690,13 @@ if(
       }
       const prepared=[...found].map(([id,value])=>{const {listing,media,latest}=value;return {
         id:media.id,listingId:id,type:listing.listing_type==='rent'?'rent':'sale',headline:[listing.brand,listing.model].filter(Boolean).join(' ')||'Avtomobil',
-        year:listing.year,title:[listing.brand,listing.model,listing.year].filter(Boolean).join(' ')||'Avtomobil elanı',price:listing.listing_type==='rent'?(listing.daily_price!=null?listing.daily_price+' AZN / gün':''):(listing.price!=null?listing.price+' AZN':''),video:media.url,poster:media.posterUrl,
+        year:listing.year,city:listing.city||listing.region||'',mileage:listing.mileage,title:[listing.brand,listing.model,listing.year].filter(Boolean).join(' ')||'Avtomobil elanı',price:listing.listing_type==='rent'?(listing.daily_price!=null?listing.daily_price+' AZN / gün':''):(listing.price!=null?listing.price+' AZN':''),video:media.url,poster:media.posterUrl,sellerProfileId:listing.seller_profile_id||null,
         mediaCreatedAt:latest?new Date(latest).toISOString():media.created_at||listing.published_at||listing.created_at
-      };}).sort((a,b)=>(Date.parse(b.mediaCreatedAt)||0)-(Date.parse(a.mediaCreatedAt)||0)||String(a.listingId).localeCompare(String(b.listingId))).slice(0,12);
-      grid.innerHTML='';if(!prepared.length)return;
-      grid.style.setProperty('display','flex','important');grid.style.setProperty('flex-wrap','wrap','important');grid.style.setProperty('grid-template-columns','none','important');grid.style.setProperty('gap','12px','important');
+      };}).sort((a,b)=>(Date.parse(b.mediaCreatedAt)||0)-(Date.parse(a.mediaCreatedAt)||0)||String(a.listingId).localeCompare(String(b.listingId)));
+      grid.querySelectorAll('.austa-v159-real-video-card[data-v48-source="vehicle"]').forEach(card=>card.remove());if(!prepared.length)return;
+      grid.style.setProperty('display','flex','important');grid.style.setProperty('flex-wrap','nowrap','important');grid.style.setProperty('overflow-x','auto','important');grid.style.setProperty('overflow-y','hidden','important');grid.style.setProperty('grid-template-columns','none','important');grid.style.setProperty('gap','12px','important');
       prepared.forEach(item=>{
-        const card=document.createElement('article');card.className='austa-v22-video-card austa-v159-real-video-card';card.dataset.austaRealVideo='1';card.dataset.listingId=item.listingId;card.dataset.listingType=item.type;card.dataset.v48Source='vehicle';card.dataset.v48CreatedAt=item.mediaCreatedAt;
+        const card=document.createElement('article');card.className='austa-v22-video-card austa-v155-real-video-card austa-v159-real-video-card';card.dataset.austaRealVideo='1';card.dataset.listingId=item.listingId;card.dataset.listingType=item.type;card.dataset.v48Source='vehicle';card.dataset.v48CreatedAt=item.mediaCreatedAt;
         card.style.cssText='position:relative!important;display:block!important;flex:0 0 215px!important;width:215px!important;min-width:215px!important;max-width:215px!important;height:380px!important;min-height:380px!important;max-height:380px!important;aspect-ratio:auto!important;padding:0!important;margin:0!important;overflow:hidden!important;border-radius:16px!important;background:#000!important;box-sizing:border-box!important;';
         const video=document.createElement('video');video.src=item.video;if(item.poster)video.poster=item.poster;video.preload='metadata';video.muted=true;video.playsInline=true;video.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#000;';
         const preview=document.createElement('button');preview.type='button';preview.className='austa-v159-open-viewer';preview.setAttribute('aria-label',item.title+' — videoya bax');
@@ -59746,7 +59771,8 @@ if(
 
 
   window.AUSTA_REAL_HOME_VIDEOS_V159={
-    refresh:loadRealHomeVideos
+    refresh:loadRealHomeVideos,
+    register(card,item){if(!card||!item?.listingId||!card.querySelector('video'))return false;card.classList.add('austa-v159-real-video-card');card.dataset.austaRealVideo='1';card.dataset.listingId=String(item.listingId);card.dataset.listingType=item.type||'sale';homeVideoItems.set(card,{...item,listingId:String(item.listingId)});return true;}
   };
 
 })();
@@ -59757,12 +59783,17 @@ if(
 
 #austaV22VideoGrid {
   display: flex !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-snap-type: x proximity !important;
+  scrollbar-width: thin !important;
   grid-template-columns: none !important;
   grid-auto-columns: unset !important;
   gap: 12px !important;
   justify-content: start !important;
   align-items: start !important;
+  -webkit-overflow-scrolling: touch !important;
 }
 
 #austaV22VideoGrid .austa-v159-real-video-card {
@@ -59874,6 +59905,7 @@ if(
   position:absolute;right:10px;bottom:76px;z-index:5;display:flex;flex-direction:column;
   gap:12px;width:48px;pointer-events:auto;
 }
+#austaV159RealViewer .v48-video-status{display:block;width:68px;margin-left:-10px;color:#fff;font-size:10px;line-height:14px;text-align:center;text-shadow:0 1px 4px #000;}
 #austaV159RealViewer [data-v164-action]{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   position:relative;width:48px;min-width:48px;min-height:48px;padding:3px;margin:0;

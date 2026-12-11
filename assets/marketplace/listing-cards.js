@@ -13,27 +13,30 @@ const digits=value=>new Intl.NumberFormat('az-AZ',{maximumFractionDigits:2}).for
 function money(value,currency){return number(value)&&Number(value)>0?digits(value)+' '+(text(currency)||'AZN'):'';}
 const partsFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baku',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function dateParts(date){return Object.fromEntries(partsFormat.formatToParts(date).map(p=>[p.type,p.value]));}
-function publication(item,now=Date.now()){
+function publication(item){
   let time=NaN;
   for(const value of [item?.published_at,item?.created_at]){
     if(typeof value==='string'&&value.trim()&&Number.isFinite(Date.parse(value))){time=Date.parse(value);break;}
   }
   if(!Number.isFinite(time))return '';
-  const p=dateParts(time),today=dateParts(now);
-  const day=Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day));
-  const current=Date.UTC(Number(today.year),Number(today.month)-1,Number(today.day));
-  const label=day===current?'Bu gün':current-day===86400000?'Dünən':`${p.day}.${p.month}.${p.year}`;
-  return `${label} ${p.hour}:${p.minute}`;
+  const p=dateParts(time);return `${p.day}.${p.month}.${p.year}`;
 }
-function location(item){return text(item?.region).split(/[|,]/,1)[0].trim();}
+function location(item){
+  const details=item?.details&&typeof item.details==='object'&&!Array.isArray(item.details)?item.details:{};
+  const explicit=[item?.city,item?.city_name,item?.location_city,details.city,details.city_name].map(text).find(Boolean);
+  if(explicit)return explicit.split(/[|,]/,1)[0].trim();
+  return text(item?.region).split(/[|,]/,1)[0].trim();
+}
 function locationRow(item){
   const city=location(item),posted=publication(item);
   return city||posted?`<div class="austa-card-location-time">${city?`<span class="austa-card-city" title="${esc(city)}">${esc(city)}</span>`:''}${city&&posted?'<span class="austa-card-location-separator" aria-hidden="true">·</span>':''}${posted?`<span class="austa-card-posted">${esc(posted)}</span>`:''}</div>`:'';
 }
 function mileage(value){return number(value)&&Number.isInteger(Number(value))&&Number(value)>=0?digits(value)+' km':'';}
 function vehicleSummary(item){
-  const volume=text(item.engine_volume),rawVolume=Number(volume.replace(',','.'));
-  const engine=Number.isFinite(rawVolume)&&rawVolume>0?`${volume.replace(',','.')} L`:text(item.engine).match(/\b\d+(?:[.,]\d+)?\s*L\b/i)?.[0]?.replace(/\s+/g,' ')||'';
+  const source=text(item.engine_volume)||text(item.engine),match=source.match(/\d+(?:[.,]\d+)?/);
+  let raw=match?Number(match[0].replace(',','.')):NaN;
+  if(Number.isFinite(raw)&&raw>20)raw/=1000;
+  const engine=Number.isFinite(raw)&&raw>0?`${raw.toFixed(1)} L`:'';
   return [text(item.year),engine,mileage(item.mileage)].filter(Boolean);
 }
 function deposit(value){return number(value)&&Number(value)>=0?digits(value)+' AZN depozit':'';}

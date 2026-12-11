@@ -39,6 +39,13 @@ function checkReviewedFiles(read = file => fs.readFileSync(path.join(root, file)
       const originalEncodedValues="for(const value of [null,undefined,'','   ','null','undefined','N/A','n/a','[object Object]','{}','{ }','[]','[ ]',[],{},['value'],{nested:'value'},true,false,NaN,Infinity])test('unusable detail scalar hidden: '+String(value),()=>";
       const publicValues="test('public boolean and array values are localized without exposing object structure',()=>{\n assert.deepEqual(fixture().rows({category:'parts',details:{part_name:'alternator',oem:false,compatibility:true,stock:['available','used']}}),[\n  ['Hissənin adı','alternator'],['OEM / kod','Xeyr'],['Uyğunluq','Bəli'],['Stok vəziyyəti','Mövcuddur, İşlənmiş']\n ]);\n});\n";
       let text=body.toString();
+      // Reverse only the reviewed historical home guard call and immutable #345 digest.
+      const v4254Home="const normalized=require('./helpers/homepage-baseline.cjs').normalizeV4252HomeGrouping(baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base)),normalizedBase);";
+      const priorHome="const normalized=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base));";
+      const v4254Segment='06cdadf9f72417f5b4599eed3da9a5af15a6322b51e4153c5cf20ccbd3b6937d';
+      const priorSegment='37b7fb9e2a80621948c3ddf8eb2e46acfc7c9f863724358c7d9684670fd6b733';
+      if(text.includes(v4254Home)){assert.equal(text.split(v4254Home).length,2);text=text.replace(v4254Home,priorHome);body=Buffer.from(text);}
+      if(text.includes(v4254Segment)){assert.equal(text.split(v4254Segment).length,2);text=text.replace(v4254Segment,priorSegment);body=Buffer.from(text);}
       if(text.includes(exactV421)){assert.equal(text.split(exactV421).length,2);text=text.replace(exactV421,'normalizeHistoricalV154(html)');body=Buffer.from(text);}
       if(text.includes(exactV4251)){assert.equal(text.split(exactV4251).length,2);text=text.replace(exactV4251,'');body=Buffer.from(text);}
       if(text.includes(mutableV4251)){assert.equal(text.split(mutableV4251).length,2);text=text.replace(mutableV4251,' const normalizedHtml=');body=Buffer.from(text);}

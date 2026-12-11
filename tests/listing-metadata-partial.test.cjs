@@ -91,7 +91,7 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const v4252VideoPattern=/<script id="austa-v159-real-home-videos">([\s\S]*?)<\/script>/;
  const normalizedVideo=normalized.match(v4252VideoPattern),historicalVideo=main.match(v4252VideoPattern);
  assert.ok(normalizedVideo&&historicalVideo,'V4.25.2 video controller and historical baseline are present');
- assert.equal(require('node:crypto').createHash('sha256').update(normalizedVideo[1]).digest('hex'),'9e88c1b6ccef5600d4795152ddb01ea02394797000d1565998fb8614f184deb0','exact seller-normalized V4.25.2 video controller');
+ assert.equal(require('node:crypto').createHash('sha256').update(normalizedVideo[1]).digest('hex'),'fd07e79026395e445c940bd51730b226c04a1bf7b3fd02ea7692ce451001e836','exact seller-normalized V4.25.2 video controller');
  normalized=normalized.replace(normalizedVideo[0],historicalVideo[0]);
  normalized=homepageBaseline.normalizeV4252IndexDelta(normalized);
  normalized=homepageBaseline.normalizeV4251IndexDelta(normalized);
@@ -143,7 +143,22 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const normalizedV55=normalized.slice(v55Start,v55End);
  assert.equal(require('node:crypto').createHash('sha256').update(normalizedV55).digest('hex'),'1cd0abcbdd2208c7b4ec404660b9683a930ec7929bad54ea2711ec4e61151487','exact V4.22.4 protected form after reviewed-current normalization');
  normalized=normalized.replace(normalizedV55,main.slice(historicalV55Start,historicalV55End));
- const old=blocks(main),now=blocks(normalized);assert.equal(now.length,old.length);
+ const reviewedMarketplaceModuleImports=[
+  '<script src="assets/marketplace/seller-intent.js"></script>',
+  '<script src="assets/marketplace/listing-preview.js"></script>',
+  '<script src="assets/marketplace/listing-lifecycle.js"></script>',
+  '<script src="assets/marketplace/media-manager.js"></script>'
+ ];
+ for(const tag of reviewedMarketplaceModuleImports){
+  const count=normalized.split(tag).length-1;
+  assert.ok(count===0||count===1,'at most one exact reviewed V4.25.3 WEB presentation import: '+tag);
+  if(count)normalized=normalized.replace(tag,'');
+ }
+ normalized=homepageBaseline.normalizeV4252HomeGrouping(normalized,main);
+ const old=blocks(main),now=blocks(normalized);
+ const scriptCounts=list=>{const counts=new Map();for(const block of list){const label=block[1].match(/\bid="([^"]+)"/)?.[1]||block[1].match(/\bsrc="([^"]+)"/)?.[1]||'(anonymous)';counts.set(label,(counts.get(label)||0)+1);}return counts;};
+ const oldCounts=scriptCounts(old),nowCounts=scriptCounts(now),scriptDelta=[...new Set([...oldCounts.keys(),...nowCounts.keys()])].map(key=>[key,oldCounts.get(key)||0,nowCounts.get(key)||0]).filter(([,before,after])=>before!==after);
+ assert.equal(now.length,old.length,'historical script-block count delta: '+JSON.stringify(scriptDelta));
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
  assert.ok(accountController,'reviewed Account controller is present');
  assert.equal(require('node:crypto').createHash('sha256').update(accountController[2]).digest('hex'),'123cc5a925eac0cb62027f42884177cf71de0215a10832a4872a159f7d350825','exact Account controller after OTP-only normalization to V4.3.15 history');
@@ -196,7 +211,7 @@ function assertP2D1Configuration(){
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "64d76647870bc522b08eab30db45af486852d8c5240986715ba483d3e27fcd78"
+  ".github/workflows/main.yml": "8db51ee2f69c34d7584bde5b2eab4ff1e39f6f3611b1f02654933717c4bcc78c"
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);

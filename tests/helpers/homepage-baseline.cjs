@@ -141,7 +141,30 @@ exports.normalizeV461Runtime=html=>{
  const vehicleProjection='id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details';
  const doubleProjection=`.select(\"${vehicleProjection}\")`,singleProjection=`.select(\'${vehicleProjection}\')`;
  if(html.includes(doubleProjection)){assert.equal(html.split(doubleProjection).length,3,'exact two V4.6 Vehicle detail column allowlists');html=html.replaceAll(doubleProjection,'.select(\"*\")');}
- if(html.includes(singleProjection)){assert.equal(html.split(singleProjection).length,3,'exact two V4.6 Vehicle detail click column allowlists');html=html.replaceAll(singleProjection,".select('*')");}
+ if(html.includes(singleProjection)){
+  const singleCount=html.split(singleProjection).length-1;
+  if(singleCount===1){
+   const detailTag='<script id="austa-v146-home-real-feed-js">',detailStart=html.indexOf(detailTag),detailEnd=html.indexOf('</script>',detailStart)+9;
+   assert(detailStart>=0&&detailEnd>detailStart+8&&html.split(detailTag).length===2,'exact legacy V4.6 home detail script for single projection');
+   const detailProjectionCount=html.slice(detailStart,detailEnd).split(singleProjection).length-1;
+   assert(detailProjectionCount===0||detailProjectionCount===1,'exact legacy V4.6 detail projection boundary');
+   const videoTag='<script id="austa-v159-real-home-videos">',videoStart=html.indexOf(videoTag),videoEnd=html.indexOf('</script>',videoStart)+9;
+   let videoProjectionCount=0;
+   if(videoStart>=0){
+    assert(videoEnd>videoStart+8&&html.split(videoTag).length===2,'exact legacy V4.6 video script boundary');
+    videoProjectionCount=html.slice(videoStart,videoEnd).split(singleProjection).length-1;
+    assert(videoProjectionCount===0||videoProjectionCount===1,'exact legacy V4.6 video projection boundary');
+    const baseline=require('node:child_process').execFileSync('git',['show','831ca693bf99819d148df44de6f1157986a4e610:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+    const baseStart=baseline.indexOf(videoTag),baseEnd=baseline.indexOf('</script>',baseStart)+9;
+    assert(baseStart>=0&&baseEnd>baseStart+8,'pinned PR #342 video script baseline');
+    assert.equal(html.slice(videoStart,videoEnd),baseline.slice(baseStart,baseEnd),'V4.6 video projection is allowed only in the exact PR #342 module');
+   }
+   assert.equal(detailProjectionCount+videoProjectionCount,1,'the sole V4.6 projection remains in one reviewed legacy detail or video callsite');
+  }else{
+   assert.equal(singleCount,2,'exact two V4.6 Vehicle detail click column allowlists');
+  }
+  html=html.replaceAll(singleProjection,".select('*')");
+}
  const queryGuards=[
   [".select('id,status')",'.select()',1,'owner status guard'],
   [".select(table==='vehicle_listings'?'id,status':'*')",'.select()',1,'table-specific status guard'],
@@ -308,8 +331,9 @@ function reverseV39DealerCompletion(html){
  };
  restore('const categories = [','function openCategory(key)','homepage category order');
  restore('const finalCategories = [','function findExistingImage(','final homepage categories');
- assert(html.includes('let homeDealerOffset = 0;'),'dealer premium independent pagination offset');
- html=html.replace('let homeDealerOffset = 0;\n','');
+ const legacyDealerOffset='let homeDealerOffset = 0;\n';
+ if(html.includes(legacyDealerOffset))html=html.replace(legacyDealerOffset,'');
+ else assert(html.includes('const cursor=stream.cursor;')&&html.includes('p_after_bucket:cursor?.sort_bucket')&&html.includes('page.stream.cursor=page.last;'),'dealer premium uses shared per-stream cursor pagination');
  restore('async function signedImageUrl(','/* =========================================================\n   FIRST IMAGE FOR LISTINGS','dealer signed media bucket');
  restore('async function attachImages(','/* =========================================================\n   CARD','dealer home media mapping');
  const cardStart=html.indexOf('function cardHtml(item){',html.indexOf('function homePromotionType('));
@@ -333,8 +357,14 @@ function reverseV39DealerCompletion(html){
   html=html.replace(allow,baseAllow);
  }
  const condition='!item?.id || (item._austaHomeType !== "dealer" && item.listing_type !== "sale") || item.status !== "active" ||';
- assert.equal(html.split(condition).length,2,'one V3.9 homepage Premium Dealer eligibility condition');
- html=html.replace(condition,'!item?.id || item.listing_type !== "sale" || item.status !== "active" ||');
+ const compactCondition='if(!item?.id || (item._austaHomeType!=="dealer" && item.listing_type!=="sale") || item.status!=="active")continue;';
+ const spacedCount=html.split(condition).length-1,compactCount=html.split(compactCondition).length-1;
+ assert.equal(spacedCount+compactCount,1,'one exact V3.9 homepage Premium Dealer eligibility condition');
+ if(spacedCount){
+  html=html.replace(condition,'!item?.id || item.listing_type !== "sale" || item.status !== "active" ||');
+ }else{
+  html=html.replace(compactCondition,'if(!item?.id || item.listing_type!=="sale" || item.status!=="active")continue;');
+ }
  assert(html.includes('homeDealerOffset')===false,'all V3.9 dealer pagination references normalized');
  return html;
 }
@@ -413,7 +443,69 @@ exports.normalizeV4252IndexDelta=source=>{
  const occurrences=source.split(obsoleteCss[0]).length-1;assert(occurrences<=1,'one exact obsolete local-comment CSS block');
  return occurrences?source.replace(obsoleteCss[0],''):source;
 };
-exports.normalize=html=>exports.normalizeV4251IndexDelta(normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(exports.normalizeV4252IndexDelta(html))))))));
+exports.normalizeV4252HomeGrouping=(normalized,main)=>{
+ // The approved V4.25.2 home grouping function survives seller normalization.
+ // Pin the exact function, then compare every other script byte-for-byte.
+ const homeAppendPattern=/function appendHomeItems\(items\)\{[\s\S]*?\n\}/;
+ const currentHomeAppend=normalized.match(homeAppendPattern),historicalHomeAppend=main.match(homeAppendPattern);
+ assert.ok(currentHomeAppend&&historicalHomeAppend,'historical and reviewed home grouping functions');
+ assert.equal(require('node:crypto').createHash('sha256').update(currentHomeAppend[0]).digest('hex'),'287c00379055d0c56b909a5e3612f26673f8d981125c2aefd55dc717c6f816b2','exact seller-normalized V4.25.2 home grouping');
+ normalized=normalized.replace(currentHomeAppend[0],historicalHomeAppend[0]);
+ const homeRefreshPattern=/let homeRefreshedAt=Date\.now\(\);\n[\s\S]*?(?=window\.addEventListener\("pagehide",)/;
+ const currentHomeRefresh=normalized.match(homeRefreshPattern);
+ assert.ok(currentHomeRefresh,'reviewed V4.25.2 home refresh');
+ assert.equal(require('node:crypto').createHash('sha256').update(currentHomeRefresh[0]).digest('hex'),'03635e89b052d7333da97475c833e8f2615d052709b8e510effc2e9ebbb3c2f9','exact V4.25.2 home refresh');
+ normalized=normalized.replace(currentHomeRefresh[0],'');
+ return normalized;
+};
+exports.normalizeV4254IndexDelta=source=>{
+ const normalizedVideoLayout=/^([ \t]*)g\.style\.setProperty\('flex-wrap','nowrap','important'\);\n[ \t]*g\.style\.setProperty\('overflow-x','auto','important'\);\n[ \t]*g\.style\.setProperty\('overflow-y','hidden','important'\);/gm;
+ const videoLayouts=[...source.matchAll(normalizedVideoLayout)];
+ assert(videoLayouts.length===0||videoLayouts.length===3,'exact three V4.25.4 late video layout handlers');
+ if(videoLayouts.length)source=source.replace(normalizedVideoLayout,(_all,indent)=>indent+"g.style.setProperty('flex-wrap','wrap','important');");
+  const current=`    const home = ensureHome();
+    // The Home feed loader intentionally skips hidden marketplace sections. Establish the
+    // default Home state before its first query so a prior category state cannot gate it.
+    home.style.display = "";
+    window.AUSTA_V169D?.mount();`;
+ const previous=`    ensureHome();
+    window.AUSTA_V169D?.mount();`;
+ const n=source.split(current).length-1;assert(n===0||n===1,'exact V4.25.4 initial Home visibility');if(n)source=source.replace(current,previous);
+ const helper=`function startHomeFeedWhenAvailable(){
+    const home=document.getElementById("austaV151Marketplace");
+    const categoryPage=document.getElementById("austaV151CategoryPage");
+    if(!home||!window.AUSTA_SUPABASE||categoryPage?.classList.contains("open")||document.body.classList.contains("austa-account-page"))return false;
+    home.style.display="";
+    updateSectionVisibility();
+    observeHomePremium();
+    if(!homeLoading&&!homeItems.size&&homeHasMore)void loadNextHomeBatch();
+    return true;
+}
+`;const hn=source.split(helper).length-1;assert(hn===0||hn===1,'exact V4.25.4 feed restart helper');if(hn)source=source.replace(helper,'');
+ const edits=[
+  [`        if(Number.isFinite(a.item._feedBucket)&&Number.isFinite(b.item._feedBucket)){
+            return a.item._feedBucket-b.item._feedBucket || dateValue(b.item._feedAt)-dateValue(a.item._feedAt) || String(a.item._feedSource).localeCompare(String(b.item._feedSource)) || String(b.item.id).localeCompare(String(a.item.id));
+        }
+        const difference = b.rank - a.rank || b.time - a.time;`,`        const difference = b.rank - a.rank || b.time - a.time;`,'server bucket sort normalization'],
+  [`        home.style.display =\n            "";\n        startHomeFeedWhenAvailable();\n\n        home.scrollIntoView({`,`        home.style.display =\n            "";\n\n        home.scrollIntoView({`,'category-return restart'],
+  [`    updateSectionVisibility();\n    observeHomePremium();\n    startHomeFeedWhenAvailable();\n\n\n    console.log(`,`    observeHomePremium();\n    loadNextHomeBatch();\n\n\n    console.log(`,'boot feed start'],
+  [`window.addEventListener("pageshow", event => {\n    if(event.persisted){startHomeFeedWhenAvailable();checkHomeScroll();}\n});`,`window.addEventListener("pageshow", event => {\n    if(event.persisted){observeHomePremium();checkHomeScroll();}\n});`,'pageshow restart']
+ ];for(const [a,b,label]of edits){const c=source.split(a).length-1;assert(c===0||c===1,'exact V4.25.4 '+label);if(c)source=source.replace(a,b);}const baselineIndex=require('node:child_process').execFileSync('git',['show','a292302518f01330941c70ede644173190feff1d:index.html'],{cwd:root,encoding:'utf8',maxBuffer:8e6});
+ const blocks=[
+  ['<script id="austa-v159-real-home-videos">','</script>','real shared video viewer'],
+  ['<style id="austa-v163-real-video-size-lock">','</style>','one-row video style']
+ ];
+ for(const [open,close,label] of blocks){
+  const currentStart=source.indexOf(open),currentEnd=source.indexOf(close,currentStart)+close.length;
+  const baselineStart=baselineIndex.indexOf(open),baselineEnd=baselineIndex.indexOf(close,baselineStart)+close.length;
+  assert(currentStart>=0&&currentEnd>currentStart&&baselineStart>=0&&baselineEnd>baselineStart,'exact V4.25.4 video baseline block: '+label);
+  const current=source.slice(currentStart,currentEnd),baseline=baselineIndex.slice(baselineStart,baselineEnd);
+  assert.equal(source.split(current).length,2,'single reviewed V4.25.4 block: '+label);
+  source=source.slice(0,currentStart)+baseline+source.slice(currentEnd);
+ }
+ return source;
+};
+exports.normalize=html=>exports.normalizeV4251IndexDelta(normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(exports.normalizeV4252IndexDelta(exports.normalizeV4254IndexDelta(html)))))))));
 const files={
  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
  "backend/a-usta56/tests/provider-service-tariffs.test.ts": "3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb",
@@ -877,7 +969,7 @@ const v42410Files=Object.freeze({
  'tests/meta-data-deletion.test.cjs':'7e9cb66577a09fb298ead0966c33be2a858d6a244998f3c95a3930cbdb2d6329'
 });
 exports.v4246ExactScopeExclusions=Object.freeze([...Object.keys(v4246Files),...Object.keys(v42410Files)].filter(p=>p.startsWith('assets/')||p.startsWith('backend/')||p.startsWith('supabase/')||p==='info/privacy.html'||p==='info/terms.html'||p==='info/data-deletion.html'||p==='docs/WHATSAPP-OTP-SETUP.md'||p==='docs/V4249-WHATSAPP-TECHNICAL-CHECKLIST.md'||p==='docs/V4246-WHATSAPP-SUPPORT-TEMPLATES.md'||p==='docs/V42410-META-APP-REVIEW-PLAN.md'||p==='tests/db/v4246-legal-draft-reconsent.test.cjs'||p==='tests/db/v4246-whatsapp-support-inbox.test.cjs'||p==='tests/db/v42410-meta-data-deletion.test.cjs'||p==='tests/v4246-legal-pages.browser.test.cjs'||p==='tests/meta-data-deletion.test.cjs').map(p=>':(exclude)'+p));
-exports.assertV4246Files=()=>{for(const [file,sha] of Object.entries(v4246Files)){if(file==='mobile/src/components/MarketplaceScreens.tsx'&&typeof v4251Files!=='undefined')continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.6 reviewed file: '+file);}if(typeof exports.assertV4251Files==='function')exports.assertV4251Files();};
+exports.assertV4246Files=()=>{for(const [file,sha] of Object.entries(v4246Files)){if(file==='mobile/src/components/MarketplaceScreens.tsx'&&typeof v4251Files!=='undefined')continue;if(typeof v4253Files!=='undefined'&&Object.hasOwn(v4253Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.6 reviewed file: '+file);}if(typeof exports.assertV4251Files==='function')exports.assertV4251Files();};
 exports.assertV42410Files=()=>{for(const [file,sha] of Object.entries(v42410Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.24.10 reviewed file: '+file);};
 exports.v4241ExactScopeExclusions=Object.freeze([
  ':(exclude)backend/a-usta56/src/services/provider-service-pricing.ts',
@@ -913,7 +1005,7 @@ const v4251Files=Object.freeze({
  'mobile/tests/mobile-real-device-regressions.test.cjs':'b963dfe1194e6de671280fe0c8361eb1ebf3b8f63b3b88f0338bcb2876ff5b40',
  'mobile/src/components/MarketplaceScreens.tsx':'28a44a16633542928c846adbd27ac31534f11041ac8b2e2bdcaf15a704dc6c03',
  'supabase/migrations/20261210133249_v4251_price_history_reactivation.sql':'86a8907a4d0d89c52acd66e762c9442b813872a1aef27998e578b592988af43d',
- 'tests/listing-cards-v36.test.cjs':'3dd456e40ab7cdff680ccafdfeffcdad5fbd06bf438f148b648355e84def2622',
+ 'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
  'tests/listing-experience.browser.test.cjs':'3a83c91a78dfc9cfd1ffeb3246b3264c99eeb0d3e3a9217d5e5fc19cece2638d',
  'tests/listing-detail-v36.browser.test.cjs':'2afd22ecc2eeb63d3928d04ac1be86e07a021255421d5b47307b15f2434960ae',
  'tests/category-detail-presentation.test.cjs':'75b04b69b4a49f277dd91631dedadb28dc7bc923e15d9444fd66f0c4d313c4b2',
@@ -927,17 +1019,17 @@ const v4251Files=Object.freeze({
  ,'tests/homepage-v34.browser.test.cjs':'1bcb74708cc7e644b166f5d8863e98a8cd08c2d46106212983e2dce3edb2006d'
 });
 const v4252Files=Object.freeze({
- 'assets/homepage/premium-homepage.js':'9da82805e7147f8fd875af4f8fc1979f25674bc779e4862ee2ad293e0fdf599a',
+ 'assets/homepage/premium-homepage.js':'43250417b3b3406a893976a4af1b2d2e1b4929c748f894e7daf346f7e34e4e9a',
  'assets/homepage/v48-homepage.css':'9c41d99924631878cb428c4d004eca1446946e25f3d923556601a6f23544cf6f',
- 'assets/marketplace/card-data.js':'26ffbe1aa8b7bbf57b0803773e8a71074850a18f834bf74d01a89443434eb30d',
+ 'assets/marketplace/card-data.js':'ed6a43aa3935bc9a0e9cc92c785cd983b723e9406e6554c812d0a8a7dee276fe',
  'assets/marketplace/category-filters.js':'5501a69c1eda5105bc0196763ff6822d3765a9e515145dd0d80c67ec2158dd37',
- 'assets/marketplace/listing-cards.css':'04be96089683dadaf940f9a1a3cc11eef77be257acf3398ac5520dd65d7ce0e5',
- 'assets/marketplace/listing-cards.js':'891e3363a9e1aac857392c3a61a0a3d9aedccf5bcfcf38f7f078bcaaa196a151',
+ 'assets/marketplace/listing-cards.css':'7ae9a16ca9ee484ea01f51e9a31e6037fa97f13c35cc656a56ca34d9624714a7',
+ 'assets/marketplace/listing-cards.js':'60b4c1167c92935630833ff4e66a1e0cad97e9cf31642e48f226e746b539ecdb',
  'assets/marketplace/listing-detail-v36.css':'cc025509b12a2a797ef8fd8fb27b2e866830df9e68ac7a45a7038f2dee337774',
  'assets/marketplace/listing-detail-v36.js':'5b65c4c3ec49b00e69101a0055e25d391962485cafd3269b06cb0dff16609e7d',
  'assets/marketplace/listing-detail.js':'c64f2118cfd1e6cc9b385592b7efc1a069dffa373107e2fe1b871f41bcef3f4c',
  'index.html':'2eae81e139a9fc9a52c3937edbc58d03f780ce841a385ad92fb0f49d3c886292',
- 'tests/listing-cards-v36.test.cjs':'0d2cc0f39dd28d22b5a7d1298c2732f55213f43a0f67b6149674ea5a5b6586ce',
+ 'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
  'tests/listing-experience.browser.test.cjs':'b8b1ed1b8fe618a0ec66d773cdf7df832113cd5f60c728053b423ec2947a8a1c',
  'tests/service-experience.browser.test.cjs':'0de4f3607cd9451f1358dacf0ad8fef88c25d0160a99f9808809e189e5de968f',
  'tests/homepage-v35.browser.test.cjs':'3ff2949a363cc21a326f1ca86f2f4c9ba89e3548d1beca4b23dc2bd8de4ec76b',
@@ -961,11 +1053,56 @@ const v4252Files=Object.freeze({
  'tests/provider-location-privacy.test.cjs':'77c2a5b41de92f09d243310fec5ee61cf09a570f0a697bcc722e925daf265ea7',
  'tests/vehicle-staging-visibility.test.cjs':'94ab3a3db39e0b406991cac2e1f7257f04dc896e99e5f1b34f70fab93a9897de'
 });
+// Footer-only V4.25.3 presentation files are reviewed at their exact SHA-256
+// values so older homepage and contact baselines remain protected.
+const v4253Files=Object.freeze({
+ 'assets/homepage/homepage.js':'18f1d2db9ab7d4ba5b4e96ea906659b840a781450702a3a19c79826b8e1e7f7e',
+ 'assets/homepage/homepage.css':'71c6a2415af3fb548c30706bd8af10caa93cb811223dc828c6e63c4e3771b1b6',
+ 'assets/homepage/company-contact.js':'cc9911d977a930eb75917c73c18fd3a26c6eb4c4080e2698aa420959389f32d4',
+ '.github/workflows/main.yml':'8db51ee2f69c34d7584bde5b2eab4ff1e39f6f3611b1f02654933717c4bcc78c',
+ 'tests/homepage-v34.browser.test.cjs':'db5ad8f4f808529d32aa98f6929720eae49de45e0c0115660e62fa260045eae4',
+ 'tests/homepage-v35.browser.test.cjs':'dc7ad5868f1ddde102d61d6f75edcde0b774eb0db89f4db1f5d93e86f912371d',
+ 'tests/homepage-v494-visual.browser.test.cjs':'f95b658a7d1ef97d703ea8f7a3377be63aad318af237953ecbc4a66c513bc83f',
+ 'tests/listing-validation.test.cjs':'39ebb6467f38af8f180ffdcbb4226754646b0f65693ef1292555097dcd201ed8',
+ 'tests/listing-metadata-partial.test.cjs':'93773456160fb8431a2081e311a1e55647ed8551ea6420a05fa1d1bce0a3661f',
+ 'tests/v48-homepage-contract.test.cjs':'d891ecb7c3d461e48fa8e42212705405c04c5ef3f79ec3ab9b5212b23bad0b17',
+ 'tests/v4253-footer.browser.test.cjs':'8ffb5f14a8f4204f64db36c28baae73e915386ef5620f15977e498f415d5c909',
+ 'tests/db/seller-eligibility.test.cjs':'1f136dbdc4bbf3cc95185a3c450f684870286e51e09d10e0b39d1f5e0ce0fea8'
+});
+const v4254Files=Object.freeze({
+ 'tests/automotive-map.test.cjs':'d9b82e3b3331f4581def9bc359a2db0fc930a423186988630cb59dc335b75770',
+ 'tests/homepage-v35.browser.test.cjs':'4820f039b9bb4ad9bba68c5ce627202090df777bb0a8078c373fbf815600869d',
+ 'tests/personal-account.test.cjs':'5a602ca6fdcd343c21d881f118b5515334965e2ef28943dccfdff6a80bd99f89',
+ 'tests/protected-service-dispatch.test.cjs':'c4f1240d12af684397bb002e6e6b4ec098438ecbef88a569fee2b2d6779e714e',
+ 'tests/category-detail-presentation.test.cjs':'6e018d7576f10684c99343f821c0679bbed56defe4ac18270e3f4320e21bc81b',
+ 'tests/helpers/seller-integration-baseline.cjs':'29818ea2a8fe089c50d7ce578cf6dfe04f348185771455b6d0fbd63185a805e1',
+ 'tests/listing-metadata-partial.test.cjs':'d8b9bf60f5c7045bc65136807630328590786e6cd584db4a394e009723ae3d99',
+ 'assets/homepage/homepage.js':'02395f944cc15af10fc2ca3f505a8c0a4e6431171c5b97af1733a6d0fda6c72e',
+ 'assets/homepage/homepage.css':'3088af86a8d4925ac13839f3b2ec52465fc7175e50e6994dc57329f864bcba40',
+ 'assets/homepage/mobile-preview.webp':'8ae942b88c5194946deb1204e9c7f5bf90f73a042c552acc8edb7a373eb02b29',
+ 'tests/homepage-v34.browser.test.cjs':'b8cb3a32d7e51eb81a74660f3656e4e4d26a6dda2190f010379e8848ddfc18c9',
+ 'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da',
+ 'index.html':'3c21887ef23d1219700a825f49ccf9a7116bcad25ea25b2eb2b88fb70f72227c',
+ 'assets/homepage/v48-homepage.js':'91e4ed187dbc3ac6b7164d1abe6dc651541dc177188320de7233bdccc0322e03',
+ 'tests/v48-homepage-contract.test.cjs':'e88f9878df8328151b5a6529f218eccb8786576e1db39b24d7598b040d90f768',
+ 'assets/homepage/premium-homepage.js':'43250417b3b3406a893976a4af1b2d2e1b4929c748f894e7daf346f7e34e4e9a',
+ 'assets/marketplace/listing-cards.js':'60b4c1167c92935630833ff4e66a1e0cad97e9cf31642e48f226e746b539ecdb',
+ 'assets/marketplace/listing-cards.css':'7ae9a16ca9ee484ea01f51e9a31e6037fa97f13c35cc656a56ca34d9624714a7',
+ 'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
+ 'assets/marketplace/card-data.js':'ed6a43aa3935bc9a0e9cc92c785cd983b723e9406e6554c812d0a8a7dee276fe',
+ 'tests/marketplace-favorites.test.cjs':'94e2b383628a4aa47111aa2e3eeb8ea44c12e9a71a2c21e7340f871ca5369a90',
+ 'tests/listing-experience.browser.test.cjs':'4f3ff2cd19e1cedc4a57c0cb702ad742236bfa75bb5626730054956a45b32eeb',
+ 'tests/marketplace-has-video.test.cjs':'a7e5be4b369d3c75a67908b61ef6bd5f5f1bac28c94cdc64ba59b9b77a011822'
+});;
+exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
 exports.v4252ExactScopeExclusions=Object.freeze(Object.keys(v4252Files).map(p=>':(exclude)'+p));
-exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files))if(!Object.hasOwn(v4252Files,file))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);};
-exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);};
+exports.v4253ExactScopeExclusions=Object.freeze(Object.keys(v4253Files).map(p=>':(exclude)'+p));
+exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files)){if(Object.hasOwn(v4252Files,file)||Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);}};
+exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files)){if(typeof v4253Files!=='undefined'&&Object.hasOwn(v4253Files,file)||typeof v4254Files!=='undefined'&&Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);}};
+exports.assertV4253Files=()=>{for(const [file,sha] of Object.entries(v4253Files)){if(Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.3 reviewed footer file: '+file);}};
+exports.assertV4254Files=()=>{for(const [file,sha] of Object.entries(v4254Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.4 reviewed file: '+file);};
 exports.normalizeV4251IndexDelta=source=>{
  const edits=[
   ["parts:[['part_name','Hissənin adı'],['part_category','Hissə kateqoriyası'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],","parts:[['part_name','Hissənin adı'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],"],
@@ -984,9 +1121,9 @@ exports.normalizeV4251IndexDelta=source=>{
  for(const [from,to] of edits){const count=source.split(from).length-1;assert(count===0||count===1,'exact V4.25.1 reviewed index delta boundary');if(count)source=source.replace(from,to);}
  return source;
 };
-exports.assertV425Files=()=>{for(const [file,sha] of Object.entries(v425Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25 reviewed CSS: '+file);};
-exports.isReviewedFile=p=>{if(Object.hasOwn(v4252Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4252Files[p],'exact V4.25.2 reviewed file: '+p);return true;}if(Object.hasOwn(v4251Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4251Files[p],'exact V4.25.1 reviewed file: '+p);return true;}if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){if(p==='mobile/src/components/MarketplaceScreens.tsx')return exports.isReviewedFile(p);assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
-exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();exports.assertV4251Files();exports.assertV4252Files();};
+exports.assertV425Files=()=>{for(const [file,sha] of Object.entries(v425Files)){if(Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25 reviewed CSS: '+file);}};
+exports.isReviewedFile=p=>{if(Object.hasOwn(v4254Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4254Files[p],'exact V4.25.4 reviewed file: '+p);return true;}if(Object.hasOwn(v4253Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4253Files[p],'exact V4.25.3 reviewed footer file: '+p);return true;}if(Object.hasOwn(v4252Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4252Files[p],'exact V4.25.2 reviewed file: '+p);return true;}if(Object.hasOwn(v4251Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4251Files[p],'exact V4.25.1 reviewed file: '+p);return true;}if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){if(p==='mobile/src/components/MarketplaceScreens.tsx')return exports.isReviewedFile(p);assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
+exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();exports.assertV4251Files();exports.assertV4252Files();exports.assertV4253Files();exports.assertV4254Files();};
 
 const campaignFrom=" // Existing category callers retain side-only placement; Home explicitly opts into TOP.\n if(options.placements!==undefined&&!Array.isArray(options.placements))throw new Error('Reklam yerl\u0259\u015fimi d\u00fczg\u00fcn deyil.');\n const placementSlots=options.placements===undefined?slots.filter(slot=>slot!=='marketplace_top'):[...new Set(options.placements)].filter(slot=>slots.includes(slot));\n for(const slot of placementSlots){",campaignTo=" // Category pages currently mount only side placements; keep TOP campaign support for future placement.\n for(const slot of slots.filter(slot=>slot!=='marketplace_top')){";
 exports.normalizeCampaigns=text=>{if(!text.includes(campaignFrom))return text;assert.equal(text.split(campaignFrom).length,2,"exact reviewed placement opt-in");return text.replace(campaignFrom,()=>campaignTo);};
