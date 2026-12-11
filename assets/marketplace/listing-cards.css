@@ -27,7 +27,7 @@
 .austa-market-card .austa-card-promotion .austa-crown-cutout{fill:#fff;stroke:#fff}
 .austa-market-card .austa-card-promotion.vip svg{fill:#df2638;stroke:#df2638}.austa-market-card .austa-card-promotion .austa-vip-letter{fill:#fff;stroke:#fff;stroke-width:.25}
 .austa-market-card .austa-card-content{padding:11px 12px 12px;display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
-.austa-market-card .austa-card-price{font-size:20px;font-weight:800;line-height:1.25;color:#172d23;overflow-wrap:anywhere}
+.austa-market-card .austa-card-price{font-size:20px;font-weight:800;line-height:1.25;color:#000000;overflow-wrap:anywhere}
 .austa-market-card .austa-card-title{font-size:17px;font-weight:700;line-height:1.35;color:#293a31;margin:0;display:block;overflow-wrap:anywhere;text-align:left}
 .austa-market-card .austa-card-summary{display:flex;align-items:center;gap:4px 6px;min-width:0;flex-wrap:wrap;white-space:normal;color:#48515a;font-size:13px;line-height:1.5;text-align:left;font-weight:550}
 .austa-market-card .austa-card-summary-item{min-width:0;overflow-wrap:anywhere;white-space:normal;flex:0 1 auto}
@@ -50,7 +50,7 @@
 .austa-market-card .austa-card-promotion{width:21px;height:21px}
 .austa-market-card .austa-card-promotion svg{width:17px;height:17px}
 .austa-market-card .austa-card-content{gap:4px}
-.austa-market-card .austa-card-price{color:#20252b;font-weight:750}
+.austa-market-card .austa-card-price{color:#000000;font-weight:750}
 .austa-market-card .austa-card-title{color:#30363d;font-weight:550}
 .austa-market-card .austa-card-summary-item+.austa-card-summary-item:before{content:',';margin-right:4px}
 .austa-market-card .austa-card-location-time{color:#7b858f;font-size:13px;font-weight:600}

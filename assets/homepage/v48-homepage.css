@@ -18,7 +18,7 @@ html,body{margin-top:0!important}
 #home #austaV107ListingCategories .austa-v107-category:hover{transform:translateY(-2px)!important;box-shadow:0 10px 22px #10182814!important}
 #serviceGrid [data-austa-charging-open] .service-icon{color:var(--austa-v48-red)!important}
 #austa-charging-dialog button.ac-primary{background:var(--austa-v48-red)!important;border-color:var(--austa-v48-red)!important}
-#home #austaV151Marketplace .austa-v151-price,#home #austaV151Marketplace .austa-card-price{color:var(--austa-v48-red)!important}
+#home #austaV151Marketplace .austa-v151-price,#home #austaV151Marketplace .austa-card-price{color:#000000!important}
 .v48-copy-heading{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.v48-copy-heading h2{margin:0}
 .v48-social-links{display:inline-flex;align-items:center;gap:7px}
 .v48-social-links a,.v48-social-links .v48-social-icon{box-sizing:border-box;display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid #ffb5b5;border-radius:50%;background:#fff1f1;color:var(--austa-v48-red)}
@@ -35,13 +35,29 @@ html,body{margin-top:0!important}
 #austaProfessionalFooter .austa-contact-links a{color:#333!important}
 #austaProfessionalFooter .austa-contact-email-note{display:none!important}
 #austaProfessionalFooter a[data-administrator],#austaProfessionalFooter .administrator-link{color:var(--austa-v48-red)!important;font-weight:750!important}
-.v48-comments-backdrop{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:18px;background:#0009}
-.v48-comments-backdrop>section{width:min(540px,100%);max-height:min(760px,92vh);overflow:auto;padding:18px;border:1px solid #3b3b3b;border-radius:16px;background:#171717;color:#fff;box-shadow:0 24px 70px #0008}
+.v48-comments-backdrop{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:flex-end;justify-content:center;background:#0009}
+.v48-comments-backdrop>section{box-sizing:border-box;width:min(540px,100%);height:68%;display:flex;flex-direction:column;overflow:hidden;padding:16px 16px max(16px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:#fff;color:#202a35}
 .v48-comments-backdrop header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.v48-comments-backdrop h3{margin:0;font-size:19px}.v48-comments-backdrop button{min-height:40px;border:0;border-radius:8px;padding:8px 14px;background:#ff0000;color:#fff;font-weight:700;cursor:pointer}
-.v48-comments-backdrop [data-close]{width:40px;padding:0;font-size:24px}.v48-comments-backdrop .v48-comment-list{max-height:48vh;overflow:auto;min-height:60px}
-.v48-comments-backdrop form{display:grid;gap:8px;margin-top:14px}.v48-comments-backdrop label{font-size:13px;font-weight:700}.v48-comments-backdrop textarea{min-height:82px;resize:vertical;border:1px solid #555;border-radius:8px;padding:10px;background:#fff;color:#171717;font:inherit}
-.v48-comments-backdrop .v48-comment-error{min-height:1.3em;margin:0;color:#ffb8b8;font-size:13px}
+.v48-comments-backdrop h3{margin:0;font-size:19px;font-weight:800}
+.v48-comments-backdrop button{display:grid;place-items:center;border:0;cursor:pointer}
+.v48-comments-backdrop [data-close]{width:40px;height:40px;padding:0;background:transparent;color:#202a35;font-size:26px}
+.v48-comments-backdrop .v48-comment-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.v48-comments-backdrop .v48-comment-row{display:flex;gap:10px;margin:0;padding:11px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere}
+.v48-comment-avatar{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:50%;background:#f0f1f3;color:#667085}
+.v48-comment-avatar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
+.v48-comment-body{min-width:0;display:grid;gap:4px;font-size:14px}
+.v48-comment-body strong{font-size:13px;font-weight:700}
+.v48-comment-body time{font-size:11px}
+.v48-comments-backdrop form{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px;margin-top:12px}
+.v48-comments-backdrop textarea{box-sizing:border-box;min-height:44px;max-height:90px;resize:vertical;border:1px solid #cbd5df;border-radius:22px;padding:11px 14px;background:#fff;color:#171717;font:inherit}
+.v48-comments-backdrop button[type=submit]{width:44px;height:44px;border-radius:50%;background:#ff0000;color:#fff}
+.v48-comments-backdrop button[type=submit]:disabled{opacity:.5;cursor:default}
+.v48-comments-backdrop button[type=submit] svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.v48-comments-backdrop .v48-comment-error{grid-column:1/-1;margin:0;color:#b42318;font-size:13px}
+.v48-comments-backdrop .v48-comment-error:empty{display:none}
+#austaV159RealViewer [data-v164-action="like"] svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;pointer-events:none}
+#austaV159RealViewer [data-v164-action="like"].is-active{color:#fff;background:#0005;text-shadow:0 1px 4px #000}
+#austaV159RealViewer [data-v164-action="like"].is-active svg{fill:#FF4D5A;stroke:#FF4D5A}
 .v48-video-status{display:block;min-height:1.25em;margin:.25rem 0;color:#fff;font-size:12px;line-height:1.35}
 #austaV164CommentsList .v48-comment-row{padding:9px 0;border-bottom:1px solid #ffffff22;color:#fff;overflow-wrap:anywhere}
 #austaV164CommentsList .v48-comment-row time{display:block;color:#c4c4c4;font-size:11px;margin-top:3px}
@@ -71,7 +87,7 @@ body:not(.austa-account-page) #austaMainHeader[data-v351],body:not(.austa-accoun
 #home #austaV151Marketplace .austa-card-promotion.vip{background:#ff0000!important;color:#fff!important}
 #home #austaV151Marketplace .austa-card-promotion:not(.vip){background:#fff!important;color:#171717!important}
 #home #austaV151Marketplace .austa-card-order-badge{background:#ff0000!important;color:#fff!important}
-#home #austaV151Marketplace .austa-card-price{color:#ff0000!important}
+#home #austaV151Marketplace .austa-card-price{color:#000000!important}
 #austaV169DBrandCatalog{color:#171717!important;border-color:#ececec!important}
 #austaV169DBrandCatalog .austa-v169d-brand{color:#242424!important}
 #austaV169DBrandCatalog .austa-v169d-brand:hover{background:#fff1f1!important;color:#d90000!important}
