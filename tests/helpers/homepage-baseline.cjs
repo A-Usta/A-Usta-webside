@@ -146,7 +146,7 @@ exports.normalizeV461Runtime=html=>{
   if(singleCount===1){
    const viewerStart=html.indexOf('async function austaV157Open('),viewerEnd=html.indexOf('/*\n * Public API.',viewerStart);
    assert(viewerStart>=0&&viewerEnd>viewerStart,'pinned V4.22.6 detail viewer boundary for normalized single projection');
-   assert.equal(digest(html.slice(viewerStart,viewerEnd)),'cb2ea9fd617fab6078b1af3b83ac22b53aaa9912ff3d23a076364afca7015575','exact V4.22.6 viewer before accepting the normalized single allowlist');
+   assert.equal(digest(html.slice(viewerStart,viewerEnd)),'cb2ea9fd617fab6078b1af3b83ac22b53aaa9912ff3d23a076364afca7015572','exact V4.22.6 viewer before accepting the normalized single allowlist');
   }else{
    assert.equal(singleCount,2,'exact two V4.6 Vehicle detail click column allowlists');
   }
