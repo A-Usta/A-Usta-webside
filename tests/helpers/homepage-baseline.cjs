@@ -144,9 +144,17 @@ exports.normalizeV461Runtime=html=>{
  if(html.includes(singleProjection)){
   const singleCount=html.split(singleProjection).length-1;
   if(singleCount===1){
-   const scriptTag='<script id="austa-v151-marketplace-js">',scriptStart=html.indexOf(scriptTag),scriptEnd=html.indexOf('</script>',scriptStart)+9;
-   assert(scriptStart>=0&&scriptEnd>scriptStart+8&&html.split(scriptTag).length===2,'pinned V4.21 marketplace boundary for normalized single projection');
-   assert.equal(digest(html.slice(scriptStart,scriptEnd)),'03511ca1ceaf688033605e54bf486c5a4e333f2ccf81c2ca852643f673380fa6','exact V4.25.4 marketplace script before accepting the normalized single allowlist');
+   const detailTag='<script id="austa-v146-home-real-feed-js">',detailStart=html.indexOf(detailTag),detailEnd=html.indexOf('</script>',detailStart)+9;
+   assert(detailStart>=0&&detailEnd>detailStart+8&&html.split(detailTag).length===2,'exact legacy V4.6 home detail script for single projection');
+   assert.equal(html.slice(detailStart,detailEnd).split(singleProjection).length-1,1,'the only V4.6 projection remains in its exact legacy detail callsite');
+   const videoTag='<script id="austa-v159-real-home-videos">',videoStart=html.indexOf(videoTag),videoEnd=html.indexOf('</script>',videoStart)+9;
+   if(videoStart>=0){
+    assert(videoEnd>videoStart+8&&html.split(videoTag).length===2,'exact legacy V4.6 video script boundary');
+    const baseline=require('node:child_process').execFileSync('git',['show','831ca693bf99819d148df44de6f1157986a4e610:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
+    const baseStart=baseline.indexOf(videoTag),baseEnd=baseline.indexOf('</script>',baseStart)+9;
+    assert(baseStart>=0&&baseEnd>baseStart+8,'pinned PR #342 video script baseline');
+    assert.equal(html.slice(videoStart,videoEnd),baseline.slice(baseStart,baseEnd),'one projection is allowed only with the exact PR #342 video module');
+   }
   }else{
    assert.equal(singleCount,2,'exact two V4.6 Vehicle detail click column allowlists');
   }
