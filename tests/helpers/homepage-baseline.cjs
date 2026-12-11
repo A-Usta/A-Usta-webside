@@ -146,7 +146,7 @@ exports.normalizeV461Runtime=html=>{
   if(singleCount===1){
    const scriptTag='<script id="austa-v151-marketplace-js">',scriptStart=html.indexOf(scriptTag),scriptEnd=html.indexOf('</script>',scriptStart)+9;
    assert(scriptStart>=0&&scriptEnd>scriptStart+8&&html.split(scriptTag).length===2,'pinned V4.21 marketplace boundary for normalized single projection');
-   assert.equal(digest(html.slice(scriptStart,scriptEnd)),'dfa868cbb638f42e3b806b8bec6807174f0fd4681330b2a0a5028c0695209e35','exact V4.21 marketplace script before accepting the normalized single allowlist');
+   assert.equal(digest(html.slice(scriptStart,scriptEnd)),'03511ca1ceaf688033605e54bf486c5a4e333f2ccf81c2ca852643f673380fa6','exact V4.25.4 marketplace script before accepting the normalized single allowlist');
   }else{
    assert.equal(singleCount,2,'exact two V4.6 Vehicle detail click column allowlists');
   }
@@ -455,6 +455,10 @@ exports.normalizeV4254IndexDelta=source=>{
 }
 `;const hn=source.split(helper).length-1;assert(hn===0||hn===1,'exact V4.25.4 feed restart helper');if(hn)source=source.replace(helper,'');
  const edits=[
+  [`        if(Number.isFinite(a.item._feedBucket)&&Number.isFinite(b.item._feedBucket)){
+            return a.item._feedBucket-b.item._feedBucket || dateValue(b.item._feedAt)-dateValue(a.item._feedAt) || String(a.item._feedSource).localeCompare(String(b.item._feedSource)) || String(b.item.id).localeCompare(String(a.item.id));
+        }
+        const difference = b.rank - a.rank || b.time - a.time;`,`        const difference = b.rank - a.rank || b.time - a.time;`,'server bucket sort normalization'],
   [`        home.style.display =\n            "";\n        startHomeFeedWhenAvailable();\n\n        home.scrollIntoView({`,`        home.style.display =\n            "";\n\n        home.scrollIntoView({`,'category-return restart'],
   [`    updateSectionVisibility();\n    observeHomePremium();\n    startHomeFeedWhenAvailable();\n\n\n    console.log(`,`    observeHomePremium();\n    loadNextHomeBatch();\n\n\n    console.log(`,'boot feed start'],
   [`window.addEventListener("pageshow", event => {\n    if(event.persisted){startHomeFeedWhenAvailable();checkHomeScroll();}\n});`,`window.addEventListener("pageshow", event => {\n    if(event.persisted){observeHomePremium();checkHomeScroll();}\n});`,'pageshow restart']
