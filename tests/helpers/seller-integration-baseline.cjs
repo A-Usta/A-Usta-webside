@@ -2869,7 +2869,7 @@ function apply(text,name){
 const crypto=require('node:crypto');
 const historicalHashes=["96825bf2f263aabfd8bde04678d2dee4452e180a84f7178fcac59209a5867e32", "6c98fdf8ce688b304165eaa81ee653667bfa628fef43a4a40eccf52078a87ccf", "18d2976b335bf361aeafc88877d454d46a87c581d4fe0f3a0f1f933324b61471"];
 const digest=text=>crypto.createHash('sha256').update(text).digest('hex');
-function recent(base){const index=historicalHashes.indexOf(digest(base));assert.ok(index>=0,'P2.A unreviewed historical baseline');return index===1;}
+function recent(base){const index=historicalHashes.indexOf(digest(base));assert.ok(index>=0,'P2.A unreviewed historical baseline: '+digest(base));return index===1;}
 
 // Explicit current-contract partition: these approved units are checked and
 // retained separately, NOT reverse-normalized into nonexistent historical code.
