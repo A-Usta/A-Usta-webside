@@ -21,6 +21,9 @@ function fitHomePreviews(grid){
  const size=Math.floor((width-gap*(slots-1))/slots*100)/100+'px';
  if(grid.style.getPropertyValue('--v4258-preview-width')!==size)grid.style.setProperty('--v4258-preview-width',size);
  for(const [index,card] of previews.entries()){
+  // The original video loader sets inline !important widths; override only Home preview sizing.
+  const widthValue='var(--v4258-preview-width)';
+  for(const [property,value] of [['width',widthValue],['min-width',widthValue],['max-width',widthValue],['flex','0 0 '+widthValue]])if(card.style.getPropertyValue(property)!==value||card.style.getPropertyPriority(property)!=='important')card.style.setProperty(property,value,'important');
   const clipped=index>=slots;
   if(card.inert!==clipped)card.inert=clipped;
   card.classList.toggle('v4255-preview-clipped',clipped);

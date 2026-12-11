@@ -1086,7 +1086,7 @@ const v4254Files=Object.freeze({
  'tests/homepage-v34.browser.test.cjs':'b8cb3a32d7e51eb81a74660f3656e4e4d26a6dda2190f010379e8848ddfc18c9',
  'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da',
  'index.html':'d631ca54b151b417c0a64a840def8acc851f13676bec6bd9bb248016ab4a246d',
- 'assets/homepage/v48-homepage.js':'b92cba23b469e33d0b19d98e8a506a29da1491d549186809822542d9e1a34bbb',
+ 'assets/homepage/v48-homepage.js':'c5c4ed367746da9a0a6e7460c10267e6f831f16728311b01cf5420ca0e8b4105',
  'tests/v48-homepage-contract.test.cjs':'5fdd46a0c10d2a47eedd5a2cb7f6d0b5306b1f6e26bf1bd7ef3b654754101356',
  'assets/homepage/premium-homepage.js':'11df10bf3977cfbaae66f1bf3fd9df247e77a4377bd9894e27dc88650c99d1a5',
  'assets/marketplace/listing-cards.js':'60b4c1167c92935630833ff4e66a1e0cad97e9cf31642e48f226e746b539ecdb',
