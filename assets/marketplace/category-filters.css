@@ -62,9 +62,9 @@
 #austaV151CategoryPage .austa-v151-category-header .acf-count{margin:0}
 :is(#austaV151CategoryPage,#austaV151Marketplace) .acf-layout .acf-panel,:is(#austaV151CategoryPage,#austaV151Marketplace) .acf-layout .acf-results{margin-top:0}
 
-/* Home uses the existing car-filter controls, with results on the left. */
+/* Home uses the existing car-filter controls, with filters on the left. */
 @media(min-width:1001px){
- #austaV151Marketplace .acf-layout.acf-with-filters{grid-template-columns:minmax(0,1fr) 236px}
- #austaV151Marketplace .acf-panel{grid-column:2;grid-row:1}
- #austaV151Marketplace .acf-results{grid-column:1;grid-row:1}
+ #austaV151Marketplace .acf-layout.acf-with-filters{grid-template-columns:236px minmax(0,1fr)}
+ #austaV151Marketplace .acf-panel{grid-column:1;grid-row:1}
+ #austaV151Marketplace .acf-results{grid-column:2;grid-row:1}
 }

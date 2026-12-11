@@ -122,10 +122,12 @@ test('all 17 marketplace categories share readable city/date rows without fabric
   if(category!=='cars'&&category!=='rent')assert.doesNotMatch(markup,/\b\d+(?:\.\d+)? L\b|km/,`${category} does not invent vehicle details`);
  }
 });
-test('V4.25.4 shared card typography improves summary weight and city/date readability',()=>{
- assert.match(css,/\.austa-card-summary\{[^}]*font-weight:550/);
- assert.match(css,/\.austa-card-location-time\{[^}]*font-size:13px;font-weight:400/);
- assert.match(css,/\.austa-card-location-time\{font-size:10px;font-weight:400;gap:3px/);
+test('V4.25.9 shared card typography preserves sizes and applies four-level hierarchy',()=>{
+ assert.match(css,/\.austa-card-price\{color:#000000;font-weight:700\}/);
+ assert.match(css,/\.austa-card-title\{color:#374151;font-weight:600\}/);
+ assert.match(css,/\.austa-card-summary\{[^}]*color:#374151[^}]*font-weight:550/);
+ assert.match(css,/\.austa-card-location-time\{color:#4B5563;font-size:13px;font-weight:500/);
+ assert.match(css,/\.austa-card-location-time\{font-size:10px;font-weight:500;gap:3px/);
 });
 
 test('Baku calendar rollover, publication/update precedence, missing/invalid server times',()=>{

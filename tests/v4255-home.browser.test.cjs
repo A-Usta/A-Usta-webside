@@ -20,16 +20,24 @@ test('V4.25.5 actual WEB home, favorite and vertical viewer with isolated server
  const b=await chromium.launch({headless:true,args:['--no-sandbox'],executablePath:process.env.CHROMIUM_PATH||undefined});t.after(()=>b.close());const page=await b.newPage({viewport:{width:1366,height:1000}});
  const origin='http://austa-v4255.test',body='('+fixture.toString()+')();';
  const out=process.env.AUSTA_V4253_SCREENSHOTS||path.join(os.tmpdir(),'austa-v4255');fs.mkdirSync(out,{recursive:true});
- const base='7d03e042d91baa96dcab33f027df55e251602e40',cp=require('node:child_process'),baseline=new Map(['index.html','assets/homepage/premium-homepage.js','assets/homepage/premium-homepage.css','assets/homepage/v48-homepage.js','assets/homepage/v48-homepage.css','assets/marketplace/category-filters.js','assets/marketplace/category-filters.css','assets/marketplace/listing-cards.css'].map(f=>[path.join(root,f),cp.execFileSync('git',['show',base+':'+f],{cwd:root,maxBuffer:8e6})]));
+ const base='3917b012e4492e09c3d1b71d4c3ab9f8148f9ab9',cp=require('node:child_process'),baseline=new Map(['assets/homepage/homepage.css','assets/marketplace/category-filters.css','assets/marketplace/listing-cards.css'].map(f=>[path.join(root,f),cp.execFileSync('git',['show',base+':'+f],{cwd:root,maxBuffer:8e6})]));
  let before=true;
  await page.route('**/*',r=>{const url=r.request().url();if(url.startsWith('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'))return r.fulfill({contentType:'application/javascript',body});if(!url.startsWith(origin+'/'))return r.abort();const f=path.resolve(root,'.'+new URL(url).pathname);if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.fulfill({status:404});return r.fulfill({...(before&&baseline.has(f)?{body:baseline.get(f)}:{path:f}),contentType:f.endsWith('.html')?'text/html':f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':f.endsWith('.mp4')?'video/mp4':undefined});});
  await page.addInitScript(()=>sessionStorage.setItem('austa:test:anon-key:v1','fixture.'+btoa(JSON.stringify({ref:'xnhxneziasqthkhhntkv',role:'anon',exp:4102444800}))+'.fixture'));
  await page.goto(origin+'/index.html?austa_env=test',{waitUntil:'domcontentloaded',timeout:60000});
  await page.waitForFunction(()=>document.querySelectorAll('#austaV151Marketplace .austa-market-card').length===8&&document.querySelectorAll('#austaV22VideoGrid .austa-v159-real-video-card').length===8,undefined,{timeout:30000});
- await page.locator('#austaV151Marketplace').screenshot({path:path.join(out,'v4258-before-home-cars-fixture.png')});
+ await page.locator('#austaV151Marketplace').screenshot({path:path.join(out,'v4259-before-home-filter-fixture.png')});
  await page.locator('#austaV22VideoGrid').screenshot({path:path.join(out,'v4258-before-video-fixture.png')});
- const priorTitle=await page.locator('#austaV151Marketplace .austa-card-title').first().evaluate(e=>({size:getComputedStyle(e).fontSize,weight:getComputedStyle(e).fontWeight}));
- await page.locator('#austaV151Marketplace .austa-market-card').first().screenshot({path:path.join(out,'v4258-before-brand-model-fixture.png')});
+ const typography=card=>Object.fromEntries(['price','title','summary','location-time'].map(name=>{const e=card.querySelector('.austa-card-'+name),style=getComputedStyle(e);return [name,{size:style.fontSize,weight:style.fontWeight,color:style.color}]}));
+ const cardGeometry=card=>{const media=card.querySelector('.austa-card-media').getBoundingClientRect();return {width:card.getBoundingClientRect().width,mediaWidth:media.width,mediaHeight:media.height};};
+ const brandEntries=nodes=>nodes.map(b=>({name:b.querySelector('span').textContent,type:b.type,size:getComputedStyle(b.querySelector('span')).fontSize,color:getComputedStyle(b.querySelector('span')).color,logos:[...b.querySelectorAll('img')].map(i=>i.getAttribute('src'))}));
+ const brands=page.locator('#austaV169DBrandCatalog button.austa-v169d-brand');
+ await page.waitForFunction(()=>document.querySelectorAll('#austaV169DBrandCatalog button.austa-v169d-brand').length===213);
+ assert(await page.locator('#austaHomeCarFilters').evaluate(e=>e.getBoundingClientRect().left>=e.parentElement.querySelector('.acf-results').getBoundingClientRect().right),'before: approved right-hand filter');
+ const priorBrands=await brands.evaluateAll(brandEntries);
+ const priorType=await page.locator('#austaV151Marketplace .austa-market-card').first().evaluate(typography),priorGeometry=await page.locator('#austaV151Marketplace .austa-market-card').first().evaluate(cardGeometry);
+ await page.locator('#austaV169DBrandCatalog').screenshot({path:path.join(out,'v4259-before-brand-labels.png')});
+ await page.locator('#austaV151Marketplace .austa-market-card').first().screenshot({path:path.join(out,'v4259-before-card-typography-fixture.png')});
  before=false;await page.reload({waitUntil:'domcontentloaded'});
  const market=page.locator('#austaV151Marketplace'),grid=page.locator('#austaV22VideoGrid'),cards=grid.locator('.austa-v159-real-video-card');
  await page.waitForFunction(()=>document.querySelectorAll('#austaV151Marketplace .austa-market-card').length===8,undefined,{timeout:30000});
@@ -43,13 +51,21 @@ test('V4.25.5 actual WEB home, favorite and vertical viewer with isolated server
  assert.equal(await market.locator('.acf-count,.acf-breadcrumb').count(),0);
  assert.equal(await market.locator('.austa-v151-section-title:visible,#austaV169CAll:visible').count(),0);
  assert.equal(await page.locator('#austaV151CategoryPage.open').count(),0);
- assert(await panel.evaluate(e=>e.getBoundingClientRect().left>=e.parentElement.querySelector('.acf-results').getBoundingClientRect().right));
- assert.equal(await market.locator('.austa-card-title').first().evaluate(e=>getComputedStyle(e).fontSize),priorTitle.size);
- assert(await market.locator('.austa-card-title').evaluateAll(x=>x.every(e=>getComputedStyle(e).color==='rgb(107, 114, 128)'&&getComputedStyle(e).fontWeight==='450')));
+ assert(await panel.evaluate(e=>e.getBoundingClientRect().right<=e.parentElement.querySelector('.acf-results').getBoundingClientRect().left),'filter on the left and cards on the right');
+ const expectedType={'price':['700','rgb(0, 0, 0)'],'title':['600','rgb(55, 65, 81)'],'summary':['550','rgb(55, 65, 81)'],'location-time':['500','rgb(75, 85, 99)']};
+ const verifyType=async()=>{const styles=await market.locator('.austa-market-card').evaluateAll((nodes)=>nodes.map(card=>Object.fromEntries(['price','title','summary','location-time'].map(name=>{const style=getComputedStyle(card.querySelector('.austa-card-'+name));return [name,[style.fontWeight,style.color]];}))));assert.equal(styles.length,8);for(const style of styles)assert.deepEqual(style,expectedType);};
+ await verifyType();
+ const afterType=await market.locator('.austa-market-card').first().evaluate(typography);
+ for(const key of Object.keys(priorType))assert.equal(afterType[key].size,priorType[key].size,key+' font size unchanged');
+ assert.deepEqual(await market.locator('.austa-market-card').first().evaluate(cardGeometry),priorGeometry,'card and media geometry unchanged');
+ await page.waitForFunction(()=>document.querySelectorAll('#austaV169DBrandCatalog button.austa-v169d-brand').length===213);
+ assert.deepEqual(await brands.evaluateAll(brandEntries),priorBrands,'brand count, order, font size, color and any logos unchanged');
+ assert(await brands.evaluateAll(nodes=>nodes.length===213&&nodes.every(b=>getComputedStyle(b.querySelector('span')).fontWeight==='400')));
+ await page.locator('#austaV169DBrandCatalog').screenshot({path:path.join(out,'v4259-after-brand-labels.png')});
  assert.equal(await market.locator('.austa-market-card').count(),8);
- await market.screenshot({path:path.join(out,'v4258-after-home-cars-fixture.png')});
+ await market.screenshot({path:path.join(out,'v4259-after-home-filter-fixture.png')});
  await grid.screenshot({path:path.join(out,'v4258-after-video-fixture.png')});
- await market.locator('.austa-market-card').first().screenshot({path:path.join(out,'v4258-after-brand-model-fixture.png')});
+ await market.locator('.austa-market-card').first().screenshot({path:path.join(out,'v4259-after-card-typography-fixture.png')});
  await panel.locator('[name=brand]').selectOption('BMW');await panel.locator('[name=price_min]').fill('10002');await panel.locator('[type=submit]').click();
  await page.waitForFunction(()=>document.querySelectorAll('#austaV151Marketplace .austa-market-card').length===3);
  assert.equal(await page.evaluate(()=>qaFeedArgs.p_filters.brand),'BMW');assert.equal(await page.evaluate(()=>qaFeedArgs.p_price_bounds.AZN.min),10002);
@@ -67,9 +83,9 @@ test('V4.25.5 actual WEB home, favorite and vertical viewer with isolated server
  await page.waitForFunction(expectedWidth=>{const g=document.querySelector('#austaV22VideoGrid');if(!g||innerWidth!==expectedWidth)return false;const style=getComputedStyle(g),r=g.getBoundingClientRect(),edge=r.right-parseFloat(style.paddingRight)-parseFloat(style.borderRightWidth),cards=[...g.querySelectorAll('.austa-v159-real-video-card')];return style.overflowX==='clip'&&style.flexWrap==='nowrap'&&cards.length===8&&cards.some(c=>!c.inert)&&Math.abs(cards.filter(c=>!c.inert).at(-1).getBoundingClientRect().right-edge)<1&&cards.every(c=>{const fits=c.getBoundingClientRect().right<=edge+0.5;return c.inert===!fits&&getComputedStyle(c).visibility===(fits?'visible':'hidden');});},width);const layout=await grid.evaluate(g=>{const r=g.getBoundingClientRect(),visible=[...g.querySelectorAll('.austa-v159-real-video-card')].filter(c=>!c.inert),rects=visible.map(c=>c.getBoundingClientRect());g.scrollLeft=300;const expected=[...g.querySelectorAll('.austa-v159-real-video-card')].filter(c=>c.getBoundingClientRect().right<=r.right-parseFloat(getComputedStyle(g).paddingRight)-parseFloat(getComputedStyle(g).borderRightWidth)+0.5).length;return{count:visible.length,expected,fill:Math.abs(rects.at(-1).right-(r.right-parseFloat(getComputedStyle(g).paddingRight)-parseFloat(getComputedStyle(g).borderRightWidth)))<1,equal:rects.every(x=>Math.abs(x.width-rects[0].width)<1),unique:new Set(visible.map(c=>c.dataset.listingId)).size===visible.length,one:rects.every(x=>Math.abs(x.top-rects[0].top)<1&&x.right<=r.right+1),scroll:g.scrollLeft};});assert(layout.count>0&&layout.count===layout.expected&&layout.one&&layout.fill&&layout.equal&&layout.unique&&layout.scroll===0,JSON.stringify({width,...layout}));assert.equal(await cards.count(),8);await grid.screenshot({path:path.join(out,'v4255-video-'+width+'.png')});
  assert.equal(await panel.isVisible(),width>1000);
  if(width<=1000){await market.locator('.acf-toggle').click();assert(await panel.isVisible());await market.locator('.acf-toggle').click();}
- else assert(await panel.evaluate(e=>e.getBoundingClientRect().left>=e.parentElement.querySelector('.acf-results').getBoundingClientRect().right));
+ else assert(await panel.evaluate(e=>e.getBoundingClientRect().right<=e.parentElement.querySelector('.acf-results').getBoundingClientRect().left),'filter on the left and cards on the right');
  assert(await market.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert(await market.locator('.austa-card-posted').evaluateAll(nodes=>nodes.length===8&&nodes.every(n=>/^(bugün|dünən) \d{2}:\d{2}$/.test(n.textContent)&&getComputedStyle(n.parentElement).flexWrap==='nowrap'&&Math.abs(n.getBoundingClientRect().bottom-n.parentElement.querySelector('.austa-card-city').getBoundingClientRect().bottom)<2)));
- await market.screenshot({path:path.join(out,'v4258-cars-'+width+'.png')});}
+ await verifyType();await market.screenshot({path:path.join(out,'v4259-cars-'+width+'.png')});}
  await page.setViewportSize({width:1366,height:1000});await cards.first().click();const viewer=page.locator('#austaV159RealViewer');await viewer.waitFor();assert.equal(await viewer.locator('.austa-v159-viewer-card').count(),8);const active=viewer.locator('.austa-v159-viewer-card:not([inert])');const like=active.locator('[data-v164-action="like"]');await page.waitForFunction(()=>document.querySelector('#austaV159RealViewer .austa-v159-viewer-card:not([inert]) [data-v164-action=like] svg'));await viewer.screenshot({path:path.join(out,'v4257-video-unliked-fixture.png')});await like.click();await page.waitForFunction(()=>qaCalls.includes('austa_toggle_video_like'));await page.waitForFunction(()=>document.querySelector('#austaV159RealViewer .austa-v159-viewer-card:not([inert]) [data-v164-action="like"]').getAttribute('aria-pressed')==='true');
  assert.equal(await like.locator('svg').evaluate(e=>getComputedStyle(e).fill),'rgb(255, 77, 90)');
  await page.waitForFunction(()=>document.querySelector('#austaV159RealViewer .austa-v159-viewer-card:not([inert]) [data-v164-action=like] small').textContent==='1');assert.equal(await like.locator('small').innerText(),'1');await viewer.screenshot({path:path.join(out,'v4257-video-liked-fixture.png')});

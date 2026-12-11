@@ -76,7 +76,10 @@ const cardExamples=[
  ['plate',{title:'10-AA-100',price:12000,details:{plate_number:'10-AA-100',plate_series:'10 AA',document_status:'Sənədlər qaydasında'},region:'Bakı',created_at:'2026-11-19T02:42:00Z'}],
  ['service',{name:'Servis Mərkəzi',specialty:'Mühərrik təmiri',experience:'12 il',working_hours:'09:00–18:00',price:50,region:'Bakı',created_at:'2026-11-19T02:42:00Z',details:{price_policy:'Diaqnostika 50 AZN'}}],
  ['usta',{name:'Usta Rauf',specialty:'Avtoelektrik',experience:'8 il',working_hours:'09:00–18:00',region:'Gəncə',created_at:'2026-11-19T02:42:00Z'}],
- ['dealer',{dealer_name:'A-USTA Avtosalon',details:{brands:'Toyota / Lexus',working_hours:'10:00–19:00',vehicle_condition:'Yeni və işlənmiş',credit_available:true},region:'Bakı',created_at:'2026-11-19T02:42:00Z'}]
+ ['dealer',{dealer_name:'A-USTA Avtosalon',details:{brands:'Toyota / Lexus',working_hours:'10:00–19:00',vehicle_condition:'Yeni və işlənmiş',credit_available:true},region:'Bakı',created_at:'2026-11-19T02:42:00Z'}],
+ ['leasing',{title:'Lizinq şirkəti',price:300,region:'Bakı',created_at:'2026-11-19T02:42:00Z'}],
+ ['insurance',{title:'Sığorta şirkəti',price:50,region:'Bakı',created_at:'2026-11-19T02:42:00Z'}],
+ ['sober_driver',{title:'Ayıq sürücü',price:25,region:'Bakı',created_at:'2026-11-19T02:42:00Z'}]
 ];
 test('V3.6 all active category cards preserve category data and align at desktop/mobile',async(t)=>{
  let browser;
@@ -90,10 +93,11 @@ test('V3.6 all active category cards preserve category data and align at desktop
   await page.evaluate(rows=>{const grid=document.querySelector('.qa-card-grid');rows.forEach(([type,item],i)=>grid.insertAdjacentHTML('beforeend',AUSTA_LISTING_CARDS.render(type,{...item,id:'QA-'+i})));},cardExamples);
   for(const width of [1536,390]){
    await page.setViewportSize({width,height:1100});
-   const checks=await page.locator('.austa-market-card').evaluateAll(nodes=>nodes.map(card=>{const content=card.querySelector('.austa-card-content'),price=content.querySelector('.austa-card-price'),title=content.querySelector('.austa-card-title'),summary=content.querySelector('.austa-card-summary'),location=content.querySelector('.austa-card-location-time');return {width:card.getBoundingClientRect().width,overflow:card.scrollWidth>card.clientWidth,order:[price,title,summary,location].filter(Boolean).map(n=>n.className),align:getComputedStyle(title||content).textAlign,locationAlign:getComputedStyle(location||content).textAlign,summary:getComputedStyle(summary||content).whiteSpace};}));
-   assert.equal(checks.length,cardExamples.length);
+   const checks=await page.locator('.austa-market-card').evaluateAll(nodes=>nodes.map(card=>{const content=card.querySelector('.austa-card-content'),price=content.querySelector('.austa-card-price'),title=content.querySelector('.austa-card-title'),summary=content.querySelector('.austa-card-summary'),location=content.querySelector('.austa-card-location-time');const typography=n=>n?{color:getComputedStyle(n).color,weight:getComputedStyle(n).fontWeight,size:getComputedStyle(n).fontSize}:null;return {category:card.dataset.cardCategory,width:card.getBoundingClientRect().width,overflow:card.scrollWidth>card.clientWidth,order:[price,title,summary,location].filter(Boolean).map(n=>n.className),align:getComputedStyle(title||content).textAlign,locationAlign:getComputedStyle(location||content).textAlign,summary:getComputedStyle(summary||content).whiteSpace,priceStyle:typography(price),titleStyle:typography(title),summaryStyle:typography(summary),locationStyle:typography(location)};}));
+   assert.equal(checks.length,17);assert.equal(new Set(checks.map(x=>x.category)).size,17);
    assert(checks.every(x=>x.width>0&&!x.overflow&&x.align==='left'&&x.locationAlign==='left'&&x.summary==='normal'),`card overflow/alignment at ${width}px`);
-   assert(checks.every(x=>x.order.at(-1)==='austa-card-location-time'&&x.order.includes('austa-card-title')&&x.order.includes('austa-card-summary')),`card content order at ${width}px`);
+   assert(checks.every(x=>x.order.at(-1)==='austa-card-location-time'&&x.order.includes('austa-card-title')&&(['leasing','insurance','sober_driver'].includes(x.category)?!x.order.includes('austa-card-summary'):x.order.includes('austa-card-summary'))),`card content order at ${width}px`);
+   for(const x of checks){if(x.priceStyle)assert.deepEqual(x.priceStyle,{color:'rgb(0, 0, 0)',weight:'700',size:width<=480?'17px':'20px'},x.category+' price');assert.deepEqual(x.titleStyle,{color:'rgb(55, 65, 81)',weight:'600',size:width<=480?'14px':'17px'},x.category+' title');if(x.summaryStyle)assert.deepEqual(x.summaryStyle,{color:'rgb(55, 65, 81)',weight:'550',size:width<=480?'10.5px':'13px'},x.category+' summary');assert.deepEqual(x.locationStyle,{color:'rgb(75, 85, 99)',weight:'500',size:width<=480?'10px':'13px'},x.category+' date');}
    if(process.env.V36_SCREENSHOTS){fs.mkdirSync(process.env.V36_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.V36_SCREENSHOTS,`cards-all-categories-${width}.png`),fullPage:true});}
   }
  }finally{await browser.close();}
