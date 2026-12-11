@@ -2973,11 +2973,13 @@ exports.withBaselineOwnerDelete=(html,base)=>{
  return html;
 };
 exports.withoutSellerPresentation=html=>{
+ // Preserve the exact owner-normalized input classification before subsequent normalization.
+ const known=presentationInputs.get(html);
+ const historical=known?null:recent(html);
  html=require('./homepage-baseline.cjs').normalizeV461Runtime(html);
  html=require('./personal-account-baseline.cjs').normalize(html);
- const known=presentationInputs.get(html);
  if(known)return apply(html,known);
- if(!recent(html))return html;
+ if(!historical)return html;
  return apply(html,'presentation');
 };
 exports.inventory=()=>Object.entries(recipes).flatMap(([helper,rules])=>rules.map((r,index)=>({helper,index:index+1,...r,classification:'NARROW',failClosed:true})));

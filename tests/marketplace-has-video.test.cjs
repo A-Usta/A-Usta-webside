@@ -204,14 +204,15 @@ test('no files means no upload or sync work',async()=>{
 test('unrelated inline scripts and five pre-existing syntax issues remain unchanged',()=>{
   const base=cp.execFileSync('git',['show','b79d65485cad6ad27b5bbfb62536e0d728907936:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
   const scripts=text=>[...text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
-  const baseline=require('./helpers/seller-integration-baseline.cjs'),legacyExcluded=new Set([' src="assets/marketplace/seller-intent.js"',' src="assets/marketplace/listing-preview.js"',' src="assets/marketplace/listing-lifecycle.js"',' src="assets/marketplace/media-manager.js"']),old=scripts(baseline.withoutSellerPresentation(base)).filter(([,attrs])=>!legacyExcluded.has(attrs));let normalizedCurrent=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(html),{keepProtectedForms:true}))),base));const routed="return window.AUSTA_LISTING_DETAIL.open(id,'vehicle');\n";const videoViewer=scripts(html).find(([attrs])=>/id=["']austa-v159-real-home-videos["']/.test(attrs));assert.ok(videoViewer,'V4.6 video viewer script exists');assert.equal(videoViewer[2].split(routed).length,2,'exact V4.6 video-to-detail router');normalizedCurrent=normalizedCurrent.replace(routed,'');const current=scripts(normalizedCurrent);assert.equal(old.length,current.length);let legacy=0;
+  const baseline=require('./helpers/seller-integration-baseline.cjs'),legacyExcluded=new Set([' src="assets/marketplace/seller-intent.js"',' src="assets/marketplace/listing-preview.js"',' src="assets/marketplace/listing-lifecycle.js"',' src="assets/marketplace/media-manager.js"']),old=scripts(baseline.withoutSellerPresentation(base)).filter(([,attrs])=>!legacyExcluded.has(attrs));let normalizedCurrent=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(html),{keepProtectedForms:true}))),base));const routed="return window.AUSTA_LISTING_DETAIL.open(id,'vehicle');\n";const videoViewer=scripts(html).find(([attrs])=>/id=["']austa-v159-real-home-videos["']/.test(attrs));assert.ok(videoViewer,'V4.6 video viewer script exists');assert.equal(videoViewer[2].split(routed).length,2,'exact V4.6 video-to-detail router');const current=scripts(normalizedCurrent);assert.equal(old.length,current.length);let legacy=0;
   for(let i=0;i<old.length;i++){
     const id=current[i][1];let before,after;
     try{new vm.Script(old[i][2]);}catch(e){before=e.message;legacy++;}
     try{new vm.Script(current[i][2]);}catch(e){after=e.message;}
     assert.equal(after,before);
     if(!id.includes(routerId)&&!id.includes(mediaId)&&!id.includes('austa-v153c-real-listing-form-js')&&!id.includes('austa-final-full-listing-js')){
-      assert.equal(current[i][2],old[i][2]);
+      const body=id.includes('austa-v151-marketplace-js')?require('./helpers/homepage-baseline.cjs').normalizeV4252HomeGrouping(current[i][2],old[i][2]):current[i][2];
+      assert.equal(body,old[i][2]);
     }
   }
   assert.equal(legacy,5);

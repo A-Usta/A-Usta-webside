@@ -443,6 +443,21 @@ exports.normalizeV4252IndexDelta=source=>{
  const occurrences=source.split(obsoleteCss[0]).length-1;assert(occurrences<=1,'one exact obsolete local-comment CSS block');
  return occurrences?source.replace(obsoleteCss[0],''):source;
 };
+exports.normalizeV4252HomeGrouping=(normalized,main)=>{
+ // The approved V4.25.2 home grouping function survives seller normalization.
+ // Pin the exact function, then compare every other script byte-for-byte.
+ const homeAppendPattern=/function appendHomeItems\(items\)\{[\s\S]*?\n\}/;
+ const currentHomeAppend=normalized.match(homeAppendPattern),historicalHomeAppend=main.match(homeAppendPattern);
+ assert.ok(currentHomeAppend&&historicalHomeAppend,'historical and reviewed home grouping functions');
+ assert.equal(require('node:crypto').createHash('sha256').update(currentHomeAppend[0]).digest('hex'),'287c00379055d0c56b909a5e3612f26673f8d981125c2aefd55dc717c6f816b2','exact seller-normalized V4.25.2 home grouping');
+ normalized=normalized.replace(currentHomeAppend[0],historicalHomeAppend[0]);
+ const homeRefreshPattern=/let homeRefreshedAt=Date\.now\(\);\n[\s\S]*?(?=window\.addEventListener\("pagehide",)/;
+ const currentHomeRefresh=normalized.match(homeRefreshPattern);
+ assert.ok(currentHomeRefresh,'reviewed V4.25.2 home refresh');
+ assert.equal(require('node:crypto').createHash('sha256').update(currentHomeRefresh[0]).digest('hex'),'03635e89b052d7333da97475c833e8f2615d052709b8e510effc2e9ebbb3c2f9','exact V4.25.2 home refresh');
+ normalized=normalized.replace(currentHomeRefresh[0],'');
+ return normalized;
+};
 exports.normalizeV4254IndexDelta=source=>{
  const normalizedVideoLayout=/^([ \t]*)g\.style\.setProperty\('flex-wrap','nowrap','important'\);\n[ \t]*g\.style\.setProperty\('overflow-x','auto','important'\);\n[ \t]*g\.style\.setProperty\('overflow-y','hidden','important'\);/gm;
  const videoLayouts=[...source.matchAll(normalizedVideoLayout)];
@@ -1055,6 +1070,9 @@ const v4253Files=Object.freeze({
  'tests/db/seller-eligibility.test.cjs':'1f136dbdc4bbf3cc95185a3c450f684870286e51e09d10e0b39d1f5e0ce0fea8'
 });
 const v4254Files=Object.freeze({
+ 'tests/category-detail-presentation.test.cjs':'6e018d7576f10684c99343f821c0679bbed56defe4ac18270e3f4320e21bc81b',
+ 'tests/helpers/seller-integration-baseline.cjs':'29818ea2a8fe089c50d7ce578cf6dfe04f348185771455b6d0fbd63185a805e1',
+ 'tests/listing-metadata-partial.test.cjs':'d8b9bf60f5c7045bc65136807630328590786e6cd584db4a394e009723ae3d99',
  'assets/homepage/homepage.js':'02395f944cc15af10fc2ca3f505a8c0a4e6431171c5b97af1733a6d0fda6c72e',
  'assets/homepage/homepage.css':'3088af86a8d4925ac13839f3b2ec52465fc7175e50e6994dc57329f864bcba40',
  'assets/homepage/mobile-preview.webp':'8ae942b88c5194946deb1204e9c7f5bf90f73a042c552acc8edb7a373eb02b29',
@@ -1070,7 +1088,7 @@ const v4254Files=Object.freeze({
  'assets/marketplace/card-data.js':'ed6a43aa3935bc9a0e9cc92c785cd983b723e9406e6554c812d0a8a7dee276fe',
  'tests/marketplace-favorites.test.cjs':'94e2b383628a4aa47111aa2e3eeb8ea44c12e9a71a2c21e7340f871ca5369a90',
  'tests/listing-experience.browser.test.cjs':'4f3ff2cd19e1cedc4a57c0cb702ad742236bfa75bb5626730054956a45b32eeb',
- 'tests/marketplace-has-video.test.cjs':'e03718635ef9789ab89fd5b1683516117908c7e7e47fc213bf15df592c75f99c'
+ 'tests/marketplace-has-video.test.cjs':'a7e5be4b369d3c75a67908b61ef6bd5f5f1bac28c94cdc64ba59b9b77a011822'
 });;
 exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));

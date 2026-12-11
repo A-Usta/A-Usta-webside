@@ -154,6 +154,7 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
   assert.ok(count===0||count===1,'at most one exact reviewed V4.25.3 WEB presentation import: '+tag);
   if(count)normalized=normalized.replace(tag,'');
  }
+ normalized=homepageBaseline.normalizeV4252HomeGrouping(normalized,main);
  const old=blocks(main),now=blocks(normalized);
  const scriptCounts=list=>{const counts=new Map();for(const block of list){const label=block[1].match(/\bid="([^"]+)"/)?.[1]||block[1].match(/\bsrc="([^"]+)"/)?.[1]||'(anonymous)';counts.set(label,(counts.get(label)||0)+1);}return counts;};
  const oldCounts=scriptCounts(old),nowCounts=scriptCounts(now),scriptDelta=[...new Set([...oldCounts.keys(),...nowCounts.keys()])].map(key=>[key,oldCounts.get(key)||0,nowCounts.get(key)||0]).filter(([,before,after])=>before!==after);

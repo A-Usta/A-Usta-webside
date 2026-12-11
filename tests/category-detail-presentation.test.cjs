@@ -109,7 +109,7 @@ test('P1.1F presentation preserved outside three P1.1G listing boundaries',()=>{
  let normalizedBase=baseline.withoutSellerPresentation(base);
  const legacyMediaImport='<script src="assets/marketplace/media-manager.js"></script>\n';
  if(normalizedBase.includes(legacyMediaImport)){assert.equal(normalizedBase.split(legacyMediaImport).length,2,'one historical V3.6 media-manager script import');normalizedBase=normalizedBase.replace(legacyMediaImport,'');}
- const normalized=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base));
+ const normalized=require('./helpers/homepage-baseline.cjs').normalizeV4252HomeGrouping(baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base)),normalizedBase);
  // Compare reviewed P1.1G/form/media changes directly to their immutable merged
  // P1.6 bytes. Never replace a whole script to hide changes from this assertion.
  const approved=cp.execFileSync('git',['show','745d6ee87813a83003731ee2026e9814bd510e57:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
@@ -118,7 +118,7 @@ test('P1.1F presentation preserved outside three P1.1G listing boundaries',()=>{
  assert.equal(current.length,7);assert.equal(historical.length,7);assert.equal(reviewed.length,7);
  const digest=value=>require('node:crypto').createHash('sha256').update(value).digest('hex');
  for(let i=0;i<current.length;i++){
-  const approvedHashes={0:'9e321470eb3223f5588011bb0d4c587074e82b8300ae39a791f8657c3be4c300',1:'197ef5a2bc89a70c98294e20036ba2a0da7a02f3c8e9c5e8c699fd2625efdf0e',3:'0a289317855af5ead88e1387ae1df3870b5e4eb865489bf425cd64476b3598c7',5:'214976822bca2b9edd100c065befa8104851774cd3d542b3de5629fa24413842',6:'37b7fb9e2a80621948c3ddf8eb2e46acfc7c9f863724358c7d9684670fd6b733'};
+  const approvedHashes={0:'9e321470eb3223f5588011bb0d4c587074e82b8300ae39a791f8657c3be4c300',1:'197ef5a2bc89a70c98294e20036ba2a0da7a02f3c8e9c5e8c699fd2625efdf0e',3:'0a289317855af5ead88e1387ae1df3870b5e4eb865489bf425cd64476b3598c7',5:'214976822bca2b9edd100c065befa8104851774cd3d542b3de5629fa24413842',6:'06cdadf9f72417f5b4599eed3da9a5af15a6322b51e4153c5cf20ccbd3b6937d'};
   const expected=Object.hasOwn(approvedHashes,i)?approvedHashes[i]:digest(i%2?reviewed[i]:historical[i]);
   assert.equal(digest(current[i]),expected,'protected page/script segment '+i);
  }
