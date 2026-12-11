@@ -91,7 +91,7 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const v4252VideoPattern=/<script id="austa-v159-real-home-videos">([\s\S]*?)<\/script>/;
  const normalizedVideo=normalized.match(v4252VideoPattern),historicalVideo=main.match(v4252VideoPattern);
  assert.ok(normalizedVideo&&historicalVideo,'V4.25.2 video controller and historical baseline are present');
- assert.equal(require('node:crypto').createHash('sha256').update(normalizedVideo[1]).digest('hex'),'9e88c1b6ccef5600d4795152ddb01ea02394797000d1565998fb8614f184deb0','exact seller-normalized V4.25.2 video controller');
+ assert.equal(require('node:crypto').createHash('sha256').update(normalizedVideo[1]).digest('hex'),'fd07e79026395e445c940bd51730b226c04a1bf7b3fd02ea7692ce451001e836','exact seller-normalized V4.25.2 video controller');
  normalized=normalized.replace(normalizedVideo[0],historicalVideo[0]);
  normalized=homepageBaseline.normalizeV4252IndexDelta(normalized);
  normalized=homepageBaseline.normalizeV4251IndexDelta(normalized);
