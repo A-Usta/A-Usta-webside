@@ -1070,6 +1070,10 @@ const v4253Files=Object.freeze({
  'tests/db/seller-eligibility.test.cjs':'1f136dbdc4bbf3cc95185a3c450f684870286e51e09d10e0b39d1f5e0ce0fea8'
 });
 const v4254Files=Object.freeze({
+ 'tests/automotive-map.test.cjs':'d9b82e3b3331f4581def9bc359a2db0fc930a423186988630cb59dc335b75770',
+ 'tests/homepage-v35.browser.test.cjs':'4820f039b9bb4ad9bba68c5ce627202090df777bb0a8078c373fbf815600869d',
+ 'tests/personal-account.test.cjs':'5a602ca6fdcd343c21d881f118b5515334965e2ef28943dccfdff6a80bd99f89',
+ 'tests/protected-service-dispatch.test.cjs':'c4f1240d12af684397bb002e6e6b4ec098438ecbef88a569fee2b2d6779e714e',
  'tests/category-detail-presentation.test.cjs':'6e018d7576f10684c99343f821c0679bbed56defe4ac18270e3f4320e21bc81b',
  'tests/helpers/seller-integration-baseline.cjs':'29818ea2a8fe089c50d7ce578cf6dfe04f348185771455b6d0fbd63185a805e1',
  'tests/listing-metadata-partial.test.cjs':'d8b9bf60f5c7045bc65136807630328590786e6cd584db4a394e009723ae3d99',

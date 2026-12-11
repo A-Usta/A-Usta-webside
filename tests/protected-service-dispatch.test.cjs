@@ -32,7 +32,7 @@ function normalizeHistoricalServicePage(source){
   const clickBlock=source.slice(clickStart,clickEnd);
   assert.ok(clickStart>=0&&clickEnd>clickStart,'normalized protected click handler');
   assert.equal(clickBlock.split('if(!b)return;').length,2,'one normalized protected click target guard');
-  return source;
+  return require('./helpers/homepage-baseline.cjs').normalizeV4252HomeGrouping(source,approvedCreateDispatch);
 }
 const reply=(body,status=200)=>({ok:status<400,status,json:async()=>body});
 const offered={order_id:id,discovered_count:1,offered_count:1,skipped_count:0,assignments:[{order_id:id,status:'offered'}]};
