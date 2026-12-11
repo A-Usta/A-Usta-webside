@@ -1103,7 +1103,7 @@ const v4254Files=Object.freeze({
  'tests/v4253-footer.browser.test.cjs':'72ae9f206716800c081b1df7ee3a43f794dc58d78bb9a83154e92de206ee0cbc',
  'tests/v4255-home.browser.test.cjs':'b71fa495a645e2f78f7095276d93235901387e0b7afeb785ad7c3a077b2ff943'
  ,
- 'assets/homepage/premium-homepage.css':'55e9428b198e8f9a3218a4d3259a38f7be58f1c7fc4c4917a038dd87fa88bb49' ,
+ 'assets/homepage/premium-homepage.css':'51bbc1275f848a8ea7a2cf5d97c9628491e4b938d5522d1c125173f1508d7920' ,
  'assets/marketplace/category-filters.css':'736967a44503e8da87804e0ea1b4902984b26f59190bc8e95ba2f5f01dc45c43' ,
  'assets/marketplace/category-filters.js':'73503afef02cb6d557ecd55197fa6027729c96677a17ed149c94febf22e1e423'});;
 exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
