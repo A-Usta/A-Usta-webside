@@ -953,7 +953,7 @@ const v4251Files=Object.freeze({
  'mobile/tests/mobile-real-device-regressions.test.cjs':'b963dfe1194e6de671280fe0c8361eb1ebf3b8f63b3b88f0338bcb2876ff5b40',
  'mobile/src/components/MarketplaceScreens.tsx':'28a44a16633542928c846adbd27ac31534f11041ac8b2e2bdcaf15a704dc6c03',
  'supabase/migrations/20261210133249_v4251_price_history_reactivation.sql':'86a8907a4d0d89c52acd66e762c9442b813872a1aef27998e578b592988af43d',
- 'tests/listing-cards-v36.test.cjs':'3dd456e40ab7cdff680ccafdfeffcdad5fbd06bf438f148b648355e84def2622',
+ 'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
  'tests/listing-experience.browser.test.cjs':'3a83c91a78dfc9cfd1ffeb3246b3264c99eeb0d3e3a9217d5e5fc19cece2638d',
  'tests/listing-detail-v36.browser.test.cjs':'2afd22ecc2eeb63d3928d04ac1be86e07a021255421d5b47307b15f2434960ae',
  'tests/category-detail-presentation.test.cjs':'75b04b69b4a49f277dd91631dedadb28dc7bc923e15d9444fd66f0c4d313c4b2',
@@ -969,15 +969,15 @@ const v4251Files=Object.freeze({
 const v4252Files=Object.freeze({
  'assets/homepage/premium-homepage.js':'43250417b3b3406a893976a4af1b2d2e1b4929c748f894e7daf346f7e34e4e9a',
  'assets/homepage/v48-homepage.css':'9c41d99924631878cb428c4d004eca1446946e25f3d923556601a6f23544cf6f',
- 'assets/marketplace/card-data.js':'26ffbe1aa8b7bbf57b0803773e8a71074850a18f834bf74d01a89443434eb30d',
+ 'assets/marketplace/card-data.js':'ed6a43aa3935bc9a0e9cc92c785cd983b723e9406e6554c812d0a8a7dee276fe',
  'assets/marketplace/category-filters.js':'5501a69c1eda5105bc0196763ff6822d3765a9e515145dd0d80c67ec2158dd37',
- 'assets/marketplace/listing-cards.css':'04be96089683dadaf940f9a1a3cc11eef77be257acf3398ac5520dd65d7ce0e5',
- 'assets/marketplace/listing-cards.js':'891e3363a9e1aac857392c3a61a0a3d9aedccf5bcfcf38f7f078bcaaa196a151',
+ 'assets/marketplace/listing-cards.css':'7ae9a16ca9ee484ea01f51e9a31e6037fa97f13c35cc656a56ca34d9624714a7',
+ 'assets/marketplace/listing-cards.js':'60b4c1167c92935630833ff4e66a1e0cad97e9cf31642e48f226e746b539ecdb',
  'assets/marketplace/listing-detail-v36.css':'cc025509b12a2a797ef8fd8fb27b2e866830df9e68ac7a45a7038f2dee337774',
  'assets/marketplace/listing-detail-v36.js':'5b65c4c3ec49b00e69101a0055e25d391962485cafd3269b06cb0dff16609e7d',
  'assets/marketplace/listing-detail.js':'c64f2118cfd1e6cc9b385592b7efc1a069dffa373107e2fe1b871f41bcef3f4c',
  'index.html':'2eae81e139a9fc9a52c3937edbc58d03f780ce841a385ad92fb0f49d3c886292',
- 'tests/listing-cards-v36.test.cjs':'0d2cc0f39dd28d22b5a7d1298c2732f55213f43a0f67b6149674ea5a5b6586ce',
+ 'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
  'tests/listing-experience.browser.test.cjs':'b8b1ed1b8fe618a0ec66d773cdf7df832113cd5f60c728053b423ec2947a8a1c',
  'tests/service-experience.browser.test.cjs':'0de4f3607cd9451f1358dacf0ad8fef88c25d0160a99f9808809e189e5de968f',
  'tests/homepage-v35.browser.test.cjs':'3ff2949a363cc21a326f1ca86f2f4c9ba89e3548d1beca4b23dc2bd8de4ec76b',
@@ -1026,7 +1026,12 @@ const v4254Files=Object.freeze({
  'index.html':'ecab14219e9aede8f36d8b5b269821d8d9b1d9a2a072ffcc6fba947a9a4ce8f2',
  'assets/homepage/v48-homepage.js':'91e4ed187dbc3ac6b7164d1abe6dc651541dc177188320de7233bdccc0322e03',
  'tests/v48-homepage-contract.test.cjs':'42256b31d57229cf330898bdfdaf61630d0f4996065dfd03a65dc9733f81dcf9',
- 'assets/homepage/premium-homepage.js':'43250417b3b3406a893976a4af1b2d2e1b4929c748f894e7daf346f7e34e4e9a'
+ 'assets/homepage/premium-homepage.js':'43250417b3b3406a893976a4af1b2d2e1b4929c748f894e7daf346f7e34e4e9a',
+ 'assets/marketplace/listing-cards.js':'60b4c1167c92935630833ff4e66a1e0cad97e9cf31642e48f226e746b539ecdb',
+ 'assets/marketplace/listing-cards.css':'7ae9a16ca9ee484ea01f51e9a31e6037fa97f13c35cc656a56ca34d9624714a7',
+ 'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
+ 'assets/marketplace/card-data.js':'ed6a43aa3935bc9a0e9cc92c785cd983b723e9406e6554c812d0a8a7dee276fe',
+ 'tests/marketplace-favorites.test.cjs':'94e2b383628a4aa47111aa2e3eeb8ea44c12e9a71a2c21e7340f871ca5369a90'
 });;
 exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));

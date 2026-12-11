@@ -43,7 +43,7 @@ const buttons=()=>[...document.querySelectorAll('button[data-favorite-source][da
 function paint(){buttons().forEach(b=>{
   const key=keyOf(b.dataset.favoriteSource,b.dataset.favoriteId),saved=state.get(key)===true;
   b.textContent=saved?'♥':'♡';b.setAttribute('aria-pressed',String(saved));b.setAttribute('aria-label',saved?'Seçilmişlərdən çıxar':'Seçilmişlərdə saxla');
-  b.disabled=locks.has(key);b.setAttribute('aria-busy',String(locks.has(key)));
+  b.disabled=false;b.setAttribute('aria-busy','false');
 });}
 function setUser(id){generation++;userId=id||null;state.clear();locks.clear();revisions.clear();ready=true;paint();schedule();}
 async function session(){
@@ -71,7 +71,7 @@ async function hydrate(){
   }catch(e){console.warn('A-USTA favorites:',e.message);}finally{reading=false;paint();if(queued){queued=false;schedule();}}
 }
 async function toggle(button){
-  await session();if(!ready||!client||!userId){window.AUSTA_ACCOUNT_FEEDBACK?.openAuth?.();return;}
+  await session();if(!ready||!client||!userId){window.AUSTA_ACCOUNT_FEEDBACK?.openAuth?.({mode:'signin'});return;}
   const s=button.dataset.favoriteSource,id=button.dataset.favoriteId,key=keyOf(s,id);
   if(!fk[s]||!id||locks.has(key))return;
   const gen=generation,uid=userId,token={};locks.set(key,token);revisions.set(key,(revisions.get(key)||0)+1);paint();
