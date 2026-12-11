@@ -155,7 +155,7 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
   if(count)normalized=normalized.replace(tag,'');
  }
  const old=blocks(main),now=blocks(normalized);
- const scriptCounts=list=>{const counts=new Map();for(const block of list){const label=block[1].match(/\\bid="([^"]+)"/)?.[1]||block[1].match(/\\bsrc="([^"]+)"/)?.[1]||'(anonymous)';counts.set(label,(counts.get(label)||0)+1);}return counts;};
+ const scriptCounts=list=>{const counts=new Map();for(const block of list){const label=block[1].match(/\bid="([^"]+)"/)?.[1]||block[1].match(/\bsrc="([^"]+)"/)?.[1]||'(anonymous)';counts.set(label,(counts.get(label)||0)+1);}return counts;};
  const oldCounts=scriptCounts(old),nowCounts=scriptCounts(now),scriptDelta=[...new Set([...oldCounts.keys(),...nowCounts.keys()])].map(key=>[key,oldCounts.get(key)||0,nowCounts.get(key)||0]).filter(([,before,after])=>before!==after);
  assert.equal(now.length,old.length,'historical script-block count delta: '+JSON.stringify(scriptDelta));
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
