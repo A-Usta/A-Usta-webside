@@ -43,8 +43,8 @@ test('V4.9 keeps vehicle filters and exposes dealer order type only through the 
 test('V4.8 WEB video actions call shared RLS-protected Supabase engagement RPCs',()=>{
  const web=read('assets/homepage/v48-homepage.js');const mobile=read('mobile/src/lib/marketplace.ts');
  for(const name of ['austa_get_video_engagement','austa_record_video_view','austa_toggle_video_like','austa_list_video_comments','austa_add_video_comment']){assert.match(web,new RegExp(name));assert.match(mobile,new RegExp(name));}
- assert.match(web,/p_source:card\.dataset\.v48Source\|\|'vehicle'/);assert.match(web,/auto_dealer_media/);assert.match(web,/auto-dealer-media/);assert.match(web,/austa_public_listing_feed/);assert.match(web,/eq\('source','auto_dealer'\)/);assert.match(web,/AUSTA_LISTING_DETAIL\.open\(card\.dataset\.listingId,'auto_dealer'\)/);assert.match(mobile,/source:'auto_dealer'/);assert.match(web,/rpc\('view',args\(card\)\)/);assert.match(web,/stopImmediatePropagation\(\)/);
- assert.match(web,/v48CreatedAt/);assert.match(web,/function sortHomeCards\(/);assert.match(web,/rows\.sort\(/);assert.match(web,/count>=12/);assert.match(mobile,/sortHomeVideos\(result\.flat\(\)\)/);assert.match(mobile,/media\.created_at/);
+ assert.match(web,/p_source:card\.dataset\.v48Source\|\|'vehicle'/);assert.match(web,/auto_dealer_media/);assert.match(web,/auto-dealer-media/);assert.match(web,/austa_public_listing_feed/);assert.match(web,/eq\('source','auto_dealer'\)/);assert.match(web,/AUSTA_LISTING_DETAIL\.open\(card\.dataset\.listingId,'auto_dealer'\)/);assert.match(mobile,/source:'auto_dealer'/);assert.match(web,/rpc\('view',args\(card\)\)/);assert.match(web,/stopImmediatePropagation\(\)/);assert.match(web,/AUSTA_REAL_HOME_VIDEOS_V159\?\.register\(card/);assert.match(web,/while\(true\)/);
+ assert.match(web,/v48CreatedAt/);assert.match(web,/function sortHomeCards\(/);assert.match(web,/rows\.sort\(/);assert.doesNotMatch(web,/count>=12|added<wanted|found\.size<12|slice\(0,wanted/);assert.match(mobile,/sortHomeVideos\(result\.flat\(\)\)/);assert.match(mobile,/media\.created_at/);
  assert.doesNotMatch(web,/localStorage\.setItem\(['"]austa-v164-(liked|video-comments)/);assert.doesNotMatch(web,/austa:v48:video-visitor|p_visitor_id:visitor/,'view identity stays server-derived');assert.match(web,/setInterval\(refreshVisible,8000\)/);assert.match(web,/visibilitychange/);assert.doesNotMatch(web,/auth\.getUser\(\).*?!auth\?\.user\)return/s,'anonymous playback reaches the shared view RPC; the database derives its rate-limited identity.');
 });
 
@@ -63,6 +63,8 @@ test('V4.9 dealer order filter validates choices and applies the shared public D
  assert.deepEqual(JSON.parse(JSON.stringify(calls)),[['details->>order_type','order']]);
  const polish=read('assets/homepage/header-search-polish.js');assert.match(polish,/quickGrid\.after\(actions,details\)/);
 });
+
+test('V4.25.4 videos share one horizontal row, one real viewer, public metadata and server engagement',()=>{const index=read('index.html');const web=read('assets/homepage/v48-homepage.js');assert.match(index,/flex-wrap: nowrap !important;[\s\S]*?overflow-x: auto !important/);assert.match(index,/sellerProfileId:listing\.seller_profile_id/);assert.match(index,/function createViewerActions\(item\)/);assert.match(index,/data-v164-action="profile"/);assert.match(web,/rpc\('view',args\(card\)\)/);assert.match(index,/item\?\.type==='dealer'\).*auto_dealer/s);assert.match(web,/window\.AUSTA_REAL_HOME_VIDEOS_V159\?\.register\(card/);assert.doesNotMatch(web,/count>=12|added<wanted|found\.size<12|slice\(0,wanted/);assert.match(web,/\!openButton\)return/);});
 
 test('V4.25.4 Home marketplace feed starts from the default homepage without a category click',()=>{
  const index=read('index.html');

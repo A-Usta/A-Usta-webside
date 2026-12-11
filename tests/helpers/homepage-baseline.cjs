@@ -308,8 +308,9 @@ function reverseV39DealerCompletion(html){
  };
  restore('const categories = [','function openCategory(key)','homepage category order');
  restore('const finalCategories = [','function findExistingImage(','final homepage categories');
- assert(html.includes('let homeDealerOffset = 0;'),'dealer premium independent pagination offset');
- html=html.replace('let homeDealerOffset = 0;\n','');
+ const legacyDealerOffset='let homeDealerOffset = 0;\n';
+ if(html.includes(legacyDealerOffset))html=html.replace(legacyDealerOffset,'');
+ else assert(html.includes('const cursor=stream.cursor;')&&html.includes('p_after_bucket:cursor?.sort_bucket')&&html.includes('page.stream.cursor=page.last;'),'dealer premium uses shared per-stream cursor pagination');
  restore('async function signedImageUrl(','/* =========================================================\n   FIRST IMAGE FOR LISTINGS','dealer signed media bucket');
  restore('async function attachImages(','/* =========================================================\n   CARD','dealer home media mapping');
  const cardStart=html.indexOf('function cardHtml(item){',html.indexOf('function homePromotionType('));
@@ -437,7 +438,20 @@ exports.normalizeV4254IndexDelta=source=>{
   [`        home.style.display =\n            "";\n        startHomeFeedWhenAvailable();\n\n        home.scrollIntoView({`,`        home.style.display =\n            "";\n\n        home.scrollIntoView({`,'category-return restart'],
   [`    updateSectionVisibility();\n    observeHomePremium();\n    startHomeFeedWhenAvailable();\n\n\n    console.log(`,`    observeHomePremium();\n    loadNextHomeBatch();\n\n\n    console.log(`,'boot feed start'],
   [`window.addEventListener("pageshow", event => {\n    if(event.persisted){startHomeFeedWhenAvailable();checkHomeScroll();}\n});`,`window.addEventListener("pageshow", event => {\n    if(event.persisted){observeHomePremium();checkHomeScroll();}\n});`,'pageshow restart']
- ];for(const [a,b,label]of edits){const c=source.split(a).length-1;assert(c===0||c===1,'exact V4.25.4 '+label);if(c)source=source.replace(a,b);}return source;
+ ];for(const [a,b,label]of edits){const c=source.split(a).length-1;assert(c===0||c===1,'exact V4.25.4 '+label);if(c)source=source.replace(a,b);}const baselineIndex=require('node:child_process').execFileSync('git',['show','a292302518f01330941c70ede644173190feff1d:index.html'],{cwd:root,encoding:'utf8',maxBuffer:8e6});
+ const blocks=[
+  ['<script id="austa-v159-real-home-videos">','</script>','real shared video viewer'],
+  ['<style id="austa-v163-real-video-size-lock">','</style>','one-row video style']
+ ];
+ for(const [open,close,label] of blocks){
+  const currentStart=source.indexOf(open),currentEnd=source.indexOf(close,currentStart)+close.length;
+  const baselineStart=baselineIndex.indexOf(open),baselineEnd=baselineIndex.indexOf(close,baselineStart)+close.length;
+  assert(currentStart>=0&&currentEnd>currentStart&&baselineStart>=0&&baselineEnd>baselineStart,'exact V4.25.4 video baseline block: '+label);
+  const current=source.slice(currentStart,currentEnd),baseline=baselineIndex.slice(baselineStart,baselineEnd);
+  assert.equal(source.split(current).length,2,'single reviewed V4.25.4 block: '+label);
+  source=source.slice(0,currentStart)+baseline+source.slice(currentEnd);
+ }
+ return source;
 };
 exports.normalize=html=>exports.normalizeV4251IndexDelta(normalizeLegacyHtml(normalizeV423ListingAttemptIds(normalizeV4228MediaHelpCopy(normalizeV419ImmediateHomeInit(normalizeV418FirstPaint(require('./v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(exports.normalizeV4252IndexDelta(exports.normalizeV4254IndexDelta(html)))))))));
 const files={
@@ -1009,8 +1023,9 @@ const v4254Files=Object.freeze({
  'assets/homepage/mobile-preview.webp':'8ae942b88c5194946deb1204e9c7f5bf90f73a042c552acc8edb7a373eb02b29',
  'tests/homepage-v34.browser.test.cjs':'b8cb3a32d7e51eb81a74660f3656e4e4d26a6dda2190f010379e8848ddfc18c9',
  'tests/db/seller-eligibility.test.cjs':'2148483e3f6cbb523cea7e1259f59f6f61cc1c569a32010d006ea5c633aa12da',
- 'index.html':'1f51ca138d7bf2e6015e3cd3a4a55b6a18ff56bf27627809fb5dcbc36c0967ae',
- 'tests/v48-homepage-contract.test.cjs':'e50d405ed47c13aabc221c0f9079a69cb0166abed5e062ed246ac75c00ceeadd'
+ 'index.html':'ecab14219e9aede8f36d8b5b269821d8d9b1d9a2a072ffcc6fba947a9a4ce8f2',
+ 'assets/homepage/v48-homepage.js':'91e4ed187dbc3ac6b7164d1abe6dc651541dc177188320de7233bdccc0322e03',
+ 'tests/v48-homepage-contract.test.cjs':'6d3e92f6b2d78de6259c5b2ccd54f5c0b3ce43f77b4ec70720ba9ecea8bf4938'
 });;
 exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
