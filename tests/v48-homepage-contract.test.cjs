@@ -81,3 +81,5 @@ test('V4.22.8 red category strips and matching green action buttons',()=>{
  assert.match(account,/\.pa-v415-category-nav\{[^}]*background:#fff/);
  assert.match(account,/\.pa-v415-category-nav button\{[^}]*background:#fff;color:#303238/);
 });
+
+test('V4.25.4 Home premium feed title is the sole premium heading',()=>{const source=read('assets/homepage/premium-homepage.js');assert.match(source,/h\.textContent='PREMİUM ELANLAR'/);assert.doesNotMatch(source,/h\.textContent='PREMİUM';/);});
