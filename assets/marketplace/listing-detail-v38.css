@@ -101,3 +101,13 @@ body.austa-v426-document .austa-v426-messages-page [data-chat-form]{
     padding:12px 16px!important;
   }
 }
+
+body.austa-v426-document .austa-v426-messages-page .austa-v38-inbox-host{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  width:min(960px,100%)!important;
+  box-sizing:border-box!important;
+  margin:0 auto!important;
+  padding:16px!important;
+  overflow-y:auto!important;
+}
