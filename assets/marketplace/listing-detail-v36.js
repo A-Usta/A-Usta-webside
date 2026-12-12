@@ -246,7 +246,7 @@ function installFullscreen(page,c){
  const add=()=>{
   const stage=root.querySelector('.austa-v147-main-stage'),image=stage?.querySelector('.austa-v147-main-image');
   if(stage){
-   stage.classList.add('austa-v425-watermarked');
+   if(!stage.classList.contains('austa-v425-watermarked'))stage.classList.add('austa-v425-watermarked');
    // Image click remains the fullscreen entry point, without a corner icon.
    stage.querySelector('.austa-v426-fullscreen-trigger')?.remove();
    if(!stage.querySelector('[data-v426-inline-count]')&&thumbButtons().length){
