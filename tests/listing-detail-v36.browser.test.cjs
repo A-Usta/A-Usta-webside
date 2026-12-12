@@ -26,7 +26,13 @@ test('V3.6 listing detail layout and actions fit desktop/tablet/mobile viewports
   try{browser=await chromium.launch({executablePath:process.env.AUSTA_CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});}
   catch(error){t.skip(`Chromium unavailable in this environment: ${error.message.split('\n')[0]}`);return;}
   for(const width of [1920,1536,1366,900,390]){
-   const page=await browser.newPage({viewport:{width,height:1000}});await page.goto(origin+'/?listing=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&source=vehicle');await page.addStyleTag({content:css});await page.addScriptTag({content:js});await page.evaluate(()=>document.body.appendChild(document.getElementById('austaFinalListingPage')));
+   const page=await browser.newPage({viewport:{width,height:1000}});await page.goto(origin+'/?listing=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&source=vehicle');await page.addStyleTag({content:css});
+    // Use the actual checkout catalogue, but mock identity and checkout only.
+    const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
+    const catalog=index.match(/const AUSTA_V157_PACKAGE_CATALOG = Object\.freeze\(\{[\s\S]*?\n\}\);/);
+    assert.ok(catalog,'real V157 catalogue is available');
+    await page.addScriptTag({content:catalog[0]+';window.AUSTA_PROMOTION_V157={catalog:AUSTA_V157_PACKAGE_CATALOG};'});
+await page.addScriptTag({content:js});await page.evaluate(()=>document.body.appendChild(document.getElementById('austaFinalListingPage')));
    await page.waitForSelector('[data-v36-listing-metadata] span');
    assert.equal(await page.locator('.austa-v36-title-actions button').count(),2,'favorite and report only; no Share action');
    assert.equal(await page.locator('.austa-v36-spec-row').count(),3);
@@ -37,6 +43,45 @@ test('V3.6 listing detail layout and actions fit desktop/tablet/mobile viewports
    assert.equal(await page.locator('[data-v36-listing-metadata]').evaluate(node=>node.previousElementSibling?.classList.contains('austa-final-gallery')),true,'metadata qalereyanın dərhal altındadır');
    assert.doesNotMatch((await page.locator('#austaFinalListingPage').innerText()),/YERLƏŞMƏ|ELAN MƏLUMATI/);
    if(width===1536){
+    await page.evaluate(()=>{
+     window.promotionCalls=[];
+     window.promotionActor=null;
+     window.AUSTA_SUPABASE.auth.getSession=async()=>{if(window.promotionActor==='error')throw new Error('session unavailable');return {data:{session:window.promotionActor?{user:{id:window.promotionActor}}:null}};};
+     window.AUSTA_LISTING_DETAIL.promote=async(id,source,type)=>window.promotionCalls.push({id,source,type});
+    });
+    for(const actor of [null,'visitor','error','owner']){
+     await page.evaluate(actor=>{window.promotionActor=actor;},actor);
+     for(const type of ['boost','vip','premium']){
+      const tile=page.locator('[data-v36-promotion="'+type+'"]');
+      const minimum=await page.evaluate(type=>Math.min(...AUSTA_PROMOTION_V157.catalog[type].plans.map(p=>p.price)).toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼-dan',type);
+      assert.equal(await tile.locator('small').innerText(),minimum);
+      const count=await page.evaluate(()=>window.promotionCalls.length);
+      await tile.click();
+      if(actor==='owner'){
+       await page.waitForFunction(n=>window.promotionCalls.length===n+1,count);
+       assert.equal(await page.locator('dialog.austa-v4265-tariffs[open]').count(),0);
+       assert.deepEqual(await page.evaluate(()=>window.promotionCalls.at(-1)),{id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',source:'vehicle',type});
+      }else{
+       const dialog=page.locator('dialog.austa-v4265-tariffs[open]');
+       await dialog.waitFor();
+       const expected=await page.evaluate(type=>{const pack=AUSTA_PROMOTION_V157.catalog[type];return {name:pack.name,description:pack.description,plans:pack.plans.map(p=>[p.label,p.detail,p.price.toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼'].join(' · '))};},type);
+       assert.equal(await dialog.locator('h2').innerText(),expected.name);
+       assert.match(await dialog.innerText(),/Elanı yalnız sahibi aktivləşdirə bilər/);
+       assert.ok((await dialog.innerText()).includes(expected.description));
+       assert.deepEqual(await dialog.locator('li').allTextContents(),expected.plans);
+       assert.equal(await page.evaluate(()=>window.promotionCalls.length),count,'read-only tariff must not reach checkout');
+       await dialog.getByRole('button',{name:'Bağla'}).click();
+       await dialog.waitFor({state:'detached'});
+      }
+     }
+    }
+    // Identity can change without remounting the listing; checkout must fail closed.
+    await page.evaluate(()=>{window.promotionActor='visitor';});
+    await page.locator('[data-v36-promotion="vip"]').click();
+    await page.locator('dialog.austa-v4265-tariffs[open]').waitFor();
+    assert.equal(await page.evaluate(()=>window.promotionCalls.length),3);
+    await page.locator('dialog.austa-v4265-tariffs[open]').getByRole('button',{name:'Bağla'}).click();
+    await page.evaluate(()=>{window.promotionActor='owner';});
     const favorite=page.locator('.austa-v36-title-actions .austa-v36-favorite');await page.waitForFunction(()=>{const b=document.querySelector('.austa-v36-favorite');return b&&b.getAttribute('aria-busy')==='false';});
     await favorite.click();await page.waitForFunction(()=>window.favoriteWrites.length===1);
     assert.equal(await favorite.getAttribute('aria-pressed'),'true');assert.equal(await favorite.isDisabled(),false);
