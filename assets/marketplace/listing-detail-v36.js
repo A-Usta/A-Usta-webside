@@ -93,6 +93,19 @@ async function installContactAndPromotions(page,item,c){
  }
  if(!price&&!side.querySelector('.austa-v36-no-price')){const note=document.createElement('div');note.className='austa-v36-no-price';note.textContent='Qiymət məlumatı əlavə edilməyib';side.prepend(note);}
  const place=item.region||'';if(place&&!side.querySelector('.austa-v36-seller-place')){const p=document.createElement('div');p.className='austa-v36-seller-place';p.textContent=place;side.querySelector('[data-professional-seller]')?.insertAdjacentElement('afterend',p);}
+ if(page.classList.contains('austa-v426-fullpage')&&!side.querySelector('.austa-v4264-statuses')){
+  const active=[['credit_available','Kredit','%','credit'],['barter_available','Barter','↔','barter']].filter(([field])=>item[field]===true);
+  if(active.length){
+   const badges=document.createElement('div');badges.className='austa-v4264-statuses';
+   for(const [,label,icon,type] of active){
+    const tag=document.createElement('span');tag.className='austa-v4264-status austa-v4264-status-'+type;
+    const glyph=document.createElement('span');glyph.className='austa-v4264-status-icon';glyph.textContent=icon;glyph.setAttribute('aria-hidden','true');
+    tag.append(glyph,document.createTextNode(label));badges.append(tag);
+   }
+   const line=side.querySelector('.austa-v36-price-line');
+   if(line)line.after(badges);else side.prepend(badges);
+  }
+ }
  if(page.classList.contains('austa-v426-fullpage')){
   const seller=side.querySelector('.austa-final-seller');
   if(seller&&!seller.closest('.austa-v4264-seller')){
@@ -102,6 +115,13 @@ async function installContactAndPromotions(page,item,c){
    const joined=side.querySelector('.austa-v38-seller-joined');if(joined)panel.append(joined);
   }
   for(const heading of side.querySelectorAll('.austa-final-section-title'))if(heading.textContent.trim()==='Satıcı və əlaqə')heading.remove();
+  // Management belongs to the authenticated My Listings view, not detail.
+  for(const control of side.querySelectorAll('[data-owner-manage],[data-owner-edit],[data-owner-delete],.austa-final-owner-manage')){
+   control.remove();
+  }
+  for(const control of page.querySelectorAll('button,a')){
+   if(control.closest('.austa-v158-promotion-actions')&&/^Elanı idarə et$/i.test(control.textContent.trim()))control.remove();
+  }
  }
  if(!page.querySelector('.austa-v36-promotion-card')){
   const card=document.createElement('section');card.className='austa-final-side-card austa-v36-promotion-card';card.innerHTML='<h2 class="austa-final-section-title">Elanı irəli çəkin</h2><p>Aktivləşdirmə yalnız elan sahibinə məxsusdur.</p><button type="button" data-v36-promotion="boost"><strong><i aria-hidden="true" class="austa-v4263-icon austa-v4263-boost"></i>İrəli çək</strong><small>Yalnız elan sahibi</small></button><button type="button" data-v36-promotion="vip"><strong><i aria-hidden="true" class="austa-v4263-icon austa-v4263-vip"></i>VIP</strong><small>Yalnız elan sahibi</small></button><button type="button" data-v36-promotion="premium"><strong><i aria-hidden="true" class="austa-v4263-icon austa-v4263-premium"></i>Premium</strong><small>Yalnız elan sahibi</small></button>';
