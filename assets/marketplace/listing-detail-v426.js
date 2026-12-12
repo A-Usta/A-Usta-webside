@@ -275,6 +275,11 @@
   }
 
   window.addEventListener('pagehide', () => {
-    for (const page of document.querySelectorAll(ROOT)) restore(active.get(page));
+    for (const page of document.querySelectorAll(ROOT)) {
+      restore(active.get(page));
+      active.delete(page);
+      page.classList.remove('austa-v426-detail');
+    }
   });
+  window.addEventListener('pageshow', () => scan());
 })();
