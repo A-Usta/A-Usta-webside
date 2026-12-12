@@ -129,13 +129,61 @@ test('V4.26 presentation observer is inert in the browserless V3.6 catalog test 
   assert.ok(context.window.AUSTA_LISTING_EQUIPMENT_V36);
 });
 
-test('V4.26.2 public promotion controls fail closed for non-owners and AZN uses manat notation', () => {
-  assert.match(js, /card\.querySelectorAll\('\[data-v36-promotion\]'\)/);
-  assert.match(js, /control\.disabled=true/);
-  assert.match(js, /if\(promotion\.disabled\)return/);
-  assert.match(js, /String\(current\.listing\.owner_id\)!==String\(session\.data\.session\.user\.id\)/);
+test('V4.26.5 public promotions are read-only unless fresh ownership is verified; price uses manat', () => {
+  const render = js.slice(js.indexOf('async function installContactAndPromotions'), js.indexOf('const pendingPromotions'));
+  const handler = js.slice(js.indexOf('async function handlePromotion'), js.indexOf('// V4.26.2: the legacy'));
+  assert.doesNotMatch(render, /button\.onclick\s*=/, 'promotion tiles rely on a single delegated handler');
+  assert.match(js, /event\.stopImmediatePropagation\(\);return handlePromotion\(page,c,promotion\)/);
+  assert.match(handler, /if\(promotion\.disabled\)return/);
+  assert.match(handler, /let owner=false/);
+  assert.match(handler, /!session\?\.error&&userId/);
+  assert.match(handler, /await api\.lookup\(c\.id,c\.source\)/);
+  assert.match(handler, /String\(current\.listing\.owner_id\)===String\(userId\)/);
+  assert.match(handler, /if\(owner\)\{[\s\S]*?await api\.promote\(c\.id,c\.source,type\);\s*return;\s*\}/);
+  assert.match(handler, /showPromotionTariffs\(page,type\)/);
   assert.match(js, /toLocaleString\('az-AZ'\)/);
   assert.match(js, /\+' ₼'/);
+});
+
+test('V4.26.5 promotion delegation checks current authorization and never pays for visitors', async () => {
+  const start=js.indexOf('async function handlePromotion');
+  const end=js.indexOf('// V4.26.2: the legacy',start);
+  const calls=[];
+  let actor=null,ownerId='owner',valid=true,lookupError=false;
+  const page={querySelector:()=>null};
+  const c={id:'listing',source:'vehicle',valid:()=>valid};
+  const button={disabled:false,isConnected:true,dataset:{v36Promotion:'vip'}};
+  const context={
+    window:{AUSTA_SUPABASE:{auth:{getSession:async()=>{if(actor==='error')throw Error('session');return {data:{session:actor?{user:{id:actor}}:null}};}}}},
+    api:{lookup:async()=>{if(lookupError)throw Error('lookup');return {listing:{owner_id:ownerId}};},promote:async(...args)=>calls.push(['checkout',...args])},
+    pendingPromotions:new WeakSet(),
+    showPromotionTariffs:(_page,type)=>calls.push(['tariffs',type])
+  };
+  vm.createContext(context);
+  vm.runInContext(js.slice(start,end),context);
+  for(const type of ['boost','vip','premium']){
+    button.dataset.v36Promotion=type;
+    for(actor of [null,'visitor','error','owner']){
+      calls.length=0;
+      await context.handlePromotion(page,c,button);
+      assert.deepEqual(calls,actor==='owner'?[['checkout','listing','vehicle',type]]:[['tariffs',type]]);
+    }
+  }
+  calls.length=0;lookupError=true;
+  await context.handlePromotion(page,c,button);
+  assert.deepEqual(calls,[['tariffs','premium']]);
+  calls.length=0;lookupError=false;ownerId='other';
+  await context.handlePromotion(page,c,button);
+  assert.deepEqual(calls,[['tariffs','premium']]);
+  calls.length=0;valid=false;
+  await context.handlePromotion(page,c,button);
+  assert.deepEqual(calls,[]);
+  valid=true;button.disabled=true;
+  await context.handlePromotion(page,c,button);
+  assert.deepEqual(calls,[]);
+  button.disabled=false;button.dataset.v36Promotion='invalid';
+  await context.handlePromotion(page,c,button);
+  assert.deepEqual(calls,[]);
 });
 
 test('V4.26.2 standalone phone reveal intercepts old alert handler and yields a tel link', () => {
