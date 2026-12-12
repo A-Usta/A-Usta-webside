@@ -1018,7 +1018,7 @@ const v4251Files=Object.freeze({
  'supabase/migrations/20261210133249_v4251_price_history_reactivation.sql':'86a8907a4d0d89c52acd66e762c9442b813872a1aef27998e578b592988af43d',
  'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
  'tests/listing-experience.browser.test.cjs':'3a83c91a78dfc9cfd1ffeb3246b3264c99eeb0d3e3a9217d5e5fc19cece2638d',
- 'tests/listing-detail-v36.browser.test.cjs':'c11856723b0fd77da70056409a3192ca89f9a905c70f20a2bba50d7f91599734',
+ 'tests/listing-detail-v36.browser.test.cjs':'f9e0715d31c2b21c3aee9f5b09d8a706f195516190fada86cf3912e117b3afbc',
  'tests/category-detail-presentation.test.cjs':'75b04b69b4a49f277dd91631dedadb28dc7bc923e15d9444fd66f0c4d313c4b2',
  'tests/listing-metadata-partial.test.cjs':'b8105c81dbd3deda2601f42f066120f0fa0bf3031a1cb7368d5efd04ecf16b20',
  'tests/listing-validation.test.cjs':'14472e4eb837f7774a44877c537ea546b16b6641971b7ff679b0be405a638bfa',
