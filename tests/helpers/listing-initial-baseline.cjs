@@ -3,7 +3,7 @@ exports.withoutPrivacyRead=source=>source;
 exports.normalize=source=>{
  const currentDigest=createHash('sha256').update(source).digest('hex');
  if(currentDigest==='35bcaa7ce3879be23691fc597345e1193a07aeff1e3f7d117cd7b880296677a5'){
-  assert.match(source,/const subtype=baseType==='service'&&\\['leasing','insurance','sober_driver'\\]\\.includes\\(data\\.details\\?\\.service_category\\)/);
+  assert.match(source,/const subtype=baseType==='service'&&\['leasing','insurance','sober_driver'\]\.includes\(data\.details\?\.service_category\)/);
   assert.match(source,/c\\.expected!==baseType/);
   assert.match(source,/const standalone=new URL\\(location\\.href\\)\\.searchParams\\.get\\('austa_detail'\\)==='1'/);
   assert.match(source,/page\\.classList\\.add\\('austa-v426-fullpage'\\)/);
