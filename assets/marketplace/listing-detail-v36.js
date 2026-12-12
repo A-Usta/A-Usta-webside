@@ -13,7 +13,7 @@ function context(page){
  const source=u.searchParams.get('source')||h.get('source')||'vehicle';
  return id&&sourceSet.has(source)?{id,source,page,valid:()=>{const current=new URL(location.href),hash=new URLSearchParams(current.hash.replace(/^#/,''));return page.isConnected&&document.getElementById('austaFinalListingPage')===page&&(current.searchParams.get('listing')||hash.get('listing'))===id&&(current.searchParams.get('source')||hash.get('source')||'vehicle')===source;}}:null;
 }
-function date(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return '';try{return new Intl.DateTimeFormat('az-AZ',{timeZone:'Asia/Baku',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d);}catch{return '';}}
+function date(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return '';try{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baku',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);const get=type=>parts.find(part=>part.type===type)?.value||'';return get('day')+'.'+get('month')+'.'+get('year')+' '+get('hour')+':'+get('minute');}catch{return '';}}
 function count(value){if(value===null||value===undefined||value==='')return '';const n=Number(value);return Number.isFinite(n)&&n>=0?Math.trunc(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' '):'';}
 function visitorId(){
  const key='austa-listing-viewer-v1';
