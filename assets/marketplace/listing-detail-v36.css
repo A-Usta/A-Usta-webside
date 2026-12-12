@@ -496,3 +496,17 @@ body.austa-v426-document .austa-v4263-chat-sidebar .austa-v38-inbox-host{
  }
  body.austa-v426-document .austa-v4263-listing-link{margin:2px 0 0;min-height:30px}
 }
+
+/* V4.26.4 — standalone WEB detail polish. */
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions button{font-size:15px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions .austa-v36-favorite{font-size:25px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions .austa-v36-favorite::after{font-size:15px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions button:hover{color:#d62828!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-price-history{font-size:15px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card .austa-final-price{font-weight:600!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-spec dt,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-spec dd{font-size:16px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-compact-description,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-description-text{color:#25282c!important;font-weight:500!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4264-seller{position:relative;background:#f2f3f5;border-radius:8px;padding:12px 52px 12px 12px;margin:12px 0}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4264-seller::after{content:"";position:absolute;right:12px;top:14px;width:34px;height:34px;border-radius:50%;background:#dce1e7 radial-gradient(circle at 50% 32%,#84909e 0 17%,transparent 19%),#dce1e7}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4264-seller::after{background:radial-gradient(circle at 50% 30%,#84909e 0 16%,transparent 18%),radial-gradient(ellipse at 50% 85%,#84909e 0 34%,transparent 36%),#dce1e7}
+@media(max-width:420px){#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions button,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions .austa-v36-favorite::after{font-size:12px!important}}
