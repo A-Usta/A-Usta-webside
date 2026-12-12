@@ -530,3 +530,8 @@ body.austa-v426-document #austaMobilePromotion .v34-contact-hint,body.austa-v426
 #austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card svg.austa-v4264-svg{clip-path:none!important;background:none!important;display:inline-block;overflow:visible}
 #austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card svg.austa-v4264-svg path{vector-effect:non-scaling-stroke}
 body.austa-v426-document #austaMobilePromotion .austa-contact-copy p{font-size:15px!important;line-height:1.55!important}
+
+/* V4.26.5: unified contact panel; preserve existing contact actions. */
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card:has(.austa-final-price){background:#f5f6f7!important;border-radius:10px!important;padding:16px!important;display:flex;flex-direction:column;gap:12px}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4264-seller{background:transparent;margin:0;padding:10px 48px 10px 0}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4264-seller::after{background:radial-gradient(circle at 50% 30%,#84909e 0 16%,transparent 18%),radial-gradient(ellipse at 50% 85%,#84909e 0 34%,transparent 36%),#fff;right:0}
