@@ -41,11 +41,13 @@ const html = `<!doctype html><html lang="az"><head><meta charset="utf-8"><meta n
 <aside class="austa-final-sidebar"><div class="austa-final-side-sticky"><section class="austa-final-side-card"><div class="austa-final-price">10 300 ₼</div><div class="austa-final-seller">Test satıcı</div><div class="austa-v36-seller-place">Bakı</div><button class="austa-final-phone" type="button">Nömrəni göstər</button><button class="austa-final-message" type="button">Mesaj yaz</button></section>
 <section class="austa-v36-promotion-card"><button type="button">↑ İrəli çək</button><button type="button">VIP</button><button type="button">Premium</button></section></div></aside></div></div></div></body></html>`.replace('LONG_DESCRIPTION',description);
 
+let server;
+
 test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown pass at 10 WEB widths',async()=>{
  const browser=await chromium.launch({executablePath:process.env.AUSTA_CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
   const page=await browser.newPage({viewport:{width:1366,height:900}});
-  const server=http.createServer((_req,res)=>res.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end(html));
+  server=http.createServer((_req,res)=>res.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end(html));
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   await page.goto('http://127.0.0.1:'+server.address().port+'/?listing=10001&source=vehicle&austa_detail=1',{waitUntil:'domcontentloaded'});
   await page.addStyleTag({content:css});
