@@ -28,7 +28,7 @@ test('V3.6 listing detail layout and actions fit desktop/tablet/mobile viewports
   for(const width of [1920,1536,1366,900,390]){
    const page=await browser.newPage({viewport:{width,height:1000}});await page.goto(origin+'/?listing=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&source=vehicle');await page.addStyleTag({content:css});await page.addScriptTag({content:js});await page.evaluate(()=>document.body.appendChild(document.getElementById('austaFinalListingPage')));
    await page.waitForSelector('[data-v36-listing-metadata] span');
-   assert.equal(await page.locator('.austa-v36-title-actions button').count(),3);
+   assert.equal(await page.locator('.austa-v36-title-actions button').count(),2,'favorite and report only; no Share action');
    assert.equal(await page.locator('.austa-v36-spec-row').count(),3);
    assert.equal(await page.locator('[data-v36-promotion]').count(),3);
    assert.equal(await page.locator('.austa-v36-promotion-card').isHidden(),true,'owner keeps original promotion flow without a duplicate card');
