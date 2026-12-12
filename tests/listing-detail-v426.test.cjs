@@ -62,6 +62,11 @@ test('V4.26 restores the shared A-USTA header and late-created top advertisement
 test('V4.26 breadcrumb uses real vehicle brand/model and existing category filter API', () => {
   assert.match(fs.readFileSync(path.join(root, 'assets/marketplace/listing-detail-v426.js'), 'utf8'), /AUSTA_V151_MARKETPLACE/);
   assert.match(fs.readFileSync(path.join(root, 'assets/marketplace/listing-detail-v426.js'), 'utf8'), /openCategory\(type, filters\)/);
-  assert.match(fs.readFileSync(path.join(root, 'assets/marketplace/listing-detail-v426.js'), 'utf8'), /const brand = typeof item\.brand/);
+  const source = fs.readFileSync(path.join(root, 'assets/marketplace/listing-detail-v426.js'), 'utf8');
+  assert.match(source, /const brandValue = typeof item\.brand/);
+  assert.match(source, /source === 'vehicle'.*item\.listing_type === 'rent'/);
+  assert.match(source, /source === 'marketplace'.*item\.category/);
+  assert.match(source, /source === 'service_provider'.*item\.provider_type/);
+  assert.match(source, /source === 'auto_dealer'.*'dealer'/);
   assert.match(fs.readFileSync(path.join(root, 'assets/marketplace/listing-detail-v426.css'), 'utf8'), /austa-v426-breadcrumb/);
 });
