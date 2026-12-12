@@ -470,10 +470,18 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
     updateHeaderHeight(page, state);
     moveAdIntoPage(page, state);
     if(state.fullPage){
-      const app=document.getElementById('mobileApp');
+      // Reuse the *actual* shared homepage promotion and footer. The legacy
+      // #mobileApp placeholder is hidden by the homepage and is not the app art.
       const footer=document.getElementById('austaProfessionalFooter');
-      if(app){state.app=savePosition(app);body.append(app);}
-      if(footer){state.footer=savePosition(footer);body.append(footer);}
+      const app=document.getElementById('austaMobilePromotion');
+      if(footer){
+        state.footer=savePosition(footer);
+        body.append(footer);
+        if(app&&app.parentElement!==footer){
+          state.app=savePosition(app);
+          footer.prepend(app);
+        }
+      }
     }
     return state;
   }
@@ -661,9 +669,22 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
         if (!state) continue;
         active.set(page, state);
       } else {
-        // The header/ad scripts may complete after the detail shell is mounted.
+        // The header/ad/footer scripts can finish after the detail shell mounts.
         moveAdIntoPage(page, state);
         updateHeaderHeight(page, state);
+        if(state.fullPage){
+          const body=page.querySelector('.austa-final-page');
+          const footer=document.getElementById('austaProfessionalFooter');
+          if(body&&footer&&footer.parentNode!==body){
+            if(!state.footer)state.footer=savePosition(footer);
+            body.append(footer);
+          }
+          const app=document.getElementById('austaMobilePromotion');
+          if(app&&footer&&app.parentNode!==footer){
+            if(!state.app)state.app=savePosition(app);
+            footer.prepend(app);
+          }
+        }
       }
 
       page.classList.add('austa-v426-detail');
