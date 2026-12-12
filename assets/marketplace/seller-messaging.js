@@ -65,7 +65,7 @@ function installDialog(pageMode=false){
  d.querySelector('[data-chat-close]').onclick=()=>{
   if(pageMode&&history.state?.austaMessages)history.back();else d.close();
  };
- d.addEventListener('close',()=>{clearInterval(threadTimer);threadTimer=null;if(threadChannel){void db()?.removeChannel?.(threadChannel);threadChannel=null;}if(activeDialog===d)activeDialog=null;d.remove();},{once:true});return d;
+ d.addEventListener('close',()=>{clearInterval(threadTimer);threadTimer=null;if(threadChannel){void db()?.removeChannel?.(threadChannel);threadChannel=null;}if(activeDialog===d)activeDialog=null;clearInterval(d.querySelector('[data-austa-message-inbox]')?.__austaRefresh);d.remove();},{once:true});return d;
 }
 function paintMessages(d,rows,userId){
  const host=d.querySelector('[data-chat-messages]'),wasBottom=host.scrollHeight-host.scrollTop-host.clientHeight<80;
@@ -122,9 +122,32 @@ async function subscribeUserChannel(){const client=db();if(!client?.auth||!clien
 function startBadge(){if(badgeTimer)return;const client=db();authSubscription=client?.auth?.onAuthStateChange?.(()=>{void refreshBadge();void subscribeUserChannel();})?.data?.subscription;badgeTimer=setInterval(()=>{if(document.visibilityState!=='hidden')void refreshBadge();},20000);setTimeout(()=>{void refreshBadge();void window.AUSTA_PERSONAL_ACCOUNT?.refreshNotificationCount?.();void subscribeUserChannel();},0);}
 function mountInbox(host){if(!host)return;startBadge();void refreshInbox(host);clearInterval(host.__austaRefresh);host.__austaRefresh=setInterval(()=>{if(host.isConnected&&document.visibilityState!=='hidden')void refreshInbox(host);},30000);}
 function openInboxDialog(pageMode=false){
- startBadge();const d=document.createElement('dialog');d.className='austa-v38-chat austa-v38-inbox-dialog'+(pageMode?' austa-v426-messages-page':'');d.dataset.austaInboxDialog='';
+ startBadge();const d=document.createElement(pageMode?'section':'dialog');
+ d.className='austa-v38-chat austa-v38-inbox-dialog'+(pageMode?' austa-v426-messages-page austa-v4263-messages-route':'');
+ d.dataset.austaInboxDialog='';
  d.innerHTML='<header><div><h2>Mesajlar</h2><p>Elanlarla bağlı söhbətləriniz və cavablarınız.</p></div><button type="button" data-inbox-close aria-label="Bağla">×</button></header><div class="austa-v38-inbox-host" data-austa-message-inbox></div>';
- document.body.append(d);const host=d.querySelector('[data-austa-message-inbox]');d.querySelector('[data-inbox-close]').onclick=()=>d.close();d.addEventListener('close',()=>{clearInterval(host.__austaRefresh);d.remove();},{once:true});if(pageMode)d.show();else d.showModal();mountInbox(host);
+ if(pageMode){
+  d.setAttribute('role','main');
+  const host=d.querySelector('[data-austa-message-inbox]'),layout=document.createElement('div');
+  layout.className='austa-v4263-chat-layout';
+  const sidebar=document.createElement('aside');sidebar.className='austa-v4263-chat-sidebar';
+  sidebar.append(host);
+  const middle=document.createElement('div');middle.className='austa-v4263-chat-center austa-v4263-empty-conversation';
+  middle.textContent='Söhbəti seçin və ya elandan yeni mesaj göndərin.';
+  const preview=document.createElement('aside');preview.className='austa-v4263-chat-listing';
+  preview.textContent='Elan məlumatları söhbət seçildikdə göstəriləcək.';
+  layout.append(sidebar,middle,preview);d.append(layout);
+  const prior=new URL(location.href);
+  d.show=()=>{d.open=true;document.body.classList.add('austa-v4263-messages-visible');const url=new URL(location.href);url.searchParams.set('austa_messages','1');history.pushState({austaMessages:true},'',url);};
+  d.close=()=>{if(!d.isConnected)return;d.open=false;document.body.classList.remove('austa-v4263-messages-visible');d.dispatchEvent(new Event('close'));};
+  const onBack=()=>{if(d.isConnected)d.close();};
+  window.addEventListener('popstate',onBack);
+  d.addEventListener('close',()=>window.removeEventListener('popstate',onBack),{once:true});
+ }
+ document.body.append(d);const host=d.querySelector('[data-austa-message-inbox]');
+ d.querySelector('[data-inbox-close]').onclick=()=>{if(pageMode&&history.state?.austaMessages)history.back();else d.close();};
+ d.addEventListener('close',()=>{clearInterval(host.__austaRefresh);d.remove();},{once:true});
+ if(pageMode)d.show();else d.showModal();mountInbox(host);
 }
 function ensureAccountEntry(){
  const nav=document.querySelector('#austaV39Nav #austaPersonalNavigation');if(!nav||nav.querySelector('[data-austa-messaging-nav]'))return;
