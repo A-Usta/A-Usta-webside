@@ -89,10 +89,19 @@ async function read(c){
  return {...data,category:type,__austa_table:c.config.table,__austa_source:c.source,_austaSupabase:true};
 }
 function mount(c,page){
- check(c);c.page=null;dismiss();check(c);document.body.appendChild(page);c.page=page;active=c;
- page.setAttribute('role','dialog');page.setAttribute('aria-modal','true');page.setAttribute('aria-label','Elan məlumatları');page.tabIndex=-1;
- page.addEventListener('keydown',event=>{if(event.key==='Escape')close(event);});
- document.body.style.overflow='hidden';page.focus?.({preventScroll:true});
+ check(c);c.page=null;dismiss();check(c);
+ const standalone=new URL(location.href).searchParams.get('austa_detail')==='1';
+ if(standalone)page.classList.add('austa-v426-fullpage');
+ document.body.appendChild(page);c.page=page;active=c;
+ page.setAttribute('aria-label',standalone?'Elan detal səhifəsi':'Elan məlumatları');page.tabIndex=-1;
+ if(standalone){
+  page.addEventListener('keydown',event=>{if(event.key==='Escape'&&!page.querySelector('.austa-v425-gallery-open'))close(event);});
+ }else{
+  page.setAttribute('role','dialog');page.setAttribute('aria-modal','true');
+  page.addEventListener('keydown',event=>{if(event.key==='Escape')close(event);});
+  document.body.style.overflow='hidden';
+ }
+ page.focus?.({preventScroll:true});
  try{history.replaceState(null,'',url(c.id,c.source));linkSeen=location.href;}catch{}
 }
 function unavailable(c){
