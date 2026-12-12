@@ -235,6 +235,10 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
 (function () {
   'use strict';
 
+  // This presentation-only tail is also evaluated by a browserless catalog contract VM.
+  // Do not require browser globals when the existing V3.6 catalog is inspected in isolation.
+  if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return;
+
   const ROOT = '#austaFinalListingPage';
   const active = new WeakMap();
   let suspended = false;

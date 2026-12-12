@@ -6,8 +6,8 @@ const path=require('node:path');
 const http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const css=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v426.css'),'utf8');
-const js=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v426.js'),'utf8');
+const css=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.css'),'utf8');
+const js=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.js'),'utf8');
 const screenshots=process.env.V36_SCREENSHOTS||process.env.RUNNER_TEMP||path.join(root,'..','artifacts');
 const description='Bu avtomobilin təsviri yalnız test fixture məlumatıdır. '.repeat(12);
 const html = `<!doctype html><html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
