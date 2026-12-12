@@ -128,3 +128,12 @@ test('V4.26 presentation observer is inert in the browserless V3.6 catalog test 
   assert.doesNotThrow(() => vm.runInNewContext(js.slice(start), context));
   assert.ok(context.window.AUSTA_LISTING_EQUIPMENT_V36);
 });
+
+test('V4.26.2 public promotion controls fail closed for non-owners and AZN uses manat notation', () => {
+  assert.match(js, /card\.querySelectorAll\('\[data-v36-promotion\]'\)/);
+  assert.match(js, /control\.disabled=true/);
+  assert.match(js, /if\(promotion\.disabled\)return/);
+  assert.match(js, /String\(current\.listing\.owner_id\)!==String\(session\.data\.session\.user\.id\)/);
+  assert.match(js, /toLocaleString\('az-AZ'\)/);
+  assert.match(js, /\+' ₼'/);
+});
