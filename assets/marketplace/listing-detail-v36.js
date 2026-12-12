@@ -134,6 +134,20 @@ function installSellerChat(page,item,c){
  const button=messages[0],side=page.querySelector('.austa-final-side-card'),db=window.AUSTA_SUPABASE;
  if(!button||!side||button.dataset.v36Chat==='1')return;
  button.dataset.v36Chat='1';button.removeAttribute('data-austa-detail-share');button.classList.add('austa-v36-chat-button');button.textContent='Mesaj yaz';button.setAttribute('aria-label','Satıcıya mesaj yaz');
+ if(page.classList.contains('austa-v426-fullpage')){
+  // The standalone layout uses the shared participant-checked V3.8 message UI.
+  button.removeAttribute('data-austa-detail-message');
+  button.onclick=()=>{
+   if(!c.valid()||button.disabled)return;
+   const messaging=window.AUSTA_SELLER_MESSAGING;
+   if(typeof messaging?.openThreadPage!=='function'){button.setAttribute('aria-description','Mesajlar hazırda əlçatan deyil.');return;}
+   void messaging.openThreadPage({source:c.source,listingId:c.id,begin:true,
+    title:page.querySelector('.austa-final-title')?.textContent?.trim()||'Elan',
+    preview:{photo:page.querySelector('.austa-v147-main-image')?.src,price:page.querySelector('.austa-final-price')?.textContent?.trim()||''}
+   }).catch(error=>button.setAttribute('aria-description',error?.message||'Söhbət açılmadı.'));
+  };
+  return;
+ }
  button.onclick=async()=>{
   if(!c.valid()||!db?.auth||!db?.rpc)return;
   const auth=await db.auth.getUser();if(!c.valid())return;
