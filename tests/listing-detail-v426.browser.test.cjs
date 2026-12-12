@@ -50,11 +50,23 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
   server=http.createServer((_req,res)=>res.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end(html));
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   await page.goto('http://127.0.0.1:'+server.address().port+'/?listing=10001&source=vehicle&austa_detail=1',{waitUntil:'domcontentloaded'});
+  await page.evaluate(() => {
+    window.__breadcrumbCalls = [];
+    window.AUSTA_LISTING_DETAIL = {
+      lookup: async () => ({listing:{brand:'Mercedes-Benz',model:'B 200',listing_type:'sale',category:'cars'}}),
+      close: () => { window.__breadcrumbCalls.push('close'); document.getElementById('austaFinalListingPage')?.remove(); }
+    };
+    window.AUSTA_V151_MARKETPLACE = { openCategory: (type, filters) => window.__breadcrumbCalls.push({type,filters}) };
+  });
   await page.addStyleTag({content:css});
   await page.addScriptTag({content:js});
   await page.waitForFunction(()=>document.querySelector('#austaFinalListingPage')?.classList.contains('austa-v426-detail'));
   assert.equal(await page.locator('#austaMainHeader').locator('xpath=..').getAttribute('class'),'austa-final-top');
   assert.equal(await page.locator('.austa-final-top .austa-final-back').count(),1,'existing detail back control remains available');
+  await page.waitForSelector('.austa-v426-breadcrumb a');
+  assert.deepEqual(await page.locator('.austa-v426-breadcrumb a').allTextContents(),['Mercedes-Benz','B 200']);
+  await page.locator('.austa-v426-breadcrumb a').nth(1).click();
+  assert.deepEqual(await page.evaluate(()=>window.__breadcrumbCalls),['close',{type:'cars',filters:{brand:'Mercedes-Benz',model:'B 200'}}]);
   // Simulate the existing header-ad runtime mounting after the detail shell moves the header.
   await page.locator('.austa-final-top').evaluate(top=>{
     const ad=document.createElement('div');ad.id='austaV351TopAd';ad.className='v351-ad-host';ad.textContent='TEST reklam yerləşimi';
