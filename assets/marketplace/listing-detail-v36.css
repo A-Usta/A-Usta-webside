@@ -189,7 +189,7 @@
 
 /* V4.26 full-page document mode; isolated from homepage, account and modal routes. */
 body.austa-v426-document{background:#fff!important;color:#30343a!important;overflow-x:hidden!important}
-body.austa-v426-document>:not(#austaFinalListingPage):not(dialog):not(.austa-v36-chat-dialog):not(.austa-v36-history-page){display:none!important}
+body.austa-v426-document>:not(#austaFinalListingPage):not(#austaV153COverlay):not(#austaAccountModal):not(dialog):not(.austa-v36-chat-dialog):not(.austa-v36-history-page){display:none!important}
 body.austa-v426-document .austa-v36-chat-dialog,body.austa-v426-document .austa-v36-history-page{display:flex!important}
 #austaFinalListingPage.austa-v426-fullpage{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;width:100%!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important;color:#30343a!important;outline:0!important}
 #austaFinalListingPage.austa-v426-fullpage .austa-final-page{width:100%!important;max-width:none!important;min-height:100vh!important;margin:0!important;background:#fff!important}
@@ -201,3 +201,157 @@ body.austa-v426-document .austa-v36-chat-dialog,body.austa-v426-document .austa-
 #austaFinalListingPage.austa-v426-fullpage .austa-v38-title-facts.austa-v426-facts{display:flex!important}
 @media(max-width:900px){#austaFinalListingPage.austa-v426-fullpage .austa-final-wrap{grid-template-columns:minmax(0,1fr)!important;width:calc(100% - 32px)!important}}
 @media(max-width:380px){#austaFinalListingPage.austa-v426-fullpage .austa-final-wrap{width:calc(100% - 24px)!important}}
+
+
+/* V4.26.2 — visual corrections only in the standalone detail document. */
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-category,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v425-brand,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-back,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v426-fullscreen-trigger,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-heading-row::before{display:none!important;content:none!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-heading-row{top:var(--austa-v426-header,108px)!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-title{color:#30343a!important;font-size:25px!important;font-weight:750!important;order:0!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-title-actions button{font-size:14px!important;font-weight:600!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-favorite::after{font-size:14px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v426-breadcrumb{font-size:15px!important;font-weight:600!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v426-breadcrumb a{color:#65717d!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-metadata{color:#65717d!important;font-size:14px!important;font-weight:700!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-spec dt{color:#727b86!important;font-size:15px!important;font-weight:700!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-spec dd{color:#252a30!important;font-size:15px!important;font-weight:600!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-compact-description,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-description-text{color:#343b43!important;font-size:15px!important;font-weight:400!important;line-height:1.6!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-equipment li{color:#454e58!important;font-size:15px!important;font-weight:500!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-price{font-size:26px!important;font-weight:750!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-price-history{font-size:14px!important;color:#5785b8!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-seller{font-size:16px!important;color:#30343a!important;font-weight:600!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-seller-place,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v38-seller-joined{font-size:13px!important;color:#76808c!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-phone{min-height:70px!important;background:#159b68!important;font-size:15px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-message{min-height:48px!important;background:#238bd0!important;font-size:15px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky{max-height:none!important;overflow:visible!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-promotion-card>button strong{font-size:14px!important;font-weight:700!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-promotion-card>button small{font-size:12px!important}
+@media(max-width:640px){
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-title{font-size:19px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-title-actions{flex-wrap:wrap!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-spec dt,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-spec dd{font-size:14px!important}
+}
+
+/* V4.26.2: current media position on both normal and full-screen stages. */
+#austaFinalListingPage.austa-v426-fullpage .austa-v426-inline-count{
+  position:absolute!important;
+  z-index:5!important;
+  left:50%!important;
+  bottom:12px!important;
+  transform:translateX(-50%)!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-height:26px!important;
+  padding:3px 10px!important;
+  border-radius:999px!important;
+  background:#20252bcc!important;
+  color:#fff!important;
+  font-size:13px!important;
+  font-weight:700!important;
+  line-height:1.3!important;
+  pointer-events:none!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-gallery.austa-v425-gallery-open .austa-v426-inline-count{
+  bottom:14px!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v147-main-stage [data-austa-media-prev],
+#austaFinalListingPage.austa-v426-fullpage .austa-v147-main-stage [data-austa-media-next]{
+  z-index:6!important;
+  pointer-events:auto!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v147-main-image{pointer-events:auto!important}
+
+/* V4.26.2 — allow the existing create/account overlays in the new-tab shell.
+   The shared homepage remains hidden; these are the original functional roots. */
+body.austa-v426-document>#austaV153COverlay{z-index:2147483000!important}
+body.austa-v426-document>#austaAccountModal.open{
+  z-index:2147483001!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-phone{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  text-align:center!important;
+  text-decoration:none!important;
+  background:#159b68!important;
+  color:#fff!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-phone small{
+  display:block!important;
+  font-size:17px!important;
+  font-weight:700!important;
+  line-height:1.2!important;
+  color:#fff!important;
+}
+
+/* V4.26.2: existing secure owner promotion actions retain their actual
+   tariff/activation handlers; presentation alone is arranged into three tiles. */
+#austaFinalListingPage.austa-v426-fullpage .austa-final-owner-actions.austa-v158-promotion-actions{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v158-promotion-actions>[data-owner-edit],
+#austaFinalListingPage.austa-v426-fullpage .austa-v158-promotion-actions>[data-owner-delete]{
+  grid-column:1/-1!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v158-promotion-actions>button[data-owner-boost],
+#austaFinalListingPage.austa-v426-fullpage .austa-v158-promotion-actions>button[data-owner-vip],
+#austaFinalListingPage.austa-v426-fullpage .austa-v158-promotion-actions>button[data-owner-premium]{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:0!important;
+  min-height:78px!important;
+  gap:5px!important;
+  padding:10px 5px!important;
+  text-align:center!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v158-promotion-actions>button[hidden]{
+  display:none!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v158-promotion-actions .austa-v158-action-arrow,
+#austaFinalListingPage.austa-v426-fullpage .austa-v158-promotion-actions .austa-v158-premium-badge{
+  display:none!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v158-promotion-actions .austa-v158-action-content{
+  align-items:center!important;
+  text-align:center!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v158-promotion-actions .austa-v158-action-content small{
+  font-size:11px!important;
+  overflow-wrap:anywhere!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card[hidden]{display:none!important}
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card>h2,
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card>p{grid-column:1/-1!important}
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card>button{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:6px!important;
+  justify-content:center!important;
+  text-align:center!important;
+  min-width:0!important;
+  padding:8px 4px!important;
+  margin:0!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card>button span{display:none!important}
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card>button[disabled]{
+  opacity:.62!important;
+  cursor:not-allowed!important;
+}

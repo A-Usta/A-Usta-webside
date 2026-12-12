@@ -38,7 +38,7 @@ const html = `<!doctype html><html lang="az"><head><meta charset="utf-8"><meta n
 <section class="austa-final-info-section"><div class="austa-v36-spec-table"><div class="austa-v36-spec-row"><dl class="austa-v36-spec"><dt>Şəhər</dt><dd>Bakı</dd></dl><dl class="austa-v36-spec"><dt>Sürətlər qutusu</dt><dd>Avtomat</dd></dl></div><div class="austa-v36-spec-row"><dl class="austa-v36-spec"><dt>Marka</dt><dd>Mercedes-Benz</dd></dl><dl class="austa-v36-spec"><dt>Ötürücü</dt><dd>Ön</dd></dl></div></div></section>
 <section class="austa-final-description"><div class="austa-final-description-text">LONG_DESCRIPTION</div></section>
 <section class="austa-final-info-section austa-v36-equipment"><ul><li>ABS</li><li>Kondisioner</li><li>Lyuk</li></ul></section><section class="austa-final-similar"><h2>Bənzər elanlar</h2></section></main>
-<aside class="austa-final-sidebar"><div class="austa-final-side-sticky"><section class="austa-final-side-card"><div class="austa-final-price">10 300 ₼</div><div class="austa-final-seller">Test satıcı</div><div class="austa-v36-seller-place">Bakı</div><button class="austa-final-phone" type="button">Nömrəni göstər</button><button class="austa-final-message" type="button">Mesaj yaz</button></section>
+<aside class="austa-final-sidebar"><div class="austa-final-side-sticky"><section class="austa-final-side-card"><div class="austa-final-price">10 300 ₼</div><div class="austa-final-seller">Test satıcı</div><div class="austa-v36-seller-place">Bakı</div><button class="austa-final-phone" type="button" data-austa-phone data-phone="+994501234567">Nömrəni göstər</button><button class="austa-final-message" type="button">Mesaj yaz</button></section>
 <section class="austa-v36-promotion-card"><button type="button">↑ İrəli çək</button><button type="button">VIP</button><button type="button">Premium</button></section></div></aside></div></div></div></body></html>`.replace('LONG_DESCRIPTION',description);
 
 let server;
@@ -71,7 +71,7 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
   });
   await page.waitForFunction(()=>document.querySelector('#austaFinalListingPage')?.classList.contains('austa-v426-detail'));
   assert.equal(await page.locator('#austaMainHeader').locator('xpath=..').getAttribute('class'),'austa-final-top');
-  assert.equal(await page.locator('.austa-final-top .austa-final-back').count(),1,'existing detail back control remains available');
+  assert.equal(await page.locator('.austa-final-top .austa-final-back').count(),0,'standalone detail omits duplicate back control');
   await page.waitForSelector('.austa-v426-breadcrumb a');
   assert.deepEqual(await page.locator('.austa-v426-breadcrumb a').allTextContents(),['Mercedes-Benz','B 200']);
   await page.locator('.austa-v426-breadcrumb a').nth(1).click();
@@ -88,14 +88,14 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
     const wrap=document.querySelector('.austa-final-wrap');
     return header?.parentElement?.classList.contains('austa-final-top') &&
       ad?.parentElement?.classList.contains('austa-final-page') &&
-      Boolean(header.compareDocumentPosition(ad)&Node.DOCUMENT_POSITION_FOLLOWING) &&
-      Boolean(ad.compareDocumentPosition(wrap)&Node.DOCUMENT_POSITION_FOLLOWING);
+      Boolean(ad.compareDocumentPosition(header)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+      Boolean(header.compareDocumentPosition(wrap)&Node.DOCUMENT_POSITION_FOLLOWING);
   });
   assert.equal(await page.locator('#austaV351TopAd').locator('xpath=..').getAttribute('class'),'austa-final-page');
   assert.deepEqual(await page.locator('#austaV351TopAd').evaluate(ad=>({
-    headerBefore:ad.previousElementSibling?.classList.contains('austa-final-top'),
-    listingAfter:ad.nextElementSibling?.classList.contains('austa-final-wrap')
-  })),{headerBefore:true,listingAfter:true},'TOP ad must be between the existing header and listing details');
+    adBeforeHeader:ad.nextElementSibling?.classList.contains('austa-final-top'),
+    headerBeforeListing:ad.nextElementSibling?.nextElementSibling?.classList.contains('austa-final-wrap')
+  })),{adBeforeHeader:true,headerBeforeListing:true},'TOP ad must precede the header and listing details');
   assert.match(await page.locator('.austa-final-title').innerText(),/2006 il/);
   assert.match(await page.locator('.austa-final-title').innerText(),/247 000 km/);
   assert.equal(await page.locator('.austa-v426-backdrop').count(),1);
@@ -107,7 +107,17 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
   await page.locator('.austa-v426-more').click();
   assert.equal(await page.locator('.austa-v426-clamp').evaluate(n=>n.classList.contains('expanded')),false);
 
-  for(const width of [1920,1536,1366,1024,900,768,412,390,360,320]){
+  // The presentation-only fixture does not load the separate router: mark
+  // its synthetic page as standalone for this exact phone regression.
+  await page.locator('#austaFinalListingPage').evaluate(node=>node.classList.add('austa-v426-fullpage'));
+  await page.evaluate(()=>{window.__legacyPhoneAlert=false;document.addEventListener("click",event=>{if(event.target.closest("[data-phone]")){window.__legacyPhoneAlert=true;alert("Legacy phone alert");}},true);});
+  await page.locator("[data-austa-phone]").click();
+  assert.equal(await page.locator("[data-v426-call-link]").count(),1,"phone reveals inline with no separate popup");
+  assert.match(await page.locator("[data-v426-call-link]").getAttribute("href"),/^tel:\+994/);
+  assert.equal(await page.evaluate(()=>window.__legacyPhoneAlert),false,"old document phone alert is intercepted");
+  await page.locator('#austaFinalListingPage').evaluate(node=>node.classList.remove('austa-v426-fullpage'));
+
+  for(const width of [1920,1536,1366,1280,1024,768,412,390,360,320]){
    await page.setViewportSize({width,height:900});
    const m=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,columns:getComputedStyle(document.querySelector('.austa-final-wrap')).gridTemplateColumns,sidebar:getComputedStyle(document.querySelector('.austa-final-side-sticky')).position,title:getComputedStyle(document.querySelector('.austa-v36-heading-row')).position,stage:document.querySelector('.austa-v147-main-stage').getBoundingClientRect().width}));
    assert(m.scrollWidth<=width,'horizontal overflow at '+width+'px');

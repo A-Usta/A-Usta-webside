@@ -36,8 +36,8 @@ test('V4.26 is consolidated into the already-loaded V3.6 assets without new HTML
   assert.match(cards, /searchParams\.set\('austa_detail','1'\)/);
 });
 
-test('V4.26 positions the TOP advertisement after the shared header and before listing content', () => {
-  assert.match(v426, /body\.insertBefore\(ad, wrap\)/);
+test('V4.26 positions the TOP advertisement above the shared header and listing content', () => {
+  assert.match(v426, /body\.insertBefore\(ad, top\)/);
   assert.match(v426, /state\.ad = \{ node: ad, parent: state\.header\.parent, next: state\.header\.node \}/);
   assert.match(css, /#austaFinalListingPage\.austa-v426-detail #austaV351TopAd/);
 });
@@ -62,8 +62,8 @@ test('V4.26 standalone router and legacy modal routes stay separate', () => {
   assert.match(css, /#austaFinalListingPage\.austa-v426-fullpage/);
 });
 
-test('V4.26 positions the TOP advertisement between the shared header and listing details', () => {
-  assert.match(v426, /body\.insertBefore\(ad, wrap\)/);
+test('V4.26 positions the TOP advertisement before the shared header and listing details', () => {
+  assert.match(v426, /body\.insertBefore\(ad, top\)/);
   assert.match(v426, /state\.ad = \{ node: ad, parent: state\.header\.parent, next: state\.header\.node \}/);
 });
 
@@ -127,4 +127,60 @@ test('V4.26 presentation observer is inert in the browserless V3.6 catalog test 
   const context = { window: {} };
   assert.doesNotThrow(() => vm.runInNewContext(js.slice(start), context));
   assert.ok(context.window.AUSTA_LISTING_EQUIPMENT_V36);
+});
+
+test('V4.26.2 public promotion controls fail closed for non-owners and AZN uses manat notation', () => {
+  assert.match(js, /card\.querySelectorAll\('\[data-v36-promotion\]'\)/);
+  assert.match(js, /control\.disabled=true/);
+  assert.match(js, /if\(promotion\.disabled\)return/);
+  assert.match(js, /String\(current\.listing\.owner_id\)!==String\(session\.data\.session\.user\.id\)/);
+  assert.match(js, /toLocaleString\('az-AZ'\)/);
+  assert.match(js, /\+' ₼'/);
+});
+
+test('V4.26.2 standalone phone reveal intercepts old alert handler and yields a tel link', () => {
+  assert.match(js, /window\.addEventListener\('click',event=>\{/);
+  assert.match(js, /\.austa-v426-fullpage \[data-austa-phone\]/);
+  assert.match(js, /event\.stopImmediatePropagation\(\)/);
+  assert.match(js, /link\.href='tel:'\+dial/);
+  assert.match(js, /button\.replaceWith\(link\)/);
+  assert.match(css, /#austaV153COverlay/);
+  assert.match(css, /#austaAccountModal/);
+});
+
+test('V4.26.2 standalone messaging routes reuse the shared participant-checked inbox', () => {
+  assert.match(js, /messaging\.openThreadPage\(/);
+  assert.match(sellerMessaging, /openThreadPage:args=>openThread/);
+  assert.match(sellerMessaging, /austa_open_listing_conversation/);
+  assert.match(sellerMessaging, /austa_get_listing_messages/);
+  assert.match(sellerMessaging, /austa_send_listing_message/);
+  assert.match(sellerMessaging, /austaHeaderMessages/);
+  assert.match(sellerMessaging, /openInboxDialog\(true\)/);
+  assert.doesNotMatch(sellerMessaging, /\bservice_role\b/);
+});
+
+test('V4.26.2 gallery counter remains coupled to thumbnails through media transitions', () => {
+  assert.match(js, /data-v426-inline-count/);
+  assert.match(js, /counter\.textContent!==label/);
+  assert.match(js, /inline\.textContent!==label/);
+  assert.match(js, /data-austa-media-prev/);
+  assert.match(js, /data-austa-media-next/);
+  assert.match(css, /austa-v426-inline-count/);
+});
+
+test('V4.26.2 retains the real shared footer and mobile app section without cloning', () => {
+  assert.match(js, /getElementById\('mobileApp'\)/);
+  assert.match(js, /getElementById\('austaProfessionalFooter'\)/);
+  assert.match(js, /state\.footer=savePosition\(footer\)/);
+  assert.match(js, /state\.app=savePosition\(app\)/);
+  assert.match(js, /for\(const saved of \[state\.footer,state\.app\]\)/);
+  assert.match(html, /id="austaProfessionalFooter"/);
+  assert.match(html, /id="mobileApp"/);
+});
+
+test('V4.26.2 removes duplicate seller actions even if V3.8 inserts one after mount', () => {
+  assert.match(js, /const dedupe=\(\)=>\{/);
+  assert.match(js, /buttons\.slice\(1\)\.forEach\(node=>node\.remove\(\)\)/);
+  assert.match(js, /observer\.observe\(side,\{childList:true,subtree:true\}\)/);
+  assert.match(js, /button\.removeAttribute\('data-austa-detail-message'\)/);
 });

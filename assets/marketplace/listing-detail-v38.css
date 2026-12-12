@@ -46,3 +46,68 @@
 .austa-v425-chat-listing{display:flex;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid #e8ebef;background:#f5f8fa}
 .austa-v425-chat-listing img{width:98px;height:72px;object-fit:cover;border-radius:8px}
 .austa-v425-chat-listing p{margin:5px 0 0;color:#176244;font-weight:600}
+
+
+/* V4.26.2 standalone listing: use the shared V3.8 conversation as a full
+   Messages page rather than a small floating modal. Other routes unchanged. */
+body.austa-v426-document .austa-v38-chat.austa-v426-messages-page[open]{
+  position:fixed!important;
+  inset:0!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:100vw!important;
+  max-width:none!important;
+  height:100dvh!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  overflow:hidden!important;
+  background:#f6f8fa!important;
+  z-index:100800!important;
+}
+body.austa-v426-document .austa-v426-messages-page>header{
+  flex:0 0 auto!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  background:#fff!important;
+  padding:16px max(16px,calc((100vw - 960px)/2))!important;
+}
+body.austa-v426-document .austa-v426-messages-page [data-chat-messages]{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  width:min(960px,100%)!important;
+  margin:0 auto!important;
+  box-sizing:border-box!important;
+}
+body.austa-v426-document .austa-v426-messages-page .austa-v425-chat-listing,
+body.austa-v426-document .austa-v426-messages-page [data-chat-form],
+body.austa-v426-document .austa-v426-messages-page [data-chat-status]{
+  flex:0 0 auto!important;
+  width:min(960px,100%)!important;
+  box-sizing:border-box!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+body.austa-v426-document .austa-v426-messages-page [data-chat-form]{
+  background:#fff!important;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom))!important;
+}
+@media(max-width:640px){
+  body.austa-v426-document .austa-v426-messages-page>header{
+    padding:12px 16px!important;
+  }
+}
+
+body.austa-v426-document .austa-v426-messages-page .austa-v38-inbox-host{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  width:min(960px,100%)!important;
+  box-sizing:border-box!important;
+  margin:0 auto!important;
+  padding:16px!important;
+  overflow-y:auto!important;
+}
