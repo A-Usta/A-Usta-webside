@@ -160,7 +160,7 @@ function installSellerChat(page,item,c){
    if(typeof messaging?.openThreadPage!=='function'){button.setAttribute('aria-description','Mesajlar hazırda əlçatan deyil.');return;}
    void messaging.openThreadPage({source:c.source,listingId:c.id,begin:true,
     title:page.querySelector('.austa-final-title')?.textContent?.trim()||'Elan',
-    preview:{photo:page.querySelector('.austa-v147-main-image')?.src,price:page.querySelector('.austa-final-price')?.textContent?.trim()||''}
+    preview:{photo:page.querySelector('.austa-v147-main-image')?.src,price:page.querySelector('.austa-final-price')?.textContent?.trim()||'',seller:page.querySelector('.austa-final-seller')?.textContent?.trim()||'',barter:item.barter_available===true,credit:item.credit_available===true}
    }).catch(error=>button.setAttribute('aria-description',error?.message||'Söhbət açılmadı.'));
   };
   return;
