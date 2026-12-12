@@ -1119,7 +1119,7 @@ const v426Files=Object.freeze({
  'assets/marketplace/listing-detail-v36.css':'c2e377f6f0184481098f4c1b32194099c9470dc1731cb6b423bed5bcb9ad7d36',
  'assets/marketplace/listing-detail-v36.js':'ad6d3dbef8bf2ab554b0275e1c2d3d911e2040c8c864b80ff3c3c1590084b3be',
  'assets/marketplace/listing-detail.js':'a13d8fb97c40b0d4270958d5f10d6206b7b5c7c5b7eb4375731b6379250cfb89',
- 'tests/helpers/listing-initial-baseline.cjs':'c2aa0008d2e8fbef6d5702eaa0d9f47ac7701e19c16d560486b97e7252ca649b'
+ 'tests/helpers/listing-initial-baseline.cjs':'9cecf0b2f2735fb0c559d491db04a392a04d15d886472abfa0f34f6fa0442cff'
 });
 exports.v426ExactScopeExclusions=Object.freeze(Object.keys(v426Files).map(p=>':(exclude)'+p));
 exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
