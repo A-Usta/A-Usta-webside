@@ -525,3 +525,8 @@ body.austa-v426-document .austa-v4263-chat-sidebar .austa-v38-inbox-host{
 #austaFinalListingPage.austa-v426-fullpage .austa-final-message,#austaFinalListingPage.austa-v426-fullpage .austa-v36-chat-button{background:rgb(76,136,249)!important;color:#fff!important}
 #austaFinalListingPage.austa-v426-fullpage .austa-v36-title-actions button:hover,#austaFinalListingPage.austa-v426-fullpage .austa-v36-title-actions button:focus-visible{color:#d62828!important}
 body.austa-v426-document #austaMobilePromotion .v34-contact-hint,body.austa-v426-document #austaMobilePromotion .v34-whatsapp-note,body.austa-v426-document #austaMobilePromotion [data-whatsapp-help]{font-size:15px!important;line-height:1.5!important}
+
+/* V4.26.4: vector icons must not inherit legacy clip-path rectangles. */
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card svg.austa-v4264-svg{clip-path:none!important;background:none!important;display:inline-block;overflow:visible}
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card svg.austa-v4264-svg path{vector-effect:non-scaling-stroke}
+body.austa-v426-document #austaMobilePromotion .austa-contact-copy p{font-size:15px!important;line-height:1.55!important}
