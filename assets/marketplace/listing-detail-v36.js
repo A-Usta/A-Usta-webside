@@ -195,7 +195,10 @@ function installFullscreen(page,c){
   const buttons=thumbButtons(),count=buttons.length;
   if(!count){counter.hidden=true;counter.textContent='';return;}
   const active=buttons.findIndex(button=>button.classList.contains('active'));
-  counter.hidden=false;counter.textContent=(Math.max(0,active)+1)+'/'+count;
+  const label=(Math.max(0,active)+1)+'/'+count;
+  counter.hidden=false;if(counter.textContent!==label)counter.textContent=label;
+  const inline=root.querySelector('[data-v426-inline-count]');
+  if(inline&&inline.textContent!==label)inline.textContent=label;
  };
  const lockDocumentScroll=()=>{
   if(!page.classList.contains('austa-v426-fullpage'))return;
@@ -233,9 +236,16 @@ function installFullscreen(page,c){
    stage.classList.add('austa-v425-watermarked');
    // Image click remains the fullscreen entry point, without a corner icon.
    stage.querySelector('.austa-v426-fullscreen-trigger')?.remove();
+   if(!stage.querySelector('[data-v426-inline-count]')&&thumbButtons().length){
+    const indicator=document.createElement('span');
+    indicator.className='austa-v426-inline-count';
+    indicator.dataset.v426InlineCount='';
+    indicator.setAttribute('aria-hidden','true');
+    stage.append(indicator);
+   }
   }
   if(image){image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label','Şəkli böyüt');}
-  root.querySelectorAll('.austa-final-thumbs button').forEach(thumb=>thumb.classList.remove('austa-v425-watermarked'));
+  gallery.querySelectorAll('.austa-final-thumbs button').forEach(thumb=>thumb.classList.remove('austa-v425-watermarked'));
   syncCounter();
  };
  add();
