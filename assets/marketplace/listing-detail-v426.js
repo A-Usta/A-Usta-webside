@@ -166,7 +166,7 @@
       .filter(Boolean);
 
     // V3.8 supplies real server-backed facts. Do not duplicate values already in the title.
-    if (values[1] && /^\\d{4}$/.test(values[1])) values[1] += ' il';
+    if (values[1] && /^\d{4}$/.test(values[1])) values[1] += ' il';
     const currentTitle = title.textContent.trim();
     const foldedTitle = currentTitle.toLocaleLowerCase('az');
     const missing = values.filter(value => !foldedTitle.includes(value.toLocaleLowerCase('az')));
