@@ -54,7 +54,7 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
     window.__breadcrumbCalls = [];
     window.AUSTA_LISTING_DETAIL = {
       lookup: async () => ({listing:{brand:'Mercedes-Benz',model:'B 200',listing_type:'sale',category:'cars'}}),
-      close: () => { window.__breadcrumbCalls.push('close'); document.getElementById('austaFinalListingPage')?.remove(); }
+      close: () => { window.__breadcrumbCalls.push('close'); }
     };
     window.AUSTA_V151_MARKETPLACE = { openCategory: (type, filters) => window.__breadcrumbCalls.push({type,filters}) };
   });
