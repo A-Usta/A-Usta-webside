@@ -87,6 +87,11 @@
     if (!body || !wrap || !ad) return;
 
     state.ad = savePosition(ad);
+    // If the ad is created after the site header has moved into the detail
+    // top bar, restore it to the original slot immediately before that header.
+    if (state.ad && state.header && state.ad.parent === page.querySelector('.austa-final-top')) {
+      state.ad = { node: ad, parent: state.header.parent, next: state.header.node };
+    }
     body.insertBefore(ad, wrap);
   }
 
