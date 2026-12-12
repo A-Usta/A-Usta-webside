@@ -76,6 +76,12 @@ async function installContactAndPromotions(page,item,c){
   phone.setAttribute('aria-label','Satıcının telefon nömrəsini təhlükəsiz şəkildə göstər');
  }
  const price=side.querySelector('.austa-final-price');
+ if(price){
+  const match=price.textContent.trim().match(/^([\d\s\u00a0,.]+)\s*(AZN|₼)$/i);
+  if(match){const value=Number(match[1].replace(/[\s\u00a0,]/g,''));
+   if(Number.isFinite(value))price.textContent=value.toLocaleString('az-AZ').replace(/\u00a0/g,' ')+' ₼';
+  }
+ }
  if(price&&['vehicle','marketplace'].includes(c.source)){
   let history=side.querySelector('[data-v36-price-history]');if(!history)history=actionButton('Qiymət tarixçəsi',{'class':'austa-v36-price-history','data-v36-price-history':''});
   let line=side.querySelector('.austa-v36-price-line');if(!line){line=document.createElement('div');line.className='austa-v36-price-line';price.parentNode.insertBefore(line,price);}
@@ -91,7 +97,14 @@ async function installContactAndPromotions(page,item,c){
   // Owners keep using the original V157 buttons and lifecycle. Other visitors
   // get the public entry points, which still pass through promotion authority.
   if(!c.valid())return;
+  // The legacy owner controls remain authoritative. Public promotion tiles
+  // are informational only and must never initiate an owner-paid action.
   card.hidden=owner;
+  if(!owner)card.querySelectorAll('[data-v36-promotion]').forEach(control=>{
+   control.disabled=true;
+   control.setAttribute('aria-disabled','true');
+   control.title='Yalnız elan sahibi aktivləşdirə bilər';
+  });
  }
 }
 function installSellerChat(page,item,c){
@@ -239,7 +252,12 @@ document.addEventListener('click',async event=>{
  const share=event.target.closest('[data-v36-share]');if(share){event.preventDefault();event.stopImmediatePropagation();return api.share(c.id,c.source,page.querySelector('.austa-final-title')?.textContent||'A-USTA elan');}
  const complaint=event.target.closest('[data-v36-report]');if(complaint){event.preventDefault();event.stopImmediatePropagation();return report(page,c);}
  const history=event.target.closest('[data-v36-price-history]');if(history){event.preventDefault();event.stopImmediatePropagation();return priceHistory(page,c);}
- const promotion=event.target.closest('[data-v36-promotion]');if(promotion){event.preventDefault();event.stopImmediatePropagation();try{const session=await window.AUSTA_SUPABASE?.auth?.getSession?.();if(!c.valid())return;if(!session?.data?.session?.user?.id){document.getElementById('headerAccountLink')?.click();return;}return api.promote(c.id,c.source,promotion.dataset.v36Promotion);}catch{if(c.valid())window.alert('Elan sahibi hesabını təsdiqləmək mümkün olmadı. Yenidən daxil olun.');return;}}
+ const promotion=event.target.closest('[data-v36-promotion]');if(promotion){event.preventDefault();event.stopImmediatePropagation();try{const session=await window.AUSTA_SUPABASE?.auth?.getSession?.();if(!c.valid())return;if(!session?.data?.session?.user?.id){document.getElementById('headerAccountLink')?.click();return;}
+  // A disabled public tile must not reach payment even through a synthetic click.
+  if(promotion.disabled)return;
+  const current=await api.lookup(c.id,c.source);if(!c.valid()||!current?.listing)return;
+  if(String(current.listing.owner_id)!==String(session.data.session.user.id))return;
+  return api.promote(c.id,c.source,promotion.dataset.v36Promotion);}catch{if(c.valid())window.alert('Elan sahibi hesabını təsdiqləmək mümkün olmadı. Yenidən daxil olun.');return;}}
 },true);
 new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1){if(n.id==='austaFinalListingPage')void enhance(n);n.querySelectorAll?.('#austaFinalListingPage').forEach(page=>void enhance(page));}}).observe(document.body,{childList:true,subtree:true});
 })();
