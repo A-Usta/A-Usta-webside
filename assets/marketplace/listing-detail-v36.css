@@ -355,3 +355,80 @@ body.austa-v426-document>#austaAccountModal.open{
   opacity:.62!important;
   cursor:not-allowed!important;
 }
+
+/* V4.26.3 — standalone detail only; shared legacy controllers remain authoritative. */
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-heading-row{
+  border:0!important;box-shadow:none!important;padding-bottom:0!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-title{
+  border:0!important;text-decoration:none!important;color:#262b32!important;font-weight:750!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions{
+  display:flex!important;justify-content:space-between!important;align-items:center!important;
+  flex-wrap:nowrap!important;gap:8px!important;margin:0 0 20px!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions button{
+  display:inline-flex!important;align-items:center!important;gap:6px!important;
+  border:0!important;background:transparent!important;padding:6px 0!important;min-height:34px!important;
+  color:#66717d!important;font-size:13px!important;font-weight:500!important;white-space:nowrap;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions .austa-v36-favorite{
+  font-size:22px!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions .austa-v36-favorite::after{
+  font-size:13px!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-side-card .austa-v36-price-line{
+  display:flex!important;align-items:baseline!important;justify-content:space-between!important;
+  gap:8px!important;flex-wrap:wrap!important;margin-bottom:12px!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-side-card .austa-final-price{
+  color:#30343a!important;font-size:29px!important;font-weight:800!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-price-history{
+  color:#4c88f9!important;font-size:13px!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-phone{
+  background:#3db460!important;color:white!important;border:0!important;
+  border-radius:12px!important;min-height:94px!important;width:100%!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-message,
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-chat-button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-height:70px!important;border:0!important;border-radius:12px!important;
+  color:#fff!important;background:rgb(76,136,249)!important;font-size:17px!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-gallery,
+#austaFinalListingPage.austa-v426-fullpage .austa-final-main-media{
+  background:#303137!important;border-color:transparent!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v425-watermarked{position:relative}
+#austaFinalListingPage.austa-v426-fullpage .austa-v425-watermarked::after{
+  content:'A-USTA.AZ'!important;display:block!important;position:absolute!important;
+  top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;
+  color:rgba(255,255,255,.56)!important;opacity:1!important;
+  letter-spacing:.13em!important;font-size:clamp(17px,3vw,38px)!important;
+  font-weight:800!important;text-shadow:0 2px 8px #0008!important;
+  pointer-events:none!important;z-index:3!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v36-promotion-card>button strong{
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;
+  font-size:13px!important;white-space:nowrap!important;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v4263-icon{
+  display:inline-block;width:17px;height:17px;flex:0 0 17px;
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v4263-boost{
+  background:#42b75c;clip-path:polygon(50% 0,100% 52%,68% 52%,68% 100%,32% 100%,32% 52%,0 52%);
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v4263-vip{
+  background:#e96761;clip-path:polygon(24% 0,76% 0,100% 32%,50% 100%,0 32%);
+}
+#austaFinalListingPage.austa-v426-fullpage .austa-v4263-premium{
+  background:#d7a44d;clip-path:polygon(0 20%,23% 52%,50% 0,77% 52%,100% 20%,90% 90%,10% 90%);
+}
+@media(max-width:380px){
+ #austaFinalListingPage.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions{gap:4px!important}
+ #austaFinalListingPage.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions button{font-size:11px!important}
+ #austaFinalListingPage.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions .austa-v36-favorite::after{font-size:11px!important}
+}
