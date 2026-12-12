@@ -82,7 +82,8 @@ test('focused browser contract covers all sources, only real canonical fields an
  assert.match(html,/assets\/marketplace\/listing-detail-v36\.js/);assert.match(html,/assets\/marketplace\/listing-detail-v36\.css/);
  assert.match(js,/data-v36-listing-metadata/);assert.match(js,/austa_record_listing_detail_view/);assert.match(js,/austa_get_listing_detail_metadata/);
  assert.match(js,/data-favorite-source/);assert.match(js,/data-v36-report/);assert.match(js,/data-v36-price-history/);
- assert.match(js,/data-v36-promotion="boost"[\s\S]*?data-v36-promotion="vip"[\s\S]*?data-v36-promotion="premium"/);
+ assert.match(js,/for\s*\(const type of \['boost','vip','premium'\]\)/,'promotion controls retain boost, VIP, premium order');
+  assert.match(js,/actionButton\('',\{'data-v36-promotion':type,'class':'austa-v4265-promotion'\}\)/,'every promotion tile retains the delegated action attribute');
  assert.match(js,/austa_get_listing_price_history/);assert.match(js,/austa_report_listing/);
  assert.match(js,/austa-v36-spec-row/);assert.match(css,/@media\(max-width:600px\)[\s\S]*?austa-v36-spec-row\{grid-template-columns:minmax\(0,1fr\)\}/);
  assert.match(js,/classList\.add\('austa-v425-gallery-open'\)/,'the image itself opens the V4.25 fullscreen gallery');
