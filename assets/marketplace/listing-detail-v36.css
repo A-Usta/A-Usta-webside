@@ -201,3 +201,39 @@ body.austa-v426-document .austa-v36-chat-dialog,body.austa-v426-document .austa-
 #austaFinalListingPage.austa-v426-fullpage .austa-v38-title-facts.austa-v426-facts{display:flex!important}
 @media(max-width:900px){#austaFinalListingPage.austa-v426-fullpage .austa-final-wrap{grid-template-columns:minmax(0,1fr)!important;width:calc(100% - 32px)!important}}
 @media(max-width:380px){#austaFinalListingPage.austa-v426-fullpage .austa-final-wrap{width:calc(100% - 24px)!important}}
+
+
+/* V4.26.2 — visual corrections only in the standalone detail document. */
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-category,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v425-brand,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-back,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v426-fullscreen-trigger,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-heading-row::before{display:none!important;content:none!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-heading-row{top:var(--austa-v426-header,108px)!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-title{color:#30343a!important;font-size:25px!important;font-weight:750!important;order:0!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-title-actions button{font-size:14px!important;font-weight:600!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-favorite::after{font-size:14px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v426-breadcrumb{font-size:15px!important;font-weight:600!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v426-breadcrumb a{color:#65717d!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-metadata{color:#65717d!important;font-size:14px!important;font-weight:700!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-spec dt{color:#727b86!important;font-size:15px!important;font-weight:700!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-spec dd{color:#252a30!important;font-size:15px!important;font-weight:600!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-compact-description,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-description-text{color:#343b43!important;font-size:15px!important;font-weight:400!important;line-height:1.6!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-equipment li{color:#454e58!important;font-size:15px!important;font-weight:500!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-price{font-size:26px!important;font-weight:750!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-price-history{font-size:14px!important;color:#5785b8!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-seller{font-size:16px!important;color:#30343a!important;font-weight:600!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-seller-place,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v38-seller-joined{font-size:13px!important;color:#76808c!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-phone{min-height:70px!important;background:#159b68!important;font-size:15px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-message{min-height:48px!important;background:#238bd0!important;font-size:15px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky{max-height:none!important;overflow:visible!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-promotion-card>button strong{font-size:14px!important;font-weight:700!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-promotion-card>button small{font-size:12px!important}
+@media(max-width:640px){
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-title{font-size:19px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-title-actions{flex-wrap:wrap!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-spec dt,
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v36-spec dd{font-size:14px!important}
+}
