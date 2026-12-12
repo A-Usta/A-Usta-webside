@@ -98,9 +98,13 @@ async function openThread({conversationId,source,listingId,title,begin=false,pre
    const aside=d.querySelector('.austa-v4263-chat-listing');
    if(aside){
     aside.append(panel);
-    const go=document.createElement('button');go.type='button';go.className='austa-v4263-listing-link';go.textContent='Elana keç';
-    go.onclick=()=>{if(history.state?.austaMessages)history.back();else d.close();};
-    aside.append(go);
+    if(listingId&&['vehicle','marketplace','service_provider','auto_dealer'].includes(source)){
+     const go=document.createElement('a');go.className='austa-v4263-listing-link';go.textContent='Elana keç';
+     const url=new URL(location.href);url.searchParams.set('listing',listingId);
+     url.searchParams.set('source',source);url.searchParams.set('austa_detail','1');
+     url.searchParams.delete('austa_messages');url.hash='';
+     go.href=url.toString();aside.append(go);
+    }
    }
   }else messages.before(panel);
   d.classList.add('austa-v425-chat-with-listing');}
@@ -119,7 +123,22 @@ async function refreshInbox(host){
  if(!session.data?.session?.user?.id){host.innerHTML='<p class="austa-v38-inbox-note">Mesajlarınıza baxmaq üçün hesabınıza daxil olun.</p><button type="button" class="austa-v39-btn primary" data-message-login>Daxil ol</button>';host.querySelector('[data-message-login]').onclick=login;return;}
  const result=await client.rpc('austa_list_listing_conversations');if(result.error){host.innerHTML='<p class="austa-v38-inbox-note" role="alert">Söhbətləri yükləmək mümkün olmadı.</p><button type="button" class="austa-v39-btn" data-message-refresh>Yenilə</button>';host.querySelector('[data-message-refresh]').onclick=()=>void refreshInbox(host);return;}
  const rows=Array.isArray(result.data)?result.data:[];if(!rows.length){host.innerHTML='<p class="austa-v38-inbox-note">Hələ mesajlaşmanız yoxdur. Elan səhifəsində “Mesaj yaz” düyməsi ilə söhbət başlada bilərsiniz.</p>';return;}
- const section=document.createElement('div');section.className='austa-v38-inbox-list';rows.forEach(row=>{const button=document.createElement('button');button.type='button';button.className='austa-v38-inbox-row';const title=document.createElement('strong'),preview=document.createElement('span'),meta=document.createElement('small');title.textContent=`${label(row.listing_source)}${row.public_number?` · Elan № ${row.public_number}`:''}`;preview.textContent=row.last_message||'Söhbət açılıb';meta.textContent=`${new Date(row.last_message_at).toLocaleString('az-AZ',{dateStyle:'short',timeStyle:'short'})}${Number(row.unread_count)>0?` · ${row.unread_count} oxunmamış`:''}`;button.append(title,preview,meta);button.onclick=()=>void openThread({conversationId:row.conversation_id,source:row.listing_source,listingId:row.listing_id,title:title.textContent,pageMode:Boolean(host.closest('.austa-v4263-chat-layout'))});section.append(button);});host.replaceChildren(section);
+ const section=document.createElement('div');section.className='austa-v38-inbox-list';rows.forEach(row=>{const button=document.createElement('button');button.type='button';button.className='austa-v38-inbox-row';const title=document.createElement('strong'),preview=document.createElement('span'),meta=document.createElement('small');title.textContent=`${label(row.listing_source)}${row.public_number?` · Elan № ${row.public_number}`:''}`;preview.textContent=row.last_message||'Söhbət açılıb';meta.textContent=`${new Date(row.last_message_at).toLocaleString('az-AZ',{dateStyle:'short',timeStyle:'short'})}${Number(row.unread_count)>0?` · ${row.unread_count} oxunmamış`:''}`;button.append(title,preview,meta);button.onclick=async()=>{
+   let context=null;
+   if(host.closest('.austa-v4263-chat-layout')&&window.AUSTA_LISTING_DETAIL?.lookup){
+    try{
+     const details=await window.AUSTA_LISTING_DETAIL.lookup(row.listing_id,row.listing_source);
+     const item=details?.listing;
+     if(item){
+      const rawPrice=Number(item.price);
+      context={seller:item.seller_name||item.contact_name||'',barter:item.barter_available===true,credit:item.credit_available===true,
+       price:Number.isFinite(rawPrice)&&rawPrice>=0?rawPrice.toLocaleString('az-AZ')+' ₼':'',
+       photo:item.image_url||item.cover_url||''};
+     }
+    }catch{} // Non-public or unavailable listing metadata is not fabricated.
+   }
+   void openThread({conversationId:row.conversation_id,source:row.listing_source,listingId:row.listing_id,title:title.textContent,preview:context||{},pageMode:Boolean(host.closest('.austa-v4263-chat-layout'))}).catch(error=>messageNotice(error?.message||'Söhbəti açmaq mümkün olmadı.'));
+  };section.append(button);});host.replaceChildren(section);
 }
 async function refreshBadge(){
  const client=db();const host=document.querySelector('[data-austa-unread-badge]');if(!client?.auth||!client?.rpc||!host)return;
