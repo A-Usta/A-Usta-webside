@@ -54,6 +54,7 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
   await page.addScriptTag({content:js});
   await page.waitForFunction(()=>document.querySelector('#austaFinalListingPage')?.classList.contains('austa-v426-detail'));
   assert.equal(await page.locator('#austaMainHeader').locator('xpath=..').getAttribute('class'),'austa-final-top');
+  assert.equal(await page.locator('.austa-final-top .austa-final-back').count(),1,'existing detail back control remains available');
   // Simulate the existing header-ad runtime mounting after the detail shell moves the header.
   await page.locator('.austa-final-top').evaluate(top=>{
     const ad=document.createElement('div');ad.id='austaV351TopAd';ad.className='v351-ad-host';ad.textContent='TEST reklam yerləşimi';
