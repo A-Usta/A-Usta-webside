@@ -1119,7 +1119,7 @@ const v426Files=Object.freeze({
  'assets/marketplace/listing-detail-v36.css':'c2e377f6f0184481098f4c1b32194099c9470dc1731cb6b423bed5bcb9ad7d36',
  'assets/marketplace/listing-detail-v36.js':'ad6d3dbef8bf2ab554b0275e1c2d3d911e2040c8c864b80ff3c3c1590084b3be',
  'assets/marketplace/listing-detail.js':'a13d8fb97c40b0d4270958d5f10d6206b7b5c7c5b7eb4375731b6379250cfb89',
- 'tests/helpers/listing-initial-baseline.cjs':'fdb6b684dcbdfaf210d2bd326a32a51512d3d8ab484712a8657e9cd95944bcf3',
+ 'tests/helpers/listing-initial-baseline.cjs':'550b6b9c321b384abe9889c97ab8771d95d3098bac89047beb12ffe74f5b56dc',
  'tests/homepage-v34.browser.test.cjs':'4367e6de19a572b9b4c3c1a8bfbd24d6a497be65d6f6a9bc1708c015eb05e99a',
  'tests/provider-location-privacy.test.cjs':'4293323aec52a09e712c9a8eeeba82dc1b16ec11e4af0e994267007478cd8c0e'
 });
