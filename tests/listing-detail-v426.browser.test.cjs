@@ -28,7 +28,7 @@ const html = \`<!doctype html><html lang="az"><head><meta charset="utf-8"><meta 
 </style></head><body>
 <div id="austaV351TopAd" class="v351-ad-host">TEST reklam yerləşimi</div>
 <header id="austaMainHeader" class="site-header"><strong>A-USTA</strong><nav aria-label="Əsas naviqasiya"><span>Kateqoriyalar</span><span>Elanlar</span><span>Hesab</span></nav></header>
-<div id="austaFinalListingPage"><div class="austa-final-page"><header class="austa-final-top"><button type="button" class="austa-final-back">Geri</button></header>
+<div id="austaFinalListingPage" class="austa-v168a-detail"><div class="austa-final-page"><header class="austa-final-top"><button type="button" class="austa-final-back">Geri</button></header>
 <div class="austa-final-wrap"><main class="austa-final-main"><div class="austa-final-category">Avtomobillər</div>
 <div class="austa-v36-heading-row"><h1 class="austa-final-title">Mercedes B 200, 2.0 L</h1><div class="austa-v36-title-actions"><button type="button" class="austa-v36-favorite">♡ Seçilmişlərdə saxla</button><button type="button">Şikayət et</button></div></div>
 <div class="austa-v38-title-facts"><span>2.0 L</span><span>2006</span><span>247 000 km</span></div>
