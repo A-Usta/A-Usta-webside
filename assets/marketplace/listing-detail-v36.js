@@ -26,7 +26,7 @@ function installTitleActions(page,c,item){
  // Use the platform's existing authenticated listing_favorites controller.
  // Its delegated listener hydrates aria-pressed and applies per-item locking.
  const favorite=actionButton('♡',{'class':'austa-v36-favorite','data-favorite-source':c.source,'data-favorite-id':c.id,'aria-label':'Seçilmişlərdə saxla','aria-pressed':'false','aria-busy':'true'});
- group.append(favorite,actionButton('⚑ Şikayət et',{'data-v36-report':''}),actionButton('↗ Paylaş',{'data-v36-share':''}));
+ group.append(favorite,actionButton('⚑ Şikayət et',{'data-v36-report':''}));
  const row=document.createElement('div');row.className='austa-v36-heading-row';title.parentNode.insertBefore(row,title);row.append(title,group);
  page.querySelector('.austa-final-id')?.remove();
 }
@@ -67,6 +67,10 @@ function compactSpecs(page,item){
 }
 async function installContactAndPromotions(page,item,c){
  const side=page.querySelector('.austa-final-side-card');if(!side)return;
+ if(page.classList.contains('austa-v426-fullpage')){
+  const actions=page.querySelector('.austa-v36-title-actions');
+  if(actions&&actions.parentElement!==side)side.prepend(actions);
+ }
  const phone=side.querySelector('[data-austa-phone]');
  if(phone&&!phone.dataset.v426PhoneLayout){
   const number=String(phone.dataset.phone||'').trim();
@@ -90,7 +94,7 @@ async function installContactAndPromotions(page,item,c){
  if(!price&&!side.querySelector('.austa-v36-no-price')){const note=document.createElement('div');note.className='austa-v36-no-price';note.textContent='Qiymət məlumatı əlavə edilməyib';side.prepend(note);}
  const place=item.region||'';if(place&&!side.querySelector('.austa-v36-seller-place')){const p=document.createElement('div');p.className='austa-v36-seller-place';p.textContent=place;side.querySelector('[data-professional-seller]')?.insertAdjacentElement('afterend',p);}
  if(!page.querySelector('.austa-v36-promotion-card')){
-  const card=document.createElement('section');card.className='austa-final-side-card austa-v36-promotion-card';card.innerHTML='<h2 class="austa-final-section-title">Elanı irəli çəkin</h2><p>Tariflərə baxın. Aktivləşdirmə yalnız elan sahibinin hesabı və mövcud tanıtım icazəsi ilə mümkündür.</p><button type="button" data-v36-promotion="boost"><strong>↑ İrəli çək</strong><small>Elan siyahıda yenilənsin</small><span>Tariflərə bax</span></button><button type="button" data-v36-promotion="vip"><strong>★ VIP</strong><small>VIP yerləşdirmə</small><span>Tariflərə bax</span></button><button type="button" data-v36-promotion="premium"><strong>◆ Premium</strong><small>Üstün görünürlük</small><span>Tariflərə bax</span></button>';
+  const card=document.createElement('section');card.className='austa-final-side-card austa-v36-promotion-card';card.innerHTML='<h2 class="austa-final-section-title">Elanı irəli çəkin</h2><p>Aktivləşdirmə yalnız elan sahibinə məxsusdur.</p><button type="button" data-v36-promotion="boost"><strong><i aria-hidden="true" class="austa-v4263-icon austa-v4263-boost"></i>İrəli çək</strong><small>Yalnız elan sahibi</small></button><button type="button" data-v36-promotion="vip"><strong><i aria-hidden="true" class="austa-v4263-icon austa-v4263-vip"></i>VIP</strong><small>Yalnız elan sahibi</small></button><button type="button" data-v36-promotion="premium"><strong><i aria-hidden="true" class="austa-v4263-icon austa-v4263-premium"></i>Premium</strong><small>Yalnız elan sahibi</small></button>';
   side.insertAdjacentElement('afterend',card);
   let owner=false;
   try{const session=await window.AUSTA_SUPABASE?.auth?.getSession?.();owner=Boolean(c.valid()&&session?.data?.session?.user?.id&&session.data.session.user.id===item.owner_id);}catch{}
