@@ -189,7 +189,7 @@
 
 /* V4.26 full-page document mode; isolated from homepage, account and modal routes. */
 body.austa-v426-document{background:#fff!important;color:#30343a!important;overflow-x:hidden!important}
-body.austa-v426-document>:not(#austaFinalListingPage):not(#austaV153COverlay):not(#austaAccountModal):not(dialog):not(.austa-v36-chat-dialog):not(.austa-v36-history-page){display:none!important}
+body.austa-v426-document>:not(#austaFinalListingPage):not(#austaV153COverlay):not(#austaAccountModal):not(dialog):not(.austa-v36-chat-dialog):not(.austa-v36-history-page):not(.austa-v4263-messages-route){display:none!important}
 body.austa-v426-document .austa-v36-chat-dialog,body.austa-v426-document .austa-v36-history-page{display:flex!important}
 #austaFinalListingPage.austa-v426-fullpage{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;width:100%!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important;color:#30343a!important;outline:0!important}
 #austaFinalListingPage.austa-v426-fullpage .austa-final-page{width:100%!important;max-width:none!important;min-height:100vh!important;margin:0!important;background:#fff!important}
@@ -431,4 +431,68 @@ body.austa-v426-document>#austaAccountModal.open{
  #austaFinalListingPage.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions{gap:4px!important}
  #austaFinalListingPage.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions button{font-size:11px!important}
  #austaFinalListingPage.austa-v426-fullpage .austa-final-side-card>.austa-v36-title-actions .austa-v36-favorite::after{font-size:11px!important}
+}
+
+/* V4.26.3 real page container, not a fullscreen dialog. */
+body.austa-v426-document .austa-v4263-messages-route{
+  position:fixed!important;inset:0!important;z-index:100800!important;
+  width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+  padding:0!important;margin:0!important;overflow:hidden!important;display:flex!important;
+  flex-direction:column!important;border:0!important;border-radius:0!important;background:#fff!important;
+}
+body.austa-v426-document .austa-v4263-messages-route .austa-v4263-chat-layout{
+  display:grid;grid-template-columns:minmax(190px,26%) minmax(0,1fr) minmax(190px,24%);
+  flex:1;min-height:0;width:100%;background:white;
+}
+body.austa-v426-document .austa-v4263-chat-sidebar{
+  min-width:0;min-height:0;border-right:1px solid #e8edf0;overflow-y:auto;padding:16px;background:#fff;
+}
+body.austa-v426-document .austa-v4263-chat-sidebar h3{margin:0 0 14px;font-size:17px}
+body.austa-v426-document .austa-v4263-chat-center{
+  display:flex;flex-direction:column;min-width:0;min-height:0;background:#fafbfc;
+}
+body.austa-v426-document .austa-v4263-chat-center [data-chat-messages]{
+  width:100%!important;min-width:0!important;min-height:0!important;max-height:none!important;
+  flex:1 1 auto!important;overflow:auto!important;
+}
+body.austa-v426-document .austa-v4263-chat-center [data-chat-form]{
+  width:100%!important;flex:0 0 auto!important;
+}
+body.austa-v426-document .austa-v4263-chat-listing{
+  min-width:0;overflow:auto;border-left:1px solid #e8edf0;padding:16px;background:#fff;
+}
+body.austa-v426-document .austa-v4263-chat-listing .austa-v425-chat-listing{
+  display:grid;gap:10px;padding:0!important;background:transparent;border:0;
+}
+body.austa-v426-document .austa-v4263-chat-listing .austa-v425-chat-listing img{
+  display:block;max-width:100%;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;
+}
+body.austa-v426-document .austa-v4263-listing-link{
+  display:block;width:100%;min-height:42px;margin-top:16px;border:1px solid #4c88f9;
+  border-radius:9px;color:#3069c1;background:#fff;cursor:pointer;
+}
+body.austa-v426-document .austa-v4263-chat-sidebar .austa-v38-inbox-host{
+  width:100%!important;padding:0!important;max-height:none!important;
+}
+@media(max-width:800px){
+ body.austa-v426-document .austa-v4263-messages-route .austa-v4263-chat-layout{
+  grid-template-columns:minmax(0,1fr) minmax(160px,30%);
+ }
+ body.austa-v426-document .austa-v4263-chat-sidebar{display:none}
+}
+@media(max-width:560px){
+ body.austa-v426-document .austa-v4263-messages-route .austa-v4263-chat-layout{
+  grid-template-columns:minmax(0,1fr);
+ }
+ body.austa-v426-document .austa-v4263-chat-listing{
+  border:0;border-bottom:1px solid #e8edf0;padding:6px 12px;
+  max-height:110px;grid-row:1;
+ }
+ body.austa-v426-document .austa-v4263-chat-listing .austa-v425-chat-listing{
+  display:flex;gap:10px;align-items:center;
+ }
+ body.austa-v426-document .austa-v4263-chat-listing .austa-v425-chat-listing img{
+  width:68px;height:55px;aspect-ratio:auto;
+ }
+ body.austa-v426-document .austa-v4263-listing-link{margin:2px 0 0;min-height:30px}
 }
