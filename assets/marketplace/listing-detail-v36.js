@@ -59,7 +59,7 @@ function compactSpecs(page,item){
   if(columns.length===2){for(let i=0;i<Math.max(columns[0].length,columns[1].length);i++)rows.push([columns[0][i],columns[1][i]].filter(Boolean));}
   else for(let i=0;i<columns[0].length;i+=2)rows.push(columns[0].slice(i,i+2));
   const grid=document.createElement('div');grid.className='austa-v36-spec-table';grid.setAttribute('role','table');
-  for(const values of rows){const row=document.createElement('div');row.className='austa-v36-spec-row';row.setAttribute('role','row');for(const [label,value] of values){const dl=document.createElement('dl');dl.className='austa-v36-spec';dl.setAttribute('role','cell');const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;dl.append(dt,dd);row.append(dl);}grid.append(row);}
+  for(const values of rows){const row=document.createElement('div');row.className='austa-v36-spec-row';row.setAttribute('role','row');for(const [label,value] of values){const dl=document.createElement('dl');dl.className='austa-v36-spec';dl.setAttribute('role','cell');const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;if(/^VIN(?:[ -]?kod)?$/i.test(label)){dl.classList.add('austa-v4265-vin');}dl.append(dt,dd);row.append(dl);}grid.append(row);}
   old.replaceWith(grid);
   const heading=section.querySelector('.austa-final-section-title');if(heading&&/elan haqqında məlumat/i.test(heading.textContent))heading.textContent='ELAN XÜSUSİYYƏTLƏRİ';
  }
