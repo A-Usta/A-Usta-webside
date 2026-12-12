@@ -164,11 +164,13 @@
     const values = [...host.querySelectorAll('span')]
       .map(node => node.textContent.trim())
       .filter(Boolean);
-    if (!values.length) return;
 
-    // V3.8 supplies real engine/year/mileage fields; do not derive or invent them.
-    if (values[1] && /^\d{4}$/.test(values[1])) values[1] += ' il';
-    title.textContent = title.textContent.trim() + ', ' + values.join(', ');
+    // V3.8 supplies real server-backed facts. Do not duplicate values already in the title.
+    if (values[1] && /^\\d{4}$/.test(values[1])) values[1] += ' il';
+    const currentTitle = title.textContent.trim();
+    const foldedTitle = currentTitle.toLocaleLowerCase('az');
+    const missing = values.filter(value => !foldedTitle.includes(value.toLocaleLowerCase('az')));
+    if (missing.length) title.textContent = currentTitle + ', ' + missing.join(', ');
     host.hidden = true;
     page.dataset.v426Facts = '1';
   }
