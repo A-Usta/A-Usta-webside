@@ -51,10 +51,9 @@ function compactSpecs(page,item){
   const readColumn=column=>[...column.querySelectorAll('.austa-final-spec')].map(cell=>[cell.querySelector('dt,small')?.textContent?.trim(),cell.querySelector('dd,strong')?.textContent?.trim()]).filter(pair=>pair[0]&&pair[1]);
   const columns=old.classList.contains('austa-compact-spec-columns')?[...old.querySelectorAll('.austa-compact-spec-column')].map(readColumn):[readColumn(old)];
   if(!columns.some(column=>column.length))continue;
-  if(item.listing_type==='sale'){
-   for(const [key,label] of [['barter_available','Barter'],['credit_available','Kredit']]){
-    if(item[key]===false&&!columns.some(column=>column.some(pair=>pair[0]===label)))columns[0].push([label,'Mümkün deyil']);
-   }
+  // Credit and Barter are displayed only as verified badges in the side panel.
+  for(const column of columns){
+   for(let i=column.length-1;i>=0;i--)if(/^(Kredit|Barter)$/i.test(column[i][0]))column.splice(i,1);
   }
   const rows=[];
   if(columns.length===2){for(let i=0;i<Math.max(columns[0].length,columns[1].length);i++)rows.push([columns[0][i],columns[1][i]].filter(Boolean));}
@@ -107,12 +106,19 @@ async function installContactAndPromotions(page,item,c){
   }
  }
  if(page.classList.contains('austa-v426-fullpage')){
+  // Keep price, actual statuses, seller and functional contact actions grouped.
+  const contact=side.querySelector('.austa-v4265-contact-content')||document.createElement('div');
+  if(!contact.isConnected){contact.className='austa-v4265-contact-content';side.append(contact);}
+  for(const selector of ['.austa-v36-price-line','.austa-v4264-statuses','.austa-v4264-seller','[data-austa-phone]','.austa-final-message']){
+   const node=side.querySelector(selector);if(node&&!contact.contains(node))contact.append(node);
+  }
   const seller=side.querySelector('.austa-final-seller');
   if(seller&&!seller.closest('.austa-v4264-seller')){
    const panel=document.createElement('div');panel.className='austa-v4264-seller';
    seller.before(panel);panel.append(seller);
    const place=side.querySelector('.austa-v36-seller-place');if(place)panel.append(place);
    const joined=side.querySelector('.austa-v38-seller-joined');if(joined)panel.append(joined);
+   contact.insertBefore(panel,contact.querySelector('[data-austa-phone]')||null);
   }
   for(const heading of side.querySelectorAll('.austa-final-section-title'))if(heading.textContent.trim()==='Satıcı və əlaqə')heading.remove();
   // Management belongs to the authenticated My Listings view, not detail.
