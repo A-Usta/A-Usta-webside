@@ -83,6 +83,14 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
    if(process.env.V36_SCREENSHOTS){fs.mkdirSync(process.env.V36_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.V36_SCREENSHOTS,'v426-detail-'+width+'.png'),fullPage:true});}
   }
 
+  // Simulate BFCache pagehide/pageshow and verify that the shared shell is reattached.
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+  await page.waitForFunction(()=>document.querySelector('#austaMainHeader')?.parentElement===document.body);
+  assert.equal(await page.locator('#austaFinalListingPage').evaluate(el=>el.classList.contains('austa-v426-detail')),false);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await page.waitForFunction(()=>document.querySelector('#austaMainHeader')?.parentElement?.classList.contains('austa-final-top'));
+  assert.equal(await page.locator('#austaFinalListingPage').evaluate(el=>el.classList.contains('austa-v426-detail')),true);
+
   await page.evaluate(()=>document.querySelector('#austaFinalListingPage').remove());
   await page.waitForFunction(()=>{const h=document.querySelector('#austaMainHeader'),a=document.querySelector('#austaV351TopAd');return h?.parentElement===document.body&&a?.parentElement===document.body&&a.nextElementSibling===h;});
  }finally{await browser.close();if(typeof server!=='undefined')await new Promise(resolve=>server.close(resolve));}
