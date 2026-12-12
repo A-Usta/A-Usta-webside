@@ -176,12 +176,22 @@ test('real listing card opens a new tab with exact listing ID, source and standa
   assert.equal(href.searchParams.get('source'),'vehicle');
   assert.equal(href.searchParams.get('austa_detail'),'1');
   const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()]);
-  await popup.waitForLoadState('domcontentloaded');
-  const opened=new URL(popup.url());
+  // The shared card controller initially opens about:blank, then transfers the
+  // TEST-only credential and navigates with location.replace. Waiting solely
+  // for domcontentloaded observes the initial about:blank page too early.
+  await popup.waitForURL(url=>url.searchParams.get('listing')===id&&
+    url.searchParams.get('source')==='vehicle'&&
+    url.searchParams.get('austa_detail')==='1',{waitUntil:'domcontentloaded'});
+  let opened=new URL(popup.url());
   assert.equal(opened.searchParams.get('listing'),id);
   assert.equal(opened.searchParams.get('source'),'vehicle');
   assert.equal(opened.searchParams.get('austa_detail'),'1');
   assert.equal(await popup.evaluate(()=>window.opener===null),true,'new detail tab must not retain a window.opener reference');
+  await popup.reload({waitUntil:'domcontentloaded'});
+  opened=new URL(popup.url());
+  assert.equal(opened.searchParams.get('listing'),id,'listing ID survives refresh');
+  assert.equal(opened.searchParams.get('source'),'vehicle','listing source survives refresh');
+  assert.equal(opened.searchParams.get('austa_detail'),'1','standalone flag survives refresh');
   await popup.close();
  }finally{
   if(browser)await browser.close();
