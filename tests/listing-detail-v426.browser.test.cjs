@@ -1,0 +1,78 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const css=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v426.css'),'utf8');
+const js=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v426.js'),'utf8');
+const screenshots=process.env.V36_SCREENSHOTS||process.env.RUNNER_TEMP||path.join(root,'..','artifacts');
+const description='Bu avtomobilin təsviri yalnız test fixture məlumatıdır. '.repeat(12);
+const html = \`<!doctype html><html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font:14px Arial,sans-serif;color:#374151}body{overflow-x:hidden;background:#fff}
+#austaFinalListingPage{position:fixed;inset:0;z-index:9999;overflow:auto;background:#fff}.austa-final-page{min-height:100vh;background:#fff}
+.austa-final-top{position:sticky;top:0;z-index:50;background:#fff}.site-header{width:100%;height:80px;background:#071727;color:#fff;display:flex;align-items:center;padding:16px}.site-header nav{display:flex;gap:16px}
+.v351-ad-host{height:92px;display:flex;align-items:center;justify-content:center;background:#f3f4f6;color:#374151}
+.austa-final-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;width:calc(100% - 48px);max-width:1240px;margin:auto;padding:18px 0 48px}.austa-final-main,.austa-final-sidebar{min-width:0}
+.austa-final-title{min-width:0;overflow-wrap:anywhere}.austa-v36-heading-row{display:flex;align-items:center;gap:12px}.austa-v36-title-actions{display:flex;gap:10px}
+.austa-v38-title-facts{display:flex;gap:8px;color:#6b7280}.austa-final-gallery{margin-top:10px}.austa-v147-main-stage{position:relative;height:420px;overflow:hidden}
+.austa-v147-main-image{position:relative;z-index:1;width:100%;height:100%;object-fit:contain}.austa-v147-main-video{position:relative;z-index:1;width:100%;height:100%;object-fit:contain}
+.austa-final-thumbs{display:flex;gap:8px;overflow-x:auto;padding:10px 0}.austa-final-thumb{flex:0 0 74px;width:74px;height:52px}
+.austa-v36-metadata{display:flex;gap:8px;color:#8a929b}.austa-v36-spec-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+.austa-v36-spec{display:grid;grid-template-columns:minmax(100px,.9fr) minmax(0,1.1fr);gap:10px}.austa-v36-spec dt{color:#929aa3}.austa-v36-spec dd{margin:0;color:#4b5563}
+.austa-final-side-sticky{position:sticky;top:120px;display:grid;gap:12px}.austa-final-side-card{padding:12px}.austa-final-price{font-size:22px;font-weight:700}
+.austa-final-phone,.austa-final-message{width:100%;min-height:46px}.austa-final-description-text{white-space:pre-wrap}
+@media(max-width:900px){.austa-final-wrap{grid-template-columns:1fr}.austa-final-side-sticky{position:static}}
+@media(max-width:640px){.austa-final-title{font-size:17px}.austa-v147-main-stage{height:280px}.austa-v36-spec-row{grid-template-columns:1fr}}
+</style></head><body>
+<div id="austaV351TopAd" class="v351-ad-host">TEST reklam yerləşimi</div>
+<header id="austaMainHeader" class="site-header"><strong>A-USTA</strong><nav aria-label="Əsas naviqasiya"><span>Kateqoriyalar</span><span>Elanlar</span><span>Hesab</span></nav></header>
+<div id="austaFinalListingPage"><div class="austa-final-page"><header class="austa-final-top"><button type="button" class="austa-final-back">Geri</button></header>
+<div class="austa-final-wrap"><main class="austa-final-main"><div class="austa-final-category">Avtomobillər</div>
+<div class="austa-v36-heading-row"><h1 class="austa-final-title">Mercedes B 200, 2.0 L</h1><div class="austa-v36-title-actions"><button type="button" class="austa-v36-favorite">♡ Seçilmişlərdə saxla</button><button type="button">Şikayət et</button></div></div>
+<div class="austa-v38-title-facts"><span>2.0 L</span><span>2006</span><span>247 000 km</span></div>
+<section class="austa-final-gallery"><div class="austa-final-main-media" data-austa-final-main-media><div class="austa-v147-main-stage"><img class="austa-v147-main-image" alt="TEST avtomobil şəkli" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='500'%3E%3Crect width='800' height='500' fill='%233b5368'/%3E%3C/svg%3E"></div></div><div class="austa-final-thumbs"><button class="austa-final-thumb" type="button">1</button><button class="austa-final-thumb" type="button">2</button><button class="austa-final-thumb" type="button">3</button></div></section>
+<div class="austa-v36-metadata"><span>№ 10001</span><span>Baxışların sayı: 27</span><span>Yeniləndi: 12.12.2026</span></div>
+<section class="austa-final-info-section"><div class="austa-v36-spec-table"><div class="austa-v36-spec-row"><dl class="austa-v36-spec"><dt>Şəhər</dt><dd>Bakı</dd></dl><dl class="austa-v36-spec"><dt>Sürətlər qutusu</dt><dd>Avtomat</dd></dl></div><div class="austa-v36-spec-row"><dl class="austa-v36-spec"><dt>Marka</dt><dd>Mercedes-Benz</dd></dl><dl class="austa-v36-spec"><dt>Ötürücü</dt><dd>Ön</dd></dl></div></div></section>
+<section class="austa-final-description"><div class="austa-final-description-text">LONG_DESCRIPTION</div></section>
+<section class="austa-final-info-section austa-v36-equipment"><ul><li>ABS</li><li>Kondisioner</li><li>Lyuk</li></ul></section><section class="austa-final-similar"><h2>Bənzər elanlar</h2></section></main>
+<aside class="austa-final-sidebar"><div class="austa-final-side-sticky"><section class="austa-final-side-card"><div class="austa-final-price">10 300 ₼</div><div class="austa-final-seller">Test satıcı</div><div class="austa-v36-seller-place">Bakı</div><button class="austa-final-phone" type="button">Nömrəni göstər</button><button class="austa-final-message" type="button">Mesaj yaz</button></section>
+<section class="austa-v36-promotion-card"><button type="button">↑ İrəli çək</button><button type="button">VIP</button><button type="button">Premium</button></section></div></aside></div></div></div></body></html>\`.replace('LONG_DESCRIPTION',description);
+
+test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown pass at 10 WEB widths',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.AUSTA_CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:1366,height:900}});
+  await page.setContent(html,{waitUntil:'domcontentloaded'});
+  await page.addStyleTag({content:css});
+  await page.addScriptTag({content:js});
+  await page.waitForFunction(()=>document.querySelector('#austaFinalListingPage')?.classList.contains('austa-v426-detail'));
+  assert.equal(await page.locator('#austaMainHeader').locator('xpath=..').getAttribute('class'),'austa-final-top');
+  assert.equal(await page.locator('#austaV351TopAd').locator('xpath=..').getAttribute('class'),'austa-final-page');
+  assert.match(await page.locator('.austa-final-title').innerText(),/2006 il/);
+  assert.match(await page.locator('.austa-final-title').innerText(),/247 000 km/);
+  assert.equal(await page.locator('.austa-v426-backdrop').count(),1);
+  assert.equal(await page.locator('.austa-v426-clamp').count(),1);
+  assert.equal(await page.locator('.austa-v426-more').innerText(),'Davamını oxu');
+  await page.locator('.austa-v426-more').click();
+  assert.equal(await page.locator('.austa-v426-clamp').evaluate(n=>n.classList.contains('expanded')),true);
+  assert.equal(await page.locator('.austa-v426-more').getAttribute('aria-expanded'),'true');
+  await page.locator('.austa-v426-more').click();
+  assert.equal(await page.locator('.austa-v426-clamp').evaluate(n=>n.classList.contains('expanded')),false);
+
+  for(const width of [1920,1536,1366,1024,900,768,412,390,360,320]){
+   await page.setViewportSize({width,height:900});
+   const m=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,columns:getComputedStyle(document.querySelector('.austa-final-wrap')).gridTemplateColumns,sidebar:getComputedStyle(document.querySelector('.austa-final-side-sticky')).position,title:getComputedStyle(document.querySelector('.austa-v36-heading-row')).position,stage:document.querySelector('.austa-v147-main-stage').getBoundingClientRect().width}));
+   assert(m.scrollWidth<=width,'horizontal overflow at '+width+'px');
+   assert.equal(m.sidebar,width<=900?'static':'sticky','seller panel at '+width+'px');
+   assert.equal(m.title,'sticky','listing title at '+width+'px');
+   assert(m.stage<=width,'gallery overflow at '+width+'px');
+   assert.equal(m.columns.split(' ').length,width>900?2:1,'columns at '+width+'px');
+   if(process.env.V36_SCREENSHOTS){fs.mkdirSync(process.env.V36_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.V36_SCREENSHOTS,'v426-detail-'+width+'.png'),fullPage:true});}
+  }
+
+  await page.evaluate(()=>document.querySelector('#austaFinalListingPage').remove());
+  await page.waitForFunction(()=>{const h=document.querySelector('#austaMainHeader'),a=document.querySelector('#austaV351TopAd');return h?.parentElement===document.body&&a?.parentElement===document.body&&a.nextElementSibling===h;});
+ }finally{await browser.close();}
+});
