@@ -107,6 +107,26 @@ async function installContactAndPromotions(page,item,c){
   });
  }
 }
+// V4.26.2: the legacy document-level [data-phone] listener also matches this
+// button and used to trigger a browser alert. Capture at window (before document)
+// only in the standalone detail, then replace the button with a real tel link.
+window.addEventListener('click',event=>{
+ const button=event.target.closest?.('#austaFinalListingPage.austa-v426-fullpage [data-austa-phone]');
+ if(!button)return;
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ const raw=String(button.dataset.phone||'').trim();
+ const dial=raw.replace(/[^\d+]/g,'');
+ if(!/^\+?\d{7,15}$/.test(dial)){button.setAttribute('aria-description','Telefon nömrəsi əlçatan deyil.');return;}
+ const link=document.createElement('a');
+ link.className=button.className;
+ link.dataset.v426CallLink='1';
+ link.href='tel:'+dial;
+ link.setAttribute('aria-label','Satıcıya zəng et: '+raw);
+ const title=document.createElement('span'),number=document.createElement('small');
+ title.textContent='Zəng et';number.textContent='☎ '+raw;
+ link.append(title,number);
+ button.replaceWith(link);
+},true);
 function installSellerChat(page,item,c){
  const messages=[...page.querySelectorAll('.austa-final-message')];
  // Only one seller action should be visible in the standalone detail layout.
