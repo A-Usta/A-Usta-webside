@@ -71,7 +71,7 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
   });
   await page.waitForFunction(()=>document.querySelector('#austaFinalListingPage')?.classList.contains('austa-v426-detail'));
   assert.equal(await page.locator('#austaMainHeader').locator('xpath=..').getAttribute('class'),'austa-final-top');
-  assert.equal(await page.locator('.austa-final-top .austa-final-back').count(),1,'existing detail back control remains available');
+  assert.equal(await page.locator('.austa-final-top .austa-final-back').count(),0,'standalone detail omits duplicate back control');
   await page.waitForSelector('.austa-v426-breadcrumb a');
   assert.deepEqual(await page.locator('.austa-v426-breadcrumb a').allTextContents(),['Mercedes-Benz','B 200']);
   await page.locator('.austa-v426-breadcrumb a').nth(1).click();
@@ -88,14 +88,14 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
     const wrap=document.querySelector('.austa-final-wrap');
     return header?.parentElement?.classList.contains('austa-final-top') &&
       ad?.parentElement?.classList.contains('austa-final-page') &&
-      Boolean(header.compareDocumentPosition(ad)&Node.DOCUMENT_POSITION_FOLLOWING) &&
-      Boolean(ad.compareDocumentPosition(wrap)&Node.DOCUMENT_POSITION_FOLLOWING);
+      Boolean(ad.compareDocumentPosition(header)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+      Boolean(header.compareDocumentPosition(wrap)&Node.DOCUMENT_POSITION_FOLLOWING);
   });
   assert.equal(await page.locator('#austaV351TopAd').locator('xpath=..').getAttribute('class'),'austa-final-page');
   assert.deepEqual(await page.locator('#austaV351TopAd').evaluate(ad=>({
-    headerBefore:ad.previousElementSibling?.classList.contains('austa-final-top'),
-    listingAfter:ad.nextElementSibling?.classList.contains('austa-final-wrap')
-  })),{headerBefore:true,listingAfter:true},'TOP ad must be between the existing header and listing details');
+    adBeforeHeader:ad.nextElementSibling?.classList.contains('austa-final-top'),
+    headerBeforeListing:ad.nextElementSibling?.nextElementSibling?.classList.contains('austa-final-wrap')
+  })),{adBeforeHeader:true,headerBeforeListing:true},'TOP ad must precede the header and listing details');
   assert.match(await page.locator('.austa-final-title').innerText(),/2006 il/);
   assert.match(await page.locator('.austa-final-title').innerText(),/247 000 km/);
   assert.equal(await page.locator('.austa-v426-backdrop').count(),1);
