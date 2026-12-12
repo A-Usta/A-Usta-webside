@@ -1018,7 +1018,7 @@ const v4251Files=Object.freeze({
  'supabase/migrations/20261210133249_v4251_price_history_reactivation.sql':'86a8907a4d0d89c52acd66e762c9442b813872a1aef27998e578b592988af43d',
  'tests/listing-cards-v36.test.cjs':'22791bde4658e2041a52f3db113d0fcb756cfa44ed2d8aa7e16975892cf6e396',
  'tests/listing-experience.browser.test.cjs':'3a83c91a78dfc9cfd1ffeb3246b3264c99eeb0d3e3a9217d5e5fc19cece2638d',
- 'tests/listing-detail-v36.browser.test.cjs':'c11856723b0fd77da70056409a3192ca89f9a905c70f20a2bba50d7f91599734',
+ 'tests/listing-detail-v36.browser.test.cjs':'f9e0715d31c2b21c3aee9f5b09d8a706f195516190fada86cf3912e117b3afbc',
  'tests/category-detail-presentation.test.cjs':'75b04b69b4a49f277dd91631dedadb28dc7bc923e15d9444fd66f0c4d313c4b2',
  'tests/listing-metadata-partial.test.cjs':'b8105c81dbd3deda2601f42f066120f0fa0bf3031a1cb7368d5efd04ecf16b20',
  'tests/listing-validation.test.cjs':'14472e4eb837f7774a44877c537ea546b16b6641971b7ff679b0be405a638bfa',
@@ -1114,15 +1114,25 @@ const v4254Files=Object.freeze({
  'assets/homepage/premium-homepage.css':'51bbc1275f848a8ea7a2cf5d97c9628491e4b938d5522d1c125173f1508d7920' ,
  'assets/marketplace/category-filters.css':'fa4503ac931a93de2d43d3faedfceebd604d845276a0bb1417cb23f11f7cf2e5' ,
  'assets/marketplace/category-filters.js':'73503afef02cb6d557ecd55197fa6027729c96677a17ed149c94febf22e1e423'});;
+/* V4.26 composed V3.6 renderer assets have exact reviewed fingerprints. */
+const v426Files=Object.freeze({
+ 'assets/marketplace/listing-detail-v36.css':'c2e377f6f0184481098f4c1b32194099c9470dc1731cb6b423bed5bcb9ad7d36',
+ 'assets/marketplace/listing-detail-v36.js':'ad6d3dbef8bf2ab554b0275e1c2d3d911e2040c8c864b80ff3c3c1590084b3be',
+ 'assets/marketplace/listing-detail.js':'a13d8fb97c40b0d4270958d5f10d6206b7b5c7c5b7eb4375731b6379250cfb89',
+ 'tests/helpers/listing-initial-baseline.cjs':'550b6b9c321b384abe9889c97ab8771d95d3098bac89047beb12ffe74f5b56dc',
+ 'tests/homepage-v34.browser.test.cjs':'4367e6de19a572b9b4c3c1a8bfbd24d6a497be65d6f6a9bc1708c015eb05e99a',
+ 'tests/provider-location-privacy.test.cjs':'b40abf2ee13b822bad3bf26bebbca4004d5aecfec315d4481e839ac79d32f355'
+});
+exports.v426ExactScopeExclusions=Object.freeze(Object.keys(v426Files).map(p=>':(exclude)'+p));
 exports.v4254ExactScopeExclusions=Object.freeze(Object.keys(v4254Files).map(p=>':(exclude)'+p));
 exports.v425ExactScopeExclusions=Object.freeze(Object.keys(v425Files).map(p=>':(exclude)'+p));
 exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>':(exclude)'+p));
 exports.v4252ExactScopeExclusions=Object.freeze(Object.keys(v4252Files).map(p=>':(exclude)'+p));
 exports.v4253ExactScopeExclusions=Object.freeze(Object.keys(v4253Files).map(p=>':(exclude)'+p));
-exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files)){if(Object.hasOwn(v4252Files,file)||Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);}};
-exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files)){if(typeof v4253Files!=='undefined'&&Object.hasOwn(v4253Files,file)||typeof v4254Files!=='undefined'&&Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);}};
+exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files)){if(Object.hasOwn(v4252Files,file)||Object.hasOwn(v4254Files,file)||Object.hasOwn(v426Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);}};
+exports.assertV4252Files=()=>{for(const [file,sha] of Object.entries(v4252Files)){if(typeof v4253Files!=='undefined'&&Object.hasOwn(v4253Files,file)||typeof v4254Files!=='undefined'&&Object.hasOwn(v4254Files,file)||typeof v426Files!=='undefined'&&Object.hasOwn(v426Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.2 reviewed file: '+file);}};
 exports.assertV4253Files=()=>{for(const [file,sha] of Object.entries(v4253Files)){if(Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.3 reviewed footer file: '+file);}};
-exports.assertV4254Files=()=>{for(const [file,sha] of Object.entries(v4254Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.4 reviewed file: '+file);};
+exports.assertV4254Files=()=>{for(const [file,sha] of Object.entries(v4254Files)){if(Object.hasOwn(v426Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.4 reviewed file: '+file);}};
 exports.normalizeV4251IndexDelta=source=>{
  const edits=[
   ["parts:[['part_name','Hissənin adı'],['part_category','Hissə kateqoriyası'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],","parts:[['part_name','Hissənin adı'],['oem','OEM / kod'],['compatibility','Uyğunluq'],['stock','Stok vəziyyəti']],"],
@@ -1142,8 +1152,9 @@ exports.normalizeV4251IndexDelta=source=>{
  return source;
 };
 exports.assertV425Files=()=>{for(const [file,sha] of Object.entries(v425Files)){if(Object.hasOwn(v4254Files,file))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25 reviewed CSS: '+file);}};
-exports.isReviewedFile=p=>{if(Object.hasOwn(v4254Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4254Files[p],'exact V4.25.4 reviewed file: '+p);return true;}if(Object.hasOwn(v4253Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4253Files[p],'exact V4.25.3 reviewed footer file: '+p);return true;}if(Object.hasOwn(v4252Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4252Files[p],'exact V4.25.2 reviewed file: '+p);return true;}if(Object.hasOwn(v4251Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4251Files[p],'exact V4.25.1 reviewed file: '+p);return true;}if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){if(p==='mobile/src/components/MarketplaceScreens.tsx')return exports.isReviewedFile(p);assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
-exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();exports.assertV4251Files();exports.assertV4252Files();exports.assertV4253Files();exports.assertV4254Files();};
+exports.isReviewedFile=p=>{if(Object.hasOwn(v426Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v426Files[p],'exact V4.26 reviewed detail asset: '+p);return true;}if(Object.hasOwn(v4254Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4254Files[p],'exact V4.25.4 reviewed file: '+p);return true;}if(Object.hasOwn(v4253Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4253Files[p],'exact V4.25.3 reviewed footer file: '+p);return true;}if(Object.hasOwn(v4252Files,p)&&!Object.hasOwn(v426Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4252Files[p],'exact V4.25.2 reviewed file: '+p);return true;}if(Object.hasOwn(v4251Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v4251Files[p],'exact V4.25.1 reviewed file: '+p);return true;}if(Object.hasOwn(files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),files[p],'exact reviewed V3.4 file: '+p);return true;}if(Object.hasOwn(v4246Files,p)){if(p==='mobile/src/components/MarketplaceScreens.tsx')return exports.isReviewedFile(p);assert.equal(digest(fs.readFileSync(path.join(root,p))),v4246Files[p],'exact V4.24.6 reviewed file: '+p);return true;}if(Object.hasOwn(v42410Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v42410Files[p],'exact V4.24.10 reviewed file: '+p);return true;}if(Object.hasOwn(v425Files,p)){assert.equal(digest(fs.readFileSync(path.join(root,p))),v425Files[p],'exact V4.25 reviewed CSS: '+p);return true;}return false;};
+exports.assertV426Files=()=>{for(const [file,sha] of Object.entries(v426Files))assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.26 reviewed detail asset: '+file);};
+exports.verify=()=>{for(const p of Object.keys(files))exports.isReviewedFile(p);exports.assertV4246Files();exports.assertV42410Files();exports.assertV425Files();exports.assertV4251Files();exports.assertV4252Files();exports.assertV4253Files();exports.assertV4254Files();exports.assertV426Files();};
 
 const campaignFrom=" // Existing category callers retain side-only placement; Home explicitly opts into TOP.\n if(options.placements!==undefined&&!Array.isArray(options.placements))throw new Error('Reklam yerl\u0259\u015fimi d\u00fczg\u00fcn deyil.');\n const placementSlots=options.placements===undefined?slots.filter(slot=>slot!=='marketplace_top'):[...new Set(options.placements)].filter(slot=>slots.includes(slot));\n for(const slot of placementSlots){",campaignTo=" // Category pages currently mount only side placements; keep TOP campaign support for future placement.\n for(const slot of slots.filter(slot=>slot!=='marketplace_top')){";
 exports.normalizeCampaigns=text=>{if(!text.includes(campaignFrom))return text;assert.equal(text.split(campaignFrom).length,2,"exact reviewed placement opt-in");return text.replace(campaignFrom,()=>campaignTo);};

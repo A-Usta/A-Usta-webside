@@ -1,0 +1,130 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const js = read('assets/marketplace/listing-detail-v36.js');
+const css = read('assets/marketplace/listing-detail-v36.css');
+const html = read('index.html');
+const cards = read('assets/marketplace/listing-cards.js');
+const router = read('assets/marketplace/listing-detail.js');
+const sellerMessaging = read('assets/marketplace/seller-messaging.js');
+const integrationStart = js.indexOf('/* V4.26 integration start */');
+const integrationEnd = js.indexOf('/* V4.26 integration end */', integrationStart);
+const v426 = integrationStart >= 0 && integrationEnd > integrationStart
+  ? js.slice(integrationStart, integrationEnd)
+  : '';
+
+test('V4.26 is consolidated into the already-loaded V3.6 assets without new HTML imports', () => {
+  assert.equal((html.match(/assets\/marketplace\/listing-detail-v36\.js/g) || []).length, 1);
+  assert.equal((html.match(/assets\/marketplace\/listing-detail-v36\.css/g) || []).length, 1);
+  assert.doesNotMatch(html, /listing-detail-v426\.(?:js|css)/);
+  assert.equal(fs.existsSync(path.join(root, 'assets/marketplace/listing-detail-v426.js')), false);
+  assert.equal(fs.existsSync(path.join(root, 'assets/marketplace/listing-detail-v426.css')), false);
+  assert.match(js, /\/\* V4\.26 integration start \*\//);
+  assert.match(js, /searchParams\.get\('austa_detail'\)\s*===\s*'1'/);
+  assert.match(js, /austaMainHeader/);
+  assert.match(js, /austaV351TopAd/);
+  assert.match(css, /#austaFinalListingPage\.austa-v426-detail/);
+  assert.match(cards, /target="_blank"/);
+  assert.match(cards, /rel="noopener"/);
+  assert.match(cards, /searchParams\.set\('austa_detail','1'\)/);
+});
+
+test('V4.26 positions the TOP advertisement after the shared header and before listing content', () => {
+  assert.match(v426, /body\.insertBefore\(ad, wrap\)/);
+  assert.match(v426, /state\.ad = \{ node: ad, parent: state\.header\.parent, next: state\.header\.node \}/);
+  assert.match(css, /#austaFinalListingPage\.austa-v426-detail #austaV351TopAd/);
+});
+
+test('listing card links open a safe standalone detail tab with the listing source and ID', () => {
+  assert.match(cards, /target="_blank" rel="noopener" data-v425-detail-link/);
+  assert.match(cards, /target\.searchParams\.set\('austa_detail','1'\)/);
+  assert.match(cards, /window\.open\('about:blank','_blank'\)/);
+  assert.match(cards, /target\.opener=null/);
+  assert.match(cards, /target\.location\.replace\(link\.href\)/);
+});
+
+test('V4.26 standalone router and legacy modal routes stay separate', () => {
+  assert.match(router, /searchParams\.get\('austa_detail'\)\s*===\s*'1'/);
+  assert.match(router, /page\.classList\.add\('austa-v426-fullpage'\)/);
+  assert.match(router, /if\(standalone\)[\s\S]*?else\{/);
+  assert.match(router, /page\.setAttribute\('aria-modal','true'\)/);
+  assert.match(router, /body\.style\.overflow='hidden'/);
+  assert.match(v426, /body\.classList\.add\('austa-v426-document'\)/);
+  assert.match(v426, /document\.body\.classList\.remove\('austa-v426-document'\)/);
+  assert.match(css, /body\.austa-v426-document/);
+  assert.match(css, /#austaFinalListingPage\.austa-v426-fullpage/);
+});
+
+test('V4.26 positions the TOP advertisement between the shared header and listing details', () => {
+  assert.match(v426, /body\.insertBefore\(ad, wrap\)/);
+  assert.match(v426, /state\.ad = \{ node: ad, parent: state\.header\.parent, next: state\.header\.node \}/);
+});
+
+test('V4.26 reuses the loaded V3.6 detail actions and V3.8 seller/messaging module contracts', () => {
+  assert.match(html, /assets\/marketplace\/listing-detail-v36\.js/);
+  assert.match(html, /assets\/marketplace\/seller-messaging\.js/);
+  assert.match(js, /const api=window\.AUSTA_LISTING_DETAIL/);
+  assert.match(js, /api\.lookup\(c\.id,c\.source\)/);
+  assert.match(js, /austa_get_listing_detail_metadata/);
+  assert.match(js, /data-favorite-source/);
+  assert.match(js, /data-austa-phone/);
+  assert.match(js, /data-v36-report/);
+  assert.match(js, /data-v36-price-history/);
+  assert.match(sellerMessaging, /austa_get_listing_seller_registered_at/);
+  assert.match(sellerMessaging, /austa_get_public_seller_avatar/);
+  assert.match(sellerMessaging, /austa_open_listing_conversation/);
+  assert.doesNotMatch(v426, /\.rpc\s*\(/);
+  assert.doesNotMatch(v426, /\.insert\s*\(/);
+  assert.doesNotMatch(v426, /\.update\s*\(/);
+});
+
+test('V4.26 layout stays responsive and seller sidebar becomes non-sticky below desktop width', () => {
+  assert.match(css, /@media\s*\(max-width:900px\)[\s\S]*?\.austa-final-side-sticky\{position:static!important/);
+  assert.match(css, /\.austa-v36-spec-row\{grid-template-columns:1fr!important/);
+  assert.match(css, /austa-final-wrap/);
+  assert.match(css, /austa-v36-heading-row/);
+});
+
+test('V4.26 title facts use V3.8 server values and de-duplicate before hiding their source row', () => {
+  assert.ok(v426.includes("values.map(value => /^\\d{4}$/.test(value) ? value + ' il' : value);"));
+  assert.match(v426, /austa-v38-title-facts/);
+  assert.match(v426, /currentTitle\.toLocaleLowerCase\('az'\)/);
+  assert.match(v426, /normalizedValues\.filter/);
+  assert.match(v426, /host\.hidden = true/);
+  assert.ok(sellerMessaging.includes('window.AUSTA_LISTING_DETAIL?.lookup?.(id,source)'));
+  assert.ok(sellerMessaging.includes('installFacts(page,item)'));
+  assert.doesNotMatch(v426, /Date\.now\(\).*title/i);
+});
+
+test('V4.26 restores the shared A-USTA header and late-created top advertisement', () => {
+  assert.match(js, /restoreRemovedPages/);
+  assert.match(js, /state\.header\.parent\.insertBefore/);
+  assert.match(js, /moveAdIntoPage/);
+  assert.match(js, /austaV351TopAd/);
+});
+
+test('V4.26 breadcrumb uses real category data and the existing marketplace filter route', () => {
+  assert.match(js, /AUSTA_V151_MARKETPLACE/);
+  assert.match(js, /openCategory\(type, filters\)/);
+  assert.match(js, /const brandValue = typeof item\.brand/);
+  assert.match(js, /source === 'vehicle'.*item\.listing_type === 'rent'/);
+  assert.match(js, /source === 'marketplace'.*item\.category/);
+  assert.match(js, /source === 'service_provider'.*item\.provider_type/);
+  assert.match(js, /source === 'auto_dealer'.*'dealer'/);
+  assert.match(css, /austa-v426-breadcrumb/);
+});
+
+test('V4.26 presentation observer is inert in the browserless V3.6 catalog test environment', () => {
+  const start = js.indexOf('/* Category-specific optional equipment for V3.6 listing create/edit forms. */');
+  assert.notEqual(start, -1);
+  const context = { window: {} };
+  assert.doesNotThrow(() => vm.runInNewContext(js.slice(start), context));
+  assert.ok(context.window.AUSTA_LISTING_EQUIPMENT_V36);
+});

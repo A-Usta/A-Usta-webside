@@ -33,7 +33,7 @@ test('V3.6 listing detail layout and actions fit desktop/tablet/mobile viewports
    assert.equal(await page.locator('[data-v36-promotion]').count(),3);
    assert.equal(await page.locator('.austa-v36-promotion-card').isHidden(),true,'owner keeps original promotion flow without a duplicate card');
    assert.equal(await page.locator('[data-owner-vip]').count(),1,'existing owner promotion control remains in the DOM');
-   assert.match(await page.locator('[data-v36-listing-metadata]').innerText(),/№ 1254565.*Baxışların sayı: 12 817.*Yeniləndi: 18\.11\.2026/s);
+   assert.match(await page.locator('[data-v36-listing-metadata]').innerText(),/№ 1254565[\s\S]*Baxışların sayı: 12 817[\s\S]*Yeniləndi: 18\.11\.2026 16:00/);
    assert.equal(await page.locator('[data-v36-listing-metadata]').evaluate(node=>node.previousElementSibling?.classList.contains('austa-final-gallery')),true,'metadata qalereyanın dərhal altındadır');
    assert.doesNotMatch((await page.locator('#austaFinalListingPage').innerText()),/YERLƏŞMƏ|ELAN MƏLUMATI/);
    if(width===1536){

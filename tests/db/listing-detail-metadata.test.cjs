@@ -87,6 +87,6 @@ test('focused browser contract covers all sources, only real canonical fields an
  assert.match(js,/austa-v36-spec-row/);assert.match(css,/@media\(max-width:600px\)[\s\S]*?austa-v36-spec-row\{grid-template-columns:minmax\(0,1fr\)\}/);
  assert.match(js,/classList\.add\('austa-v425-gallery-open'\)/,'the image itself opens the V4.25 fullscreen gallery');
  assert.match(js,/austa-v425-gallery-close/,'the fullscreen gallery has an explicit close control');
- assert.match(js,/e\.key==='ArrowLeft'\|\|e\.key==='ArrowRight'/,'the fullscreen gallery keeps keyboard image navigation');
+ assert.match(js,/event\.key==='ArrowLeft'\|\|event\.key==='ArrowRight'/,'the fullscreen gallery keeps keyboard image navigation');
  assert.doesNotMatch(js,/view_count\s*\|\|\s*Math\.random|Math\.random\(\).*view/i);
 });
