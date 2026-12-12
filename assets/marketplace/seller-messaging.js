@@ -119,7 +119,8 @@ async function openThread({conversationId,source,listingId,title,begin=false,pre
   d.show();
  }else d.showModal();
  try{await loadThread(d,id,client);status(d.querySelector('[data-chat-status]'),'');}catch(error){status(d.querySelector('[data-chat-status]'),error.message,true);}
- if(threadChannel)void client.removeChannel(threadChannel);threadChannel=client.channel(`conversation-${id}`,{config:{private:true}}).on('broadcast',{event:'messages'},()=>{if(d.open)void loadThread(d,id,client).catch(()=>{});}).subscribe();
+ if(threadChannel&&typeof client.removeChannel==='function')void client.removeChannel(threadChannel);threadChannel=null;
+ if(typeof client.channel==='function')threadChannel=client.channel(`conversation-${id}`,{config:{private:true}}).on('broadcast',{event:'messages'},()=>{if(d.open)void loadThread(d,id,client).catch(()=>{});}).subscribe();
  clearInterval(threadTimer);threadTimer=setInterval(()=>{if(d.open&&document.visibilityState!=='hidden')void loadThread(d,id,client).catch(()=>{});},8000);
 }
 async function refreshInbox(host){
