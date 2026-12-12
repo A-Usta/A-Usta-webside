@@ -37,6 +37,11 @@ const label=source=>({vehicle:'Avtomobil',marketplace:'Elan',service_provider:'X
 let badgeTimer=null,authSubscription=null,threadTimer=null,threadChannel=null,userChannel=null,userChannelId=null,activeDialog=null;
 function login(){document.getElementById('headerAccountLink')?.click();}
 function status(box,text,error=false){if(box){box.textContent=text;box.dataset.kind=error?'error':'info';}}
+function routeNotice(text){
+ const d=openInboxDialog(true);
+ const target=d.querySelector('.austa-v4263-chat-center');
+ if(target){target.setAttribute('role','alert');target.textContent=text;}
+}
 function messageNotice(text,error=true){if(activeDialog?.isConnected){status(activeDialog.querySelector('[data-chat-status]'),text,error);return;}const d=installDialog();activeDialog=d;d.querySelector('[data-chat-title]').textContent='Mesajlaşma';status(d.querySelector('[data-chat-status]'),text,error);d.showModal();}
 function installDialog(pageMode=false){
  const d=document.createElement(pageMode?'section':'dialog');d.className='austa-v38-chat'+(pageMode?' austa-v426-messages-page austa-v4263-messages-route':'');d.setAttribute('aria-label','Elan üzrə mesajlaşma');
@@ -79,11 +84,11 @@ async function loadThread(d,conversationId,client){
  await client.rpc('austa_mark_listing_messages_read',{p_conversation_id:conversationId});void refreshBadge();
 }
 async function openThread({conversationId,source,listingId,title,begin=false,preview=null,pageMode=false}){
- const client=db();if(!client?.auth||!client?.rpc){messageNotice('Mesaj xidməti hazırda əlçatan deyil. TEST bağlantısını yoxlayıb yenidən cəhd edin.');return;}
+ const client=db();if(!client?.auth||!client?.rpc){(pageMode?routeNotice:messageNotice)('Mesaj xidməti hazırda əlçatan deyil. TEST bağlantısını yoxlayıb yenidən cəhd edin.');return;}
  const session=await client.auth.getSession();if(session.error)throw new Error('Sessiyanı yoxlamaq mümkün olmadı.');
  if(!session.data?.session?.user?.id){if(pageMode){login();return;}const d=installDialog();d.querySelector('[data-chat-title]').textContent='Mesaj yazmaq üçün giriş';d.querySelector('[data-chat-subtitle]').textContent='Elan sahibinə mesaj göndərmək üçün A-USTA hesabınıza daxil olun.';d.querySelector('[data-chat-messages]').innerHTML='<button type="button" class="austa-v38-login" data-chat-login>Giriş / qeydiyyat</button>';d.querySelector('[data-chat-form]').remove();d.querySelector('[data-chat-login]').onclick=()=>{d.close();login();};d.showModal();activeDialog=d;return;}
  let id=conversationId;
- if(begin){const opened=await client.rpc('austa_open_listing_conversation',{p_source:source,p_listing_id:listingId});if(opened.error){messageNotice(opened.error.code==='42501'?'Öz elanınıza mesaj göndərə bilməzsiniz.':'Söhbəti açmaq mümkün olmadı. Yenidən cəhd edin.');return;}id=opened.data;}
+ if(begin){const opened=await client.rpc('austa_open_listing_conversation',{p_source:source,p_listing_id:listingId});if(opened.error){(pageMode?routeNotice:messageNotice)(opened.error.code==='42501'?'Öz elanınıza mesaj göndərə bilməzsiniz.':'Söhbəti açmaq mümkün olmadı. Yenidən cəhd edin.');return;}id=opened.data;}
  if(!id)throw new Error('Söhbət identifikatoru yoxdur.');
  if(activeDialog?.isConnected)activeDialog.close();
  const d=installDialog(pageMode);activeDialog=d;d.dataset.conversationId=id;d.querySelector('[data-chat-title]').textContent=pageMode&&preview?.seller?preview.seller:(title||'Elan üzrə söhbət');d.querySelector('[data-chat-subtitle]').textContent=`${label(source)}${listingId?' · Elan '+listingId.slice(0,8):''}`;status(d.querySelector('[data-chat-status]'),'Yüklənir…');
@@ -132,7 +137,7 @@ async function refreshInbox(host){
      if(item){
       const rawPrice=Number(item.price);
       context={seller:item.seller_name||item.contact_name||'',barter:item.barter_available===true,credit:item.credit_available===true,
-       price:Number.isFinite(rawPrice)&&rawPrice>=0?rawPrice.toLocaleString('az-AZ')+' ₼':'',
+       price:item.price!==null&&item.price!==undefined&&item.price!==''&&Number.isFinite(rawPrice)&&rawPrice>=0?rawPrice.toLocaleString('az-AZ')+' ₼':'',
        photo:item.image_url||item.cover_url||''};
      }
     }catch{} // Non-public or unavailable listing metadata is not fabricated.
@@ -174,7 +179,7 @@ function openInboxDialog(pageMode=false){
  document.body.append(d);const host=d.querySelector('[data-austa-message-inbox]');
  d.querySelector('[data-inbox-close]').onclick=()=>{if(pageMode&&history.state?.austaMessages)history.back();else d.close();};
  d.addEventListener('close',()=>{clearInterval(host.__austaRefresh);if(activeDialog===d)activeDialog=null;d.remove();},{once:true});
- if(pageMode)d.show();else d.showModal();mountInbox(host);
+ if(pageMode)d.show();else d.showModal();mountInbox(host);return d;
 }
 function ensureAccountEntry(){
  const nav=document.querySelector('#austaV39Nav #austaPersonalNavigation');if(!nav||nav.querySelector('[data-austa-messaging-nav]'))return;
