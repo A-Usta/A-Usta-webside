@@ -184,3 +184,19 @@
 #austaFinalListingPage.austa-v426-detail .austa-v426-breadcrumb a:hover{
   color:#176244!important;
 }
+
+
+/* V4.26 full-page document mode; isolated from homepage, account and modal routes. */
+body.austa-v426-document{background:#fff!important;color:#30343a!important;overflow-x:hidden!important}
+body.austa-v426-document>:not(#austaFinalListingPage):not(dialog):not(.austa-v36-chat-dialog):not(.austa-v36-history-page){display:none!important}
+body.austa-v426-document .austa-v36-chat-dialog,body.austa-v426-document .austa-v36-history-page{display:flex!important}
+#austaFinalListingPage.austa-v426-fullpage{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;width:100%!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important;color:#30343a!important;outline:0!important}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-page{width:100%!important;max-width:none!important;min-height:100vh!important;margin:0!important;background:#fff!important}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-top{display:block!important;position:sticky!important;top:0!important;padding:0!important;background:#fff!important;border:0!important;backdrop-filter:none!important}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-back{display:none!important}
+#austaFinalListingPage.austa-v426-fullpage .austa-final-wrap{max-width:1240px!important;width:calc(100% - 48px)!important;margin:0 auto!important;grid-template-columns:minmax(0,1fr) 300px!important}
+#austaFinalListingPage.austa-v426-fullpage .austa-v426-fullscreen-trigger{display:grid!important}
+#austaFinalListingPage.austa-v426-fullpage .austa-v426-gallery-counter{font-variant-numeric:tabular-nums}
+#austaFinalListingPage.austa-v426-fullpage .austa-v38-title-facts.austa-v426-facts{display:flex!important}
+@media(max-width:900px){#austaFinalListingPage.austa-v426-fullpage .austa-final-wrap{grid-template-columns:minmax(0,1fr)!important;width:calc(100% - 32px)!important}}
+@media(max-width:380px){#austaFinalListingPage.austa-v426-fullpage .austa-final-wrap{width:calc(100% - 24px)!important}}
