@@ -139,22 +139,57 @@ async function installContactAndPromotions(page,item,c){
   }
  }
  if(!page.querySelector('.austa-v36-promotion-card')){
-  const card=document.createElement('section');card.className='austa-final-side-card austa-v36-promotion-card';card.innerHTML='<h2 class="austa-final-section-title">Elanı irəli çəkin</h2><p>Aktivləşdirmə yalnız elan sahibinə məxsusdur.</p><button type="button" data-v36-promotion="boost"><strong><svg class="austa-v4264-svg austa-v4263-icon austa-v4263-boost" aria-hidden="true" viewBox="0 0 24 24"><path fill="#3db460" d="M12 2 3 11h5v11h8V11h5z"/><path fill="none" stroke="#fff" stroke-width="1.3" d="M12 5v14"/></svg>İrəli çək</strong><small>Yalnız elan sahibi</small></button><button type="button" data-v36-promotion="vip"><strong><svg class="austa-v4264-svg austa-v4263-icon austa-v4263-vip" aria-hidden="true" viewBox="0 0 24 24"><path fill="#e85c64" d="M5 3h14l4 7-11 12L1 10z"/><path fill="none" stroke="#fff" stroke-opacity=".7" d="m1 10 22 0M5 3l7 7 7-7M12 10v12"/></svg>VIP</strong><small>Yalnız elan sahibi</small></button><button type="button" data-v36-promotion="premium"><strong><svg class="austa-v4264-svg austa-v4263-icon austa-v4263-premium" aria-hidden="true" viewBox="0 0 24 24"><path fill="#d6a449" d="M2 7 7 12 12 4l5 8 5-5-2 13H4z"/><path fill="none" stroke="#fff4d4" stroke-width="1.2" d="M5 17h14M6 20h12"/></svg>Premium</strong><small>Yalnız elan sahibi</small></button>';
+  const card=document.createElement('section');
+  card.className='austa-final-side-card austa-v36-promotion-card austa-v4265-promotions';
   side.insertAdjacentElement('afterend',card);
+  const catalog=window.AUSTA_PROMOTION_V157?.catalog;
   let owner=false;
-  try{const session=await window.AUSTA_SUPABASE?.auth?.getSession?.();owner=Boolean(c.valid()&&session?.data?.session?.user?.id&&session.data.session.user.id===item.owner_id);}catch{}
-  // Owners keep using the original V157 buttons and lifecycle. Other visitors
-  // get the public entry points, which still pass through promotion authority.
+  try{
+   const session=await window.AUSTA_SUPABASE?.auth?.getSession?.();
+   owner=Boolean(c.valid()&&session?.data?.session?.user?.id&&session.data.session.user.id===item.owner_id);
+  }catch{}
   if(!c.valid())return;
-  // The legacy owner controls remain authoritative. Public promotion tiles
-  // are informational only and must never initiate an owner-paid action.
-  card.hidden=owner;
-  if(!owner)card.querySelectorAll('[data-v36-promotion]').forEach(control=>{
-   control.disabled=true;
-   control.setAttribute('aria-disabled','true');
-   control.title='Yalnız elan sahibi aktivləşdirə bilər';
-  });
+  // These are the established A-USTA V158 icon glyphs, not replacement artwork.
+  const existingIcons={boost:'🚀',vip:'♛',premium:'◆'};
+  for(const type of ['boost','vip','premium']){
+   const pack=catalog?.[type],plans=Array.isArray(pack?.plans)?pack.plans:[];
+   const prices=plans.map(p=>Number(p.price)).filter(n=>Number.isFinite(n)&&n>=0);
+   const button=actionButton('',{'data-v36-promotion':type,'class':'austa-v4265-promotion'});
+   const icon=document.createElement('span');icon.className='austa-v158-promo-icon';icon.setAttribute('aria-hidden','true');
+   // Read the icon from the platform's current V157 catalogue.
+   icon.textContent=pack?.icon||existingIcons[type];
+   const label=document.createElement('strong');label.textContent=pack?.name||({boost:'İrəli çək',vip:'VIP',premium:'Premium'})[type];
+   const price=document.createElement('small');price.textContent=prices.length?Math.min(...prices).toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼-dan':'Tarif məlumatı yoxdur';
+   button.append(icon,label,price);
+   button.onclick=()=>{
+    if(!c.valid())return;
+    if(owner){
+     // V157 still rechecks authenticated ownership and payment authorization.
+     void api?.promote?.(c.id,c.source,type);
+     return;
+    }
+    // A visitor may inspect the actual catalogue; never enter checkout here.
+    const info=document.createElement('dialog');info.className='austa-v36-dialog austa-v4265-tariffs';
+    const heading=document.createElement('h2');heading.textContent=label.textContent;
+    const intro=document.createElement('p');intro.textContent='Elanı yalnız sahibi aktivləşdirə bilər.';
+    info.append(heading,intro);
+    if(pack?.description){const description=document.createElement('p');description.textContent=pack.description;info.append(description);}
+    const list=document.createElement('ul');
+    for(const plan of plans){
+     const money=Number(plan.price);
+     if(!Number.isFinite(money)||money<0)continue;
+     const line=document.createElement('li');
+     line.textContent=[plan.label,plan.detail,money.toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼'].filter(Boolean).join(' · ');
+     list.append(line);
+    }
+    if(list.childElementCount)info.append(list);
+    const close=actionButton('Bağla',{});close.onclick=()=>info.close();
+    info.append(close);page.append(info);info.addEventListener('close',()=>info.remove(),{once:true});info.showModal();
+   };
+   card.append(button);
+  }
  }
+
 }
 // V4.26.2: the legacy document-level [data-phone] listener also matches this
 // button and used to trigger a browser alert. Capture at window (before document)
