@@ -12,6 +12,12 @@ const js = read('assets/marketplace/listing-detail-v36.js');
 const css = read('assets/marketplace/listing-detail-v36.css');
 const html = read('index.html');
 const cards = read('assets/marketplace/listing-cards.js');
+const sellerMessaging = read('assets/marketplace/seller-messaging.js');
+const integrationStart = js.indexOf('/* V4.26 integration start */');
+const integrationEnd = js.indexOf('/* V4.26 integration end */', integrationStart);
+const v426 = integrationStart >= 0 && integrationEnd > integrationStart
+  ? js.slice(integrationStart, integrationEnd)
+  : '';
 
 test('V4.26 is consolidated into the already-loaded V3.6 assets without new HTML imports', () => {
   assert.equal((html.match(/assets\/marketplace\/listing-detail-v36\.js/g) || []).length, 1);
@@ -29,19 +35,22 @@ test('V4.26 is consolidated into the already-loaded V3.6 assets without new HTML
   assert.match(cards, /searchParams\.set\('austa_detail','1'\)/);
 });
 
-test('V4.26 reuses the existing detail, favorite, phone, report, price-history and seller-message contracts', () => {
-  assert.match(html, /AUSTA_LISTING_DETAIL\.install/);
-  assert.match(js, /austa-v426-detail/);
-  assert.match(html, /austa_get_listing_detail_metadata/);
-  assert.match(html, /austa_get_listing_seller_registered_at/);
-  assert.match(html, /austa_get_public_seller_avatar/);
-  assert.match(html, /data-favorite-source/);
-  assert.match(html, /data-austa-phone/);
-  assert.match(html, /data-v36-report/);
-  assert.match(html, /data-v36-price-history/);
-  assert.match(html, /austa_open_listing_conversation/);
-  assert.doesNotMatch(js, /\.insert\s*\(/);
-  assert.doesNotMatch(js, /\.update\s*\(/);
+test('V4.26 reuses the loaded V3.6 detail actions and V3.8 seller/messaging module contracts', () => {
+  assert.match(html, /assets\/marketplace\/listing-detail-v36\.js/);
+  assert.match(html, /assets\/marketplace\/seller-messaging\.js/);
+  assert.match(js, /const api=window\.AUSTA_LISTING_DETAIL/);
+  assert.match(js, /api\.lookup\(c\.id,c\.source\)/);
+  assert.match(js, /austa_get_listing_detail_metadata/);
+  assert.match(js, /data-favorite-source/);
+  assert.match(js, /data-austa-phone/);
+  assert.match(js, /data-v36-report/);
+  assert.match(js, /data-v36-price-history/);
+  assert.match(sellerMessaging, /austa_get_listing_seller_registered_at/);
+  assert.match(sellerMessaging, /austa_get_public_seller_avatar/);
+  assert.match(sellerMessaging, /austa_open_listing_conversation/);
+  assert.doesNotMatch(v426, /\.rpc\s*\(/);
+  assert.doesNotMatch(v426, /\.insert\s*\(/);
+  assert.doesNotMatch(v426, /\.update\s*\(/);
 });
 
 test('V4.26 layout stays responsive and seller sidebar becomes non-sticky below desktop width', () => {
@@ -51,10 +60,15 @@ test('V4.26 layout stays responsive and seller sidebar becomes non-sticky below 
   assert.match(css, /austa-v36-heading-row/);
 });
 
-test('V4.26 title facts remain server-backed, source-driven and safely de-duplicated', () => {
-  assert.match(js, /\^\d\{4\}\$/);
-  assert.match(js, /austa-v38-title-facts/);
-  assert.doesNotMatch(js, /Date\.now\(\).*title/i);
+test('V4.26 title facts use V3.8 server values and de-duplicate before hiding their source row', () => {
+  assert.ok(v426.includes("values.map(value => /^\\d{4}$/.test(value) ? value + ' il' : value);"));
+  assert.match(v426, /austa-v38-title-facts/);
+  assert.match(v426, /currentTitle\.toLocaleLowerCase\('az'\)/);
+  assert.match(v426, /normalizedValues\.filter/);
+  assert.match(v426, /host\.hidden = true/);
+  assert.ok(sellerMessaging.includes('window.AUSTA_LISTING_DETAIL?.lookup?.(id,source)'));
+  assert.ok(sellerMessaging.includes('installFacts(page,item)'));
+  assert.doesNotMatch(v426, /Date\.now\(\).*title/i);
 });
 
 test('V4.26 restores the shared A-USTA header and late-created top advertisement', () => {

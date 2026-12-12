@@ -27,7 +27,6 @@ const html = `<!doctype html><html lang="az"><head><meta charset="utf-8"><meta n
 @media(max-width:900px){.austa-final-wrap{grid-template-columns:1fr}.austa-final-side-sticky{position:static}}
 @media(max-width:640px){.austa-final-title{font-size:17px}.austa-v147-main-stage{height:280px}.austa-v36-spec-row{grid-template-columns:1fr}}
 </style></head><body>
-<div id="austaV351TopAd" class="v351-ad-host">TEST reklam yerləşimi</div>
 <header id="austaMainHeader" class="site-header"><strong>A-USTA</strong><nav aria-label="Əsas naviqasiya"><span>Kateqoriyalar</span><span>Elanlar</span><span>Hesab</span></nav></header>
 <div id="austaFinalListingPage" class="austa-v168a-detail"><div class="austa-final-page"><header class="austa-final-top"><button type="button" class="austa-final-back">Geri</button></header>
 <div class="austa-final-wrap"><main class="austa-final-main"><div class="austa-final-category">Avtomobillər</div>
@@ -49,7 +48,7 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
   const page=await browser.newPage({viewport:{width:1366,height:900}});
   server=http.createServer((_req,res)=>res.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end(html));
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  await page.goto('http://127.0.0.1:'+server.address().port+'/?listing=10001&source=vehicle&austa_detail=1',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/?listing=10001&source=vehicle',{waitUntil:'domcontentloaded'});
   await page.evaluate(() => {
     window.__breadcrumbCalls = [];
     window.AUSTA_LISTING_DETAIL = {
@@ -60,6 +59,15 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
   });
   await page.addStyleTag({content:css});
   await page.addScriptTag({content:js});
+  assert.equal(await page.locator('#austaFinalListingPage').evaluate(node=>node.classList.contains('austa-v426-detail')),false,'detail shell remains inactive without austa_detail=1');
+  await page.evaluate(()=>{
+    const url=new URL(window.location.href);
+    url.searchParams.set('austa_detail','1');
+    history.replaceState(null,'',url.toString());
+    const trigger=document.createElement('i');
+    document.body.append(trigger);
+    trigger.remove();
+  });
   await page.waitForFunction(()=>document.querySelector('#austaFinalListingPage')?.classList.contains('austa-v426-detail'));
   assert.equal(await page.locator('#austaMainHeader').locator('xpath=..').getAttribute('class'),'austa-final-top');
   assert.equal(await page.locator('.austa-final-top .austa-final-back').count(),1,'existing detail back control remains available');
@@ -67,7 +75,8 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
   assert.deepEqual(await page.locator('.austa-v426-breadcrumb a').allTextContents(),['Mercedes-Benz','B 200']);
   await page.locator('.austa-v426-breadcrumb a').nth(1).click();
   assert.deepEqual(await page.evaluate(()=>window.__breadcrumbCalls),['close',{type:'cars',filters:{brand:'Mercedes-Benz',model:'B 200'}}]);
-  // Simulate the existing header-ad runtime mounting after the detail shell moves the header.
+  // The real header-ad runtime may mount its element after the detail shell is already active.
+  assert.equal(await page.locator('#austaV351TopAd').count(),0,'TOP ad is genuinely absent before its late mount');
   await page.locator('.austa-final-top').evaluate(top=>{
     const ad=document.createElement('div');ad.id='austaV351TopAd';ad.className='v351-ad-host';ad.textContent='TEST reklam yerləşimi';
     top.insertBefore(ad,document.getElementById('austaMainHeader'));
