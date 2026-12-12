@@ -7,6 +7,7 @@
 
   const ROOT = '#austaFinalListingPage';
   const active = new WeakMap();
+  let suspended = false;
 
   const enabled = () => {
     try {
@@ -245,6 +246,7 @@
   }
 
   function scan() {
+    if (suspended) return;
     for (const page of document.querySelectorAll(ROOT)) {
       if (!enabled()) {
         restore(active.get(page));
@@ -282,11 +284,15 @@
   }
 
   window.addEventListener('pagehide', () => {
+    suspended = true;
     for (const page of document.querySelectorAll(ROOT)) {
       restore(active.get(page));
       active.delete(page);
       page.classList.remove('austa-v426-detail');
     }
   });
-  window.addEventListener('pageshow', () => scan());
+  window.addEventListener('pageshow', () => {
+    suspended = false;
+    scan();
+  });
 })();
