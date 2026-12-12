@@ -36,8 +36,8 @@ test('V4.26 is consolidated into the already-loaded V3.6 assets without new HTML
   assert.match(cards, /searchParams\.set\('austa_detail','1'\)/);
 });
 
-test('V4.26 positions the TOP advertisement after the shared header and before listing content', () => {
-  assert.match(v426, /body\.insertBefore\(ad, wrap\)/);
+test('V4.26 positions the TOP advertisement above the shared header and listing content', () => {
+  assert.match(v426, /body\.insertBefore\(ad, top\)/);
   assert.match(v426, /state\.ad = \{ node: ad, parent: state\.header\.parent, next: state\.header\.node \}/);
   assert.match(css, /#austaFinalListingPage\.austa-v426-detail #austaV351TopAd/);
 });
@@ -62,8 +62,8 @@ test('V4.26 standalone router and legacy modal routes stay separate', () => {
   assert.match(css, /#austaFinalListingPage\.austa-v426-fullpage/);
 });
 
-test('V4.26 positions the TOP advertisement between the shared header and listing details', () => {
-  assert.match(v426, /body\.insertBefore\(ad, wrap\)/);
+test('V4.26 positions the TOP advertisement before the shared header and listing details', () => {
+  assert.match(v426, /body\.insertBefore\(ad, top\)/);
   assert.match(v426, /state\.ad = \{ node: ad, parent: state\.header\.parent, next: state\.header\.node \}/);
 });
 
