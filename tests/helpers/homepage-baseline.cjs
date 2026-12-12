@@ -1145,7 +1145,8 @@ const v4264Files=Object.freeze({
 /* V4.26.5 exact reviewed active WEB assets; all older fingerprints retained. */
 const v4265Files=Object.freeze({
  'assets/marketplace/listing-detail-v36.js':'5b38fa30952479f9e1c89385e13db07e6dcafb5993d9d55494c115e4ea138df0',
- 'assets/marketplace/listing-detail-v36.css':'27ec2e9b04dfe93e3f8261e4608dbf044ec498a574a281029e76995d336e33ec'
+ 'assets/marketplace/listing-detail-v36.css':'27ec2e9b04dfe93e3f8261e4608dbf044ec498a574a281029e76995d336e33ec',
+ 'tests/listing-detail-v36.browser.test.cjs':'4011bb7caec243ced51b669d060ec6ddfe18eece0a1ebc66d4d2d0daf4f30fbe'
 });
 exports.v4265ExactScopeExclusions=Object.freeze(Object.keys(v4265Files).map(p=>':(exclude)'+p));
 exports.v4264ExactScopeExclusions=Object.freeze(Object.keys(v4264Files).map(p=>':(exclude)'+p));
