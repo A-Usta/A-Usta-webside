@@ -128,10 +128,23 @@ window.addEventListener('click',event=>{
  button.replaceWith(link);
 },true);
 function installSellerChat(page,item,c){
+ const side=page.querySelector('.austa-final-side-card'),db=window.AUSTA_SUPABASE;
  const messages=[...page.querySelectorAll('.austa-final-message')];
- // Only one seller action should be visible in the standalone detail layout.
- if(page.classList.contains('austa-v426-fullpage'))messages.slice(1).forEach(node=>node.remove());
- const button=messages[0],side=page.querySelector('.austa-final-side-card'),db=window.AUSTA_SUPABASE;
+ // The V3.8 seller enhancer can append a second CTA after V3.6 has mounted.
+ // Keep exactly one actual action even when the later renderer re-runs.
+ if(page.classList.contains('austa-v426-fullpage')){
+  const dedupe=()=>{
+   const buttons=[...page.querySelectorAll('.austa-final-message')];
+   buttons.slice(1).forEach(node=>node.remove());
+  };
+  dedupe();
+  if(side&&!side.dataset.v426MessageDedup){
+   side.dataset.v426MessageDedup='1';
+   const observer=new MutationObserver(()=>{if(!page.isConnected){observer.disconnect();return;}dedupe();});
+   observer.observe(side,{childList:true,subtree:true});
+  }
+ }
+ const button=messages[0];
  if(!button||!side||button.dataset.v36Chat==='1')return;
  button.dataset.v36Chat='1';button.removeAttribute('data-austa-detail-share');button.classList.add('austa-v36-chat-button');button.textContent='Mesaj yaz';button.setAttribute('aria-label','Satıcıya mesaj yaz');
  if(page.classList.contains('austa-v426-fullpage')){
