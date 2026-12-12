@@ -137,3 +137,33 @@ test('V4.26.2 public promotion controls fail closed for non-owners and AZN uses 
   assert.match(js, /toLocaleString\('az-AZ'\)/);
   assert.match(js, /\+' ₼'/);
 });
+
+test('V4.26.2 standalone phone reveal intercepts old alert handler and yields a tel link', () => {
+  assert.match(js, /window\.addEventListener\('click',event=>\{/);
+  assert.match(js, /\.austa-v426-fullpage \[data-austa-phone\]/);
+  assert.match(js, /event\.stopImmediatePropagation\(\)/);
+  assert.match(js, /link\.href='tel:'\+dial/);
+  assert.match(js, /button\.replaceWith\(link\)/);
+  assert.match(css, /#austaV153COverlay/);
+  assert.match(css, /#austaAccountModal/);
+});
+
+test('V4.26.2 standalone messaging routes reuse the shared participant-checked inbox', () => {
+  assert.match(js, /messaging\.openThreadPage\(/);
+  assert.match(sellerMessaging, /openThreadPage:args=>openThread/);
+  assert.match(sellerMessaging, /austa_open_listing_conversation/);
+  assert.match(sellerMessaging, /austa_get_listing_messages/);
+  assert.match(sellerMessaging, /austa_send_listing_message/);
+  assert.match(sellerMessaging, /austaHeaderMessages/);
+  assert.match(sellerMessaging, /openInboxDialog\(true\)/);
+  assert.doesNotMatch(sellerMessaging, /\bservice_role\b/);
+});
+
+test('V4.26.2 gallery counter remains coupled to thumbnails through media transitions', () => {
+  assert.match(js, /data-v426-inline-count/);
+  assert.match(js, /counter\.textContent!==label/);
+  assert.match(js, /inline\.textContent!==label/);
+  assert.match(js, /data-austa-media-prev/);
+  assert.match(js, /data-austa-media-next/);
+  assert.match(css, /austa-v426-inline-count/);
+});
