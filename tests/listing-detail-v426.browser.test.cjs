@@ -107,11 +107,15 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
   await page.locator('.austa-v426-more').click();
   assert.equal(await page.locator('.austa-v426-clamp').evaluate(n=>n.classList.contains('expanded')),false);
 
+  // The presentation-only fixture does not load the separate router: mark
+  // its synthetic page as standalone for this exact phone regression.
+  await page.locator('#austaFinalListingPage').evaluate(node=>node.classList.add('austa-v426-fullpage'));
   await page.evaluate(()=>{window.__legacyPhoneAlert=false;document.addEventListener("click",event=>{if(event.target.closest("[data-phone]")){window.__legacyPhoneAlert=true;alert("Legacy phone alert");}},true);});
   await page.locator("[data-austa-phone]").click();
   assert.equal(await page.locator("[data-v426-call-link]").count(),1,"phone reveals inline with no separate popup");
   assert.match(await page.locator("[data-v426-call-link]").getAttribute("href"),/^tel:\+994/);
   assert.equal(await page.evaluate(()=>window.__legacyPhoneAlert),false,"old document phone alert is intercepted");
+  await page.locator('#austaFinalListingPage').evaluate(node=>node.classList.remove('austa-v426-fullpage'));
 
   for(const width of [1920,1536,1366,1280,1024,768,412,390,360,320]){
    await page.setViewportSize({width,height:900});
