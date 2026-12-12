@@ -4,9 +4,9 @@ exports.normalize=source=>{
  const currentDigest=createHash('sha256').update(source).digest('hex');
   if(currentDigest==='a13d8fb97c40b0d4270958d5f10d6206b7b5c7c5b7eb4375731b6379250cfb89'||currentDigest==='35bcaa7ce3879be23691fc597345e1193a07aeff1e3f7d117cd7b880296677a5'){
   assert.match(source,/const subtype=baseType==='service'&&\['leasing','insurance','sober_driver'\]\.includes\(data\.details\?\.service_category\)/);
-  assert.match(source,/c\\.expected!==baseType/);
-  assert.match(source,/const standalone=new URL\\(location\\.href\\)\\.searchParams\\.get\\('austa_detail'\\)==='1'/);
-  assert.match(source,/page\\.classList\\.add\\('austa-v426-fullpage'\\)/);
+  assert.match(source,/c\.expected!==baseType/);
+  assert.match(source,/const standalone=new URL\(location\.href\)\.searchParams\.get\('austa_detail'\)==='1'/);
+  assert.match(source,/page\.classList\.add\('austa-v426-fullpage'\)/);
   return source;
  }
  assert.equal(createHash('sha256').update(source).digest('hex'),'c64f2118cfd1e6cc9b385592b7efc1a069dffa373107e2fe1b871f41bcef3f4c','exact V4.25.2 TEST-aware listing route implementation');
