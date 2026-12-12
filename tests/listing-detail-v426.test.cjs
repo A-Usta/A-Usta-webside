@@ -167,3 +167,20 @@ test('V4.26.2 gallery counter remains coupled to thumbnails through media transi
   assert.match(js, /data-austa-media-next/);
   assert.match(css, /austa-v426-inline-count/);
 });
+
+test('V4.26.2 retains the real shared footer and mobile app section without cloning', () => {
+  assert.match(js, /getElementById\('mobileApp'\)/);
+  assert.match(js, /getElementById\('austaProfessionalFooter'\)/);
+  assert.match(js, /state\.footer=savePosition\(footer\)/);
+  assert.match(js, /state\.app=savePosition\(app\)/);
+  assert.match(js, /for\(const saved of \[state\.footer,state\.app\]\)/);
+  assert.match(html, /id="austaProfessionalFooter"/);
+  assert.match(html, /id="mobileApp"/);
+});
+
+test('V4.26.2 removes duplicate seller actions even if V3.8 inserts one after mount', () => {
+  assert.match(js, /const dedupe=\(\)=>\{/);
+  assert.match(js, /buttons\.slice\(1\)\.forEach\(node=>node\.remove\(\)\)/);
+  assert.match(js, /observer\.observe\(side,\{childList:true,subtree:true\}\)/);
+  assert.match(js, /button\.removeAttribute\('data-austa-detail-message'\)/);
+});
