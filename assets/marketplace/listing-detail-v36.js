@@ -402,6 +402,12 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
         : state.ad.next?.parentNode === state.ad.parent ? state.ad.next : null;
       state.ad.parent.insertBefore(state.ad.node, anchor);
     }
+    // Restore the original shared homepage components instead of duplicating them.
+    for(const saved of [state.footer,state.app]){
+      if(saved?.parent&&saved.node.parentNode!==saved.parent){
+        saved.parent.insertBefore(saved.node,saved.next?.parentNode===saved.parent?saved.next:null);
+      }
+    }
     page?.classList.remove('austa-v426-detail');
     if (state.fullPage && !state.bodyWasStandalone) document.body.classList.remove('austa-v426-document');
   }
@@ -428,6 +434,8 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
       bodyWasStandalone: document.body.classList.contains('austa-v426-document'),
       header: savePosition(header),
       ad: null,
+      app: null,
+      footer: null,
       resizeObserver: null,
       stage: null,
       refreshBackdrop: null
@@ -444,6 +452,12 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
     }
     updateHeaderHeight(page, state);
     moveAdIntoPage(page, state);
+    if(state.fullPage){
+      const app=document.getElementById('mobileApp');
+      const footer=document.getElementById('austaProfessionalFooter');
+      if(app){state.app=savePosition(app);body.append(app);}
+      if(footer){state.footer=savePosition(footer);body.append(footer);}
+    }
     return state;
   }
 
