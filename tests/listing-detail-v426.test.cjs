@@ -37,34 +37,34 @@ test('V4.26 is consolidated into the already-loaded V3.6 assets without new HTML
 });
 
 test('V4.26 positions the TOP advertisement after the shared header and before listing content', () => {
-  assert.match(v426, /body\\.insertBefore\\(ad, wrap\\)/);
-  assert.match(v426, /state\\.ad = \\{ node: ad, parent: state\\.header\\.parent, next: state\\.header\\.node \\}/);
-  assert.match(css, /#austaFinalListingPage\\.austa-v426-detail #austaV351TopAd/);
+  assert.match(v426, /body\.insertBefore\(ad, wrap\)/);
+  assert.match(v426, /state\.ad = \{ node: ad, parent: state\.header\.parent, next: state\.header\.node \}/);
+  assert.match(css, /#austaFinalListingPage\.austa-v426-detail #austaV351TopAd/);
 });
 
 test('listing card links open a safe standalone detail tab with the listing source and ID', () => {
   assert.match(cards, /target="_blank" rel="noopener" data-v425-detail-link/);
-  assert.match(cards, /target\\.searchParams\\.set\\('austa_detail','1'\\)/);
-  assert.match(cards, /window\\.open\\('about:blank','_blank'\\)/);
-  assert.match(cards, /target\\.opener=null/);
-  assert.match(cards, /target\\.location\\.replace\\(link\\.href\\)/);
+  assert.match(cards, /target\.searchParams\.set\('austa_detail','1'\)/);
+  assert.match(cards, /window\.open\('about:blank','_blank'\)/);
+  assert.match(cards, /target\.opener=null/);
+  assert.match(cards, /target\.location\.replace\(link\.href\)/);
 });
 
 test('V4.26 standalone router and legacy modal routes stay separate', () => {
-  assert.match(router, /searchParams\\.get\\('austa_detail'\\)\\s*===\\s*'1'/);
-  assert.match(router, /page\\.classList\\.add\\('austa-v426-fullpage'\\)/);
-  assert.match(router, /if\\(standalone\\)[\\s\\S]*?else\\{/);
-  assert.match(router, /page\\.setAttribute\\('aria-modal','true'\\)/);
-  assert.match(router, /body\\.style\\.overflow='hidden'/);
-  assert.match(v426, /body\\.classList\\.add\\('austa-v426-document'\\)/);
-  assert.match(v426, /document\\.body\\.classList\\.remove\\('austa-v426-document'\\)/);
-  assert.match(css, /body\\.austa-v426-document/);
-  assert.match(css, /#austaFinalListingPage\\.austa-v426-fullpage/);
+  assert.match(router, /searchParams\.get\('austa_detail'\)\s*===\s*'1'/);
+  assert.match(router, /page\.classList\.add\('austa-v426-fullpage'\)/);
+  assert.match(router, /if\(standalone\)[\s\S]*?else\{/);
+  assert.match(router, /page\.setAttribute\('aria-modal','true'\)/);
+  assert.match(router, /body\.style\.overflow='hidden'/);
+  assert.match(v426, /body\.classList\.add\('austa-v426-document'\)/);
+  assert.match(v426, /document\.body\.classList\.remove\('austa-v426-document'\)/);
+  assert.match(css, /body\.austa-v426-document/);
+  assert.match(css, /#austaFinalListingPage\.austa-v426-fullpage/);
 });
 
 test('V4.26 positions the TOP advertisement between the shared header and listing details', () => {
-  assert.match(v426, /body\\.insertBefore\\(ad, wrap\\)/);
-  assert.match(v426, /state\\.ad = \\{ node: ad, parent: state\\.header\\.parent, next: state\\.header\\.node \\}/);
+  assert.match(v426, /body\.insertBefore\(ad, wrap\)/);
+  assert.match(v426, /state\.ad = \{ node: ad, parent: state\.header\.parent, next: state\.header\.node \}/);
 });
 
 test('V4.26 reuses the loaded V3.6 detail actions and V3.8 seller/messaging module contracts', () => {
