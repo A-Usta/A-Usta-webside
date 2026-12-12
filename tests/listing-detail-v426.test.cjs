@@ -169,7 +169,8 @@ test('V4.26.2 gallery counter remains coupled to thumbnails through media transi
 });
 
 test('V4.26.2 retains the real shared footer and mobile app section without cloning', () => {
-  assert.match(js, /getElementById\('mobileApp'\)/);
+  assert.match(js, /getElementById\('austaMobilePromotion'\)/);
+  assert.doesNotMatch(js, /getElementById\('mobileApp'\)/);
   assert.match(js, /getElementById\('austaProfessionalFooter'\)/);
   assert.match(js, /state\.footer=savePosition\(footer\)/);
   assert.match(js, /state\.app=savePosition\(app\)/);
