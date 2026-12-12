@@ -35,6 +35,20 @@ test('V4.26 is consolidated into the already-loaded V3.6 assets without new HTML
   assert.match(cards, /searchParams\.set\('austa_detail','1'\)/);
 });
 
+test('V4.26 positions the TOP advertisement after the shared header and before listing content', () => {
+  assert.match(v426, /body\\.insertBefore\\(ad, wrap\\)/);
+  assert.match(v426, /state\\.ad = \\{ node: ad, parent: state\\.header\\.parent, next: state\\.header\\.node \\}/);
+  assert.match(css, /#austaFinalListingPage\\.austa-v426-detail #austaV351TopAd/);
+});
+
+test('listing card links open a safe standalone detail tab with the listing source and ID', () => {
+  assert.match(cards, /target="_blank" rel="noopener" data-v425-detail-link/);
+  assert.match(cards, /target\\.searchParams\\.set\\('austa_detail','1'\\)/);
+  assert.match(cards, /window\\.open\\('about:blank','_blank'\\)/);
+  assert.match(cards, /target\\.opener=null/);
+  assert.match(cards, /target\\.location\\.replace\\(link\\.href\\)/);
+});
+
 test('V4.26 reuses the loaded V3.6 detail actions and V3.8 seller/messaging module contracts', () => {
   assert.match(html, /assets\/marketplace\/listing-detail-v36\.js/);
   assert.match(html, /assets\/marketplace\/seller-messaging\.js/);

@@ -8,6 +8,7 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const css=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.css'),'utf8');
 const js=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.js'),'utf8');
+const cards=fs.readFileSync(path.join(root,'assets/marketplace/listing-cards.js'),'utf8');
 const screenshots=process.env.V36_SCREENSHOTS||process.env.RUNNER_TEMP||path.join(root,'..','artifacts');
 const description='Bu avtomobilin təsviri yalnız test fixture məlumatıdır. '.repeat(12);
 const html = `<!doctype html><html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
@@ -81,8 +82,20 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
     const ad=document.createElement('div');ad.id='austaV351TopAd';ad.className='v351-ad-host';ad.textContent='TEST reklam yerləşimi';
     top.insertBefore(ad,document.getElementById('austaMainHeader'));
   });
-  await page.waitForFunction(()=>document.querySelector('#austaV351TopAd')?.parentElement?.classList.contains('austa-final-page'));
+  await page.waitForFunction(()=>{
+    const header=document.querySelector('#austaMainHeader');
+    const ad=document.querySelector('#austaV351TopAd');
+    const wrap=document.querySelector('.austa-final-wrap');
+    return header?.parentElement?.classList.contains('austa-final-top') &&
+      ad?.parentElement?.classList.contains('austa-final-page') &&
+      Boolean(header.compareDocumentPosition(ad)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+      Boolean(ad.compareDocumentPosition(wrap)&Node.DOCUMENT_POSITION_FOLLOWING);
+  });
   assert.equal(await page.locator('#austaV351TopAd').locator('xpath=..').getAttribute('class'),'austa-final-page');
+  assert.deepEqual(await page.locator('#austaV351TopAd').evaluate(ad=>({
+    headerBefore:ad.previousElementSibling?.classList.contains('austa-final-top'),
+    listingAfter:ad.nextElementSibling?.classList.contains('austa-final-wrap')
+  })),{headerBefore:true,listingAfter:true},'TOP ad must be between the existing header and listing details');
   assert.match(await page.locator('.austa-final-title').innerText(),/2006 il/);
   assert.match(await page.locator('.austa-final-title').innerText(),/247 000 km/);
   assert.equal(await page.locator('.austa-v426-backdrop').count(),1);
@@ -116,4 +129,52 @@ test('V4.26 Chromium detail shell, sticky layout, gallery backdrop and teardown 
   await page.evaluate(()=>document.querySelector('#austaFinalListingPage').remove());
   await page.waitForFunction(()=>{const h=document.querySelector('#austaMainHeader'),a=document.querySelector('#austaV351TopAd');return h?.parentElement===document.body&&a?.parentElement===document.body&&a.nextElementSibling===h;});
  }finally{await browser.close();if(typeof server!=='undefined')await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('real listing card opens a new tab with exact listing ID, source and standalone flag',async()=>{
+ const cardServer=http.createServer((_req,res)=>{
+  res.writeHead(200,{'content-type':'text/html; charset=utf-8'});
+  res.end('<!doctype html><html lang="az"><meta charset="utf-8"><title>A-USTA test listing</title><body>TEST detail destination</body></html>');
+ });
+ await new Promise(resolve=>cardServer.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  browser=await chromium.launch({executablePath:process.env.AUSTA_CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+  const page=await browser.newPage({viewport:{width:1280,height:900}});
+  const origin='http://127.0.0.1:'+cardServer.address().port;
+  await page.goto(origin+'/?home=1');
+  await page.evaluate(()=>{
+   window.AUSTA_MARKETPLACE_CARD_DATA={source:type=>type==='cars'||type==='rent'?'vehicle':'marketplace',heart:()=>''};
+   window.AUSTA_LISTING_DETAIL={url:(id,source)=>{
+    const url=new URL(location.href);url.searchParams.set('listing',id);url.searchParams.set('source',source);url.hash='';return url.href;
+   }};
+   window.AUSTA_VEHICLE_VIN={valid:()=>false};
+  });
+  await page.addScriptTag({content:cards});
+  const id='v426-card-open-10001';
+  await page.evaluate(listing=>{
+   document.body.insertAdjacentHTML('beforeend',window.AUSTA_LISTING_CARDS.render('cars',{
+    id:listing,listing_type:'sale',brand:'Mercedes-Benz',model:'B 200',year:2006,price:10300,region:'Bakı'
+   }));
+  },id);
+  const link=page.locator('a[data-v425-detail-link]');
+  assert.equal(await link.getAttribute('target'),'_blank');
+  assert.equal(await link.getAttribute('rel'),'noopener');
+  const href=new URL(await link.getAttribute('href'));
+  assert.equal(href.searchParams.get('listing'),id);
+  assert.equal(href.searchParams.get('source'),'vehicle');
+  assert.equal(href.searchParams.get('austa_detail'),'1');
+  const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()]);
+  await popup.waitForLoadState('domcontentloaded');
+  const opened=new URL(popup.url());
+  assert.equal(opened.searchParams.get('listing'),id);
+  assert.equal(opened.searchParams.get('source'),'vehicle');
+  assert.equal(opened.searchParams.get('austa_detail'),'1');
+  assert.equal(await popup.evaluate(()=>window.opener===null),true,'new detail tab must not retain a window.opener reference');
+  await popup.close();
+ }finally{
+  if(browser)await browser.close();
+  await new Promise(resolve=>cardServer.close(resolve));
+ }
 });
