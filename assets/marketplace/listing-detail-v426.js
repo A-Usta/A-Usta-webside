@@ -95,6 +95,66 @@
     body.insertBefore(ad, wrap);
   }
 
+  function breadcrumb(page) {
+    if (page.dataset.v426Breadcrumb) return;
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
+    const id = url.searchParams.get('listing') || hash.get('listing');
+    const source = url.searchParams.get('source') || hash.get('source') || 'vehicle';
+    if (!id || !window.AUSTA_LISTING_DETAIL?.lookup) return;
+    page.dataset.v426Breadcrumb = 'pending';
+
+    Promise.resolve(window.AUSTA_LISTING_DETAIL.lookup(id, source)).then(result => {
+      if (!page.isConnected || !enabled() || !page.querySelector('.austa-v36-heading-row')) return;
+      const item = result?.listing;
+      if (!item) {
+        page.dataset.v426Breadcrumb = 'empty';
+        return;
+      }
+      const brand = typeof item.brand === 'string' ? item.brand.trim() : '';
+      const model = typeof item.model === 'string' ? item.model.trim() : '';
+      if (!brand && !model) {
+        page.dataset.v426Breadcrumb = 'empty';
+        return;
+      }
+
+      const type = item.listing_type === 'rent' || item.category === 'rent' ? 'rent' : 'cars';
+      const nav = document.createElement('nav');
+      nav.className = 'austa-v426-breadcrumb';
+      nav.setAttribute('aria-label', 'Marka və model');
+      const parts = [];
+      const makeLink = (label, filters) => {
+        const link = document.createElement('a');
+        link.href = '#austaV151Marketplace';
+        link.textContent = label;
+        link.addEventListener('click', event => {
+          event.preventDefault();
+          const marketplace = window.AUSTA_V151_MARKETPLACE;
+          if (typeof marketplace?.openCategory !== 'function') return;
+          // Close the detail overlay first, then use the existing category filter route.
+          window.AUSTA_LISTING_DETAIL?.close?.();
+          marketplace.openCategory(type, filters);
+        });
+        return link;
+      };
+      if (brand) parts.push(makeLink(brand, { brand }));
+      if (model) parts.push(makeLink(model, brand ? { brand, model } : { model }));
+      parts.forEach((link, index) => {
+        if (index) {
+          const separator = document.createElement('span');
+          separator.textContent = '·';
+          separator.setAttribute('aria-hidden', 'true');
+          nav.append(separator);
+        }
+        nav.append(link);
+      });
+      page.querySelector('.austa-v36-heading-row')?.before(nav);
+      page.dataset.v426Breadcrumb = 'ready';
+    }).catch(() => {
+      if (page.isConnected) page.dataset.v426Breadcrumb = 'unavailable';
+    });
+  }
+
   function facts(page) {
     if (!page.classList.contains('austa-v168a-detail') || page.dataset.v426Facts) return;
     const title = page.querySelector('.austa-final-title');
@@ -197,6 +257,7 @@
 
       page.classList.add('austa-v426-detail');
       facts(page);
+      breadcrumb(page);
       gallery(page);
       more(page);
     }
