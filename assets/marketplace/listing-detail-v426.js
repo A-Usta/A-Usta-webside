@@ -111,14 +111,21 @@
         page.dataset.v426Breadcrumb = 'empty';
         return;
       }
-      const brand = typeof item.brand === 'string' ? item.brand.trim() : '';
-      const model = typeof item.model === 'string' ? item.model.trim() : '';
+      const details = item.details && typeof item.details === 'object' && !Array.isArray(item.details) ? item.details : {};
+      const brandValue = typeof item.brand === 'string' ? item.brand : details.brand;
+      const modelValue = typeof item.model === 'string' ? item.model : details.model;
+      const brand = typeof brandValue === 'string' ? brandValue.trim() : '';
+      const model = typeof modelValue === 'string' ? modelValue.trim() : '';
       if (!brand && !model) {
         page.dataset.v426Breadcrumb = 'empty';
         return;
       }
 
-      const type = item.listing_type === 'rent' || item.category === 'rent' ? 'rent' : 'cars';
+      const type = source === 'vehicle' ? (item.listing_type === 'rent' ? 'rent' : 'cars') : source === 'marketplace' ? item.category : source === 'service_provider' ? item.provider_type : source === 'auto_dealer' ? 'dealer' : '';
+      if (typeof type !== 'string' || !type.trim()) {
+        page.dataset.v426Breadcrumb = 'unavailable';
+        return;
+      }
       const nav = document.createElement('nav');
       nav.className = 'austa-v426-breadcrumb';
       nav.setAttribute('aria-label', 'Marka və model');
