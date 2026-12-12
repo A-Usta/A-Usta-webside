@@ -39,9 +39,33 @@ function login(){document.getElementById('headerAccountLink')?.click();}
 function status(box,text,error=false){if(box){box.textContent=text;box.dataset.kind=error?'error':'info';}}
 function messageNotice(text,error=true){if(activeDialog?.isConnected){status(activeDialog.querySelector('[data-chat-status]'),text,error);return;}const d=installDialog();activeDialog=d;d.querySelector('[data-chat-title]').textContent='Mesajlaşma';status(d.querySelector('[data-chat-status]'),text,error);d.showModal();}
 function installDialog(pageMode=false){
- const d=document.createElement('dialog');d.className='austa-v38-chat'+(pageMode?' austa-v426-messages-page':'');d.setAttribute('aria-label','Elan üzrə mesajlaşma');
+ const d=document.createElement(pageMode?'section':'dialog');d.className='austa-v38-chat'+(pageMode?' austa-v426-messages-page austa-v4263-messages-route':'');d.setAttribute('aria-label','Elan üzrə mesajlaşma');
+ if(pageMode){d.setAttribute('role','main');d.setAttribute('aria-label','Mesajlar səhifəsi');}
  d.innerHTML='<header><div><h2 data-chat-title>Elan üzrə söhbət</h2><p data-chat-subtitle></p></div><button type="button" data-chat-close aria-label="Bağla">×</button></header><div class="austa-v38-chat-messages" data-chat-messages aria-live="polite"></div><p data-chat-status role="status"></p><form data-chat-form><label class="austa-v38-chat-compose"><span class="austa-v38-sr">Mesajınız</span><textarea name="body" maxlength="4000" required placeholder="Mesajınızı yazın"></textarea><button type="submit">Göndər</button></label></form>';
- document.body.append(d);d.querySelector('[data-chat-close]').onclick=()=>d.close();d.addEventListener('close',()=>{clearInterval(threadTimer);threadTimer=null;if(threadChannel){void db()?.removeChannel?.(threadChannel);threadChannel=null;}if(activeDialog===d)activeDialog=null;d.remove();},{once:true});return d;
+ if(pageMode){
+  const layout=document.createElement('div');layout.className='austa-v4263-chat-layout';
+  const list=document.createElement('aside');list.className='austa-v4263-chat-sidebar';list.innerHTML='<h3>Mesajlar</h3><div data-austa-message-inbox></div>';
+  const center=document.createElement('div');center.className='austa-v4263-chat-center';
+  const listing=document.createElement('aside');listing.className='austa-v4263-chat-listing';listing.setAttribute('aria-label','Elan haqqında');
+  for(const selector of ['[data-chat-messages]','[data-chat-status]','[data-chat-form]']){const node=d.querySelector(selector);if(node)center.append(node);}
+  layout.append(list,center,listing);d.append(layout);
+  d.show=()=>{
+   d.open=true;d.hidden=false;const url=new URL(location.href);url.searchParams.set('austa_messages','1');
+   history.pushState({austaMessages:true},'',url);document.body.classList.add('austa-v4263-messages-visible');
+  };
+  d.close=()=>{
+   if(!d.isConnected)return;d.open=false;d.dispatchEvent(new Event('close'));document.body.classList.remove('austa-v4263-messages-visible');
+  };
+  const onBack=()=>{if(d.isConnected)d.close();};
+  window.addEventListener('popstate',onBack);
+  d.addEventListener('close',()=>window.removeEventListener('popstate',onBack),{once:true});
+  mountInbox(list.querySelector('[data-austa-message-inbox]'));
+ }
+ document.body.append(d);
+ d.querySelector('[data-chat-close]').onclick=()=>{
+  if(pageMode&&history.state?.austaMessages)history.back();else d.close();
+ };
+ d.addEventListener('close',()=>{clearInterval(threadTimer);threadTimer=null;if(threadChannel){void db()?.removeChannel?.(threadChannel);threadChannel=null;}if(activeDialog===d)activeDialog=null;d.remove();},{once:true});return d;
 }
 function paintMessages(d,rows,userId){
  const host=d.querySelector('[data-chat-messages]'),wasBottom=host.scrollHeight-host.scrollTop-host.clientHeight<80;
@@ -63,7 +87,16 @@ async function openThread({conversationId,source,listingId,title,begin=false,pre
  if(!id)throw new Error('Söhbət identifikatoru yoxdur.');
  if(activeDialog?.isConnected)activeDialog.close();
  const d=installDialog(pageMode);activeDialog=d;d.dataset.conversationId=id;d.querySelector('[data-chat-title]').textContent=title||'Elan üzrə söhbət';d.querySelector('[data-chat-subtitle]').textContent=`${label(source)}${listingId?' · Elan '+listingId.slice(0,8):''}`;status(d.querySelector('[data-chat-status]'),'Yüklənir…');
- if(preview){const panel=document.createElement('aside');panel.className='austa-v425-chat-listing';if(preview.photo){const img=document.createElement('img');img.src=preview.photo;img.alt='Elanın şəkli';panel.append(img);}const info=document.createElement('div');const name=document.createElement('strong');name.textContent=title||'Elan';const price=document.createElement('p');price.textContent=preview.price||'';info.append(name,price);panel.append(info);const messages=d.querySelector('[data-chat-messages]');messages.before(panel);d.classList.add('austa-v425-chat-with-listing');}
+ if(preview){const panel=document.createElement('aside');panel.className='austa-v425-chat-listing';if(preview.photo){const img=document.createElement('img');img.src=preview.photo;img.alt='Elanın şəkli';panel.append(img);}const info=document.createElement('div');const name=document.createElement('strong');name.textContent=title||'Elan';const price=document.createElement('p');price.textContent=preview.price||'';info.append(name,price);panel.append(info);const messages=d.querySelector('[data-chat-messages]');if(pageMode){
+   const aside=d.querySelector('.austa-v4263-chat-listing');
+   if(aside){
+    aside.append(panel);
+    const go=document.createElement('button');go.type='button';go.className='austa-v4263-listing-link';go.textContent='Elana keç';
+    go.onclick=()=>{if(history.state?.austaMessages)history.back();else d.close();};
+    aside.append(go);
+   }
+  }else messages.before(panel);
+  d.classList.add('austa-v425-chat-with-listing');}
  d.querySelector('[data-chat-form]').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),body=form.elements.body.value.trim();if(!body)return;button.disabled=true;status(d.querySelector('[data-chat-status]'),'Mesaj göndərilir…');if(!form.dataset.requestId)form.dataset.requestId=crypto.randomUUID();try{const sent=await client.rpc('austa_send_listing_message',{p_conversation_id:id,p_client_message_id:form.dataset.requestId,p_body:body});if(sent.error)throw new Error('Mesaj saxlanmadı. Yenidən cəhd edin.');form.reset();delete form.dataset.requestId;status(d.querySelector('[data-chat-status]'),'Mesaj göndərildi.');await loadThread(d,id,client);}catch(error){status(d.querySelector('[data-chat-status]'),error.message||'Mesaj göndərilmədi.',true);}finally{button.disabled=false;}};
  if(pageMode){
   d.querySelector('[data-chat-title]').textContent='Mesajlar · '+(title||'Elan üzrə söhbət');
@@ -79,7 +112,7 @@ async function refreshInbox(host){
  if(!session.data?.session?.user?.id){host.innerHTML='<p class="austa-v38-inbox-note">Mesajlarınıza baxmaq üçün hesabınıza daxil olun.</p><button type="button" class="austa-v39-btn primary" data-message-login>Daxil ol</button>';host.querySelector('[data-message-login]').onclick=login;return;}
  const result=await client.rpc('austa_list_listing_conversations');if(result.error){host.innerHTML='<p class="austa-v38-inbox-note" role="alert">Söhbətləri yükləmək mümkün olmadı.</p><button type="button" class="austa-v39-btn" data-message-refresh>Yenilə</button>';host.querySelector('[data-message-refresh]').onclick=()=>void refreshInbox(host);return;}
  const rows=Array.isArray(result.data)?result.data:[];if(!rows.length){host.innerHTML='<p class="austa-v38-inbox-note">Hələ mesajlaşmanız yoxdur. Elan səhifəsində “Mesaj yaz” düyməsi ilə söhbət başlada bilərsiniz.</p>';return;}
- const section=document.createElement('div');section.className='austa-v38-inbox-list';rows.forEach(row=>{const button=document.createElement('button');button.type='button';button.className='austa-v38-inbox-row';const title=document.createElement('strong'),preview=document.createElement('span'),meta=document.createElement('small');title.textContent=`${label(row.listing_source)}${row.public_number?` · Elan № ${row.public_number}`:''}`;preview.textContent=row.last_message||'Söhbət açılıb';meta.textContent=`${new Date(row.last_message_at).toLocaleString('az-AZ',{dateStyle:'short',timeStyle:'short'})}${Number(row.unread_count)>0?` · ${row.unread_count} oxunmamış`:''}`;button.append(title,preview,meta);button.onclick=()=>void openThread({conversationId:row.conversation_id,source:row.listing_source,listingId:row.listing_id,title:title.textContent});section.append(button);});host.replaceChildren(section);
+ const section=document.createElement('div');section.className='austa-v38-inbox-list';rows.forEach(row=>{const button=document.createElement('button');button.type='button';button.className='austa-v38-inbox-row';const title=document.createElement('strong'),preview=document.createElement('span'),meta=document.createElement('small');title.textContent=`${label(row.listing_source)}${row.public_number?` · Elan № ${row.public_number}`:''}`;preview.textContent=row.last_message||'Söhbət açılıb';meta.textContent=`${new Date(row.last_message_at).toLocaleString('az-AZ',{dateStyle:'short',timeStyle:'short'})}${Number(row.unread_count)>0?` · ${row.unread_count} oxunmamış`:''}`;button.append(title,preview,meta);button.onclick=()=>void openThread({conversationId:row.conversation_id,source:row.listing_source,listingId:row.listing_id,title:title.textContent,pageMode:Boolean(host.closest('.austa-v4263-chat-layout'))});section.append(button);});host.replaceChildren(section);
 }
 async function refreshBadge(){
  const client=db();const host=document.querySelector('[data-austa-unread-badge]');if(!client?.auth||!client?.rpc||!host)return;
