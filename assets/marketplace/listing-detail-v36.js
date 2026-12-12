@@ -499,6 +499,8 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
   function restore(state, page) {
     if (!state) return;
     state.resizeObserver?.disconnect();
+    state.contactObserver?.disconnect();
+    for(const property of ['--austa-v4266-height','--austa-v4266-gallery-offset','--austa-v4266-side-offset'])page?.style.removeProperty(property);
     state.stage?.removeEventListener('load', state.refreshBackdrop, true);
     if (state.header?.parent && state.header.node.parentNode !== state.header.parent) {
       state.header.parent.insertBefore(
@@ -529,6 +531,44 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
       '--austa-v426-header',
       (top.getBoundingClientRect().height || 108) + 'px'
     );
+  }
+
+  // Align the main media and contact surface in their normal desktop flow.
+  // Measure intrinsic contact content, not the stretched card, so resizing can
+  // shrink the layout again. Fullscreen and narrow viewports keep their own CSS.
+  function alignContact(page,state) {
+    if(!state.fullPage||window.innerWidth<=900)return;
+    const main=page.querySelector('.austa-final-main');
+    const gallery=main?.querySelector('.austa-final-gallery');
+    const media=gallery?.querySelector('.austa-final-main-media');
+    const sticky=page.querySelector('.austa-final-side-sticky');
+    const card=sticky?.querySelector('.austa-final-side-card:has(.austa-v4265-contact-content)');
+    if(!main||!gallery||!media||!sticky||!card||gallery.classList.contains('austa-v425-gallery-open'))return;
+    if(typeof ResizeObserver==='function'){
+      if(!state.contactObserver)state.contactObserver=new ResizeObserver(()=>alignContact(page,state));
+      for(const node of [main,media,sticky,card,...card.children])state.contactObserver.observe(node);
+    }
+    const pixels=value=>parseFloat(value)||0;
+    const cardStyle=getComputedStyle(card);
+    const children=[...card.children].filter(node=>getComputedStyle(node).display!=='none');
+    const naturalHeight=children.reduce((sum,node)=>{
+      const style=getComputedStyle(node);
+      return sum+node.getBoundingClientRect().height+pixels(style.marginTop)+pixels(style.marginBottom);
+    },0)+Math.max(0,children.length-1)*pixels(cardStyle.rowGap)+pixels(cardStyle.paddingTop)+pixels(cardStyle.paddingBottom)+pixels(cardStyle.borderTopWidth)+pixels(cardStyle.borderBottomWidth);
+    const width=media.getBoundingClientRect().width;
+    if(!width||!naturalHeight)return;
+    const height=Math.ceil(Math.max(naturalHeight,Math.min(520,Math.max(260,width*9/16))));
+    const galleryTop=media.getBoundingClientRect().top-main.getBoundingClientRect().top-pixels(getComputedStyle(gallery).marginTop);
+    const sideTop=card.getBoundingClientRect().top-sticky.getBoundingClientRect().top;
+    const values={
+      '--austa-v4266-height':height,
+      '--austa-v4266-gallery-offset':Math.max(0,sideTop-galleryTop),
+      '--austa-v4266-side-offset':Math.max(0,galleryTop-sideTop)
+    };
+    for(const [property,value] of Object.entries(values)){
+      const next=Math.round(value*100)/100+'px';
+      if(page.style.getPropertyValue(property)!==next)page.style.setProperty(property,next);
+    }
   }
 
   function moveShell(page) {
@@ -785,6 +825,7 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
       breadcrumb(page);
       gallery(page);
       more(page);
+      alignContact(page,state);
     }
   }
 
