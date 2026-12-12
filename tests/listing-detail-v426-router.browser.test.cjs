@@ -49,7 +49,7 @@ test('router mounts a standalone document only with austa_detail=1 and retains t
     assert.equal(await page.locator('#homepage-shell').evaluate(n=>getComputedStyle(n).display),'none');
     await page.waitForFunction(()=>{
      const header=document.querySelector('#austaMainHeader'),ad=document.querySelector('#austaV351TopAd'),wrap=document.querySelector('.austa-final-wrap');
-     return header?.parentElement?.classList.contains('austa-final-top')&&ad?.parentElement?.classList.contains('austa-final-page')&&wrap&&Boolean(header.compareDocumentPosition(ad)&Node.DOCUMENT_POSITION_FOLLOWING)&&Boolean(ad.compareDocumentPosition(wrap)&Node.DOCUMENT_POSITION_FOLLOWING);
+     return header?.parentElement?.classList.contains('austa-final-top')&&ad?.parentElement?.classList.contains('austa-final-page')&&wrap&&Boolean(ad.compareDocumentPosition(header)&Node.DOCUMENT_POSITION_FOLLOWING)&&Boolean(header.compareDocumentPosition(wrap)&Node.DOCUMENT_POSITION_FOLLOWING);
     });
    }else{
     assert.equal(await page.locator('#austaFinalListingPage').evaluate(n=>n.classList.contains('austa-v426-fullpage')),false);
