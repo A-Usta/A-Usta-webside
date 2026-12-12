@@ -68,7 +68,7 @@ async function installContactAndPromotions(page,item,c){
  const side=page.querySelector('.austa-final-side-card');if(!side)return;
  if(page.classList.contains('austa-v426-fullpage')){
   const actions=page.querySelector('.austa-v36-title-actions');
-  if(actions&&actions.parentElement!==side)side.prepend(actions);
+  if(actions&&actions.nextElementSibling!==side)side.before(actions);
  }
  const phone=side.querySelector('[data-austa-phone]');
  if(phone&&!phone.dataset.v426PhoneLayout){
@@ -135,7 +135,7 @@ async function installContactAndPromotions(page,item,c){
    control.remove();
   }
   for(const control of page.querySelectorAll('button,a')){
-   if(control.closest('.austa-v158-promotion-actions')&&/^Elanı idarə et$/i.test(control.textContent.trim()))control.remove();
+   if(/^Elanı idarə et$/i.test(control.textContent.trim()))control.remove();
   }
  }
  if(!page.querySelector('.austa-v36-promotion-card')){
@@ -144,15 +144,13 @@ async function installContactAndPromotions(page,item,c){
   side.insertAdjacentElement('afterend',card);
   const catalog=window.AUSTA_PROMOTION_V157?.catalog;
   if(!c.valid())return;
-  // These are the established A-USTA V158 icon glyphs, not replacement artwork.
-  const existingIcons={boost:'🚀',vip:'♛',premium:'◆'};
   for(const type of ['boost','vip','premium']){
    const pack=catalog?.[type],plans=Array.isArray(pack?.plans)?pack.plans:[];
    const prices=plans.map(p=>p.price).filter(n=>Number.isFinite(n)&&n>=0);
    const button=actionButton('',{'data-v36-promotion':type,'class':'austa-v4265-promotion'});
    const icon=document.createElement('span');icon.className='austa-v158-promo-icon';icon.setAttribute('aria-hidden','true');
    // Read the icon from the platform's current V157 catalogue.
-   icon.textContent=pack?.icon||existingIcons[type];
+   icon.textContent=pack?.icon||'';
    const label=document.createElement('strong');label.textContent=pack?.name||({boost:'İrəli çək',vip:'VIP',premium:'Premium'})[type];
    const price=document.createElement('small');price.textContent=prices.length?Math.min(...prices).toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼-dan':'Tarif məlumatı yoxdur';
    button.append(icon,label,price);
