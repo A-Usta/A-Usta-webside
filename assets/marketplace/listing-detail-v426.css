@@ -18,3 +18,21 @@
 }
 #austaFinalListingPage.austa-v426-detail .austa-final-title{order:1}
 #austaFinalListingPage.austa-v426-detail .austa-v36-title-actions{order:2}
+
+#austaFinalListingPage.austa-v426-detail .austa-v426-breadcrumb{
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+  margin:0 0 8px!important;
+  color:#8a929b!important;
+  font-size:12px!important;
+  font-weight:400!important;
+}
+#austaFinalListingPage.austa-v426-detail .austa-v426-breadcrumb a{
+  color:#7b8793!important;
+  text-decoration:underline!important;
+  text-underline-offset:2px!important;
+}
+#austaFinalListingPage.austa-v426-detail .austa-v426-breadcrumb a:hover{
+  color:#176244!important;
+}
