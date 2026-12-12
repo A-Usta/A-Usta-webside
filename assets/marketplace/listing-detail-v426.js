@@ -67,8 +67,8 @@
     };
 
     page.classList.add('austa-v426-detail');
-    top.replaceChildren(header);
-    page.querySelector('.austa-final-back')?.remove();
+    const back = top.querySelector('.austa-final-back');
+    top.replaceChildren(...(back ? [back, header] : [header]));
 
     if (typeof ResizeObserver === 'function') {
       state.resizeObserver = new ResizeObserver(() => updateHeaderHeight(page, state));
