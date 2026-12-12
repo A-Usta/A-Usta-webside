@@ -93,16 +93,25 @@ async function installContactAndPromotions(page,item,c){
  if(!price&&!side.querySelector('.austa-v36-no-price')){const note=document.createElement('div');note.className='austa-v36-no-price';note.textContent='Qiymət məlumatı əlavə edilməyib';side.prepend(note);}
  const place=item.region||'';if(place&&!side.querySelector('.austa-v36-seller-place')){const p=document.createElement('div');p.className='austa-v36-seller-place';p.textContent=place;side.querySelector('[data-professional-seller]')?.insertAdjacentElement('afterend',p);}
  if(page.classList.contains('austa-v426-fullpage')&&!side.querySelector('.austa-v4264-statuses')){
-  const active=[['credit_available','Kredit','%','credit'],['barter_available','Barter','↔','barter']].filter(([field])=>item[field]===true);
+  const active=[['credit_available','Kredit','credit'],['barter_available','Barter','barter']].filter(([field])=>item[field]===true);
   if(active.length){
    const badges=document.createElement('div');badges.className='austa-v4264-statuses';
-   for(const [,label,icon,type] of active){
+   // Icons are reused from the existing homepage card renderer.
+   const renderer=window.AUSTA_LISTING_CARDS;
+   const rendered=typeof renderer?.attributes==='function'?renderer.attributes('cars',{...item,listing_type:'sale'}):'';
+   const template=document.createElement('div');template.innerHTML=rendered;
+   for(const [,label,type] of active){
+    const original=template.querySelector('.austa-card-attribute.'+type+' svg');
+    if(!original)continue;
     const tag=document.createElement('span');tag.className='austa-v4264-status austa-v4264-status-'+type;
-    const glyph=document.createElement('span');glyph.className='austa-v4264-status-icon';glyph.textContent=icon;glyph.setAttribute('aria-hidden','true');
+    const glyph=document.createElement('span');glyph.className='austa-v4264-status-icon';
+    glyph.append(original.cloneNode(true));glyph.setAttribute('aria-hidden','true');
     tag.append(glyph,document.createTextNode(label));badges.append(tag);
    }
+   if(badges.childElementCount){
    const line=side.querySelector('.austa-v36-price-line');
    if(line)line.after(badges);else side.prepend(badges);
+   }
   }
  }
  if(page.classList.contains('austa-v426-fullpage')){
