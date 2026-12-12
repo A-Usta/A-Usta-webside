@@ -93,6 +93,16 @@ async function installContactAndPromotions(page,item,c){
  }
  if(!price&&!side.querySelector('.austa-v36-no-price')){const note=document.createElement('div');note.className='austa-v36-no-price';note.textContent='Qiymət məlumatı əlavə edilməyib';side.prepend(note);}
  const place=item.region||'';if(place&&!side.querySelector('.austa-v36-seller-place')){const p=document.createElement('div');p.className='austa-v36-seller-place';p.textContent=place;side.querySelector('[data-professional-seller]')?.insertAdjacentElement('afterend',p);}
+ if(page.classList.contains('austa-v426-fullpage')){
+  const seller=side.querySelector('.austa-final-seller');
+  if(seller&&!seller.closest('.austa-v4264-seller')){
+   const panel=document.createElement('div');panel.className='austa-v4264-seller';
+   seller.before(panel);panel.append(seller);
+   const place=side.querySelector('.austa-v36-seller-place');if(place)panel.append(place);
+   const joined=side.querySelector('.austa-v38-seller-joined');if(joined)panel.append(joined);
+  }
+  for(const heading of side.querySelectorAll('.austa-final-section-title'))if(heading.textContent.trim()==='Satıcı və əlaqə')heading.remove();
+ }
  if(!page.querySelector('.austa-v36-promotion-card')){
   const card=document.createElement('section');card.className='austa-final-side-card austa-v36-promotion-card';card.innerHTML='<h2 class="austa-final-section-title">Elanı irəli çəkin</h2><p>Aktivləşdirmə yalnız elan sahibinə məxsusdur.</p><button type="button" data-v36-promotion="boost"><strong><i aria-hidden="true" class="austa-v4263-icon austa-v4263-boost"></i>İrəli çək</strong><small>Yalnız elan sahibi</small></button><button type="button" data-v36-promotion="vip"><strong><i aria-hidden="true" class="austa-v4263-icon austa-v4263-vip"></i>VIP</strong><small>Yalnız elan sahibi</small></button><button type="button" data-v36-promotion="premium"><strong><i aria-hidden="true" class="austa-v4263-icon austa-v4263-premium"></i>Premium</strong><small>Yalnız elan sahibi</small></button>';
   side.insertAdjacentElement('afterend',card);
