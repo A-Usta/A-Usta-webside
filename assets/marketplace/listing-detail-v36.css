@@ -660,3 +660,10 @@ body.austa-v426-document #austaMobilePromotion .austa-contact-copy p{font-size:1
 #austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic .austa-vip-letter{stroke-width:.25}
 #austaFinalListingPage .austa-v4265-promotion small,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotions .austa-v4265-promotion small{color:#52606d!important;cursor:pointer;transition:color .15s ease}
 #austaFinalListingPage .austa-v4265-promotion:is(:hover,:focus-visible) small,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotions .austa-v4265-promotion:is(:hover,:focus-visible) small{color:#2876ce!important}
+
+/* V4.26.8: top-align contact information within the gallery-height card. */
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card:has(.austa-v4265-contact-content){display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:10px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-contact-content{flex:0 0 auto!important;justify-content:flex-start!important;align-self:stretch!important;gap:12px!important;margin:0!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card:has(.austa-v4265-contact-content)>[data-professional-seller]:empty{display:none!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-contact-content .austa-v4264-seller{padding:12px 62px 10px 0!important;margin:0!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4264-seller :is(.austa-v36-seller-place,.austa-v38-seller-joined){margin:5px 0 0!important;line-height:1.45!important}
