@@ -42,6 +42,7 @@ await page.addScriptTag({content:js});await page.evaluate(()=>document.body.appe
    assert.equal(await page.locator('[data-v36-promotion] .austa-v4263-icon').count(),3);
    assert.equal(await page.locator('[data-v36-promotion="vip"] svg .austa-vip-letter').count(),1);
    assert.equal(await page.locator('[data-v36-promotion="premium"] svg .austa-crown-cutout').count(),1);
+   for(const type of ['vip','premium']){const svg=page.locator('[data-v36-promotion="'+type+'"] svg');assert.equal(await svg.getAttribute('viewBox'),'0 0 24 24');assert.equal(await svg.locator('.austa-promo-face').count(),1);assert.equal(await svg.locator('.austa-promo-facet').count(),1);assert.equal(await svg.isVisible(),true);const box=await svg.boundingBox();assert.ok(box.width>=21&&box.height>=21,'professional badge has a clear visible size');}
    assert.equal(await page.locator('.austa-v36-promotion-card').isVisible(),true,'owner sees the three existing promotion entry points');
    assert.equal(await page.locator('[data-owner-vip]').count(),1,'existing owner promotion control remains in the DOM');
    assert.match(await page.locator('[data-v36-listing-metadata]').innerText(),/№ 1254565[\s\S]*Baxışların sayı: 12 817[\s\S]*Yeniləndi: 18\.11\.2026 16:00/);

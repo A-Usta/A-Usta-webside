@@ -652,12 +652,13 @@ body.austa-v426-document #austaMobilePromotion .austa-contact-copy p{font-size:1
 @media(max-width:420px){#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions{flex-wrap:wrap!important;gap:4px 10px!important}#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions button,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions .austa-v36-favorite::after{font-size:14px!important}#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions .austa-v36-favorite{font-size:22px!important}}
 
 /* V4.26.8: original listing badge icons and clickable tariff prices. */
-#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic{width:21px!important;height:21px!important;flex:0 0 21px!important;clip-path:none!important;background:transparent!important;filter:none!important;display:inline-grid!important;place-items:center;color:#f2c200}
-#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic.austa-v4263-vip{color:#df2638}
+#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic{width:24px!important;height:24px!important;flex:0 0 24px!important;clip-path:none!important;background:transparent!important;filter:none!important;display:inline-grid!important;place-items:center;color:#dca028}
+#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic.austa-v4263-vip{color:#d52239}
 #austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic::after{content:none!important;display:none!important}
-#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic svg{display:block;width:17px;height:17px;fill:currentColor;stroke:currentColor;stroke-width:.8;stroke-linecap:round;stroke-linejoin:round}
+#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic svg{display:block;width:24px;height:24px;flex:none;overflow:visible;fill:currentColor;stroke:currentColor;stroke-width:.8;stroke-linecap:round;stroke-linejoin:round}
 #austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic :is(.austa-crown-cutout,.austa-vip-letter){fill:#fff;stroke:#fff}
 #austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic .austa-vip-letter{stroke-width:.25}
+@media(max-width:380px){#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic{width:21px!important;height:21px!important;flex-basis:21px!important}#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic svg{width:21px;height:21px}}
 #austaFinalListingPage .austa-v4265-promotion small,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotions .austa-v4265-promotion small{color:#52606d!important;cursor:pointer;transition:color .15s ease}
 #austaFinalListingPage .austa-v4265-promotion:is(:hover,:focus-visible) small,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotions .austa-v4265-promotion:is(:hover,:focus-visible) small{color:#2876ce!important}
 

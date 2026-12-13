@@ -74,12 +74,12 @@ test('V4.25.4 Home marketplace feed starts from the default homepage without a c
  assert.match(index,/function openCategory\([\s\S]*?loadCategoryPage\(/);
 });
 
-test('V4.22.8 red category strips and matching green action buttons',()=>{
+test('V4.27 shared red category strip and matching green action buttons',()=>{
  const home=read('assets/homepage/v48-homepage.css'),account=read('assets/account/account-page-v415.css');
- assert.match(home,/body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\],body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\] \.v351-main-row\{background:#d92d20!important\}/);
+ assert.match(home,/body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\],body:not\(\.austa-account-page\) #austaMainHeader\[data-v351\] \.v351-main-row\{background:#ff0000!important\}/);
  assert.match(account,/#austaHeaderAddListing\{[^}]*background:var\(--austa-v48-green,#176244\)!important[^}]*border-radius:6px!important/);
- assert.match(account,/\.pa-v415-category-nav\{[^}]*background:#fff/);
- assert.match(account,/\.pa-v415-category-nav button\{[^}]*background:#fff;color:#303238/);
+ assert.match(account,/\.v351-main-row\{background:#ff0000!important;color:#fff!important\}/);
+ assert.match(account,/\.pa-v415-category-nav\{[^}]*flex-wrap:wrap;overflow:visible/);
 });
 
 test('V4.25.4 Home premium feed title is the sole premium heading',()=>{const source=read('assets/homepage/premium-homepage.js');assert.match(source,/h\.textContent='PREMİUM ELANLAR'/);assert.doesNotMatch(source,/h\.textContent='PREMİUM';/);});
