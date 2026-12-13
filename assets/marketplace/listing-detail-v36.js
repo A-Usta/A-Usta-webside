@@ -62,7 +62,7 @@ function compactSpecs(page,item){
   for(const values of rows){const row=document.createElement('div');row.className='austa-v36-spec-row';row.setAttribute('role','row');for(const [label,value] of values){const dl=document.createElement('dl');dl.className='austa-v36-spec';dl.setAttribute('role','cell');const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;if(/^VIN(?:[ -]?kod)?$/i.test(label)){dl.classList.add('austa-v4265-vin');}dl.append(dt,dd);row.append(dl);}grid.append(row);}
   old.replaceWith(grid);
   const vin=grid.querySelector('.austa-v4265-vin');
-  if(vin){
+  if(vin&&page.classList.contains('austa-v426-fullpage')&&!page.querySelector('.austa-vin-detail')){
    const value=vin.querySelector('dd')?.textContent?.trim()||'';
    if(/^[A-HJ-NPR-Z0-9]{17}$/i.test(value)){
     const block=document.createElement('div');block.className='austa-v4267-vin';
@@ -77,6 +77,34 @@ function compactSpecs(page,item){
   const heading=section.querySelector('.austa-final-section-title');if(heading&&/elan haqqında məlumat/i.test(heading.textContent))heading.textContent='ELAN XÜSUSİYYƏTLƏRİ';
  }
 }
+// Reuse the visibility-checked VIN component from the listing renderer.
+function polishExistingVin(page){
+ if(!page.classList.contains('austa-v426-fullpage'))return;
+ const block=page.querySelector('.austa-vin-detail');
+ const code=block?.querySelector('a[aria-label="VIN üzrə Google-da axtar"]');
+ if(!code||!(/^[A-HJ-NPR-Z0-9]{17}$/i.test(code.textContent.trim()))||block.dataset.v4267Vin)return;
+ const spec=page.querySelector('.austa-v36-spec-table');
+ const section=spec?.closest('.austa-final-info-section');
+ if(!section)return;
+ const search=[...block.querySelectorAll('a')].find(a=>a!==code&&a.href===code.href);
+ if(!search)return;
+ const label=block.querySelector('span');
+ if(!label)return;
+ const line=document.createElement('dl'),dt=document.createElement('dt'),dd=document.createElement('dd');
+ dt.textContent=label.textContent.trim().replace(/:$/,'')+':';dd.append(code);line.append(dt,dd);
+ const hint=document.createElement('p');hint.textContent='Avtomobili almadan öncə VIN-kodu yoxlayın.';
+ const status=block.querySelector('[role="status"]');
+ const extras=[...block.querySelectorAll('a,button')].filter(node=>node!==search&&node!==code&&!line.contains(node));
+ search.textContent='İnternetdə axtar';search.classList.add('austa-v4267-vin-search');
+ block.classList.add('austa-v4267-vin');block.dataset.v4267Vin='1';
+ block.replaceChildren(line,hint,search);
+ // Keep the existing copy handler and secondary lookup available without clutter.
+ if(extras.length){const more=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Digər VIN əməliyyatları';more.append(summary,...extras);if(status)more.append(status);block.append(more);}
+ for(const redundant of section.querySelectorAll('.austa-v4265-vin')){
+  if(redundant.querySelector('dd')?.textContent.trim()===code.textContent.trim()){const row=redundant.parentElement;redundant.remove();if(!row.childElementCount)row.remove();}
+ }
+ section.after(block);
+}
 async function installContactAndPromotions(page,item,c){
  const side=page.querySelector('.austa-final-side-card');if(!side)return;
  if(page.classList.contains('austa-v426-fullpage')){
@@ -87,7 +115,7 @@ async function installContactAndPromotions(page,item,c){
  if(phone&&!phone.dataset.v426PhoneLayout){
   const number=String(phone.dataset.phone||'').trim();
   const hint=document.createElement('small');hint.dataset.v426PhoneHint='';
-  hint.textContent=(number.startsWith('+994')?'+994':'•••')+' •••';
+  hint.textContent='☎ '+(number.startsWith('+994')?'+994':'•••')+' •••';
   phone.textContent='Nömrəni göstər';phone.append(hint);phone.dataset.v426PhoneLayout='1';
   phone.setAttribute('aria-label','Satıcının telefon nömrəsini təhlükəsiz şəkildə göstər');
  }
@@ -161,12 +189,11 @@ async function installContactAndPromotions(page,item,c){
    const pack=catalog?.[type],plans=Array.isArray(pack?.plans)?pack.plans:[];
    const prices=plans.map(p=>p.price).filter(n=>Number.isFinite(n)&&n>=0);
    const button=actionButton('',{'data-v36-promotion':type,'class':'austa-v4265-promotion'});
-   const icon=document.createElement('span');icon.className='austa-v158-promo-icon';icon.setAttribute('aria-hidden','true');
-   // Read the icon from the platform's current V157 catalogue.
-   icon.textContent=pack?.icon||'';
+   // Reuse the platform's existing graphical boost/VIP/Premium icon shapes.
+   const icon=document.createElement('span');icon.className='austa-v4263-icon austa-v4263-'+type;icon.setAttribute('aria-hidden','true');
    const label=document.createElement('strong');label.textContent=pack?.name||({boost:'İrəli çək',vip:'VIP',premium:'Premium'})[type];
    const price=document.createElement('small');price.textContent=prices.length?Math.min(...prices).toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼-dan':'Tarif məlumatı yoxdur';
-   button.append(icon,label,price);
+   label.append(icon);button.append(label,price);
    card.append(button);
   }
  }
@@ -192,7 +219,8 @@ function showPromotionTariffs(page,type){
  }
  if(list.childElementCount)info.append(list);
  else{const unavailable=document.createElement('p');unavailable.textContent='Tarif məlumatı yoxdur';info.append(unavailable);}
- const close=actionButton('Bağla',{});close.onclick=()=>info.close();
+ const close=actionButton('Bağla',{});close.onclick=()=>{if(typeof info.close==='function')info.close();else info.remove();};
+ info.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
  info.append(close);page.append(info);info.addEventListener('close',()=>info.remove(),{once:true});if(typeof info.showModal==='function')info.showModal();else info.setAttribute('open','');
 }
 async function handlePromotion(page,c,promotion){
@@ -215,8 +243,12 @@ async function handlePromotion(page,c,promotion){
   if(!c.valid()||!promotion.isConnected)return;
   if(owner){
    // V157 independently authorizes ownership, lifecycle and payment.
-   await api.promote(c.id,c.source,type);
-   return;
+   try{await api.promote(c.id,c.source,type);return;}
+   finally{
+    // The checkout may decline a stale/ineligible listing, or fail to mount.
+    // Show read-only real prices rather than attempting a second payment path.
+    if(window.AUSTA_PROMOTION_V157?.open&&c.valid()&&promotion.isConnected&&!document.getElementById('austaV157Overlay')&&!page.querySelector('dialog.austa-v4265-tariffs[open]'))showPromotionTariffs(page,type);
+   }
   }
   // Missing/failed authentication and non-ownership never enter checkout.
   if(!page.querySelector('dialog.austa-v4265-tariffs[open]'))showPromotionTariffs(page,type);
@@ -417,14 +449,18 @@ async function priceHistory(page,c){
 async function enhance(page){
  if(activePages.has(page))return;const c=context(page);if(!c)return;activePages.add(page);
  const result=await api.lookup(c.id,c.source);if(!c.valid())return;if(!result?.listing)return;const item=result.listing;
- if(new URL(location.href).searchParams.get('austa_detail')==='1')page.classList.add('austa-v425-independent');installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);await installContactAndPromotions(page,item,c);if(!c.valid())return;installSellerChat(page,item,c);installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
+ if(new URL(location.href).searchParams.get('austa_detail')==='1')page.classList.add('austa-v425-independent');installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);polishExistingVin(page);await installContactAndPromotions(page,item,c);if(!c.valid())return;installSellerChat(page,item,c);installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
 }
+// Run promotion interception before any legacy document-capture router.
+window.addEventListener('click',event=>{
+ const page=event.target.closest?.('#austaFinalListingPage');if(!page)return;const c=context(page);if(!c)return;
+ const promotion=event.target.closest('[data-v36-promotion]');if(promotion){event.preventDefault();event.stopImmediatePropagation();return handlePromotion(page,c,promotion);}
+},true);
 document.addEventListener('click',async event=>{
  const page=event.target.closest?.('#austaFinalListingPage');if(!page)return;const c=context(page);if(!c)return;
  const share=event.target.closest('[data-v36-share]');if(share){event.preventDefault();event.stopImmediatePropagation();return api.share(c.id,c.source,page.querySelector('.austa-final-title')?.textContent||'A-USTA elan');}
  const complaint=event.target.closest('[data-v36-report]');if(complaint){event.preventDefault();event.stopImmediatePropagation();return report(page,c);}
  const history=event.target.closest('[data-v36-price-history]');if(history){event.preventDefault();event.stopImmediatePropagation();return priceHistory(page,c);}
- const promotion=event.target.closest('[data-v36-promotion]');if(promotion){event.preventDefault();event.stopImmediatePropagation();return handlePromotion(page,c,promotion);}
 },true);
 new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1){if(n.id==='austaFinalListingPage')void enhance(n);n.querySelectorAll?.('#austaFinalListingPage').forEach(page=>void enhance(page));}}).observe(document.body,{childList:true,subtree:true});
 })();

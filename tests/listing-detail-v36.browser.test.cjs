@@ -32,11 +32,14 @@ test('V3.6 listing detail layout and actions fit desktop/tablet/mobile viewports
     const catalog=index.match(/const AUSTA_V157_PACKAGE_CATALOG = Object\.freeze\(\{[\s\S]*?\n\}\);/);
     assert.ok(catalog,'real V157 catalogue is available');
     await page.addScriptTag({content:catalog[0]+';window.AUSTA_PROMOTION_V157={catalog:AUSTA_V157_PACKAGE_CATALOG};'});
+// Earlier document capture listener models the legacy router that swallowed promotion clicks.
+await page.evaluate(()=>{window.legacyPromotionClicks=0;document.addEventListener('click',event=>{if(event.target.closest('[data-v36-promotion]')){window.legacyPromotionClicks++;event.stopImmediatePropagation();}},true);});
 await page.addScriptTag({content:js});await page.evaluate(()=>document.body.appendChild(document.getElementById('austaFinalListingPage')));
    await page.waitForSelector('[data-v36-listing-metadata] span');
    assert.equal(await page.locator('.austa-v36-title-actions button').count(),2,'favorite and report only; no Share action');
    assert.equal(await page.locator('.austa-v36-spec-row').count(),3);
    assert.equal(await page.locator('[data-v36-promotion]').count(),3);
+   assert.equal(await page.locator('[data-v36-promotion] .austa-v4263-icon').count(),3);
    assert.equal(await page.locator('.austa-v36-promotion-card').isVisible(),true,'owner sees the three existing promotion entry points');
    assert.equal(await page.locator('[data-owner-vip]').count(),1,'existing owner promotion control remains in the DOM');
    assert.match(await page.locator('[data-v36-listing-metadata]').innerText(),/№ 1254565[\s\S]*Baxışların sayı: 12 817[\s\S]*Yeniləndi: 18\.11\.2026 16:00/);
@@ -75,6 +78,7 @@ await page.addScriptTag({content:js});await page.evaluate(()=>document.body.appe
       }
      }
     }
+    assert.equal(await page.evaluate(()=>window.legacyPromotionClicks),0,'promotion is intercepted before the legacy document-capture router');
     // Identity can change without remounting the listing; checkout must fail closed.
     await page.evaluate(()=>{window.promotionActor='visitor';});
     await page.locator('[data-v36-promotion="vip"]').click();
