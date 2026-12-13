@@ -594,3 +594,14 @@ body.austa-v426-document #austaMobilePromotion .austa-contact-copy p{font-size:1
 #austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-vin-detail>span,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-vin-detail>a[aria-label="VIN üzrə Google-da axtar"]{font-size:18px!important;color:#202020!important;font-weight:650!important;overflow-wrap:anywhere}
 #austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-vin-detail>:is(a,button){background:transparent!important;border:0!important;box-shadow:none!important;text-decoration:none!important;color:#202020!important}
 #austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-vin-detail>:is(a,button):is(:hover,:focus-visible){color:#2876ce!important}
+
+/* V4.26.7 VIN and contact polish */
+#austaFinalListingPage .austa-v4267-vin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;background:#fff;padding:16px 0;border:0}
+#austaFinalListingPage .austa-v4267-vin dl{display:flex;gap:8px;margin:0;background:transparent;border:0;flex-wrap:wrap}
+#austaFinalListingPage .austa-v4267-vin dd a{letter-spacing:.12em;font-size:18px;color:#202020;text-decoration:none}
+#austaFinalListingPage .austa-v4267-vin p{grid-column:1;margin:0;font-size:13px}
+#austaFinalListingPage .austa-v4267-vin-search{grid-column:2;grid-row:1 / span 2;border:1px solid #2876ce;border-radius:6px;padding:10px;color:#2876ce;text-decoration:none}
+#austaFinalListingPage .austa-v4267-vin a:hover{color:#2876ce!important}
+#austaFinalListingPage .austa-v4265-contact-content{display:flex;flex-direction:column;gap:12px}
+#austaFinalListingPage .austa-v4265-promotions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media(max-width:480px){#austaFinalListingPage .austa-v4267-vin{grid-template-columns:1fr}#austaFinalListingPage .austa-v4267-vin-search{grid-column:1;grid-row:auto}}
