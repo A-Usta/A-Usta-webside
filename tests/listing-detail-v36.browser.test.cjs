@@ -156,3 +156,70 @@ test('V3.6 all active category cards preserve category data and align at desktop
   }
  }finally{await browser.close();}
 });
+
+test('V4.26.9 standalone promotion icons and real V157 modal stay visible for the correct actor',async(t)=>{
+ const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const start=index.indexOf('const AUSTA_V157_PACKAGE_CATALOG = Object.freeze({');
+ const apiStart=index.indexOf('window.AUSTA_PROMOTION_V157 = {',start);
+ const end=index.indexOf('\n};',apiStart)+3;
+ assert.ok(start>=0&&apiStart>start&&end>apiStart,'real V157 catalogue and UI source');
+ const v157=index.slice(start,end);
+ const standalone=html.slice(0,html.lastIndexOf('<script>')).concat('</body></html>').replace('<div id="austaFinalListingPage">','<div id="austaMainHeader">A-USTA</div><div id="austaFinalListingPage" class="austa-v426-fullpage">');
+ const srv=http.createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(standalone);});
+ await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  try{browser=await chromium.launch({executablePath:process.env.AUSTA_CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});}
+  catch(error){t.skip('Chromium unavailable: '+error.message.split('\n')[0]);return;}
+  const page=await browser.newPage({viewport:{width:1536,height:1000}});
+  await page.goto('http://127.0.0.1:'+srv.address().port+'/?austa_detail=1&listing=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&source=vehicle');
+  await page.addStyleTag({content:css});
+  await page.addScriptTag({content:v157});
+  await page.evaluate(()=>{
+   window.promotionActor='visitor';window.promotionCalls=[];window.checkoutWrites=0;
+   window.AUSTA_SUPABASE.auth.getSession=async()=>({data:{session:window.promotionActor?{user:{id:window.promotionActor}}:null}});
+   window.AUSTA_MY_LIFECYCLE={authorizePromotion:async item=>{if(window.promotionActor!=='owner')throw Error('not owner');return item;}};
+   window.AUSTA_LISTING_DETAIL.promote=async(id,source,type)=>{window.promotionCalls.push(type);await window.AUSTA_PROMOTION_V157.open({id,owner_id:'owner',status:'active',category:'cars',__austa_source:source,__austa_title:'Mercedes-Benz E-Class'},type);};
+   window.AUSTA_SUPABASE.rpc=async name=>{if(/promotion|payment|checkout/i.test(name))window.checkoutWrites++;return {data:null,error:null};};
+   window.standaloneFixture=document.getElementById('austaFinalListingPage');window.standaloneFixture.remove();
+  });
+  await page.addScriptTag({content:js});
+  await page.evaluate(()=>document.body.appendChild(window.standaloneFixture));
+  await page.waitForSelector('body.austa-v426-document #austaFinalListingPage.austa-v426-fullpage.austa-v426-detail [data-v36-promotion]');
+  const baselineWrites=await page.evaluate(()=>window.checkoutWrites);
+  for(const actor of [null,'visitor','owner']){
+   await page.evaluate(actor=>{window.promotionActor=actor;},actor);
+   for(const type of ['boost','vip','premium']){
+    const tile=page.locator('[data-v36-promotion="'+type+'"]');
+    const icon=tile.locator('.austa-v4263-icon');
+    assert.equal(await icon.isVisible(),true,type+' icon is actually visible in standalone CSS');
+    const size=await icon.boundingBox();assert.ok(size.width>=16&&size.height>=16);
+    await tile.locator('small').hover();
+    await page.waitForFunction(type=>getComputedStyle(document.querySelector('[data-v36-promotion="'+type+'"] small')).color==='rgb(40, 118, 206)',type);
+    await tile.locator('small').click();
+    if(actor==='owner'){
+     const overlay=page.locator('#austaV157Overlay');
+     await overlay.waitFor({state:'visible'});
+     assert.equal(await overlay.locator('#austaV157Checkout').isVisible(),true);
+     assert.equal(await overlay.locator('#austaV157Modal').isVisible(),true);
+     assert.equal(await overlay.locator('[data-v157-package="'+type+'"].active').count(),1);
+     const count=await page.evaluate(type=>AUSTA_PROMOTION_V157.catalog[type].plans.length,type);
+     assert.equal(await overlay.locator('[data-v157-plan]').count(),count);
+     await overlay.locator('#austaV157Close').click();
+     await overlay.waitFor({state:'detached'});
+    }else{
+     const preview=page.locator('dialog.austa-v4265-tariffs[open]');
+     await preview.waitFor({state:'visible'});
+     const count=await page.evaluate(type=>AUSTA_PROMOTION_V157.catalog[type].plans.length,type);
+     assert.equal(await preview.locator('li').count(),count);
+     assert.equal(await page.locator('#austaV157Overlay').count(),0);
+     await preview.getByRole('button',{name:'Bağla'}).click();
+     await preview.waitFor({state:'detached'});
+    }
+   }
+  }
+  assert.deepEqual(await page.evaluate(()=>window.promotionCalls),['boost','vip','premium']);
+  assert.equal(await page.evaluate(()=>window.checkoutWrites),baselineWrites,'opening previews and checkout never starts payment');
+  await page.close();
+ }finally{if(browser)await browser.close();await new Promise(resolve=>srv.close(resolve));}
+});
