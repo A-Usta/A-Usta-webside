@@ -40,6 +40,8 @@ await page.addScriptTag({content:js});await page.evaluate(()=>document.body.appe
    assert.equal(await page.locator('.austa-v36-spec-row').count(),3);
    assert.equal(await page.locator('[data-v36-promotion]').count(),3);
    assert.equal(await page.locator('[data-v36-promotion] .austa-v4263-icon').count(),3);
+   assert.equal(await page.locator('[data-v36-promotion="vip"] svg .austa-vip-letter').count(),1);
+   assert.equal(await page.locator('[data-v36-promotion="premium"] svg .austa-crown-cutout').count(),1);
    assert.equal(await page.locator('.austa-v36-promotion-card').isVisible(),true,'owner sees the three existing promotion entry points');
    assert.equal(await page.locator('[data-owner-vip]').count(),1,'existing owner promotion control remains in the DOM');
    assert.match(await page.locator('[data-v36-listing-metadata]').innerText(),/№ 1254565[\s\S]*Baxışların sayı: 12 817[\s\S]*Yeniləndi: 18\.11\.2026 16:00/);
@@ -59,7 +61,10 @@ await page.addScriptTag({content:js});await page.evaluate(()=>document.body.appe
       const minimum=await page.evaluate(type=>Math.min(...AUSTA_PROMOTION_V157.catalog[type].plans.map(p=>p.price)).toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼-dan',type);
       assert.equal(await tile.locator('small').innerText(),minimum);
       const count=await page.evaluate(()=>window.promotionCalls.length);
-      await tile.click();
+      const price=tile.locator('small');
+      await price.hover();
+      await page.waitForFunction(type=>getComputedStyle(document.querySelector('[data-v36-promotion="'+type+'"] small')).color==='rgb(40, 118, 206)',type);
+      await price.click();
       if(actor==='owner'){
        await page.waitForFunction(n=>window.promotionCalls.length===n+1,count);
        assert.equal(await page.locator('dialog.austa-v4265-tariffs[open]').count(),0);

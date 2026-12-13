@@ -189,8 +189,13 @@ async function installContactAndPromotions(page,item,c){
    const pack=catalog?.[type],plans=Array.isArray(pack?.plans)?pack.plans:[];
    const prices=plans.map(p=>p.price).filter(n=>Number.isFinite(n)&&n>=0);
    const button=actionButton('',{'data-v36-promotion':type,'class':'austa-v4265-promotion'});
-   // Reuse the platform's existing graphical boost/VIP/Premium icon shapes.
+   button.setAttribute('aria-haspopup','dialog');
+   // Original A-USTA card badge artwork, with the existing green boost arrow.
    const icon=document.createElement('span');icon.className='austa-v4263-icon austa-v4263-'+type;icon.setAttribute('aria-hidden','true');
+   if(type==='vip'||type==='premium'){
+    icon.classList.add('austa-v4269-graphic');
+    icon.innerHTML=type==='vip'?'<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1 17 5.5 9 17 1 5.5 9 1Z"/><path class="austa-vip-letter" d="M5.7 6.1h1.8L9 10l1.5-3.9h1.8L9.8 12.6H8.2L5.7 6.1Z"/></svg>':'<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M2 5.5 6.2 8.4 10 2.3l3.8 6.1L18 5.5l-1.4 9.1H3.4L2 5.5Z"/><path class="austa-crown-cutout" d="m6.8 8.9 3.2-4.7 3.2 4.7-.7 4H7.5l-.7-4Z"/><path d="M4 16.2h12"/></svg>';
+   }
    const label=document.createElement('strong');label.textContent=pack?.name||({boost:'İrəli çək',vip:'VIP',premium:'Premium'})[type];
    const price=document.createElement('small');price.textContent=prices.length?Math.min(...prices).toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼-dan':'Tarif məlumatı yoxdur';
    label.append(icon);button.append(label,price);

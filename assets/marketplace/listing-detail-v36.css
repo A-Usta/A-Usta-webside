@@ -643,3 +643,38 @@ body.austa-v426-document #austaMobilePromotion .austa-contact-copy p{font-size:1
 
 #austaFinalListingPage.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions .austa-v36-favorite[aria-pressed=true]{color:#e87924!important}
 #austaFinalListingPage.austa-v426-fullpage .austa-v4265-contact-content .austa-final-message::before{content:"•••";display:inline-flex;align-items:center;justify-content:center;width:21px;height:17px;margin-right:8px;border:1.5px solid currentColor;border-radius:7px 7px 7px 2px;font-size:11px;line-height:1;vertical-align:middle}
+
+/* V4.26.8: keep listing actions above the contact card, not after promotions. */
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions{order:-1!important;display:flex!important;justify-content:space-between!important;align-items:center!important;gap:10px!important;margin:0 0 4px!important;flex-wrap:nowrap!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions button{font-size:15px!important;font-weight:600!important;min-height:40px!important;padding:7px 0!important;gap:5px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions .austa-v36-favorite{font-size:24px!important;line-height:1!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions .austa-v36-favorite::after{font-size:15px!important;line-height:1.2!important}
+@media(max-width:420px){#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions{flex-wrap:wrap!important;gap:4px 10px!important}#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions button,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions .austa-v36-favorite::after{font-size:14px!important}#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-sticky>.austa-v36-title-actions .austa-v36-favorite{font-size:22px!important}}
+
+/* V4.26.8: original listing badge icons and clickable tariff prices. */
+#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic{width:21px!important;height:21px!important;flex:0 0 21px!important;clip-path:none!important;background:transparent!important;filter:none!important;display:inline-grid!important;place-items:center;color:#f2c200}
+#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic.austa-v4263-vip{color:#df2638}
+#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic::after{content:none!important;display:none!important}
+#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic svg{display:block;width:17px;height:17px;fill:currentColor;stroke:currentColor;stroke-width:.8;stroke-linecap:round;stroke-linejoin:round}
+#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic :is(.austa-crown-cutout,.austa-vip-letter){fill:#fff;stroke:#fff}
+#austaFinalListingPage .austa-v4265-promotion .austa-v4269-graphic .austa-vip-letter{stroke-width:.25}
+#austaFinalListingPage .austa-v4265-promotion small,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotions .austa-v4265-promotion small{color:#52606d!important;cursor:pointer;transition:color .15s ease}
+#austaFinalListingPage .austa-v4265-promotion:is(:hover,:focus-visible) small,#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotions .austa-v4265-promotion:is(:hover,:focus-visible) small{color:#2876ce!important}
+
+/* V4.26.8: top-align contact information within the gallery-height card. */
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card:has(.austa-v4265-contact-content){display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:10px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-contact-content{flex:0 0 auto!important;justify-content:flex-start!important;align-self:stretch!important;gap:12px!important;margin:0!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card:has(.austa-v4265-contact-content)>[data-professional-seller]:empty{display:none!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-contact-content .austa-v4264-seller{padding:12px 62px 10px 0!important;margin:0!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4264-seller :is(.austa-v36-seller-place,.austa-v38-seller-joined){margin:5px 0 0!important;line-height:1.45!important}
+
+/* V4.26.8: bordered VIN section and comfortable description spacing. */
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin{border:0!important;border-top:1px solid #dfe4e8!important;border-bottom:1px solid #dfe4e8!important;border-radius:0!important;margin:20px 0 0!important;padding:18px 12px!important;gap:9px 18px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin .austa-v4267-vin-search{display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;min-height:42px;min-width:148px;border:1px solid #2876ce!important;border-radius:6px!important;background:#fff!important;color:#2876ce!important;padding:10px 16px!important;font-size:14px!important;font-weight:500!important;text-decoration:none!important;transition:background-color .15s ease,color .15s ease}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin .austa-v4267-vin-search:is(:hover,:focus-visible){background:#2876ce!important;color:#fff!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin dd a:is(:hover,:focus-visible){color:#2876ce!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-main :is(.austa-final-description,.austa-final-info-section:has(.austa-compact-description)){margin:0!important;padding:20px 0 22px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-main :is(.austa-compact-description,.austa-final-description-text){margin:0!important;line-height:1.7!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-main :is(.austa-compact-description,.austa-final-description-text) p:first-child{margin-top:0!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-main :is(.austa-compact-description,.austa-final-description-text) p:last-child{margin-bottom:0!important}
+@media(max-width:480px){#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin{padding:16px 8px!important}#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin .austa-v4267-vin-search{justify-self:start;min-width:142px}}
