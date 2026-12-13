@@ -37,7 +37,7 @@
     <p class="pa-auth-eyebrow">A-USTA HESABI</p><h2 id="pa-auth-title">Hesabınıza daxil olun</h2>
     <p class="pa-auth-intro">Elanlarınızı, sifarişlərinizi və hesab məlumatlarınızı təhlükəsiz idarə edin.</p>
     <div class="pa-auth-tabs" role="tablist" aria-label="Hesab əməliyyatı"><button type="button" role="tab" data-mode="signin">Daxil ol</button><button type="button" role="tab" data-mode="signup">Qeydiyyatdan keç</button></div>
-    <form novalidate><div data-signup-fields hidden><label>Ad və soyad<input name="full_name" type="text" autocomplete="name" maxlength="120" placeholder="Adınız və soyadınız"><small data-error="full_name"></small></label><label>Mobil telefon (+994)<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+994 XX XXX XX XX" maxlength="20"><small data-error="phone"></small></label></div><label>Gmail ünvanı<input name="email" type="email" autocomplete="email" required inputmode="email" placeholder="ad@gmail.com"><small data-error="email"></small></label>
+    <form novalidate><div data-signup-fields hidden><label>Ad və soyad<input name="full_name" type="text" autocomplete="name" maxlength="120" placeholder="Adınız və soyadınız"><small data-error="full_name"></small></label><label>Mobil telefon (+994)<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+994 XX XXX XX XX" maxlength="20"><small data-error="phone"></small></label></div><label>E-poçt ünvanı<input name="email" type="email" autocomplete="email" required inputmode="email" placeholder="ad@example.com"><small data-error="email"></small></label>
      <label data-password-label>Parol <span class="pa-password-wrap"><input name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Ən azı 8 simvol"><button type="button" data-toggle-password aria-label="Parolu göstər">Göstər</button></span><small data-error="password"></small><meter data-password-strength min="0" max="4" value="0" hidden style="width:100%;height:8px"></meter><small data-password-strength-label hidden></small></label>
      <label data-password-confirm-label hidden>Parolu təkrarlayın<input name="password_confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Parolu yenidən daxil edin"><small data-error="password_confirm"></small></label>
      <label data-legal-consent hidden class="pa-auth-consent" style="grid-template-columns:20px minmax(0,1fr);align-items:start;gap:8px;color:#41474f;font-size:12px;font-weight:500;line-height:1.5"><input name="legal_consent" type="checkbox" style="width:18px;min-height:18px;height:18px;margin:1px 0;padding:0;accent-color:#FF0000"><span>Məxfilik siyasəti və istifadə şərtlərinin layihəsini oxudum. Bu qeyd hüquqi qüvvədə olan şərtləri qəbul etmək deyil; yekun mətn təsdiq gözləyir. <a href="info/privacy.html" target="_blank" rel="noopener">Məxfilik</a> · <a href="info/terms.html" target="_blank" rel="noopener">Razılaşma</a></span></label><small data-error="legal_consent"></small>
@@ -46,7 +46,7 @@
     <button type="button" class="pa-auth-google" data-google-auth style="display:block;width:100%;min-height:44px;margin-top:10px;border:1px solid #d8dade;border-radius:9px;background:#fff;color:#202124;font:inherit;font-weight:700;cursor:pointer">Google ilə davam et</button>
     <button type="button" class="pa-auth-reset" data-reset>Parolu unutdum</button>
     <div class="pa-auth-feedback" data-feedback hidden role="status" aria-live="polite"></div>
-    <p class="pa-auth-privacy">Qeydiyyat Gmail təsdiqi ilə aparılır. Parol A-USTA-dan Google-a ötürülmür.</p>
+    <p class="pa-auth-privacy">Qeydiyyat e-poçt təsdiqi ilə aparılır. Parol A-USTA-dan Google-a ötürülmür.</p>
    </section>`;
   document.body.append(dialog);
   const form=dialog.querySelector('form'),email=form.elements.email,password=form.elements.password;
@@ -68,8 +68,7 @@
  }
  function showMessage(message,type='info'){const box=dialog.querySelector('[data-feedback]');box.hidden=false;box.dataset.kind=type;box.setAttribute('role',type==='error'?'alert':'status');box.setAttribute('aria-live',type==='error'?'assertive':'polite');box.textContent=message;}
  async function submit(){if(busy)return;clear();const form=dialog.querySelector('form'),email=form.elements.email.value.trim().toLowerCase(),password=form.elements.password.value,submit=dialog.querySelector('.pa-auth-submit');let invalid=false;
-  if(mode!=='review'&&!/^\S+@\S+\.\S+$/.test(email)){dialog.querySelector('[data-error=email]').textContent='Düzgün e-poçt ünvanı daxil edin.';invalid=true;}
-  if(mode==='signup'&&!/^[^\s@]+@gmail\.com$/i.test(email)){dialog.querySelector('[data-error=email]').textContent='Qeydiyyat üçün etibarlı @gmail.com ünvanı tələb olunur.';invalid=true;}
+  if(mode!=='review'&&!/^[^\s@]+@[^.\s@]+(?:\.[^.\s@]+)+$/i.test(email)){dialog.querySelector('[data-error=email]').textContent='Düzgün e-poçt ünvanı daxil edin.';invalid=true;}
   const fullName=form.elements.full_name.value.trim(),phone=form.elements.phone.value.trim(),passwordConfirm=form.elements.password_confirm.value;
   if(mode==='signup'&&fullName.length<2){dialog.querySelector('[data-error=full_name]').textContent='Ad və soyadı daxil edin.';invalid=true;}
   if(mode==='signup'&&!/^\+?994\s?\d{2}\s?\d{3}\s?\d{2}\s?\d{2}$/.test(phone.replace(/[()-]/g,''))){dialog.querySelector('[data-error=phone]').textContent='Mobil nömrəni +994 formatında daxil edin.';invalid=true;}

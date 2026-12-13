@@ -15,7 +15,7 @@ async function waitForAuthDialog(page,pageErrors=[]){
   }
 }
 
-test('web signup requires Gmail before contacting Supabase and offers Google OAuth',async()=>{
+test('web signup accepts valid email domains, rejects malformed email and offers Google OAuth',async()=>{
   const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
   try{
     const page=await browser.newPage();
@@ -33,11 +33,11 @@ test('web signup requires Gmail before contacting Supabase and offers Google OAu
     await waitForAuthDialog(page,pageErrors);
     await page.locator('[data-mode=signup]').click();
     const email=page.locator('[name=email]');
-    await email.fill('person@example.com');
+    await email.fill('person@@example.com');
     await page.locator('.pa-auth-submit').click();
     assert.equal(await page.evaluate(()=>window.__authCalls.length),0);
-    assert.match(await page.locator('[data-error=email]').innerText(),/@gmail\.com/);
-    await email.fill('  Owner.Name@GMAIL.com  ');
+    assert.match(await page.locator('[data-error=email]').innerText(),/e-poçt/);
+    await email.fill('  Owner.Name@EXAMPLE.com  ');
     await page.locator('[name=full_name]').fill('A-USTA Owner');
     await page.locator('[name=phone]').fill('+994501234567');
     await page.locator('[name=password]').fill('local-test-password');
@@ -45,7 +45,7 @@ test('web signup requires Gmail before contacting Supabase and offers Google OAu
     await page.locator('[name=legal_consent]').check();
     await page.locator('.pa-auth-submit').click();
     await page.waitForFunction(()=>window.__authCalls.length===1);
-    assert.deepEqual(await page.evaluate(()=>window.__authCalls[0]),['signup','owner.name@gmail.com']);
+    assert.deepEqual(await page.evaluate(()=>window.__authCalls[0]),['signup','owner.name@example.com']);
     assert.equal(await page.locator('[data-signup-fields]').isVisible(),false);
     assert.equal(await page.locator('[data-google-auth]').isVisible(),true);
   }finally{await browser.close();}
