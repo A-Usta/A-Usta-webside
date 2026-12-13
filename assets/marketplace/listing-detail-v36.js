@@ -188,7 +188,8 @@ async function installContactAndPromotions(page,item,c){
   for(const type of ['boost','vip','premium']){
    const pack=catalog?.[type],plans=Array.isArray(pack?.plans)?pack.plans:[];
    const prices=plans.map(p=>p.price).filter(n=>Number.isFinite(n)&&n>=0);
-   const button=actionButton('',{'data-v36-promotion':type,'class':'austa-v4265-promotion','aria-haspopup':'dialog'});
+   const button=actionButton('',{'data-v36-promotion':type,'class':'austa-v4265-promotion'});
+   button.setAttribute('aria-haspopup','dialog');
    // Original A-USTA card badge artwork, with the existing green boost arrow.
    const icon=document.createElement('span');icon.className='austa-v4263-icon austa-v4263-'+type;icon.setAttribute('aria-hidden','true');
    if(type==='vip'||type==='premium'){
