@@ -81,7 +81,24 @@ const v421Scripts={
     "a7477b580fc87db0d417a79914d97daee415bbd4138c564bcf22729eab1a1861"
   ]
 };
+// V4.28: reverse only the seven reviewed public-read route names in their exact functions.
+function normalizeV428PublicReads(html){
+ const blocks=[
+  ['async function loadSupabaseV137Items(){','loadSupabaseV137Items();',[[".from(\"austa_public_vehicle_listings\")",".from(\"vehicle_listings\")",1]]],
+  ['async function fetchListings(){','await fetchListings();',[[".from('austa_public_vehicle_listings')",".from('vehicle_listings')",1]]],
+  ['async function fetchCategory(','async function findListingById(',[
+    [".from(\"austa_public_vehicle_listings\")",".from(\"vehicle_listings\")",2],
+    [".from(\"austa_public_marketplace_listings\")",".from(\"marketplace_listings\")",1],
+    [".from(\"austa_public_service_provider_listings\")",".from(\"public_service_provider_listings\")",2]]]
+ ];
+ for(const [start,end,routes] of blocks){const a=html.indexOf(start),b=html.indexOf(end,a+start.length);if(a<0||b<0)continue;let block=html.slice(a,b);
+  for(const [current,previous,n] of routes){const count=block.split(current).length-1;assert(count===0||count===n,'exact V4.28 public-read routing');if(count)block=block.split(current).join(previous);}
+  html=html.slice(0,a)+block+html.slice(b);
+ }
+ return html;
+}
 function normalizeV421Html(html){
+ html=normalizeV428PublicReads(html);
  // V4.25: reverse only the exact reviewed legacy video local-like/comment removal.
  for(const [current,previous] of [["  function syncCard(card){\n    const id=String(card.dataset.listingId);\n    [\"save\"].forEach(action=>{\n      const button=card.querySelector('[data-v164-action=\"'+action+'\"]');\n      if(!button)return;\n      const active=socialIds(action).includes(id);\n      button.classList.toggle(\"is-active\",active);\n      button.setAttribute(\"aria-pressed\",String(active));\n      const count=button.querySelector('.austa-v164-count');\n      if(count)count.textContent=active?\"1\":\"0\";\n    });\n  }\n", "  function syncCard(card){\n    const id=String(card.dataset.listingId);\n    [\"like\",\"save\"].forEach(action=>{\n      const button=card.querySelector('[data-v164-action=\"'+action+'\"]');\n      if(!button)return;\n      const active=socialIds(action).includes(id);\n      button.classList.toggle(\"is-active\",active);\n      button.setAttribute(\"aria-pressed\",String(active));\n      const count=button.querySelector('.austa-v164-count');\n      if(count)count.textContent=active?\"1\":\"0\";\n    });\n  }\n"], ["        const action=button.dataset.v164Action,id=String(card.dataset.listingId);\n        if(action==='save'){\n          const values=socialIds(action);\n          writeSocial(socialKeys[action],values.includes(id)?values.filter(value=>value!==id):[...values,id]);syncAll();\n        }\n", "        const action=button.dataset.v164Action,id=String(card.dataset.listingId);\n        if(action==='like' || action==='save'){\n          const values=socialIds(action);\n          writeSocial(socialKeys[action],values.includes(id)?values.filter(value=>value!==id):[...values,id]);syncAll();\n        }else if(action==='comment')openComments(card);\n"]]){const count=html.split(current).length-1;assert(count<=1,"unique V4.25 video behavior change");if(count)html=html.replace(current,previous);}
 
@@ -434,6 +451,7 @@ function normalizeV4228MediaHelpCopy(html){
  return html.replace(current,historical);
 }
 exports.normalizeV4252IndexDelta=source=>{
+ source=normalizeV428PublicReads(source);
  const pattern=/<script id="austa-v159-real-home-videos">([\s\S]*?)<\/script>/,current=source.match(pattern);
  const baseline=require('node:child_process').execFileSync('git',['show','831ca693bf99819d148df44de6f1157986a4e610:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
  const approved=baseline.match(pattern);assert(approved,'PR #342 home video controller baseline remains available');
@@ -919,6 +937,9 @@ exports.v417ExactAssetExclusions=Object.freeze([
 exports.v4224ExactScopeExclusions=Object.freeze([
  ':(exclude)supabase/migrations/20261213155803_v428_owner_release_policy.sql',
  ':(exclude)supabase/migrations/20261214000000_v428_vehicle_details_privacy.sql',
+ ':(exclude)supabase/migrations/20261214010000_v428_public_feed_least_privilege.sql',
+ ':(exclude)supabase/migrations/20261214011000_v428_public_listing_read_compat.sql',
+ ':(exclude)supabase/migrations/20261214012000_v428_raw_listing_owner_read_lock.sql',
  ':(exclude)supabase/migrations/20261207120000_v4224_service_work_report.sql',
  ':(exclude)supabase/migrations/20261207160000_v4225_service_order_history.sql',
  ':(exclude)supabase/migrations/20261208120000_charging_reservation_push_notifications.sql',
@@ -1177,7 +1198,7 @@ const v4268VinFiles=Object.freeze({'assets/marketplace/listing-detail-v36.css':'
 /* V4.26.8 exact accessible promotion tile contract; historical pins retained. */
 /* V4.26.9 standalone promotion visibility and browser regression; retain earlier exact pins. */
 /* V4.27 exact shared header/account navigation and visual contracts. */
-const v428ReleaseFiles=Object.freeze({"tests/service-experience.browser.test.cjs":"803f78b296ed5b8c56c0ffd97f48e88aed964d3e10e0c04554c8c2e8ebc75b37","tests/homepage-v34.browser.test.cjs":"5ef92099ea2411e6a1860e9026855f3e46aa9cd2cbaa293089b2d845567460ba","assets/account/my-vehicles.js":"fcea6563c6b1c1a09dc84beeb20ac1c9cbec80087d9464dcbbf1349827b37da7","assets/account/web-auth.js":"d5146d2eb9be23b29bf96bde656e571d760ec746bc52cc9a0c2b215033badb78","assets/charging/charging.js":"f55761adc9c95ed877a5de9676fd2402a0e86207e2c1a7e62833ee50cc141fcb","backend/a-usta56/src/routes/service-orders.ts":"47a4b013bc81b7f9b6df17a47598c048e5818e151dfb31e874a5935f5db7d25f","mobile/src/components/AccountScreens.tsx":"a835712e0e324a998f68a3da25d494760a2176e18e6a71f954fef3de1dab4af3","mobile/src/components/ChargingScreen.tsx":"c14113e55060cea19d4d41f851a9c77b7db8144cfccb3a2ab6ed6a3cc67994df","mobile/src/components/MaintenanceRemindersScreen.tsx":"15371d74c0677da5bcf809263b6dd985cd8729fad621883188e1d558edb5dce6","mobile/src/components/MarketplaceScreens.tsx":"6d6d2276231be94430207007fc75b2cad11e69af4c4dcc074697a409198cda09","mobile/src/components/ServiceScreens.tsx":"f89c4afa885ec6637ac4ad137cd4e6c62779ab06909cb4854e24e98eead2fbc4","mobile/src/lib/gmail-auth.ts":"99fbe867f214a343b5ca86fc45b9d845972d6fd80e1dcb283395a1c4f12f05b4","supabase/migrations/20261213155803_v428_owner_release_policy.sql":"5a1f0c6b9cfa5283b660de5a001d1c7dbd299e83a09bbbaaba22241a28c77016","supabase/migrations/20261214000000_v428_vehicle_details_privacy.sql":"970b9073425e5f9a5e3c328f532f69cad402c3bb4a0c3ba93485d453cef47e6e"});
+const v428ReleaseFiles=Object.freeze({"index.html":"2aa5e3d646e3b23c881bf0a5f513d050b2d5e3b38d84e669af2cf3d00e488597","tests/service-experience.browser.test.cjs":"6b580d7addc94eb6e072500d32a1b9469cafab2a7e389a654cde51e945c9cc83","tests/homepage-v34.browser.test.cjs":"5ef92099ea2411e6a1860e9026855f3e46aa9cd2cbaa293089b2d845567460ba","assets/account/my-vehicles.js":"fcea6563c6b1c1a09dc84beeb20ac1c9cbec80087d9464dcbbf1349827b37da7","assets/account/web-auth.js":"d5146d2eb9be23b29bf96bde656e571d760ec746bc52cc9a0c2b215033badb78","assets/charging/charging.js":"f55761adc9c95ed877a5de9676fd2402a0e86207e2c1a7e62833ee50cc141fcb","backend/a-usta56/src/routes/service-orders.ts":"47a4b013bc81b7f9b6df17a47598c048e5818e151dfb31e874a5935f5db7d25f","mobile/src/components/AccountScreens.tsx":"a835712e0e324a998f68a3da25d494760a2176e18e6a71f954fef3de1dab4af3","mobile/src/components/ChargingScreen.tsx":"c14113e55060cea19d4d41f851a9c77b7db8144cfccb3a2ab6ed6a3cc67994df","mobile/src/components/MaintenanceRemindersScreen.tsx":"15371d74c0677da5bcf809263b6dd985cd8729fad621883188e1d558edb5dce6","mobile/src/components/MarketplaceScreens.tsx":"6d6d2276231be94430207007fc75b2cad11e69af4c4dcc074697a409198cda09","mobile/src/components/ServiceScreens.tsx":"f89c4afa885ec6637ac4ad137cd4e6c62779ab06909cb4854e24e98eead2fbc4","mobile/src/lib/gmail-auth.ts":"99fbe867f214a343b5ca86fc45b9d845972d6fd80e1dcb283395a1c4f12f05b4","supabase/migrations/20261213155803_v428_owner_release_policy.sql":"5a1f0c6b9cfa5283b660de5a001d1c7dbd299e83a09bbbaaba22241a28c77016","supabase/migrations/20261214000000_v428_vehicle_details_privacy.sql":"970b9073425e5f9a5e3c328f532f69cad402c3bb4a0c3ba93485d453cef47e6e","supabase/migrations/20261214010000_v428_public_feed_least_privilege.sql":"cb2becbb81ef18ad4280796ab5aa50886cb65933f607cbe820152cc1f1097b8e","supabase/migrations/20261214011000_v428_public_listing_read_compat.sql":"4a5268845f260e05d1293907de57d9f746c7cec4b8cab377c3f3523e2e88c33b","supabase/migrations/20261214012000_v428_raw_listing_owner_read_lock.sql":"49cb104fb0125f8c4118e8559e5bcc7ee9d9e4e2a5d675c5d75934208a974c7e","assets/marketplace/seller-page.js":"318073402c334b4ee47961c2c4a770ea2c8d6b9a5485208d92d22eaa98d747c0","mobile/App.tsx":"bbb95947636bfec9b0e62bf6540f6c99170793b2aaba2ddd6f2386e3c464c1fa","mobile/src/lib/marketTools.ts":"8f620e1f4b0f47db2aa576185aada0842732d3e753ddb862a1757a5544d7e272","mobile/src/components/MarketTools.tsx":"2602867d9790ba58ca16649fb4469ef4b52f0f160b7a785db612f037d4c41e0b","tests/db/v428-public-feed-least-privilege.test.cjs":"911ce7c0a5cce4b21a5c191f514d18249760897d5b218d480d1712f2cd504eb4"});
 const assertV428ReleaseFile=file=>assert.equal(digest(fs.readFileSync(path.join(root,file))),v428ReleaseFiles[file],'exact V4.28 reviewed release file: '+file);
 const v427HeaderFiles=Object.freeze({"assets/account/personal-account.js":"d7e9bee709f2a3e4aa2c3628a2c93cf51c379206442eb86a59a1d6ea6117c611","assets/account/account-page-v415.css":"4f7391f7e379dd5f4a451ed07b343d15f74a22c794c73405e23185345ab7f88c","assets/homepage/v48-homepage.css":"b6344f5507f11934529da2f45e42b3a0d6559abb0a2d937a7c4ceb678e98246a","tests/account-polish.browser.test.cjs":"9527b4a999e4955f01644c005810c26262bbf2c13864362b8f1eced726adbbee","tests/v416-account-listing.test.cjs":"4f4ded6f0210aa896eafcceae5f8695b25a45fc2fd23e84969e84a67f6905b4a","tests/v48-homepage-contract.test.cjs":"6000af3868770d540e8c01dae68714e749036457782b01170555dcc3d128bd2a"});
 /* V4.27 refined A-USTA detail badges and exact visual regression; retain all historical pins. */

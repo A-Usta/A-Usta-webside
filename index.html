@@ -44862,7 +44862,7 @@ async function loadSupabaseV137Items(){
         data:listings,
         error:listingsError
     } = await supabase
-        .from("vehicle_listings")
+        .from("austa_public_vehicle_listings")
         .select(`
             id,
             listing_type,
@@ -47702,7 +47702,7 @@ async function fetchListings(){
     error
   } =
     await supabase
-      .from('vehicle_listings')
+      .from('austa_public_vehicle_listings')
       .select(`
         id,
         listing_type,
@@ -53314,7 +53314,7 @@ async function fetchCategory(
     if (type === "cars") {
 
         query = sb()
-            .from("vehicle_listings")
+            .from("austa_public_vehicle_listings")
             .select("id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details", {
                 count: "exact"
             })
@@ -53327,7 +53327,7 @@ async function fetchCategory(
     } else if (type === "rent") {
 
         query = sb()
-            .from("vehicle_listings")
+            .from("austa_public_vehicle_listings")
             .select("id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details", {
                 count: "exact"
             })
@@ -53342,7 +53342,7 @@ async function fetchCategory(
     ) {
 
         query = sb()
-            .from("marketplace_listings")
+            .from("austa_public_marketplace_listings")
             .select("*", {
                 count: "exact"
             })
@@ -53350,9 +53350,9 @@ async function fetchCategory(
             .eq("category", type);
 
     } else if(SERVICE_COMPANY_TYPES.has(type)){
-        query=sb().from("public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type","service").contains("details",{service_category:type});
+        query=sb().from("austa_public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type","service").contains("details",{service_category:type});
     } else {
-        query=sb().from("public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type",type);
+        query=sb().from("austa_public_service_provider_listings").select("*",{count:"exact"}).eq("status","active").eq("provider_type",type);
     }
 
     /*
