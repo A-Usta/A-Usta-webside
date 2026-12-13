@@ -667,3 +667,14 @@ body.austa-v426-document #austaMobilePromotion .austa-contact-copy p{font-size:1
 #austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-side-card:has(.austa-v4265-contact-content)>[data-professional-seller]:empty{display:none!important}
 #austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-contact-content .austa-v4264-seller{padding:12px 62px 10px 0!important;margin:0!important}
 #austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4264-seller :is(.austa-v36-seller-place,.austa-v38-seller-joined){margin:5px 0 0!important;line-height:1.45!important}
+
+/* V4.26.8: bordered VIN section and comfortable description spacing. */
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin{border:0!important;border-top:1px solid #dfe4e8!important;border-bottom:1px solid #dfe4e8!important;border-radius:0!important;margin:20px 0 0!important;padding:18px 12px!important;gap:9px 18px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin .austa-v4267-vin-search{display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;min-height:42px;min-width:148px;border:1px solid #2876ce!important;border-radius:6px!important;background:#fff!important;color:#2876ce!important;padding:10px 16px!important;font-size:14px!important;font-weight:500!important;text-decoration:none!important;transition:background-color .15s ease,color .15s ease}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin .austa-v4267-vin-search:is(:hover,:focus-visible){background:#2876ce!important;color:#fff!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin dd a:is(:hover,:focus-visible){color:#2876ce!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-main :is(.austa-final-description,.austa-final-info-section:has(.austa-compact-description)){margin:0!important;padding:20px 0 22px!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-main :is(.austa-compact-description,.austa-final-description-text){margin:0!important;line-height:1.7!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-main :is(.austa-compact-description,.austa-final-description-text) p:first-child{margin-top:0!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-final-main :is(.austa-compact-description,.austa-final-description-text) p:last-child{margin-bottom:0!important}
+@media(max-width:480px){#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin{padding:16px 8px!important}#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4267-vin .austa-v4267-vin-search{justify-self:start;min-width:142px}}
