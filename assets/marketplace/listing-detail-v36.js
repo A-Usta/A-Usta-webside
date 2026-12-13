@@ -61,6 +61,19 @@ function compactSpecs(page,item){
   const grid=document.createElement('div');grid.className='austa-v36-spec-table';grid.setAttribute('role','table');
   for(const values of rows){const row=document.createElement('div');row.className='austa-v36-spec-row';row.setAttribute('role','row');for(const [label,value] of values){const dl=document.createElement('dl');dl.className='austa-v36-spec';dl.setAttribute('role','cell');const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;if(/^VIN(?:[ -]?kod)?$/i.test(label)){dl.classList.add('austa-v4265-vin');}dl.append(dt,dd);row.append(dl);}grid.append(row);}
   old.replaceWith(grid);
+  const vin=grid.querySelector('.austa-v4265-vin');
+  if(vin){
+   const value=vin.querySelector('dd')?.textContent?.trim()||'';
+   if(/^[A-HJ-NPR-Z0-9]{17}$/i.test(value)){
+    const block=document.createElement('div');block.className='austa-v4267-vin';
+    const link=document.createElement('a');link.href='https://www.google.com/search?q='+encodeURIComponent(value);link.target='_blank';link.rel='noopener noreferrer';link.textContent=value;
+    vin.querySelector('dd').replaceChildren(link);
+    const hint=document.createElement('p');hint.textContent='Avtomobili almadan öncə VIN-kodu yoxlayın';
+    const search=link.cloneNode();search.textContent='İnternetdə axtar';search.className='austa-v4267-vin-search';
+    block.append(vin,hint,search);grid.after(block);
+    for(const row of grid.querySelectorAll('.austa-v36-spec-row'))if(!row.childElementCount)row.remove();
+   }
+  }
   const heading=section.querySelector('.austa-final-section-title');if(heading&&/elan haqqında məlumat/i.test(heading.textContent))heading.textContent='ELAN XÜSUSİYYƏTLƏRİ';
  }
 }
@@ -180,7 +193,7 @@ function showPromotionTariffs(page,type){
  if(list.childElementCount)info.append(list);
  else{const unavailable=document.createElement('p');unavailable.textContent='Tarif məlumatı yoxdur';info.append(unavailable);}
  const close=actionButton('Bağla',{});close.onclick=()=>info.close();
- info.append(close);page.append(info);info.addEventListener('close',()=>info.remove(),{once:true});info.showModal();
+ info.append(close);page.append(info);info.addEventListener('close',()=>info.remove(),{once:true});if(typeof info.showModal==='function')info.showModal();else info.setAttribute('open','');
 }
 async function handlePromotion(page,c,promotion){
  if(promotion.disabled)return;
