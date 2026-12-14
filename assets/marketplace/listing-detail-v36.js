@@ -454,7 +454,7 @@ async function priceHistory(page,c){
 async function enhance(page){
  if(activePages.has(page))return;const c=context(page);if(!c)return;activePages.add(page);
  const result=await api.lookup(c.id,c.source);if(!c.valid())return;if(!result?.listing)return;const item=result.listing;
- if(new URL(location.href).searchParams.get('austa_detail')==='1')page.classList.add('austa-v425-independent');installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);polishExistingVin(page);await installContactAndPromotions(page,item,c);if(!c.valid())return;installSellerChat(page,item,c);installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
+ if(new URL(location.href).searchParams.get('austa_detail')==='1')page.classList.add('austa-v425-independent');installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);window.AUSTA_LISTING_ATTRIBUTES?.present(page,item);polishExistingVin(page);await installContactAndPromotions(page,item,c);if(!c.valid())return;installSellerChat(page,item,c);installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
 }
 // Run promotion interception before any legacy document-capture router.
 window.addEventListener('click',event=>{
@@ -764,12 +764,13 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
     const values = [...host.querySelectorAll('span')]
       .map(node => node.textContent.trim())
       .filter(Boolean);
-    if (page.classList.contains('austa-v168a-detail')) {
-      const normalizedValues = values.map(value => /^\d{4}$/.test(value) ? value + ' il' : value);
+    if (values.length) {
+      const normalizedValues = values.map(value => value.replace(/^[^:]+:\s*/, '')).map(value => /^\d{4}$/.test(value) ? value + ' il' : value);
       const currentTitle = title.textContent.trim();
       const foldedTitle = currentTitle.toLocaleLowerCase('az');
       const missing = normalizedValues.filter(value => !foldedTitle.includes(value.toLocaleLowerCase('az')));
       if (missing.length) title.textContent = currentTitle + ', ' + missing.join(', ');
+      host.classList.remove('austa-v426-facts');
       host.hidden = true;
     } else {
       host.classList.add('austa-v426-facts');
