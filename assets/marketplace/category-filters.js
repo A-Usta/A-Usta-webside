@@ -113,13 +113,13 @@ function mount(page,type,filters,onApply){
  }
  if(state.type!==type){page.classList.remove('acf-filters-open');state.toggle.setAttribute('aria-expanded','false');}state.type=type;
  state.filters={...filters};state.onApply=onApply;
- if(!home)state.crumb.textContent=page.querySelector('#austaV151CategoryTitle').textContent;
+ if(!home){const title=page.querySelector('#austaV151CategoryTitle');if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}
  state.chips.innerHTML=chipsHtml(def,filters);
  if(!home)try{window.AUSTA_CATEGORY_CAMPAIGNS?.mount(page,{onAction:()=>window.AUSTA_V151_MARKETPLACE.openCategory('cars')});}catch(error){console.warn('A-USTA category campaign:',error?.message);}
  state.panel.hidden=!def;state.toggle.hidden=!def;state.layout.classList.toggle('acf-with-filters',Boolean(def));state.count.textContent='Elanlar yüklənir…';
  if(!def)return;
  state.toggle.textContent='Filtrlər · '+Object.keys(filters).length;
- state.panel.innerHTML=`<form><p class="acf-panel-label">Filtrlər</p><h3>${esc(def.title)}</h3>${def.fields.map(f=>fieldHtml(f,filters,prefix)).join('')}<datalist id="${homeModelList(prefix)}"></datalist><p class="acf-error" role="alert"></p><div class="acf-actions"><button type="submit">Tətbiq et</button><button type="button" data-acf-clear>Filtrləri təmizlə</button></div></form>`;
+ state.panel.innerHTML=`<form>${def.fields.map(f=>fieldHtml(f,filters,prefix)).join('')}<datalist id="${homeModelList(prefix)}"></datalist><p class="acf-error" role="alert"></p><div class="acf-actions"><button type="submit">Tətbiq et</button><button type="button" data-acf-clear>Filtrləri təmizlə</button></div></form>`;
  const form=state.panel.querySelector('form');
  const models=()=>{const brand=form.elements.namedItem('brand')?.value;form.querySelector('datalist').innerHTML=(window.AUSTA_VEHICLE_CATALOG?.models[brand]||[]).map(model=>`<option value="${esc(model)}"></option>`).join('');};models();
  form.elements.namedItem('brand')?.addEventListener('change',()=>{const model=form.elements.namedItem('model');if(model)model.value='';models();});
@@ -127,7 +127,7 @@ function mount(page,type,filters,onApply){
  form.addEventListener('submit',event=>{event.preventDefault();try{navigate(normalize(type,Object.fromEntries(new FormData(form))));}catch(error){form.querySelector('.acf-error').textContent=error.message;}});
  form.querySelector('[data-acf-clear]').addEventListener('click',()=>navigate({}));
 }
-function result(page,total){const state=states.get(page);if(state){state.count.textContent=Number(total)+' elan';state.crumb.textContent=page.querySelector('#austaV151CategoryTitle').textContent;}}
+function result(page,total){const state=states.get(page);if(state){state.count.textContent=Number(total)+' elan';const title=page.querySelector('#austaV151CategoryTitle');if(title){if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}}}
 function error(page){const state=states.get(page);if(state)state.count.textContent='Elanları yükləmək mümkün olmadı.';}
 window.AUSTA_CATEGORY_FILTERS=Object.freeze({normalize,applyQuery,mount,result,error});
 })();

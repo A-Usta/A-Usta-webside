@@ -28,8 +28,10 @@ function publication(item){
 function location(item){
   const details=item?.details&&typeof item.details==='object'&&!Array.isArray(item.details)?item.details:{};
   const explicit=[item?.city,item?.city_name,item?.location_city,details.city,details.city_name].map(text).find(Boolean);
-  if(explicit)return explicit.split(/[|,]/,1)[0].trim();
-  return text(item?.region).split(/[|,]/,1)[0].trim();
+  const raw=(explicit||text(item?.region)).split(/[|,]/,1)[0].trim();
+  // Canonical city labels; never append the district/address to a card.
+  const aliases=[['Bakı',/^(?:bakı|baki|baku)(?:\s|$)/i],['Sumqayıt',/^(?:sumqayıt|sumqayit)(?:\s|$)/i],['Gəncə',/^(?:gəncə|gence)(?:\s|$)/i]];
+  return aliases.find(([,pattern])=>pattern.test(raw))?.[0]||raw;
 }
 function locationRow(item){
   const city=location(item),posted=publication(item);

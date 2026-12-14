@@ -13404,6 +13404,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 window.addEventListener("austa:listing:created",()=>setTimeout(()=>{moveAccountTools();bindListingLocation();},50));
 })();
 </script>
+<script src="assets/marketplace/listing-attributes.js"></script>
 <script src="assets/marketplace/listing-detail-v36.js"></script>
 <script src="assets/marketplace/seller-messaging.js"></script>
 </html>
@@ -31330,7 +31331,7 @@ async function renderResolvedListing(item,detailContext){
                 <section class="austa-final-description">
 
                   <h3 class="austa-final-section-title">
-                    ${isVehicle ? 'Təsvir' : 'Əlavə məlumat'}
+                    ${isVehicle ? 'Təsvir' : ''}
                   </h3>
 
                   <div class="austa-final-description-text">
@@ -54555,6 +54556,7 @@ function buildModal(){
    ========================================================= */
 
 function renderFields(){
+    window.AUSTA_LISTING_ATTRIBUTES?.install();
     window.AUSTA_LISTING_PREVIEW?.cancel();
 
     const type=
@@ -55116,6 +55118,8 @@ function fillEditFields(item,type){
     }
 
 
+    Object.assign(values,window.AUSTA_LISTING_ATTRIBUTES?.hydrate(type,item)||{});
+
     /* =====================================================
        APPLY VALUES
        ===================================================== */
@@ -55161,6 +55165,7 @@ function fillEditFields(item,type){
 function buildRouterInput(type,data){
 
     data=window.AUSTA_V153.validateListingInput(type,data,Boolean(currentEdit || type==='dealer' && window.AUSTA_LISTING_MEDIA?.isDealerEdit()));
+    data=window.AUSTA_LISTING_ATTRIBUTES?.prepare(type,data)||data;
 
     const location=
         splitLocation(
@@ -56555,6 +56560,8 @@ async function editDealer(item){
         };
 
 
+        Object.assign(values,window.AUSTA_LISTING_ATTRIBUTES?.hydrate('dealer',item)||{});
+
         document
             .querySelectorAll(
                 '[data-v153c-key]'
@@ -56638,7 +56645,8 @@ async function updateDealer(item,sellerIntent){
     const user=
         await currentUser();
 
-    const values=window.AUSTA_V153.validateListingInput('dealer',readCurrentFields(true),true);
+    let values=window.AUSTA_V153.validateListingInput('dealer',readCurrentFields(true),true);
+    values=window.AUSTA_LISTING_ATTRIBUTES?.prepare('dealer',values)||values;
 
 
     if(
@@ -56922,7 +56930,8 @@ async function saveDealer(publishAttempt,sellerIntent,createValues){
     const user =
         await currentUser();
 
-    const values = window.AUSTA_V153.validateListingInput('dealer',createValues || readCurrentFields(),false);
+    let values = window.AUSTA_V153.validateListingInput('dealer',createValues || readCurrentFields(),false);
+    values=window.AUSTA_LISTING_ATTRIBUTES?.prepare('dealer',values)||values;
 
 
     if(

@@ -93,7 +93,20 @@ test('V4.26 layout stays responsive and seller sidebar becomes non-sticky below 
 });
 
 test('V4.26 title facts use V3.8 server values and de-duplicate before hiding their source row', () => {
-  assert.ok(v426.includes("values.map(value => /^\\d{4}$/.test(value) ? value + ' il' : value);"));
+  const start=v426.indexOf('  function facts(page)'),end=v426.indexOf('  function gallery(page)',start);
+  assert(start>=0&&end>start);
+  const facts=vm.runInNewContext('('+v426.slice(start,end).trim()+')');
+  for(const category of ['cars','rent','moto','special','bus','water','caravan','trailer','parts','accessories','plate','service','usta','dealer','leasing','insurance','sober_driver']){
+    const title={textContent:'Harley-Davidson C1000'},host={hidden:false,classList:{remove(){}},querySelectorAll:()=>['Marka: Harley-Davidson','Model: C1000','İl: 2020','Mühərrik: 1000 sm³'].map(textContent=>({textContent}))};
+    const page={dataset:{},querySelector:selector=>selector==='.austa-final-title'?title:host,classList:{contains:()=>category==='cars'}};
+    facts(page);facts(page);
+    assert.equal(title.textContent,'Harley-Davidson C1000, 2020 il, 1000 sm³',category+' uses one de-duplicated heading');
+    assert.equal(host.hidden,true,category+' removes the separate facts row');
+  }
+  for(const [value,expected]of [['Yürüş: 1000','1000 km'],['OEM: 1234','1234'],['Mühərrik: 1000 sm³','1000 sm³']]){
+    const title={textContent:'Elan'},host={hidden:false,classList:{remove(){}},querySelectorAll:()=>[{textContent:value}]};
+    facts({dataset:{},querySelector:selector=>selector==='.austa-final-title'?title:host});assert.equal(title.textContent,'Elan, '+expected);
+  }
   assert.match(v426, /austa-v38-title-facts/);
   assert.match(v426, /currentTitle\.toLocaleLowerCase\('az'\)/);
   assert.match(v426, /normalizedValues\.filter/);
