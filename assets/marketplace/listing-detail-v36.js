@@ -761,6 +761,7 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
     const title = page.querySelector('.austa-final-title');
     const host = page.querySelector('.austa-v38-title-facts');
     if (!title || !host) return;
+    if(page.dataset.v429Title==='1'){host.classList.remove('austa-v426-facts');host.hidden=true;page.dataset.v426Facts='1';return;}
     const values = [...host.querySelectorAll('span')]
       .map(node => node.textContent.trim())
       .filter(Boolean);
