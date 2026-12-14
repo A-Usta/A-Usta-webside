@@ -616,7 +616,7 @@ const files={
   "assets/homepage/austa-top-static-banner.webp": "7cc48cb6ae8dc30787b104fe4dfe8c742de6ac962f8a296568da995f25a3479e",
   "assets/homepage/austa-usa-order-source.mp4": "dc5476455e4eee8f821f71d1a008645187d009f238a49a36b792a7da873faea7",
   "assets/homepage/austa-usa-order-wide.mp4": "7fb742a440cc7b5be5a89ee775896ba895629f555087c02fbcb7693ce02fc69c",
-  "assets/homepage/header-ads.js": "91f966c98cb10d260ad0fa2696f9f21f6b1acc2a27ae9649f2c524cac395afe3",
+  "assets/homepage/header-ads.js": "c72ea5df7b43c143459bf6893e75eebd87a4935ac304db78c98866b07251fde3",
   "assets/marketplace/category-campaigns.js": "48e9c3ebc6d67f4be494bfe0c49c417e38d33b76428898ff9ae770c9faea5df3",
 
   "assets/homepage/premium-homepage.css": "6a8e412fe9b83ef1e365e1c6b0577becf37b6b026aa26aefdeceb97ea403716e",
@@ -1069,7 +1069,7 @@ const v4252Files=Object.freeze({
  'tests/homepage-v35.browser.test.cjs':'3ff2949a363cc21a326f1ca86f2f4c9ba89e3548d1beca4b23dc2bd8de4ec76b',
  'tests/homepage-v34.browser.test.cjs':'f5a904988ad866d2bc8edbaa2b186a933c778889d1167e17b749c5e6b3d15fdf',
  'tests/listing-validation.test.cjs':'6bbbcb796875ed3a82788843939a9b3c0858391af790189b9effe5d2c71324fe',
- 'tests/header-ads.browser.test.cjs':'9e27920cb29e03f988d4a31512f4a4a90888266ac1a17061669c7aa3eadfef83',
+ 'tests/header-ads.browser.test.cjs':'eb19a4eaf58f2abb5f2e2bbfcf86a2a1ad308a05132ef9529bbba1dfdcfeab78',
  'tests/header-search-polish.browser.test.cjs':'ac979d56083018c2e4c2a2664735758d347f673d2292483d36d87ecfb199b836',
  'tests/listing-metadata-partial.test.cjs':'3c4dfb6063675690c37d409a9ff57436ef517760afbacb786ba19a9a9185b42e',
  'tests/db/seller-eligibility.test.cjs':'63da33fb9de7386be03370ed7d58f3f40fa70f048859afdb449753d8d13071c8',

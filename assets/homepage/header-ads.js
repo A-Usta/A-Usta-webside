@@ -6,6 +6,8 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className
 function mount(){
  const header=document.getElementById('austaMainHeader'),row=header?.querySelector('.austa-main-header-row');if(!row||header.dataset.v351)return;
  header.dataset.v351='1';
+ // Domain wordmark; inline priority preserves the approved color in Account too.
+ const logo=header.querySelector('.austa-header-logo');if(logo){logo.textContent='A-Usta.Az';logo.setAttribute('aria-label','A-Usta.Az — ana səhifə');for(const [key,value]of Object.entries({color:'#ff0000',background:'#ffffff',padding:'0 8px','border-radius':'4px'}))logo.style.setProperty(key,value,'important');}
  const utility=el('div','v351-utility'),inner=el('div','v351-utility-inner'),links=el('div','v351-support'),support=el('a','','Dəstək');support.href=info('contact');links.append(support);
  const help=document.getElementById('austaHeaderHelp');if(help)links.append(help);
  const actions=header.querySelector('.austa-header-actions'),search=header.querySelector('.austa-header-search'),location=document.getElementById('locationPicker'),account=document.getElementById('headerAccountLink'),tools=el('div','v351-tools');
