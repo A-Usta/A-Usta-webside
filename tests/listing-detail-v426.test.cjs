@@ -103,6 +103,10 @@ test('V4.26 title facts use V3.8 server values and de-duplicate before hiding th
     assert.equal(title.textContent,'Harley-Davidson C1000, 2020 il, 1000 sm³',category+' uses one de-duplicated heading');
     assert.equal(host.hidden,true,category+' removes the separate facts row');
   }
+  for(const [value,expected]of [['Yürüş: 1000','1000 km'],['OEM: 1234','1234'],['Mühərrik: 1000 sm³','1000 sm³']]){
+    const title={textContent:'Elan'},host={hidden:false,classList:{remove(){}},querySelectorAll:()=>[{textContent:value}]};
+    facts({dataset:{},querySelector:selector=>selector==='.austa-final-title'?title:host});assert.equal(title.textContent,'Elan, '+expected);
+  }
   assert.match(v426, /austa-v38-title-facts/);
   assert.match(v426, /currentTitle\.toLocaleLowerCase\('az'\)/);
   assert.match(v426, /normalizedValues\.filter/);

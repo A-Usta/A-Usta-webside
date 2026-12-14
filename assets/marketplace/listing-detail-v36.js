@@ -765,7 +765,13 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
       .map(node => node.textContent.trim())
       .filter(Boolean);
     if (values.length) {
-      const normalizedValues = values.map(value => value.replace(/^[^:]+:\s*/, '')).map(value => /^\d{4}$/.test(value) ? value + ' il' : value);
+      const normalizedValues = values.map(value => {
+        const pair=value.match(/^([^:]+):\s*(.+)$/),label=pair?.[1].trim(),text=pair?pair[2].trim():value;
+        if(label&&/^Yürüş(?: \(km\))?$/i.test(label))return /^[\d\s.,]+$/.test(text)?text+' km':text;
+        // Four digits in an OEM code, power or capacity are not a model year.
+        if(label&&!/^(İl|Buraxılış ili)$/i.test(label))return text;
+        return /^\d{4}$/.test(text)?text+' il':text;
+      });
       const currentTitle = title.textContent.trim();
       const foldedTitle = currentTitle.toLocaleLowerCase('az');
       const missing = normalizedValues.filter(value => !foldedTitle.includes(value.toLocaleLowerCase('az')));
