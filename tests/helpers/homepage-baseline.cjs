@@ -1227,7 +1227,7 @@ Object.defineProperty(exports,'v4252ExactScopeExclusions',{enumerable:true,get()
  const file=path.join(root,'CNAME');assert(fs.lstatSync(file).isFile()&&!fs.lstatSync(file).isSymbolicLink(),'CNAME must be a regular file');
  assert.equal(fs.readFileSync(file,'utf8'),'a-usta.az\n','exact approved GitHub Pages domain');
  const icon=path.join(root,'favicon.ico');assert(fs.lstatSync(icon).isFile()&&!fs.lstatSync(icon).isSymbolicLink(),'favicon must be a regular file');
- assert.equal(digest(fs.readFileSync(icon)),'807ea38b2891d1696305f7be24afd99cab42e33e37a33177bd130d7ac3b47916','exact approved A-Usta favicon');
+ assert.equal(digest(fs.readFileSync(icon)),'54d95a836c85a38ae5f3f9214c7f5231438c2765828d9c6d7d9dafbb214e5c32','exact approved A-Usta favicon');
  return Object.freeze([...Object.keys(v4252Files),...Object.keys(v429Files),'CNAME','favicon.ico'].map(p=>':(exclude)'+p));
 }});
 exports.v4253ExactScopeExclusions=Object.freeze(Object.keys(v4253Files).map(p=>':(exclude)'+p));
