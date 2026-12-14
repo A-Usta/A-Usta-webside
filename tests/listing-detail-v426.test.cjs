@@ -107,6 +107,9 @@ test('V4.26 title facts use V3.8 server values and de-duplicate before hiding th
     const title={textContent:'Elan'},host={hidden:false,classList:{remove(){}},querySelectorAll:()=>[{textContent:value}]};
     facts({dataset:{},querySelector:selector=>selector==='.austa-final-title'?title:host});assert.equal(title.textContent,'Elan, '+expected);
   }
+  const preserved={textContent:'Haojue UHR 150, 150 sm³, 2026 il, yeni'},legacy={hidden:false,classList:{remove(){}},querySelectorAll:()=>[{textContent:'Yürüş: 0'}]};
+  facts({dataset:{v429Title:'1'},querySelector:selector=>selector==='.austa-final-title'?preserved:legacy});
+  assert.equal(preserved.textContent,'Haojue UHR 150, 150 sm³, 2026 il, yeni');assert.equal(legacy.hidden,true);
   assert.match(v426, /austa-v38-title-facts/);
   assert.match(v426, /currentTitle\.toLocaleLowerCase\('az'\)/);
   assert.match(v426, /normalizedValues\.filter/);

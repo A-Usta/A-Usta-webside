@@ -48,6 +48,47 @@ function install(){
  const registry=window.AUSTA_V153C?.categories;if(!registry)return;
  for(const [type,fields]of Object.entries(catalog)){const schema=registry[type];if(!schema?.fields)continue;for(const f of fields)if(!schema.fields.some(x=>x[0]===key(f[0]))){const at=schema.fields.findIndex(x=>['price','daily_price','description','about'].includes(x[0]));schema.fields.splice(at<0?schema.fields.length:at,0,[key(f[0]),f[1],f[2],...(f[3]?[Array.from(f[3])]:[])]);}for(const f of schema.fields){if(f[0]==='region_address')f[1]='Şəhər / ünvan';if(f[0]==='description'&&/^Əlavə məlumat/.test(f[1]))f[1]='Təsvir';}}
 }
+// Headings use only category-relevant public fields. Model numbers never imply
+// engine size; missing values remain absent. The existing car heading is retained.
+function heading(type,item={}){
+ if(type==='cars'||!Object.hasOwn(catalog,type))return '';
+ const d=item.details&&typeof item.details==='object'&&!Array.isArray(item.details)?item.details:{},a=parse(type,item.description||item.about||'').answers;
+ const text=value=>typeof value==='string'||typeof value==='number'&&Number.isFinite(value)?String(value).trim():'';
+ const short=value=>{const s=text(value);return s.length<=80&&!/^(null|undefined|n\/a|\[object Object\])$/i.test(s)?s:'';};
+ const list=value=>{if(typeof value==='string'&&value.startsWith('[')){try{value=JSON.parse(value);}catch{return '';}}return Array.isArray(value)?value.filter(x=>typeof x==='string').map(short).filter(Boolean).join(' / '):short(value);};
+ const measure=(value,unit)=>{const s=short(value);return /^\d+(?:[.,]\d+)?$/.test(s)&&Number(s.replace(',','.'))>0?s+' '+unit:'';};
+ const year=/^(18|19|20|21)\d{2}$/.test(text(item.year))?text(item.year)+' il':'';
+ const state=({new:'yeni',used:'işlənmiş','Yeni':'yeni','İşlənmiş':'işlənmiş'})[item.condition||item.vehicle_condition]||'';
+ const model=[short(item.brand),short(item.model)].filter(Boolean).join(' '),title=text(item.title),city=short(item.city)||short(d.city)||short(item.region);
+ const cc=measure(a.engine_cc||d.engine_cc,'sm³'),oem=short(d.oem);
+ const explicitEngine=value=>{const s=short(value),m=s.match(/^(\d+(?:[.,]\d+)?)\s*(sm3|sm³|cm3|cm³|cc|L)$/i);return m&&Number(m[1].replace(',','.'))>0?m[1]+(m[2].toLowerCase()==='l'?' L':' sm³'):'';};
+ const engine=cc||explicitEngine(d.engine)||explicitEngine(item.engine);
+ const rental=({daily:'günlük icarə',hourly:'saatlıq icarə',weekly:'həftəlik icarə',monthly:'aylıq icarə','Günlük':'günlük icarə','Saatlıq':'saatlıq icarə','Həftəlik':'həftəlik icarə','Aylıq':'aylıq icarə'})[item.rental_type]||short(item.rental_type);
+ let parts=[];
+ switch(type){
+  case 'moto':parts=[model||title||short(d.moto_type),engine,year,state];break;
+  case 'rent':parts=[model||title,measure(item.engine_volume,'L')||engine,year,rental];break;
+  case 'parts':parts=[short(d.part_name)||title,model,oem?'OEM '+oem:'',state];break;
+  case 'accessories':parts=[short(d.accessory_name)||title,model,state];break;
+  case 'special':parts=[model||title||short(d.special_type),short(d.special_type),year,measure(d.work_hours,'saat'),state];break;
+  case 'bus':parts=[model||title,engine,year,measure(d.capacity||a.seats,'yer'),state];break;
+  case 'water':parts=[model||title||short(d.water_type),short(d.water_type),measure(a.length,'m')||(/\bm$/.test(short(d.length))?short(d.length):''),year,state];break;
+  case 'caravan':parts=[model||title||short(d.caravan_type),short(d.caravan_type),year,measure(d.beds,'yataq'),state];break;
+  case 'trailer':parts=[model||title||short(d.trailer_type),short(d.trailer_type),short(d.load_capacity)?(/[a-zA-Zəğıöüçş]/i.test(short(d.load_capacity))?short(d.load_capacity):'Yük tutumu '+short(d.load_capacity)):'',year,state];break;
+  case 'plate':parts=[short(d.plate_number)||title,short(d.plate_series),short(a.vehicle_type),short(d.document_status)];break;
+  case 'dealer':parts=[text(item.dealer_name)||title||short(d.company_name),city,({new:'yeni avtomobillər',used:'işlənmiş avtomobillər',both:'yeni və işlənmiş avtomobillər'})[item.vehicle_condition||d.vehicle_condition]||short(item.vehicle_condition)||short(d.vehicle_condition)];break;
+  case 'service':parts=[title||text(item.name)||short(d.company_name),short(item.specialty),city];break;
+  case 'usta':parts=[text(item.name)||title,short(item.specialty),city];break;
+  case 'leasing':parts=[short(d.company_name)||text(item.name)||title,'Lizinq',list(d.vehicle_categories),city];break;
+  case 'insurance':parts=[short(d.company_name)||text(item.name)||title,list(d.insurance_types)||'Avtomobil sığortası',city];break;
+  case 'sober_driver':parts=[short(d.company_name)||text(item.name)||title,'Ayıq sürücü',short(d.service_area)||city,[true,'true','Bəli','yes'].includes(d.service_24_7)?'24/7':''];break;
+ }
+ if(!parts[0])return '';
+ const fold=value=>value.toLocaleLowerCase('az').replace(/[^\p{L}\p{N}³]+/gu,' ').trim();
+ const result=[];for(const part of parts.map(text).filter(Boolean)){const value=fold(part);if(value&&!(' '+fold(result.join(' '))+' ').includes(' '+value+' '))result.push(part);}
+ return result.join(', ');
+}
+
 function present(page,item){
  const type=item.category||item.details?.service_category||({sale:'cars',rent:'rent'}[item.listing_type])||item.provider_type||(item.dealer_name?'dealer':''),parsed=parse(type,item.description||item.about||'');
  const rows=(catalog[type]||[]).filter(f=>parsed.answers[f[0]]).map(f=>[f[1],parsed.answers[f[0]]]);
@@ -57,8 +98,8 @@ function present(page,item){
  }
  for(const el of page.querySelectorAll('.austa-final-description-text,.austa-compact-description')){const p=parse(type,el.textContent.trim());if(Object.keys(p.answers).length)el.textContent=p.text;}
  for(const h of page.querySelectorAll('.austa-final-section-title'))if(!h.textContent.trim()||h.textContent.trim()==='Əlavə məlumat')h.remove();
- const title=page.querySelector('.austa-final-title');if(title&&['moto','special','bus','water','caravan','trailer'].includes(type)){const facts=[parsed.answers.engine_cc?parsed.answers.engine_cc+' sm³':'',item.year?item.year+' il':'',item.condition==='new'?'yeni':item.condition==='used'?'işlənmiş':''];for(const v of facts)if(v&&!title.textContent.toLocaleLowerCase('az').includes(v.toLocaleLowerCase('az')))title.textContent+=', '+v;}
+ const title=page.querySelector('.austa-final-title'),value=heading(type,item);if(title&&value){title.textContent=value;page.dataset.v429Title='1';}
 }
-window.AUSTA_LISTING_ATTRIBUTES=Object.freeze({catalog,parse,prepare,hydrate,install,present});install();
+window.AUSTA_LISTING_ATTRIBUTES=Object.freeze({catalog,parse,prepare,hydrate,install,present,heading});install();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(install,0),{once:true});
 })();
