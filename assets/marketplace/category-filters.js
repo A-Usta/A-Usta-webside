@@ -113,7 +113,7 @@ function mount(page,type,filters,onApply){
  }
  if(state.type!==type){page.classList.remove('acf-filters-open');state.toggle.setAttribute('aria-expanded','false');}state.type=type;
  state.filters={...filters};state.onApply=onApply;
- if(!home){const title=page.querySelector('#austaV151CategoryTitle');state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}
+ if(!home){const title=page.querySelector('#austaV151CategoryTitle');if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}
  state.chips.innerHTML=chipsHtml(def,filters);
  if(!home)try{window.AUSTA_CATEGORY_CAMPAIGNS?.mount(page,{onAction:()=>window.AUSTA_V151_MARKETPLACE.openCategory('cars')});}catch(error){console.warn('A-USTA category campaign:',error?.message);}
  state.panel.hidden=!def;state.toggle.hidden=!def;state.layout.classList.toggle('acf-with-filters',Boolean(def));state.count.textContent='Elanlar yüklənir…';
@@ -127,7 +127,7 @@ function mount(page,type,filters,onApply){
  form.addEventListener('submit',event=>{event.preventDefault();try{navigate(normalize(type,Object.fromEntries(new FormData(form))));}catch(error){form.querySelector('.acf-error').textContent=error.message;}});
  form.querySelector('[data-acf-clear]').addEventListener('click',()=>navigate({}));
 }
-function result(page,total){const state=states.get(page);if(state){state.count.textContent=Number(total)+' elan';state.crumb.textContent=page.querySelector('#austaV151CategoryTitle').textContent;}}
+function result(page,total){const state=states.get(page);if(state){state.count.textContent=Number(total)+' elan';const title=page.querySelector('#austaV151CategoryTitle');if(title){if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}}}
 function error(page){const state=states.get(page);if(state)state.count.textContent='Elanları yükləmək mümkün olmadı.';}
 window.AUSTA_CATEGORY_FILTERS=Object.freeze({normalize,applyQuery,mount,result,error});
 })();
