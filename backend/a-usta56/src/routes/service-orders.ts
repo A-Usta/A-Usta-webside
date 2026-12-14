@@ -3746,6 +3746,8 @@ app.patch(
         p_order_id: order.id, p_assignment_id: assignment.id, p_actor_id: providerUserId,
         p_action: "complete", p_final_price: finalPrice, p_price_status: priceStatus,
       });
+      if (transition.error?.code === "23514" && transition.error.message === "Enter the actual vehicle odometer reading before completing service")
+        return sendConflict(reply, "Servisi tamamlamazdan əvvəl müştəri avtomobilin real cari yürüşünü (km) daxil etməlidir.");
       if (transition.error || !transition.data?.order || !transition.data?.assignment)
         return rpcFailure(reply, transition.error, "Service order could not be completed");
       const { order: completedOrder, assignment: completedAssignment } = transition.data;

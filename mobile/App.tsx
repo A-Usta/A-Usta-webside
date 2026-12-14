@@ -79,7 +79,7 @@ export function HomeScreen() {
     if (!sb) { setListings([]); setError('Elanları yükləmək üçün mobil Supabase konfiqurasiyası tələb olunur.'); setLoading(false); setRefreshing(false); return; }
     try {
       setError('');
-      const { data, error: requestError } = await sb.from('vehicle_listings').select('id,listing_type,brand,model,year,mileage,engine_volume,price,region,promotion_type,promotion_until').eq('status', 'active').eq('listing_type', 'sale').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(20);
+      const { data, error: requestError } = await sb.from('austa_public_vehicle_listings').select('id,listing_type,brand,model,year,mileage,engine_volume,price,region,promotion_type,promotion_until').eq('status', 'active').eq('listing_type', 'sale').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(20);
       if (requestError) throw requestError;
       setListings((data || []).filter((row: Listing) => row?.id && typeof row.brand === 'string' && typeof row.model === 'string') as Listing[]);
     } catch { setError('Elanlar yüklənmədi. Bağlantını yoxlayıb yenidən cəhd edin.'); }

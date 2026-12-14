@@ -210,7 +210,7 @@ export function DealerDirectoryScreen() {
     try {
       const category = categoryConfig('cars');
       if (!category) throw new Error('Avtomobil kateqoriyası mövcud deyil.');
-      const { data, error: queryError } = await client.from('vehicle_listings')
+      const { data, error: queryError } = await client.from('austa_public_vehicle_listings')
         .select('id,owner_id,seller_profile_id,status,listing_type,brand,model,year,mileage,engine,engine_volume,fuel_type,price,region,created_at,details')
         .eq('seller_profile_id', selected.profileId).eq('status', 'active').eq('listing_type', 'sale')
         .order('created_at', { ascending: false }).range(listingOffset, listingOffset + 7);

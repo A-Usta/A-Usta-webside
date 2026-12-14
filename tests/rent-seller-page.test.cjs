@@ -41,7 +41,7 @@ test('Rent a Car seller profile lists only its active rent vehicles without chan
   assert.match(await page.locator('.austa-seller-page-meta').textContent(),/Rent a Car/);
   assert.deepEqual(await page.locator('[data-listing-id]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.listingId,n.dataset.listingType])),[['r1','rent']]);
   const query=await page.evaluate(()=>queryLog[0]);
-  assert.equal(query.table,'vehicle_listings');
+  assert.equal(query.table,'austa_public_vehicle_listings','public seller directory must not read raw listings');
   assert.deepEqual(query.filters,[['status','active'],['listing_type','rent'],['seller_profile_id','seller']]);
   assert.equal(await page.locator('[data-seller-more]').isHidden(),true);
  }finally{await browser.close();}

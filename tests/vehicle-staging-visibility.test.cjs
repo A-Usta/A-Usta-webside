@@ -21,12 +21,12 @@ for(const [name,fn] of [['Home','fetchListings'],['legacy video feed','loadSupab
    assert.equal(detail.state.ops.length,1,'draft is rejected before private media access');
    return;
   }
-  const rest=html.slice(start),match=rest.match(/(?:supabase|sb)\s*\.from\(['"]vehicle_listings['"]\)[\s\S]*?;/);
+  const end=html.indexOf('\n}',start);assert.ok(end>start,'bounded function: '+fn);const rest=html.slice(start,end),match=rest.match(/(?:supabase|sb)\s*\.from\(['"]austa_public_vehicle_listings['"]\)[\s\S]*?;/);assert.doesNotMatch(rest,/\.from\(['"]vehicle_listings['"]\)/,'public route may not read raw listings');
   assert.ok(match,'Vehicle query chain: '+fn);
   const ops=[],sb=client(rows,ops),c=vm.createContext({sb,supabase:sb,offset:0,PAGE_SIZE:20,requestTime:'2026-11-01',homeOffset:0,HOME_BATCH_SIZE:20});
   const result=await vm.runInContext('(async()=>await '+match[0].slice(0,-1)+')()',c);
   const resultRows=Array.isArray(result.data)?result.data:[result.data].filter(Boolean);assert.deepEqual(resultRows.map(row=>row.id),['active']);
-  assert.ok(ops[0].filters.some(([k,v])=>k==='status'&&v==='active'));
+  assert.equal(ops[0].table,'austa_public_vehicle_listings');assert.ok(ops[0].filters.some(([k,v])=>k==='status'&&v==='active'));
  });
 }
 test('public seller actual query excludes draft and preserves explicit seller/sale scope',async()=>{

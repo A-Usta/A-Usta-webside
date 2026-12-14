@@ -10,19 +10,21 @@ const emitted=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.C
 const box={exports:{}};
 vm.runInNewContext(emitted,{exports:box.exports,module:{exports:box.exports}});
 
-test('signup helper accepts normalized Gmail addresses only',()=>{
-  const normalize=box.exports.normalizeGmailForSignup;
+test('signup helper accepts normalized addresses across valid email domains',()=>{
+  const normalize=box.exports.normalizeEmailForSignup;
   assert.equal(normalize('  Name+tag@GMAIL.com '),'name+tag@gmail.com');
-  assert.equal(normalize('name@example.com'),null);
+  assert.equal(normalize('name@example.com'),'name@example.com');
+  assert.equal(normalize('name@outlook.com'),'name@outlook.com');
+  assert.equal(normalize('person@@example.com'),null);
   assert.equal(normalize('not an email@gmail.com'),null);
-  assert.equal(normalize('name@gmail.com.attacker.test'),null);
+  assert.equal(normalize('name@gmail..com'),null);
   assert.equal(normalize(''),null);
 });
 
-test('all mobile email signup surfaces use Gmail policy; OAuth callback accepts only app callback URI',()=>{
+test('all mobile email signup surfaces use common email policy; OAuth callback accepts only app callback URI',()=>{
   for(const file of ['src/components/AccountScreens.tsx','src/components/ServiceScreens.tsx','src/components/MarketplaceScreens.tsx','src/components/ChargingScreen.tsx']){
     const text=fs.readFileSync(path.join(root,file),'utf8');
-    assert.match(text,/normalizeGmailForSignup/,`${file} gates signup`);
+    assert.match(text,/normalizeEmailForSignup/,`${file} gates signup`);
   }
   const callback=fs.readFileSync(path.join(root,'src/app/_layout.tsx'),'utf8');
   assert.match(callback,/callback\.protocol !== 'austa:'/);

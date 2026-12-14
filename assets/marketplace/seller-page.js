@@ -28,7 +28,7 @@ async function loadBatch(state){
   try{
     const sb=window.AUSTA_SUPABASE,api=window.AUSTA_V151_MARKETPLACE;
     if(!sb?.from||!api?.hydrateVehicleCardMedia||!api?.vehicleCardHtml)throw new Error('Elanlar hazırda yüklənmir.');
-    let query=sb.from('vehicle_listings').select(fields)
+    let query=sb.from('austa_public_vehicle_listings').select(fields)
       .eq('status','active').eq('listing_type',state.listingType).eq('seller_profile_id',state.id)
       .order('created_at',{ascending:false}).order('id',{ascending:false})
       .range(state.offset,state.offset+BATCH_SIZE);
