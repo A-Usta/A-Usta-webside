@@ -1217,7 +1217,9 @@ exports.v4251ExactScopeExclusions=Object.freeze(Object.keys(v4251Files).map(p=>'
 Object.defineProperty(exports,'v4252ExactScopeExclusions',{enumerable:true,get(){
  const file=path.join(root,'CNAME');assert(fs.lstatSync(file).isFile()&&!fs.lstatSync(file).isSymbolicLink(),'CNAME must be a regular file');
  assert.equal(fs.readFileSync(file,'utf8'),'a-usta.az\n','exact approved GitHub Pages domain');
- return Object.freeze([...Object.keys(v4252Files),'CNAME'].map(p=>':(exclude)'+p));
+ const icon=path.join(root,'favicon.ico');assert(fs.lstatSync(icon).isFile()&&!fs.lstatSync(icon).isSymbolicLink(),'favicon must be a regular file');
+ assert.equal(digest(fs.readFileSync(icon)),'075aec5c1461fe12cd696abb4a2fbd2d762041f41924e2f427e9b9e7441b5dae','exact existing A-USTA emblem favicon');
+ return Object.freeze([...Object.keys(v4252Files),'CNAME','favicon.ico'].map(p=>':(exclude)'+p));
 }});
 exports.v4253ExactScopeExclusions=Object.freeze(Object.keys(v4253Files).map(p=>':(exclude)'+p));
 exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files)){if(Object.hasOwn(v428ReleaseFiles,file)){assertV428ReleaseFile(file);continue;}if(Object.hasOwn(v4267Files,file)||Object.hasOwn(v4266Files,file)||Object.hasOwn(v4265Files,file)||Object.hasOwn(v4264Files,file)||((Object.hasOwn(v4252Files,file)||Object.hasOwn(v4254Files,file)||Object.hasOwn(v426Files,file)||Object.hasOwn(v4262Files,file))||Object.hasOwn(v4263Files,file)))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);}};
