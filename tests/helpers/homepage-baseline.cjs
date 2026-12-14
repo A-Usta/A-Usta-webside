@@ -1142,7 +1142,7 @@ const v4254Files=Object.freeze({
  'tests/v4255-home.browser.test.cjs':'f205f7a87f510153af4f055e891f31d2320fd8727a251abfb78f785dbfd88888'
  ,
  'assets/homepage/premium-homepage.css':'51bbc1275f848a8ea7a2cf5d97c9628491e4b938d5522d1c125173f1508d7920' ,
- 'assets/marketplace/category-filters.css':'fa4503ac931a93de2d43d3faedfceebd604d845276a0bb1417cb23f11f7cf2e5' ,
+ 'assets/marketplace/category-filters.css':'3c5e169925f22aaa30b4d30b4aa01196083a8910915939b5f0351a8bbacdc5fe' ,
  'assets/marketplace/category-filters.js':'73503afef02cb6d557ecd55197fa6027729c96677a17ed149c94febf22e1e423'});;
 /* V4.26 composed V3.6 renderer assets have exact reviewed fingerprints. */
 const v426Files=Object.freeze({
