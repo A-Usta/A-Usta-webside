@@ -58,3 +58,20 @@ test('a direct TEST link without a valid key exposes a TEST-only connection butt
   assert.equal(ready.getBanner().children.length,1);
   const prod=run('');prod.mount();assert.equal(prod.getBanner().children.length,0);
 });
+
+test('A-USTA vanity host accepts only the canonical Production project anon key',()=>{
+  const runtime=run('').api;
+  const canonical='https://yafpnqcoyvoclmxdlxxc.supabase.co';
+  const vanity='https://a-usta.supabase.co';
+  const prodKey=jwt('yafpnqcoyvoclmxdlxxc');
+  assert.equal(runtime.resolve(canonical,prodKey).url,canonical);
+  assert.equal(runtime.resolve(vanity,prodKey).url,vanity);
+  assert.equal(runtime.resolve(vanity+'/',prodKey).url,vanity+'/');
+  assert.equal(runtime.resolve(vanity,jwt('xnhxneziasqthkhhntkv')),null);
+  assert.equal(runtime.resolve(vanity,jwt('a-usta')),null);
+  assert.equal(runtime.resolve(vanity,jwt('yafpnqcoyvoclmxdlxxc','service_role')),null);
+  for(const invalid of ['http://a-usta.supabase.co','https://a-usta.supabase.co.evil.example','https://a-usta.supabase.co/path']){
+    assert.equal(runtime.resolve(invalid,prodKey),null);
+  }
+  assert.equal(run('?austa_env=test',jwt('xnhxneziasqthkhhntkv')).api.resolve(vanity,prodKey).url,'https://xnhxneziasqthkhhntkv.supabase.co');
+});
