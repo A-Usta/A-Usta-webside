@@ -13,7 +13,9 @@
       if(!validKey(key,TEST_REF))return null;
       return Object.freeze({environment:'test',url:TEST_URL,key,apiBase:TEST_API});
     }
-    const ref=new URL(productionUrl).hostname.split('.')[0];
+    const parsed=new URL(productionUrl);
+    const ref=productionUrl==='https://a-usta.supabase.co'||productionUrl==='https://a-usta.supabase.co/'
+      ?'yafpnqcoyvoclmxdlxxc':parsed.hostname.split('.')[0];
     if(!validKey(productionKey,ref))return null;
     return Object.freeze({environment:'production',url:productionUrl,key:productionKey,apiBase:'https://a-usta-webside.onrender.com'});
   }
