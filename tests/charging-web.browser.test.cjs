@@ -57,7 +57,7 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
   const screenshotDir=process.env.AUSTA_V498_SCREENSHOTS||path.join(require('node:os').tmpdir(),'austa-v498-service-cards');
   fs.mkdirSync(screenshotDir,{recursive:true});
   const baselineSha=execFileSync('git',['merge-base','HEAD','origin/main'],{cwd:root,encoding:'utf8'}).trim();
-  const changedFiles=['index.html','assets/homepage/homepage.js','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/homepage/premium-homepage.js','assets/homepage/v48-homepage.css','assets/charging/charging.js'];
+  const changedFiles=['index.html','assets/homepage/homepage.js','assets/homepage/homepage.css','assets/homepage/premium-homepage.css','assets/homepage/premium-homepage.js','assets/homepage/v48-homepage.css','assets/charging/charging.js','assets/runtime/environment.js'];
   const parentFiles=new Map(changedFiles.map(file=>[file,execFileSync('git',['show',baselineSha+':'+file],{cwd:root,encoding:'utf8',maxBuffer:10_000_000})]));
   const browser=await chromium.launch({args:['--no-sandbox']});
   try{
@@ -65,6 +65,18 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
     let version='before';
     const failedLocalAssets=[];
     await context.route('https://**',route=>route.abort());
+    // The staged vanity host is not yet activated. Keep all real HTTPS blocked,
+    // and exercise the PostgREST error path with an explicit, offline fixture.
+    const chargingPlanRequests=[];
+    await context.route(url=>url.origin==='https://a-usta.supabase.co'&&['/rest/v1/charging_subscription_plans','/rest/v1/charging_public_stations'].includes(url.pathname),async route=>{
+      const request=route.request();
+      const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':request.headers()['access-control-request-headers']||'apikey, authorization, x-client-info, accept-profile, content-type'};
+      if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+      assert.equal(request.method(),'GET','charging plan fixture permits read-only requests');
+      if(new URL(request.url()).pathname==='/rest/v1/charging_public_stations')return route.fulfill({status:200,headers,contentType:'application/json',body:'[]'});
+      chargingPlanRequests.push(request.url());
+      return route.fulfill({status:404,headers,contentType:'application/json',body:JSON.stringify({code:'PGRST205',details:null,hint:null,message:"Could not find the table 'public.charging_subscription_plans' in the schema cache"})});
+    });
     await context.route('http://austa.test/**',async route=>{
       const pathname=decodeURIComponent(new URL(route.request().url()).pathname);
       if(!pathname.startsWith('/A-Usta-webside/')){await route.fulfill({status:404,body:'Not Found'});return;}
@@ -155,14 +167,21 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
     const dialog=page.locator('#austa-charging-dialog[aria-hidden="false"]');
     await dialog.waitFor();
     await dialog.locator('[data-ac-retry]').waitFor({state:'visible'});
+    assert(chargingPlanRequests.length>0,'charging panel must request plans from the exact staged vanity host');
     const errorText=await dialog.innerText();
     assert.match(errorText,/Could not find the table 'public\.charging_subscription_plans' in the schema cache/);
     assert.match(errorText,/Yenidən cəhd et/);
     assert.match(errorText,/PGRST205/);
     assert.equal(await dialog.locator('.ac-station').count(),0,'real məlumat gəlmədikdə uydurma stansiya göstərilməməlidir');
     await dialog.screenshot({path:path.join(screenshotDir,'charging-panel.png')});
-    await dialog.locator('[data-ac-retry]').click();
+    const initialPlanRequests=chargingPlanRequests.length;
+    await Promise.all([
+      page.waitForRequest(request=>request.method()==='GET'&&new URL(request.url()).origin==='https://a-usta.supabase.co'&&new URL(request.url()).pathname==='/rest/v1/charging_subscription_plans'),
+      dialog.locator('[data-ac-retry]').click()
+    ]);
     await page.locator('#austa-charging-dialog[aria-hidden="false"] [data-ac-retry]').waitFor();
+    assert(chargingPlanRequests.length>initialPlanRequests,'retry requests the plans again');
+    assert.match(await dialog.innerText(),/PGRST205/);
     await page.close();
     await context.close();
   }finally{await browser.close();}

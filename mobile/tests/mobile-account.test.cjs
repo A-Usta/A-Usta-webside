@@ -159,3 +159,34 @@ test('Android service-record IDs use native Expo secure randomness rather than m
   assert.match(account, /key=key\|\|uuid\(\);await SecureStore\.setItemAsync/);
   assert.match(account, /rpc\('create_vehicle_service_record',\{p_request_id:key,p_vehicle_id:vehicle.id,p_record:input\}/);
 });
+
+test('Production vanity URL requires the exact Production public client key and preserves TEST isolation', () => {
+  const vm = require('node:vm');
+  const start = supabase.indexOf('export function validSupabaseRuntime(');
+  const end = supabase.indexOf('/** Uses only the public anon key', start);
+  assert.ok(start >= 0 && end > start);
+  // Isolate the actual function; remove only its known TypeScript annotations.
+  const fn = supabase.slice(start, end).replace('export function', 'function')
+    .replace('url: string, key: string', 'url, key')
+    .replace('): boolean {', ') {')
+    .replace(' as { ref?: string; role?: string; exp?: number }', '');
+  const verified = vm.runInNewContext(
+    fn + ';validSupabaseRuntime',
+    { URL, atob, Date, process: { env: {} }, TEST_SUPABASE_URL: 'https://xnhxneziasqthkhhntkv.supabase.co' },
+  );
+  const key = (ref, role='anon', exp=4102444800) => 'e30.' + Buffer.from(JSON.stringify({ ref, role, exp })).toString('base64url') + '.signature';
+  const vanity = 'https://a-usta.supabase.co';
+  const canonical = 'https://yafpnqcoyvoclmxdlxxc.supabase.co';
+  const testUrl = 'https://xnhxneziasqthkhhntkv.supabase.co';
+  const production = key('yafpnqcoyvoclmxdlxxc');
+  assert.equal(verified(vanity, production, 'production'), true);
+  assert.equal(verified(vanity+'/', production, 'production'), true);
+  assert.equal(verified(canonical, production, 'production'), true);
+  assert.equal(verified(vanity, key('a-usta'), 'production'), false);
+  assert.equal(verified(vanity, key('xnhxneziasqthkhhntkv'), 'production'), false);
+  assert.equal(verified(vanity, key('yafpnqcoyvoclmxdlxxc', 'service_role'), 'production'), false);
+  assert.equal(verified(vanity+'?bad=1', production, 'production'), false);
+  assert.equal(verified(vanity+'/auth/v1', production, 'production'), false);
+  assert.equal(verified(vanity, production, 'test'), false);
+  assert.equal(verified(testUrl, key('xnhxneziasqthkhhntkv'), 'test'), true);
+});
