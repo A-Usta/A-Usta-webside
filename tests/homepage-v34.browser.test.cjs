@@ -78,7 +78,7 @@ test('V3.4.4 legal drafts distinguish platform roles and retain non-excludable o
 });
 test('Final privacy notice matches canonical homepage link and covers verified Google and data handling practices',()=>{
  const html=read('info/index.html'),privacy=html.match(/<article id="privacy">([\s\S]*?)<\/article>/)[1],standalone=read('info/privacy-policy.html');
- for(const topic of ['Supabase Auth','GitHub Pages','Render','Cloudflare','localStorage','sessionStorage','VIN','servis','Google','Gmail','Google Drive','IP','saxlan','ehtiyat nüsxə','silinmə','USTALINE MMC','2026-12-15','austahelper@gmail.com','994992342762']){assert(privacy.includes(topic),topic+' canonical');assert(standalone.includes(topic),topic+' standalone');}
+ for(const topic of ['Supabase Auth','GitHub Pages','Render','Cloudflare','localStorage','sessionStorage','VIN','servis','Google','Gmail','Google Drive','IP','saxlan','Ehtiyat nüsxə','silinmə','USTALINE MMC','2026-12-15','austahelper@gmail.com','994992342762']){assert(privacy.includes(topic),topic+' canonical');assert(standalone.includes(topic),topic+' standalone');}
  for(const text of [privacy,standalone]){assert.match(text,/href="mailto:austahelper@gmail\.com"/);assert.match(text,/href="https:\/\/wa\.me\/994992342762"/);assert.match(text,/reklam hədəfləməsi/);assert.match(text,/avtomatik silinmə müddəti/);assert.doesNotMatch(text,/LAYİHƏ — hüquqi təsdiq gözləyir/);}
  assert.match(read('info/privacy.html'),/Əvvəlki versiya|əvvəlki versiya/);assert.match(read('info/terms.html'),/LAYİHƏ — hüquqi təsdiq gözləyir/);assert.match(html,/məsuliyyətin hər hansı məhdudlaşdırılması/);
 });
