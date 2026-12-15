@@ -64,9 +64,11 @@ test('A-USTA vanity host accepts only the canonical Production project anon key'
   const canonical='https://yafpnqcoyvoclmxdlxxc.supabase.co';
   const vanity='https://a-usta.supabase.co';
   const prodKey=jwt('yafpnqcoyvoclmxdlxxc');
-  assert.equal(runtime.resolve(canonical,prodKey).url,canonical);
+  assert.equal(runtime.resolve(canonical,prodKey).url,vanity);
   assert.equal(runtime.resolve(vanity,prodKey).url,vanity);
-  assert.equal(runtime.resolve(vanity+'/',prodKey).url,vanity+'/');
+  assert.equal(runtime.resolve(vanity+'/',prodKey).url,vanity);
+  assert.equal(runtime.resolve(canonical+'/',prodKey).url,vanity);
+  assert.equal(runtime.resolve(canonical,jwt('xnhxneziasqthkhhntkv')),null);
   assert.equal(runtime.resolve(vanity,jwt('xnhxneziasqthkhhntkv')),null);
   assert.equal(runtime.resolve(vanity,jwt('a-usta')),null);
   assert.equal(runtime.resolve(vanity,jwt('yafpnqcoyvoclmxdlxxc','service_role')),null);
