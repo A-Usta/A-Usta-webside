@@ -194,20 +194,47 @@ test('V4.26.9 standalone promotion icons and real V157 modal stay visible for th
    const image=page.locator('.austa-v147-main-image');
    assert.equal(await image.evaluate(node=>getComputedStyle(node).objectFit),'cover');
    const thumbs=page.locator('.austa-final-thumbs');
-   await thumbs.evaluate(node=>{for(let i=0;i<15;i++){const button=document.createElement('button');button.className='austa-final-thumb';button.dataset.galleryIndex=String(i);button.textContent=String(i+1);node.append(button);}});
-   assert.equal(await thumbs.evaluate(node=>getComputedStyle(node).flexWrap),'wrap');
-   assert(await thumbs.evaluate(node=>node.scrollWidth<=node.clientWidth),'thumbnails do not require a horizontal scrollbar');
-   assert.equal(await thumbs.evaluate(node=>getComputedStyle(node).overflowX),'visible');
+   await thumbs.evaluate(node=>{
+    for(let i=0;i<30;i++){const button=document.createElement('button');button.className='austa-final-thumb'+(i===0?' active':'');button.dataset.galleryIndex=String(i);button.textContent=String(i+1);node.append(button);}
+    const gallery=node.closest('.austa-final-gallery'),stage=gallery.querySelector('.austa-v147-main-stage');
+    // Simulate the canonical media selection callback; the presentation must
+    // keep the active thumbnail visible without horizontal scrolling.
+    for(const dir of [-1,1]){
+     const arrow=document.createElement('button');arrow.type='button';arrow.className='austa-v147-arrow '+(dir<0?'austa-v147-prev':'austa-v147-next');
+     arrow.setAttribute(dir<0?'data-austa-media-prev':'data-austa-media-next','');arrow.textContent=dir<0?'‹':'›';arrow.dataset.fixtureArrow='';
+     arrow.onclick=()=>{const buttons=[...node.querySelectorAll('[data-gallery-index]')],index=buttons.findIndex(b=>b.classList.contains('active')),next=(index+dir+buttons.length)%buttons.length;buttons.forEach((b,i)=>b.classList.toggle('active',i===next));};
+     stage.append(arrow);
+    }
+   });
+   const checkStrip=async()=>{
+    await page.waitForFunction(()=>{const strip=document.querySelector('.austa-final-thumbs'),buttons=[...strip.querySelectorAll('[data-gallery-index]')],visible=buttons.filter(b=>getComputedStyle(b).display!=='none');return visible.length>0&&visible.length<buttons.length&&visible.includes(buttons.find(b=>b.classList.contains('active')))&&strip.scrollWidth<=strip.clientWidth+1;});
+    const state=await thumbs.evaluate(node=>{const visible=[...node.querySelectorAll('[data-gallery-index]')].filter(b=>getComputedStyle(b).display!=='none'),style=getComputedStyle(node);return {wrap:style.flexWrap,overflow:style.overflowX,oneRow:visible.every(b=>Math.abs(b.getBoundingClientRect().top-visible[0].getBoundingClientRect().top)<1)};});
+    assert.deepEqual(state,{wrap:'nowrap',overflow:'hidden',oneRow:true});
+   };
+   await checkStrip();
+   await page.locator('[data-austa-media-prev]').click();
+   await checkStrip();
+   assert.equal(await thumbs.locator('[data-gallery-index="29"]').evaluate(n=>getComputedStyle(n).display!=='none'),true,'previous arrow reveals the last photo in the same row');
+   await page.locator('[data-austa-media-next]').click();
+   await checkStrip();
    await image.click();
    const expanded=page.locator('.austa-v425-gallery-open .austa-final-main-media');
    await expanded.waitFor();
+   const viewport=await page.locator('.austa-v425-gallery-open').evaluate(n=>{const r=n.getBoundingClientRect();return {direct:n.parentElement.id==='austaFinalListingPage',x:r.x,y:r.y,w:r.width,h:r.height,iw:innerWidth,ih:innerHeight};});
+   assert(viewport.direct&&Math.abs(viewport.x)<2&&Math.abs(viewport.y)<2&&Math.abs(viewport.w-viewport.iw)<2&&Math.abs(viewport.h-viewport.ih)<2,'expanded gallery occupies the viewport, outside the centered listing column');
    const box=await expanded.boundingBox(),stage=await image.boundingBox();
    assert(box&&stage&&box.height>500&&Math.abs(stage.height-box.height)<4&&Math.abs(stage.width-box.width)<4,'enlarged media uses the available frame');
    assert.equal(await image.evaluate(node=>getComputedStyle(node).objectFit),'cover','enlarged photo fills the frame');
+   await checkStrip();
+   await page.locator('[data-austa-media-prev]').click();
+   await checkStrip();
    await page.getByRole('button',{name:'Tam şəkli göstər'}).click();
    assert.equal(await image.evaluate(node=>getComputedStyle(node).objectFit),'contain','full uncropped photo remains available');
    await page.locator('.austa-v425-gallery-close:visible').click();
+   assert.equal(await page.locator('.austa-final-main .austa-final-gallery').count(),1,'the original gallery returns to the listing column');
+   await checkStrip();
    await thumbs.evaluate(node=>node.replaceChildren());
+   await page.locator('[data-fixture-arrow]').evaluateAll(nodes=>nodes.forEach(n=>n.remove()));
    const tile=page.locator('[data-v36-promotion="vip"]');
    await tile.hover();
    await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-v36-promotion="vip"]')).backgroundColor==='rgb(237, 245, 255)');
