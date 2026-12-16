@@ -11,7 +11,7 @@ function load(p) {
   return mod.exports;
 }
 const {createNotificationLaunchGate}=load('src/lib/notification-launch.ts');
-const {vehicleCardSummary,listingCardCity,listingCardWidth}=load('src/lib/listing-card-layout.ts');
+const {vehicleCardSummary,listingCardCity,listingCardDateTime,listingCardFooter,listingCardWidth}=load('src/lib/listing-card-layout.ts');
 const now=1_800_000_000_000;
 const tap=(id,date=now)=>({id,date,action:'default'});
 function fixture(){
@@ -65,21 +65,29 @@ test('explicit Home anchor and stable response listener preserve validated detai
  assert.match(layout,/createNotificationLaunchGate\(AsyncStorage/);
  assert.match(layout,/router\.push\(\{ pathname: '\/\(drawer\)\/\(tabs\)\/messages', params: \{ conversation_id: message\[1\] \}/);
 });
-test('card specs display year, engine, mileage, city; no fuel/date, no invented values',()=>{
- const data={year:2026,engine_volume:2,mileage:125000,fuel_type:'Benzin',horsepower:200,region:'Bakı',created_at:'2026-12-16'};
+test('card specs keep horsepower and mileage together; footer shows city, date and time without district',()=>{
+ const data={year:2026,engine_volume:2,mileage:125000,fuel_type:'Benzin',horsepower:200,region:'Bakı',district:'Nəsimi',published_at:'2026-12-16T14:05:00Z',created_at:'2026-12-15T13:00:00Z'};
  const meta=Array.from(vehicleCardSummary(data));
- assert.deepEqual(meta.slice(0,2),['2026','2 L']);
- assert.match(meta[2],/^125[\s.,]?000 km$/);
+ assert.deepEqual(meta.slice(0,3),['2026','2 L','200 a.g.']);
+ assert.match(meta[3],/^125[\s.,]?000 km$/);
+ assert.equal(meta.length,4);
  assert.equal(listingCardCity(data),'Bakı');
- assert.equal(listingCardCity({region:'  ',details:{city:'Gəncə'}}),'Gəncə');
- assert.equal(listingCardCity({}), '');
- assert.deepEqual(Array.from(vehicleCardSummary({mileage:0})),['0 km']);
- assert.deepEqual(Array.from(vehicleCardSummary({mileage:null,engine_volume:'bad'})),[]);
+ assert.match(listingCardFooter(data),/^Bakı · 16\.12\.2026[,\s]+18:05$/);
+ assert.doesNotMatch(listingCardFooter(data),/Nəsimi/);
+ assert.equal(listingCardCity({region:'  ',details:{city:'Gəncə'},district:'Kəpəz'}),'Gəncə');
+ assert.equal(listingCardFooter({district:'Nəsimi',details:{district:'Sabunçu'}}),'');
+ assert.equal(listingCardFooter({region:'Gəncə',published_at:'invalid',created_at:'2026-12-15'}),'Gəncə · 15.12.2026');
+ assert.match(listingCardDateTime({created_at:'2026-12-15T13:00:00Z'}),/^15\.12\.2026[,\s]+17:00$/);
+ assert.equal(listingCardFooter({region:'Bakı',published_at:'invalid'}),'Bakı');
+ assert.deepEqual(Array.from(vehicleCardSummary({mileage:0,horsepower:'150'})),['150 a.g.','0 km']);
+ assert.deepEqual(Array.from(vehicleCardSummary({mileage:null,engine_volume:'bad',horsepower:null})),[]);
+ assert.deepEqual(Array.from(vehicleCardSummary({horsepower:-1})),[]);
  const screens=read('src/components/MarketplaceScreens.tsx');
  const card=screens.slice(screens.indexOf('function ListingCard('),screens.indexOf('export function videoCarouselCardWidth'));
  assert.match(card,/category==='cars'\|\|category==='rent'\?vehicleCardSummary\(item\)/);
- assert.match(card,/styles\.cardFoot[^\n]*listingCardCity\(item\)/);
- assert.doesNotMatch(card,/published_at|created_at|fuel_type/);
+ assert.match(card,/styles\.meta[^\n]*summary\.map/);
+ assert.match(card,/styles\.cardFoot[^\n]*listingCardFooter\(item\)/);
+ assert.doesNotMatch(card,/fuel_type|\.district\b/);
  assert.match(screens,/headerBrand[^\n]*A-Usta\.Az<\/Text>/);
  for(const width of [320,360,390,412]) assert.ok(listingCardWidth(width)*2+34<=width);
 });

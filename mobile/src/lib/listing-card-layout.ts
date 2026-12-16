@@ -8,16 +8,37 @@ export function listingCardWidth(viewportWidth: number, horizontalPadding = 12, 
 export function vehicleCardSummary(item: Record<string, unknown>): string[] {
   const year = typeof item.year === 'number' || typeof item.year === 'string' ? String(item.year).trim() : '';
   const engine = typeof item.engine_volume === 'number' || typeof item.engine_volume === 'string' ? String(item.engine_volume).trim() : '';
+  const rawPower = item.horsepower;
+  const horsepower = (typeof rawPower === 'number' || typeof rawPower === 'string' && rawPower.trim() !== '') ? Number(rawPower) : NaN;
   const raw = item.mileage;
   const mileage = (typeof raw === 'number' || typeof raw === 'string' && raw.trim() !== '') ? Number(raw) : NaN;
-  return [year, engine && Number.isFinite(Number(engine)) && Number(engine) > 0 ? `${engine} L` : '', Number.isFinite(mileage) && mileage >= 0 ? `${Math.trunc(mileage).toLocaleString('az-AZ')} km` : ''].filter(Boolean);
+  return [year, engine && Number.isFinite(Number(engine)) && Number(engine) > 0 ? `${engine} L` : '', Number.isFinite(horsepower) && horsepower > 0 ? `${horsepower} a.g.` : '', Number.isFinite(mileage) && mileage >= 0 ? `${Math.trunc(mileage).toLocaleString('az-AZ')} km` : ''].filter(Boolean);
 }
 
-/** The footer is a city/region label only, never a date or an invented location. */
+/** Use the city/region field, never the separate district, or an invented location. */
 export function listingCardCity(item: Record<string, unknown>): string {
   const details=item.details && typeof item.details==='object' ? item.details as Record<string, unknown> : {};
   for (const value of [item.region, details.city]) {
     if (typeof value === 'string' && value.trim()) return value.trim();
   }
   return '';
+}
+
+const cardDate = new Intl.DateTimeFormat('az-AZ', {day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Baku'});
+const cardDateTime = new Intl.DateTimeFormat('az-AZ', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Baku'});
+
+/** Show the saved publication timestamp, falling back to creation, without inventing a time. */
+export function listingCardDateTime(item: Record<string, unknown>): string {
+  for (const raw of [item.published_at, item.created_at]) {
+    if (typeof raw !== 'string' || !raw.trim()) continue;
+    const value = raw.trim();
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) continue;
+    return (/^\d{4}-\d{2}-\d{2}$/.test(value) ? cardDate : cardDateTime).format(date);
+  }
+  return '';
+}
+
+export function listingCardFooter(item: Record<string, unknown>): string {
+  return [listingCardCity(item), listingCardDateTime(item)].filter(Boolean).join(' · ');
 }

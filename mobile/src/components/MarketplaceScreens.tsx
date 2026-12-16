@@ -25,7 +25,7 @@ import { attachMedia, attachCardMedia, CATEGORIES, CATEGORY_FILTERS, categoryCon
 import { formatListingPrice } from '../lib/currency';
 import { useAppSettings } from '../lib/app-settings';
 import { getTodayActiveVehicleCount } from '../lib/marketTools';
-import { listingCardCity, listingCardWidth, vehicleCardSummary } from '../lib/listing-card-layout';
+import { listingCardFooter, listingCardWidth, vehicleCardSummary } from '../lib/listing-card-layout';
 import { HomeDirectoryCards, HomeQuickTools, HomeServiceCards } from './MarketTools';
 
 const newUuid=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});
@@ -91,7 +91,7 @@ function ListingCard({item,onOpen,onFavorite,favoriteKeys}:{item:Listing;onOpen:
    <View style={styles.priceRow}><Text style={styles.price}>{shownPrice}</Text><View style={styles.tradeIcons}>{isVehicleSale&&item.credit_available===true&&<View style={styles.tradeIcon}><PromotionIcon type="credit" size={14}/></View>}{isVehicleSale&&item.barter_available===true&&<View style={styles.tradeIcon}><PromotionIcon type="barter" size={14}/></View>}</View></View>
    <Text style={styles.title}>{listingTitle}</Text>
    <Text style={styles.meta}>{summary.map((value:any)=>value==null?'':Array.isArray(value)?value.join(', '):String(value)).filter(Boolean).join(' · ')}</Text>
-   <View style={styles.cardFoot}><Text style={styles.cardCity}>{listingCardCity(item)}</Text><View style={styles.promotionIcons}>{boost&&<PromotionIcon type="boost"/>}{vinExists&&<Text style={styles.vinMini}>VIN</Text>}</View></View>
+   <View style={styles.cardFoot}><Text style={styles.cardCity}>{listingCardFooter(item)}</Text><View style={styles.promotionIcons}>{boost&&<PromotionIcon type="boost"/>}{vinExists&&<Text style={styles.vinMini}>VIN</Text>}</View></View>
  </Pressable>
 }
 
