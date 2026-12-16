@@ -145,7 +145,7 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
     assert.doesNotMatch(mechanic.background,/charg|elektr|yukdasima|evakuator/i);
     assert.match(tow.background,/evakuator\.webp/);
     assert.match(cargo.background,/yukdasima\.webp/);
-    assert.match(map.imageSrc,/avtoservisler\.webp/);
+    assert.match(map.imageSrc,/v434-nearby\.webp/);
     assert.equal(map.imageLoaded,true,'xəritə kartının orijinal şəkli yüklənməlidir');
     assert.match(charging.iconBackground,/data:image\/svg\+xml/,'şarj kartı yalnız mövcud şarj təsvirindən istifadə etməlidir');
     for(const item of [mechanic,tow,cargo,charging,diagnostic]){
