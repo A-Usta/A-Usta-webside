@@ -1241,7 +1241,10 @@ Object.defineProperty(exports,'v4252ExactScopeExclusions',{enumerable:true,get()
  assert.equal(digest(fs.readFileSync(icon)),'54d95a836c85a38ae5f3f9214c7f5231438c2765828d9c6d7d9dafbb214e5c32','exact approved A-Usta favicon');
  for(const file of Object.keys(v430AuthFiles))assertV430AuthFile(file);
  for(const file of Object.keys(v431ServiceRecoveryFiles))assertV431ServiceRecoveryFile(file);
- return Object.freeze([...Object.keys(v4252Files),...Object.keys(v429Files),...Object.keys(v430AuthFiles),...Object.keys(v431ServiceRecoveryFiles),'CNAME','favicon.ico'].map(p=>':(exclude)'+p));
+ // V4.33 updates the backend media source-contract test; exclude only its exact reviewed bytes.
+ const listingMediaTest='backend/a-usta56/tests/listing-media.test.ts';
+ assertV433PerformanceFile(listingMediaTest);
+ return Object.freeze([...Object.keys(v4252Files),...Object.keys(v429Files),...Object.keys(v430AuthFiles),...Object.keys(v431ServiceRecoveryFiles),listingMediaTest,'CNAME','favicon.ico'].map(p=>':(exclude)'+p));
 }});
 exports.v4253ExactScopeExclusions=Object.freeze(Object.keys(v4253Files).map(p=>':(exclude)'+p));
 exports.assertV4251Files=()=>{for(const [file,sha] of Object.entries(v4251Files)){if(Object.hasOwn(v433PerformanceFiles,file)&&!Object.hasOwn(v432MobileFiles,file)&&!Object.hasOwn(v431ServiceRecoveryFiles,file)){assertV433PerformanceFile(file,'exact V4.25.1 reviewed file: ');continue;}if(Object.hasOwn(v431ServiceRecoveryFiles,file)){assertV431ServiceRecoveryFile(file);continue;}if(Object.hasOwn(v432MobileFiles,file)){assertV432MobileFile(file,'exact V4.25.1 reviewed file: ');continue;}if(Object.hasOwn(v429Files,file)){assertV429File(file);continue;}if(Object.hasOwn(v428ReleaseFiles,file)){assertV428ReleaseFile(file);continue;}if(Object.hasOwn(v4267Files,file)||Object.hasOwn(v4266Files,file)||Object.hasOwn(v4265Files,file)||Object.hasOwn(v4264Files,file)||((Object.hasOwn(v4252Files,file)||Object.hasOwn(v4254Files,file)||Object.hasOwn(v426Files,file)||Object.hasOwn(v4262Files,file))||Object.hasOwn(v4263Files,file)))continue;assert.equal(digest(fs.readFileSync(path.join(root,file))),sha,'exact V4.25.1 reviewed file: '+file);}};
