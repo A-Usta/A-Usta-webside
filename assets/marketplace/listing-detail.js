@@ -26,15 +26,15 @@ function showPending(){
  if(!routePending()||!document.documentElement||!document.body||document.getElementById('austaDetailLoading'))return;
  document.documentElement.classList.add('austa-detail-pending');
  const panel=document.createElement('section');panel.id='austaDetailLoading';panel.setAttribute('aria-label','Elan yüklənir');
- const title=document.createElement('strong');title.textContent='Elan yüklənir…';
- const status=document.createElement('div');status.setAttribute('role','status');status.textContent='Elanın məlumatları hazırlanır.';
+ const title=document.createElement('strong');title.textContent='A-USTA';
+ const status=document.createElement('div');status.setAttribute('role','status');status.textContent='Elan açılır.';
  const retry=document.createElement('button');retry.type='button';retry.textContent='Yenidən cəhd et';retry.hidden=true;retry.onclick=()=>location.reload();
  panel.append(title,status,retry);document.body.append(panel);
  pendingTimer=setTimeout(()=>{
   if(!panel.isConnected)return;
   // Invalidate an outstanding slow read; a retry must start fresh.
   revision++;active=null;linkSeen=location.href;clearTimeout(linkTimer);
-  title.textContent='Elan yüklənmədi';status.textContent='Bağlantı gecikir. Yenidən cəhd edin.';retry.hidden=false;
+  panel.classList?.add('austa-v435-load-error');title.textContent='Elan yüklənmədi';status.textContent='Bağlantı gecikir. Yenidən cəhd edin.';retry.hidden=false;
  },25000);
 }
 function reference(id,source='vehicle'){
@@ -48,10 +48,11 @@ function dismiss(){
 }
 function close(event){
  event?.preventDefault?.();event?.stopPropagation?.();event?.stopImmediatePropagation?.();
- const focus=active?.focus;revision++;active=null;dismiss();clearPending();
+ const standalone=routePending();const focus=active?.focus;revision++;active=null;dismiss();clearPending();
  if(document.body)document.body.style.overflow='';
  try{const url=new URL(location.href);url.searchParams.delete('listing');url.searchParams.delete('source');url.searchParams.delete('austa_detail');if(url.hash.startsWith('#listing='))url.hash='';history.replaceState(null,'',url.pathname+url.search+url.hash);}catch{}
  if(focus?.isConnected)focus.focus?.({preventScroll:true});
+ if(standalone)window.AUSTA_V151_MARKETPLACE?.loadMore?.();
 }
 function bind(){
  const next=window.AUSTA_SUPABASE;if(client===next)return;

@@ -133,7 +133,7 @@ function render(typeValue,item,options={}){
   const summary=c.summary.length?`<div class="austa-card-summary">${c.summary.map(value=>`<span class="austa-card-summary-item" title="${esc(value)}">${esc(value)}</span>`).join('')}</div>`:'';
   return `<article class="${klass} austa-market-card${orderByRequest?' order-by-request':''}" data-card-category="${esc(type)}" data-card-order="${orderByRequest}" data-card-damaged="${type==='cars'&&item.listing_type==='sale'&&hasAccident(item)}" ${connection}>
     <div class="${mediaClass} austa-card-media">
-      ${image?`<img src="${esc(image)}" alt="${esc(c.title)}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="austa-card-no-image" hidden>Şəkil mövcud deyil</div>`:'<div class="austa-card-no-image">Şəkil mövcud deyil</div>'}
+      ${image?`<img src="${esc(image)}" alt="${esc(c.title)}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="austa-card-no-image" hidden>Şəkil mövcud deyil</div>`:`<div class="austa-card-no-image">${item._austaV435MediaPending?'Şəkil yüklənir…':'Şəkil mövcud deyil'}</div>`}
       ${attributes(type,item)}${badges||'<div class="austa-card-status-badges" aria-label="Elan nişanları" hidden></div>'}${window.AUSTA_MARKETPLACE_CARD_DATA.heart(type,item)}
       <div class="austa-card-lower-overlay"><span class="austa-card-identity-group">${vin}<span class="austa-card-seller" data-card-seller="${esc(sellerId)}" data-card-seller-sale="${sale}" data-card-seller-rental="${rental}">${sellerHtml(sellerId,sale,rental)}</span></span>${promotion(item,options.promotion)}</div>
     </div>

@@ -221,7 +221,8 @@ function showPromotionTariffs(page,type){
   const money=plan.price;
   if(!Number.isFinite(money)||money<0)continue;
   const line=document.createElement('li');
-  line.textContent=[plan.label,plan.detail,money.toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼'].filter(Boolean).join(' · ');
+  const copy=document.createElement('span'),name=document.createElement('strong'),detail=document.createElement('small'),amount=document.createElement('b');
+  name.textContent=plan.label;detail.textContent=plan.detail||'';amount.textContent=money.toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼';copy.append(name,detail);line.append(copy,amount);
   list.append(line);
  }
  if(list.childElementCount)info.append(list);

@@ -106,7 +106,10 @@ html[data-v35-home=true] #austaMainHeader .austa-header-actions{gap:6px!importan
 @media(max-width:800px){#home #austaV151Marketplace .acf-results{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
 @media(max-width:650px){#home #austaV151Marketplace .acf-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* V4.34: smaller shared footer brand names and counts, including mobile. */
-html body #austaV169DBrandCatalog button.austa-v169d-brand,html body #austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand{font-size:11px!important;line-height:1.35!important}
-html body #austaV169DBrandCatalog button.austa-v169d-brand b,html body #austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand b{font-size:10px!important}
-@media(max-width:650px){html body #austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand{font-size:11px!important}}
+/* V4.35.2: readable brand directory on desktop and phones. */
+html body #austaV169DBrandCatalog button.austa-v169d-brand,html body #austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand{font-size:15px!important;line-height:1.35!important}
+html body #austaV169DBrandCatalog button.austa-v169d-brand b,html body #austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand b{font-size:11px!important}
+html body #austaV169DBrandCatalog button.austa-v169d-brand:is(:hover,:focus-visible),html body #austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand:is(:hover,:focus-visible),html body #austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand:is(:hover,:focus-visible) :is(span,b){color:#e11d2e!important}
+@media(min-width:768px) and (max-width:1023px){html body #austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:767px){html body #austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}html body #austaV169DBrandCatalog button.austa-v169d-brand span{min-width:0;overflow-wrap:anywhere}}
+@media(max-width:400px){html body #austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
