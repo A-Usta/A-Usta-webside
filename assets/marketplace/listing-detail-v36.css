@@ -684,7 +684,7 @@ body.austa-v426-document #austaMobilePromotion .austa-contact-copy p{font-size:1
 #austaFinalListingPage.austa-v426-detail .austa-final-gallery:not(.austa-v425-gallery-open) .austa-v147-main-image{object-fit:cover!important;object-position:center!important}
 #austaFinalListingPage.austa-v426-detail .austa-final-gallery:not(.austa-v425-gallery-open) .austa-final-thumbs{display:flex!important;flex-wrap:wrap!important;overflow-x:hidden!important;scrollbar-width:none!important;gap:6px!important;padding:8px 0 2px!important}
 #austaFinalListingPage.austa-v426-detail .austa-final-thumbs::-webkit-scrollbar{display:none}
-#austaFinalListingPage.austa-v426-detail .austa-final-gallery.austa-v425-gallery-open{margin:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;justify-content:stretch!important;overflow:hidden!important;gap:8px!important;padding:66px 12px 12px!important}
+#austaFinalListingPage.austa-v426-detail .austa-final-gallery.austa-v425-gallery-open{display:flex!important;flex-direction:column!important;margin:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;justify-content:stretch!important;overflow:hidden!important;gap:8px!important;padding:66px 12px 12px!important}
 #austaFinalListingPage.austa-v426-detail .austa-final-gallery.austa-v425-gallery-open .austa-final-main-media{display:flex!important;flex:1 1 0%!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important}
 #austaFinalListingPage.austa-v426-detail .austa-final-gallery.austa-v425-gallery-open .austa-v147-main-stage{flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important}
 #austaFinalListingPage.austa-v426-detail .austa-final-gallery.austa-v425-gallery-open :is(.austa-v147-main-image,.austa-v147-main-video){width:100%!important;height:100%!important;object-fit:contain!important}
@@ -694,10 +694,10 @@ body.austa-v426-document #austaMobilePromotion .austa-contact-copy p{font-size:1
 
 /* Promotion cards sit directly below the existing message action, within the contact panel. */
 #austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-contact-content>.austa-v4265-promotions{margin:0!important;padding:0!important;gap:6px!important;border:0!important;box-shadow:none!important;background:transparent!important}
-#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotions .austa-v4265-promotion{min-height:70px!important;margin:0!important;padding:9px 3px!important;gap:5px!important;border:1px solid #dce3ec!important;border-radius:5px!important;background:#fff!important;transition:background-color .15s,border-color .15s}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotions .austa-v4265-promotion{min-height:76px!important;margin:0!important;padding:9px 3px!important;gap:5px!important;border:1px solid #dce3ec!important;border-radius:0!important;background:#fff!important;transition:background-color .15s,border-color .15s}
 #austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotion strong{flex-wrap:wrap!important;gap:4px!important;white-space:normal!important;font-size:13px!important;line-height:1.2!important;color:#273240!important}
 #austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotion small{font-size:12px!important;font-weight:600!important;line-height:1.25!important}
-#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotions .austa-v4265-promotion:is(:hover,:focus-visible){background:#edf5ff!important;border-color:#2876ce!important;box-shadow:0 0 0 1px #2876ce!important}
+#austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotions .austa-v4265-promotion:is(:hover,:focus-visible){background:#edf5ff!important;border-radius:0!important;border-color:#2876ce!important;box-shadow:0 0 0 1px #2876ce!important}
 #austaFinalListingPage.austa-v426-detail.austa-v426-fullpage .austa-v4265-promotion:is(:hover,:focus-visible) strong{color:#2876ce!important}
 
 /* V4.34.1: immediate standalone route state; keep the homepage behind the loading surface. */

@@ -183,7 +183,8 @@ async function installContactAndPromotions(page,item,c){
   const card=document.createElement('section');
   card.className='austa-final-side-card austa-v36-promotion-card austa-v4265-promotions';
   const contact=side.querySelector('.austa-v4265-contact-content');
-  if(contact){const message=contact.querySelector('.austa-final-message');if(message)message.after(card);else contact.append(card);}else side.insertAdjacentElement('afterend',card);
+  const message=contact?.querySelector('.austa-final-message');
+  if(message)message.after(card);else if(contact)contact.append(card);else side.insertAdjacentElement('afterend',card);
   const catalog=window.AUSTA_PROMOTION_V157?.catalog;
   if(!c.valid())return;
   for(const type of ['boost','vip','premium']){
@@ -289,8 +290,8 @@ function installSellerChat(page,item,c){
   const dedupe=()=>{
    const buttons=[...page.querySelectorAll('.austa-final-message')];
    buttons.slice(1).forEach(node=>node.remove());
-   const message=buttons[0],contact=side?.querySelector('.austa-v4265-contact-content'),promotions=page.querySelector('.austa-v4265-promotions');
-   if(message&&contact&&promotions){if(!contact.contains(message))contact.append(message);if(message.nextElementSibling!==promotions)message.after(promotions);}
+   const message=buttons[0],promotions=page.querySelector('.austa-v4265-promotions'),contact=side?.querySelector('.austa-v4265-contact-content');
+   if(message&&promotions&&contact){if(!contact.contains(message))contact.append(message);if(message.nextElementSibling!==promotions)message.after(promotions);}
   };
   dedupe();
   if(side&&!side.dataset.v426MessageDedup){

@@ -62,8 +62,8 @@ html[data-v35-home=true] #austaMainHeader .austa-header-actions{gap:6px!importan
 #home #austaTopUrgentV24[data-map-cards="six"]>#v34MechanicEntry::before{background-image:linear-gradient(0deg,#101820db,transparent 78%),url("../austa-home/usta-profilleri.webp")!important}
 #home #austaTopUrgentV24[data-map-cards="six"]>button[data-v22-top-title*="Evakuator"]::before{background-image:linear-gradient(0deg,#101820db,transparent 78%),url("../austa-home/evakuator.webp")!important}
 #home #austaTopUrgentV24[data-map-cards="six"]>button[data-v22-top-title*="Yük"]::before{background-image:linear-gradient(0deg,#101820db,transparent 78%),url("../austa-home/yukdasima.webp")!important}
-#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry::before{background-image:linear-gradient(0deg,#101820db,transparent 78%),url("../austa-home/butun-funksiyalar.webp")!important}
-#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry>img{display:none!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry::before{background-image:linear-gradient(0deg,#101820db,transparent 78%)!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry>img{position:absolute!important;z-index:-1!important;inset:0!important;display:block!important;flex:none!important;width:100%!important;height:100%!important;object-fit:cover!important;opacity:1!important}
 #home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry>span,#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry strong,#home #austaTopUrgentV24[data-map-cards="six"]>#austaMapEntry small{position:relative!important;color:#fff!important}
 #home #austaTopUrgentV24[data-map-cards="six"]>[data-austa-charging-open]::before{background-image:linear-gradient(0deg,#101820db,transparent 78%),url("../austa-home/v417-stations.webp")!important}
 #home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"]{flex-direction:column!important;align-items:flex-start!important;justify-content:flex-end!important}
@@ -72,7 +72,7 @@ html[data-v35-home=true] #austaMainHeader .austa-header-actions{gap:6px!importan
 #home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"] h3,#home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"] p{width:100%!important}
 #home #austaTopUrgentV24[data-map-cards="six"]>article[data-austa-charging-open="true"] .service-arrow{display:none!important}
 #home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link{margin:0!important;padding:12px!important;gap:0!important;border-color:#d8dfdc!important;color:#fff!important;background:#202020!important;transition:none!important}
-#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link::before{background-image:linear-gradient(0deg,#101820e8,transparent 82%),url("../austa-home/avtoservisler.webp")!important}
+#home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link::before{background-image:linear-gradient(0deg,#101820e8,transparent 82%),url("../austa-home/v417-diagnostics.webp")!important}
 #home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link:hover{transform:none!important;box-shadow:0 5px 16px #10182818!important}
 #home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link .austa-carcarekiosk-icon,
 #home #austaTopUrgentV24[data-map-cards="six"]>.austa-carcarekiosk-link .austa-carcarekiosk-copy small,
@@ -106,6 +106,7 @@ html[data-v35-home=true] #austaMainHeader .austa-header-actions{gap:6px!importan
 @media(max-width:800px){#home #austaV151Marketplace .acf-results{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
 @media(max-width:650px){#home #austaV151Marketplace .acf-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* V4.34: compact footer brand typography across the shared directory. */
-#austaV169DBrandCatalog .austa-v169d-brand,#austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand{font-size:11px!important;line-height:1.35!important}
-#austaV169DBrandCatalog .austa-v169d-brand b,#austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-brand b{font-size:10px!important}
+/* V4.34: smaller shared footer brand names and counts, including mobile. */
+html body #austaV169DBrandCatalog button.austa-v169d-brand,html body #austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand{font-size:11px!important;line-height:1.35!important}
+html body #austaV169DBrandCatalog button.austa-v169d-brand b,html body #austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand b{font-size:10px!important}
+@media(max-width:650px){html body #austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand{font-size:11px!important}}

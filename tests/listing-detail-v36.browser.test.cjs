@@ -202,6 +202,8 @@ test('V4.26.9 standalone promotion icons and real V157 modal stay visible for th
     for(const dir of [-1,1]){
      const arrow=document.createElement('button');arrow.type='button';arrow.className='austa-v147-arrow '+(dir<0?'austa-v147-prev':'austa-v147-next');
      arrow.setAttribute(dir<0?'data-austa-media-prev':'data-austa-media-next','');arrow.textContent=dir<0?'‹':'›';arrow.dataset.fixtureArrow='';
+     // The isolated fixture lacks index.html's canonical arrow positioning rules.
+     Object.assign(arrow.style,{position:'absolute',top:'50%',[dir<0?'left':'right']:'10px',zIndex:'6'});
      arrow.onclick=()=>{const buttons=[...node.querySelectorAll('[data-gallery-index]')],index=buttons.findIndex(b=>b.classList.contains('active')),next=(index+dir+buttons.length)%buttons.length;buttons.forEach((b,i)=>b.classList.toggle('active',i===next));};
      stage.append(arrow);
     }
@@ -237,8 +239,9 @@ test('V4.26.9 standalone promotion icons and real V157 modal stay visible for th
    await page.locator('[data-fixture-arrow]').evaluateAll(nodes=>nodes.forEach(n=>n.remove()));
    const tile=page.locator('[data-v36-promotion="vip"]');
    await tile.hover();
-   await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-v36-promotion="vip"]')).backgroundColor==='rgb(237, 245, 255)');
-   assert.deepEqual(await tile.evaluate(node=>{const s=getComputedStyle(node);return [s.borderTopColor,s.borderTopLeftRadius]}),['rgb(40, 118, 206)','0px']);
+   // Background and border transition independently: wait for both exact final colors.
+   await page.waitForFunction(()=>{const c=getComputedStyle(document.querySelector('[data-v36-promotion="vip"]'));return c.backgroundColor==='rgb(237, 245, 255)'&&c.borderColor==='rgb(40, 118, 206)'&&c.borderRadius==='0px';});
+   assert.deepEqual(await tile.evaluate(node=>{const c=getComputedStyle(node);return [c.borderColor,c.borderRadius]}),['rgb(40, 118, 206)','0px']);
   }
   await page.setViewportSize({width:1536,height:1000});
   const baselineWrites=await page.evaluate(()=>window.checkoutWrites);
