@@ -162,10 +162,10 @@ test('video feed reads only attached video rows that resolve to active public li
   assert.match(core, /\.eq\('media_type','video'\)/);
   assert.match(core, /from\('austa_public_listing_feed'\)/);
   assert.match(core, /feedPayload\(raw\)/);
-  assert.match(core, /createSignedUrl\(row\.storage_path,3600\)/);
+  assert.match(core, /signListingMedia\(client,source,media\.filter/);
   assert.match(core, /\.range\(offset,offset\+79\)/);
   assert.match(core, /for\(let page=0;page<16&&found\.size<perSourceTarget;page\+\+\)/);
-  assert.match(core, /Promise\.all\(media\.filter/);
+  assert.match(core, /media\.filter\(\(row:Record<string,any>\)=>parents\.has\(String\(row\.listing_id\)\)\)/);
   assert.match(screen, /listHomeVideos\(sb\)/);
   assert.match(screen, /A-USTA mobil elan/);
 });

@@ -30,6 +30,8 @@ const currency = { getCurrencySnapshot: () => ({ currency: 'AZN', rates: null })
 const actualMarketplace = transpileModule(path.join(mobile, 'src/lib/marketplace.ts'), name => name === './currency' ? currency : requireMobile(name));
 const actualNavigation = transpileModule(path.join(mobile, 'src/lib/navigation.ts'), name => requireMobile(name));
 const actualVin = transpileModule(path.join(mobile, 'src/lib/vin.ts'), name => requireMobile(name));
+const actualPublicAnswers = transpileModule(path.join(mobile, 'src/lib/listing-public-answers.ts'), name => requireMobile(name));
+const actualCardLayout = transpileModule(path.join(mobile, 'src/lib/listing-card-layout.ts'), name => requireMobile(name));
 const categories = actualMarketplace.CATEGORIES;
 const categoryIndex = new Map(categories.map(category => [category.key, category]));
 
@@ -41,8 +43,8 @@ const View = props => {
   return isFilterPanel ? React.createElement('div', { 'data-filter-panel': 'true' }, view) : view;
 };
 const themedNative = {
-  ActivityIndicator: RNW.ActivityIndicator, Image: RNW.Image, KeyboardAvoidingView: View, Modal: RNW.Modal,
-  Pressable: RNW.Pressable, RefreshControl: () => null, ScrollView: View, Text: RNW.Text,
+  ActivityIndicator: RNW.ActivityIndicator, FlatList: RNW.FlatList, Image: RNW.Image, KeyboardAvoidingView: View, Modal: RNW.Modal,
+  Pressable: RNW.Pressable, RefreshControl: RNW.RefreshControl, ScrollView: View, Text: RNW.Text,
   TextInput: RNW.TextInput, View, Feather: () => null, MaterialCommunityIcons: () => null,
 };
 
@@ -52,6 +54,7 @@ const dependencies = {
   'react-native': { Alert: { alert() {} }, Linking: {}, Platform: { OS: 'web' }, Share: {}, StyleSheet: { ...RNW.StyleSheet, create: value => value, absoluteFill: {} }, useWindowDimensions: () => ({ width: viewportWidth, height: 844 }) },
   '../lib/themed-native': themedNative,
   '../lib/vin': actualVin,
+  '../lib/listing-public-answers': actualPublicAnswers,
   'expo-router': { useFocusEffect: callback => React.useEffect(callback, [callback]), useIsFocused: () => homeFocused, useLocalSearchParams: () => ({ key: routeKey, title: categoryIndex.get(routeKey)?.title }), useRouter: () => ({ push() {}, back() {} }) },
   'expo-image': { Image: RNW.Image },
   'expo-image-picker': {},
@@ -66,7 +69,7 @@ const dependencies = {
   '../lib/marketplace': { ...actualMarketplace }, '../lib/currency': { formatListingPrice: () => '—' },
   '../lib/navigation': actualNavigation,
   '../lib/app-settings': { useAppSettings: () => ({ currency: 'AZN', exchangeRates: null }) },
-  '../lib/marketTools': {}, '../lib/listing-card-layout': { listingCardWidth: value => value - 24 },
+  '../lib/marketTools': {}, '../lib/listing-card-layout': actualCardLayout,
   './MarketTools': { HomeDirectoryCards: () => null, HomeQuickTools: () => null, HomeServiceCards: () => null },
 };
 const screenModule = transpileModule(path.join(mobile, 'src/components/MarketplaceScreens.tsx'), name => {
@@ -89,10 +92,16 @@ function renderCategoryScreens() {
 }
 
 test('runtime category component trees render one filter panel and trigger for each of 17 categories', () => {
-  for (const { category, html } of renderCategoryScreens()) {
-    assert.equal((html.match(/data-filter-panel="true"/g) || []).length, 1, `${category.key} runtime tree has one filter panel`);
-    assert.equal((html.match(/aria-label="[^"]*filtrlərini aç[^"]*"/gi) || []).length, 1, `${category.key} runtime tree has one accessible filter trigger`);
-  }
+  const originalWidth=viewportWidth;
+  try {
+    for(const width of [320,360,390,412]){
+      viewportWidth=width;
+      for (const { category, html } of renderCategoryScreens()) {
+        assert.equal((html.match(/data-filter-panel="true"/g) || []).length, 1, `${category.key} runtime tree has one filter panel at ${width}dp`);
+        assert.equal((html.match(/aria-label="[^"]*filtrlərini aç[^"]*"/gi) || []).length, 1, `${category.key} runtime tree has one accessible filter trigger at ${width}dp`);
+      }
+    }
+  }finally{viewportWidth=originalWidth;}
 });
 
 test('inactive marketplace home hides its filter when a category route is on top of the stack', () => {

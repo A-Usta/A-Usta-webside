@@ -5,7 +5,7 @@ export type CategoryKey = 'cars' | 'dealer' | 'service' | 'rent' | 'parts' | 'ac
 export type ListingSource = 'vehicle' | 'marketplace' | 'service_provider' | 'auto_dealer';
 export type Category = { key: CategoryKey; title: string; icon: string; source: ListingSource; table: string; mediaTable: string; bucket: string; status: string; sourceValue?: string };
 export type Listing = Record<string, any> & { id: string; _category: CategoryKey; _source: ListingSource; _media?: Media[] };
-export type Media = { id: string; media_type: 'image' | 'video'; storage_path: string; poster_path?: string | null; sort_order: number; is_cover: boolean; created_at?: string; url?: string; poster_url?: string };
+export type Media = { id: string; listing_id?: string; media_type: 'image' | 'video'; storage_path: string; poster_path?: string | null; sort_order: number; is_cover: boolean; created_at?: string; url?: string; poster_url?: string };
 export type CategoryFilter = { key: string; label: string; column: string; kind?: 'text' | 'number'; operator?: 'gte' | 'lte' };
 
 // Mirrors the canonical web V157 promotion catalog. Mobile displays these
@@ -209,16 +209,10 @@ export async function listHomeVideos(client: SupabaseClient, limit=24): Promise<
       if(parentResult.error)throw parentResult.error;
       const parents=new Map((parentResult.data||[]).map((raw:Record<string,any>)=>[String(raw.id),feedPayload(raw)]));
       const grouped=new Map<string,Media[]>();
-      await Promise.all(media.filter((row:Record<string,any>)=>parents.has(String(row.listing_id))).map(async(row:Record<string,any>)=>{
-        const signed=await client.storage.from(source.bucket).createSignedUrl(row.storage_path,3600);
-        if(signed.error||!signed.data?.signedUrl)return;
-        let poster_url:string|undefined;
-        if(typeof row.poster_path==='string'){
-          const poster=await client.storage.from(source.bucket).createSignedUrl(row.poster_path,3600);
-          if(!poster.error&&poster.data?.signedUrl)poster_url=poster.data.signedUrl;
-        }
-        const list=grouped.get(String(row.listing_id))||[];list.push({...row,url:signed.data.signedUrl,poster_url} as Media);grouped.set(String(row.listing_id),list);
-      }));
+      // Sign only media whose parent is in the public feed; a batch replaces
+      // one request per clip plus another per poster, including on the home screen.
+      const signedMedia=await signListingMedia(client,source,media.filter((row:Record<string,any>)=>parents.has(String(row.listing_id))));
+      for(const row of signedMedia){const list=grouped.get(String(row.listing_id))||[];list.push(row);grouped.set(String(row.listing_id),list);}
       for(const row of parents.values()){
         const videos=grouped.get(String(row.id));if(!videos?.length)continue;
         videos.sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)||(Date.parse(String(a.created_at||''))||0)-(Date.parse(String(b.created_at||''))||0)||String(a.id).localeCompare(String(b.id)));
@@ -284,7 +278,7 @@ export async function listCategory(client: SupabaseClient, category: Category, o
 
 // Batch signing preserves Storage authorization for each path. The bounded
 // fallback is used only by older clients/test adapters without batch support.
-async function signListingMedia(client:SupabaseClient,category:Category,rows:Record<string,any>[]):Promise<Media[]>{
+async function signListingMedia(client:SupabaseClient,category:Pick<Category,'bucket'>,rows:Record<string,any>[]):Promise<Media[]>{
   if(!rows.length)return [];
   const storage=client.storage.from(category.bucket);
   if(typeof storage.createSignedUrls!=='function'){
@@ -399,7 +393,7 @@ export async function createPromotionPaymentIntent(client: SupabaseClient, listi
   return { id: String(row.intent_id), amountMinor: Number(row.amount_minor), currency: row.currency as 'AZN', status: 'pending' as const };
 }
 
-export async function getListing(client: SupabaseClient, category: Category, id: string, onPublicReady?: (listing:Listing)=>void) {
+export async function getListing(client: SupabaseClient, category: Category, id: string, onPublicReady?: (listing:Listing)=>void, onVerifiedActor?: (id:string)=>void) {
   // Authentication is optional for public detail. A missing, expired, or
   // temporarily unreadable session must not block the consent-aware public DTO.
   const publicRead=readPublicListing(client,category,id).then(value=>({value,error:null}),error=>({value:null,error}));
@@ -415,6 +409,12 @@ export async function getListing(client: SupabaseClient, category: Category, id:
   const publicResult=await publicRead;if(publicResult.error)throw publicResult.error;
   let listing:Listing|null=publicResult.value;
   if(listing?.status==='active')onPublicReady?.(listing);
+  // Once the public row is freshly authorized, start media hydration alongside
+  // the outstanding actor lookup. Nothing from this request is exposed until
+  // the actor and optional owner-only projection have been checked.
+  const mediaRead=listing?.status==='active'
+    ? attachMedia(client,category,listing).then(value=>({value,error:null}),error=>({value:null,error}))
+    : null;
   await authRead;
   if(auth.user&&(!listing||listing.owner_id===auth.user.id)){
     const owned:any=await client.from(SOURCE_TABLE[category.source]).select(OWNER_LISTING_SELECT[category.source] as any).eq('id',id).eq('owner_id',auth.user.id).maybeSingle();
@@ -428,6 +428,12 @@ export async function getListing(client: SupabaseClient, category: Category, id:
     }
   }
   if(!listing||(listing.status!=='active'&&listing.owner_id!==auth.user?.id))return null;
+  onVerifiedActor?.(auth.user?.id||'');
+  if(mediaRead){
+    const media=await mediaRead;
+    if(media.error)throw media.error;
+    return {...listing,_media:media.value?._media||[]};
+  }
   return attachMedia(client,category,listing);
 }
 

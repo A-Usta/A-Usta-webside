@@ -98,7 +98,8 @@ test('V4.25.2 public listing cards have no watermark; only fullscreen main media
  const detailCss=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.css'),'utf8'),detailJs=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail-v36.js'),'utf8');
  assert.match(detailCss,/\.austa-v425-gallery-open \.austa-v425-watermarked::after\{opacity:\.72\}/);
  assert.doesNotMatch(detailCss,/austa-final-thumbs \.austa-v425-watermarked::after/);
- assert.match(detailJs,/querySelectorAll\('\.austa-final-thumbs button'\)\.forEach\(thumb=>thumb\.classList\.remove\('austa-v425-watermarked'\)\)/);
+ // Only thumbnails carrying the watermark need mutation; this also avoids a MutationObserver loop.
+ assert.match(detailJs,/gallery\.querySelectorAll\('\.austa-final-thumbs button\.austa-v425-watermarked'\)\.forEach\(thumb=>thumb\.classList\.remove\('austa-v425-watermarked'\)\)/);
 });
 
 test('V4.25.4 card fields use DD.MM.YYYY, normalized engine volume and city-only location',()=>{

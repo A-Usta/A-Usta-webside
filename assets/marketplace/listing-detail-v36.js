@@ -168,7 +168,7 @@ async function installContactAndPromotions(page,item,c){
    seller.before(panel);panel.append(seller);
    const place=side.querySelector('.austa-v36-seller-place');if(place)panel.append(place);
    const joined=side.querySelector('.austa-v38-seller-joined');if(joined)panel.append(joined);
-   contact.insertBefore(panel,contact.querySelector('[data-austa-phone]')||null);
+   contact.insertBefore(panel,contact.querySelector('[data-austa-phone],.austa-final-message')||null);
   }
   for(const heading of side.querySelectorAll('.austa-final-section-title'))if(heading.textContent.trim()==='Satıcı və əlaqə')heading.remove();
   // Management belongs to the authenticated My Listings view, not detail.
@@ -182,7 +182,9 @@ async function installContactAndPromotions(page,item,c){
  if(!page.querySelector('.austa-v36-promotion-card')){
   const card=document.createElement('section');
   card.className='austa-final-side-card austa-v36-promotion-card austa-v4265-promotions';
-  side.insertAdjacentElement('afterend',card);
+  const contact=side.querySelector('.austa-v4265-contact-content');
+  const message=contact?.querySelector('.austa-final-message');
+  if(message)message.after(card);else if(contact)contact.append(card);else side.insertAdjacentElement('afterend',card);
   const catalog=window.AUSTA_PROMOTION_V157?.catalog;
   if(!c.valid())return;
   for(const type of ['boost','vip','premium']){
@@ -219,7 +221,8 @@ function showPromotionTariffs(page,type){
   const money=plan.price;
   if(!Number.isFinite(money)||money<0)continue;
   const line=document.createElement('li');
-  line.textContent=[plan.label,plan.detail,money.toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼'].filter(Boolean).join(' · ');
+  const copy=document.createElement('span'),name=document.createElement('strong'),detail=document.createElement('small'),amount=document.createElement('b');
+  name.textContent=plan.label;detail.textContent=plan.detail||'';amount.textContent=money.toLocaleString('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₼';copy.append(name,detail);line.append(copy,amount);
   list.append(line);
  }
  if(list.childElementCount)info.append(list);
@@ -288,6 +291,8 @@ function installSellerChat(page,item,c){
   const dedupe=()=>{
    const buttons=[...page.querySelectorAll('.austa-final-message')];
    buttons.slice(1).forEach(node=>node.remove());
+   const message=buttons[0],promotions=page.querySelector('.austa-v4265-promotions'),contact=side?.querySelector('.austa-v4265-contact-content');
+   if(message&&promotions&&contact){if(!contact.contains(message))contact.append(message);if(message.nextElementSibling!==promotions)message.after(promotions);}
   };
   dedupe();
   if(side&&!side.dataset.v426MessageDedup){
@@ -350,12 +355,29 @@ function installFullscreen(page,c){
  title.textContent=[page.querySelector('.austa-final-title')?.textContent?.trim(),page.querySelector('.austa-final-price')?.textContent?.trim()].filter(Boolean).join(' · ');
  const counter=document.createElement('span');counter.className='austa-v426-gallery-counter';counter.setAttribute('aria-live','polite');counter.setAttribute('aria-label','Media mövqeyi');
  const actions=document.createElement('div');actions.className='austa-v425-gallery-actions';
+ const fit=actionButton('Tam şəkil',{'class':'austa-v434-photo-fit','aria-pressed':'false','aria-label':'Tam şəkli göstər'});
+ const setFit=full=>{gallery.classList.toggle('austa-v434-photo-contain',full);fit.setAttribute('aria-pressed',String(full));fit.textContent=full?'Ekranı doldur':'Tam şəkil';};
+ fit.onclick=()=>setFit(fit.getAttribute('aria-pressed')!=='true');actions.append(fit);
  const phone=page.querySelector('[data-austa-phone]');
  if(phone){const show=actionButton('Nömrəni göstər',{'class':'austa-v425-gallery-phone'});show.onclick=()=>{phone.click();show.textContent=phone.textContent;};actions.append(show);}
  actions.append(actionButton('♡',{'class':'austa-v36-favorite austa-v425-gallery-favorite','data-favorite-source':c.source,'data-favorite-id':c.id,'aria-label':'Seçilmişlərdə saxla','aria-pressed':'false'}),close);
  bar.append(title,counter,actions);gallery.prepend(bar);
- let previousFocus=null,scrollState=null;
+ let previousFocus=null,scrollState=null,inlineAnchor=null;
+ const thumbStrip=gallery.querySelector('.austa-final-thumbs');
  const thumbButtons=()=>[...gallery.querySelectorAll('.austa-final-thumbs [data-gallery-index]')];
+ // A single, non-scrolling row. All photos remain reachable through the
+ // canonical previous/next controls; the visible thumbnail window follows selection.
+ const syncThumbStrip=()=>{
+  if(!thumbStrip||!c.valid())return;
+  const buttons=thumbButtons(),count=buttons.length,style=getComputedStyle(thumbStrip);
+  const width=thumbStrip.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0);
+  if(!count||width<=0)return;
+  const tile=parseFloat(style.getPropertyValue('--austa-v434-thumb-width'))||66,gap=parseFloat(style.columnGap)||0;
+  const capacity=Math.min(count,Math.max(1,Math.floor((width+gap)/(tile+gap))));
+  const active=Math.max(0,buttons.findIndex(button=>button.classList.contains('active')));
+  const first=Math.max(0,Math.min(count-capacity,active-Math.floor(capacity/2)));
+  buttons.forEach((button,index)=>button.toggleAttribute('data-v434-outside-strip',index<first||index>=first+capacity));
+ };
  const syncCounter=()=>{
   const buttons=thumbButtons(),count=buttons.length;
   if(!count){counter.hidden=true;counter.textContent='';return;}
@@ -364,6 +386,7 @@ function installFullscreen(page,c){
   counter.hidden=false;if(counter.textContent!==label)counter.textContent=label;
   const inline=root.querySelector('[data-v426-inline-count]');
   if(inline&&inline.textContent!==label)inline.textContent=label;
+  syncThumbStrip();
  };
  const lockDocumentScroll=()=>{
   if(!page.classList.contains('austa-v426-fullpage'))return;
@@ -379,13 +402,20 @@ function installFullscreen(page,c){
  };
  const exit=()=>{
   if(!gallery.classList.contains('austa-v425-gallery-open'))return;
-  gallery.classList.remove('austa-v425-gallery-open');close.hidden=true;bar.hidden=true;
-  restoreDocumentScroll();previousFocus?.isConnected&&previousFocus.focus?.({preventScroll:true});
+  gallery.classList.remove('austa-v425-gallery-open');setFit(false);close.hidden=true;bar.hidden=true;
+  // Return the same gallery to its original document slot; never duplicate media.
+  if(inlineAnchor?.parentNode)inlineAnchor.replaceWith(gallery);
+  inlineAnchor=null;
+  restoreDocumentScroll();syncThumbStrip();previousFocus?.isConnected&&previousFocus.focus?.({preventScroll:true});
  };
  const enter=()=>{
   if(gallery.classList.contains('austa-v425-gallery-open'))return;
   previousFocus=document.activeElement;syncCounter();lockDocumentScroll();
-  gallery.classList.add('austa-v425-gallery-open');close.hidden=false;bar.hidden=false;close.focus();
+  // Mount the fixed viewport gallery directly under the detail root so the
+  // centered/limited main column cannot constrain its dimensions.
+  inlineAnchor=document.createComment('austa-inline-gallery');
+  gallery.before(inlineAnchor);page.append(gallery);
+  gallery.classList.add('austa-v425-gallery-open');close.hidden=false;bar.hidden=false;syncThumbStrip();close.focus();
  };
  close.onclick=exit;
  gallery.addEventListener('keydown',event=>{
@@ -409,13 +439,21 @@ function installFullscreen(page,c){
     stage.append(indicator);
    }
   }
+  fit.hidden=!image;
   if(image){image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label','Şəkli böyüt');}
-  gallery.querySelectorAll('.austa-final-thumbs button').forEach(thumb=>thumb.classList.remove('austa-v425-watermarked'));
+  gallery.querySelectorAll('.austa-final-thumbs button.austa-v425-watermarked').forEach(thumb=>thumb.classList.remove('austa-v425-watermarked'));
   syncCounter();
  };
  add();
  const observer=new MutationObserver(()=>{add();syncCounter();});
  observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ if(thumbStrip){
+  observer.observe(thumbStrip,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  if(typeof ResizeObserver==='function'){
+   const resize=new ResizeObserver(()=>{if(!c.valid()){resize.disconnect();return;}syncThumbStrip();});
+   resize.observe(thumbStrip);
+  }
+ }
  gallery.addEventListener('click',event=>{
   if(event.target.closest('[data-gallery-index],[data-austa-media-prev],[data-austa-media-next]'))queueMicrotask(syncCounter);
  });
@@ -453,7 +491,7 @@ async function priceHistory(page,c){
 }
 async function enhance(page){
  if(activePages.has(page))return;const c=context(page);if(!c)return;activePages.add(page);
- const result=await api.lookup(c.id,c.source);if(!c.valid())return;if(!result?.listing)return;const item=result.listing;
+ const result=typeof api.presentation==='function'?api.presentation(page,c.id,c.source):await api.lookup(c.id,c.source);if(!c.valid())return;if(!result?.listing)return;const item=result.listing;
  if(new URL(location.href).searchParams.get('austa_detail')==='1')page.classList.add('austa-v425-independent');installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);window.AUSTA_LISTING_ATTRIBUTES?.present(page,item);polishExistingVin(page);await installContactAndPromotions(page,item,c);if(!c.valid())return;installSellerChat(page,item,c);installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
 }
 // Run promotion interception before any legacy document-capture router.

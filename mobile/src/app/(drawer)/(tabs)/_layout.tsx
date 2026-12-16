@@ -7,13 +7,16 @@ import { useAppTheme } from '../../../lib/app-settings';
 const RED = '#D92D20';
 const MUTED = '#87919E';
 
+export const unstable_settings = { anchor: 'index' };
+
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   // Currency lives in AppSettingsContext. Tabs only need theme state; keeping
   // the navigation layout subscribed to currency changes can rebuild native
   // tab descriptors while an account/settings route is active.
   const dark = useAppTheme().colorScheme === 'dark';
-  return <Tabs screenOptions={{
+  return <Tabs backBehavior="initialRoute" screenOptions={{
+    lazy: true,
     headerShown: false,
     tabBarActiveTintColor: RED,
     tabBarInactiveTintColor: dark ? '#AAB5C0' : MUTED,

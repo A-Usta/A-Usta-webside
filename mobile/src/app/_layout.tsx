@@ -1,5 +1,5 @@
 import 'react-native-gesture-handler';
-import { Stack, usePathname, useRouter } from 'expo-router';
+import { Stack, usePathname, useRootNavigationState, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BackHandler, Linking, Platform, ToastAndroid } from 'react-native';
@@ -7,6 +7,8 @@ import { useEffect, useRef } from 'react';
 import { Pressable, Text, View } from '../lib/themed-native';
 import { AppSettingsProvider, useAppTheme } from '../lib/app-settings';
 import * as Notifications from 'expo-notifications';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createNotificationLaunchGate } from '../lib/notification-launch';
 import { getSupabaseClient } from '../lib/supabase';
 import { startPushRegistrationLifecycle } from '../lib/push-notifications';
 
@@ -25,7 +27,9 @@ function AppNavigation() {
   const pathname = usePathname();
   const router = useRouter();
   const lastHomeBackAt = useRef(0);
-  const lastNotificationResponse = useRef('');
+  const navigationReady = Boolean(useRootNavigationState()?.key);
+  const routerRef = useRef(router);
+  useEffect(() => { routerRef.current = router; }, [router]);
   const dark = colorScheme === 'dark';
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -50,11 +54,11 @@ function AppNavigation() {
     return () => subscription.remove();
   }, [pathname, router]);
   useEffect(() => {
+    if (!navigationReady) return;
     let active = true;
+    const gate = createNotificationLaunchGate(AsyncStorage, () => Notifications.clearLastNotificationResponseAsync(), Notifications.DEFAULT_ACTION_IDENTIFIER);
     const openResponse = (event: Notifications.NotificationResponse) => {
-      const responseKey = event.notification.request.identifier;
-      if (responseKey && lastNotificationResponse.current === responseKey) return;
-      if (responseKey) lastNotificationResponse.current = responseKey;
+      const router = routerRef.current;
       const target = String(event.notification.request.content.data?.target_path || '');
       const message = target.match(/^\/messages\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
       const order = target.match(/^\/orders\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
@@ -68,13 +72,13 @@ function AppNavigation() {
       else if (rentalBooking) router.push({ pathname: '/(drawer)/(tabs)/account', params: { rental_id: rentalBooking[1] } });
       else if (target === '/account') router.push('/(drawer)/(tabs)/account');
     };
-    const response = Notifications.addNotificationResponseReceivedListener(openResponse);
-    void Notifications.getLastNotificationResponseAsync().then((event) => {
-      if (active && event) openResponse(event);
-      if (active) void Notifications.clearLastNotificationResponseAsync();
-    }).catch(() => {});
+    const consume = (event: Notifications.NotificationResponse | null, cold: boolean) => gate(event ? {
+      id: event.notification.request.identifier, date: event.notification.date, action: event.actionIdentifier,
+    } : null, cold, () => { if (event) openResponse(event); }, () => active);
+    const response = Notifications.addNotificationResponseReceivedListener(event => { void consume(event, false).catch(() => {}); });
+    void Notifications.getLastNotificationResponseAsync().then(event => consume(event, true)).catch(() => {});
     return () => { active = false; response.remove(); };
-  }, [router]);
+  }, [navigationReady]);
   return <>
     <StatusBar style={dark ? 'light' : 'dark'} />
     <Stack screenOptions={{
@@ -84,7 +88,8 @@ function AppNavigation() {
       headerTitleStyle: { color: dark ? '#EDF2F6' : '#202A35' },
       contentStyle: { backgroundColor: dark ? '#0C1218' : '#F4F6F8' },
     }}>
-      <Stack.Screen name="(drawer)" options={{ headerShown: false }} />
+      <Stack.Screen name="index" options={{ headerShown: false, animation: 'none' }} />
+      <Stack.Screen name="(drawer)" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="service/[key]" options={{ title: 'Xidmət' }} />
       <Stack.Screen name="locations" options={{ title: 'Yaxın məntəqələr' }} />
       <Stack.Screen name="charging" options={{ title: 'Elektrik doldurma' }} />
