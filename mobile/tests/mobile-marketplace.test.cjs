@@ -17,7 +17,7 @@ vm.runInNewContext(`(function(exports,module){${currencyJs}\n})(module.exports,m
 const tsModule = { exports: {} };
 const js = ts.transpile(marketplaceSource, { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
 vm.runInNewContext(`(function(exports,module,require){${js}\n})(module.exports,module,require)`, { module: tsModule, require: name => name === './currency' ? currencyModule.exports : require(name) });
-const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, listHome, attachMedia, attachCardMedia, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
+const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, listPublicFeedPage, listHome, attachMedia, attachCardMedia, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
 const formOptionsModule = { exports: {} };
 const formOptionsJs = ts.transpile(read('src/lib/listing-form-options.ts'), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
 vm.runInNewContext(`(function(exports,module){${formOptionsJs}\n})(module.exports,module)`, { module: formOptionsModule });
@@ -270,14 +270,14 @@ test('mobile equipment choices and detail values match the website category cata
   assert.equal(equipmentValue('["ABS"]', 'cars', 'not-an-option'), '["ABS"]');
 });
 
-test('category listings fetch the first 40 rows only and fetch later pages on demand', () => {
-  assert.match(appSource, /listCategory\(sb,category,\{from:0,to:39,search:querySearch/);
-  assert.match(appSource, /setPageOffset\(40\)/);
-  assert.match(appSource, /setHasMore\(recent\.length===40\)/);
-  assert.doesNotMatch(appSource, /promotion\?listCategory/);
-  assert.match(appSource, /from:pageOffset,to:pageOffset\+99/);
+test('category listings fetch the first 40 rows and continue the server cursor without replaying earlier pages', () => {
+  assert.match(appSource, /listPublicFeedPage\(sb,category\.key,\{pageSize:40,search:querySearch/);
+  assert.match(appSource, /setPageCursor\(page\.nextCursor\)/);
+  assert.match(appSource, /setHasMore\(page\.hasMore\)/);
+  assert.match(appSource, /listPublicFeedPage\(sb,category\.key,\{cursor:pageCursor,pageSize:40/);
+  assert.doesNotMatch(appSource, /from:pageOffset|setPageOffset/);
+  assert.match(appSource, /<FlatList<Listing>[\s\S]*?numColumns=\{2\} initialNumToRender=\{5\} windowSize=\{5\}/);
 });
-
 test('17 category filter headers keep search and one red trigger inline at supported phone widths', () => {
   assert.equal(CATEGORIES.length, 17);
   const categoryScreen = appSource.slice(appSource.indexOf('export function MarketplaceCategoryScreen()'), appSource.indexOf('const DETAIL_LABELS'));
@@ -353,4 +353,16 @@ test('home video feed batches clip and poster signing while excluding non-public
   assert.ok(signing.every(batch=>batch.paths.every(path=>!path.endsWith('/5.mp4')&&!path.endsWith('/5.jpg'))));
   assert.ok(rows.every(row=>row._media[0].url&&row._media[0].poster_url));
   assert.deepEqual(Array.from(rows,row=>row.id),Array.from(sortHomeVideos(rows),row=>row.id));
+});
+
+test('category cursor requests only the next page with the exact returned keyset',async()=>{
+ const calls=[];
+ const rows=Array.from({length:41},(_,i)=>({id:'id-'+i,source:'vehicle',category:'cars',status:'active',sort_bucket:3,sort_at:'2026-12-16T10:00:00Z',payload:{brand:'Test'}}));
+ const client={rpc:async(_name,args)=>{calls.push(args);return {data:calls.length===1?rows:[],error:null};}};
+ const first=await listPublicFeedPage(client,'cars',{pageSize:40});
+ assert.equal(first.items.length,40);assert.equal(first.hasMore,true);
+ await listPublicFeedPage(client,'cars',{pageSize:40,cursor:first.nextCursor});
+ assert.equal(calls.length,2);assert.equal(calls[0].p_after_id,null);
+ assert.equal(calls[1].p_after_id,'id-39');assert.equal(calls[1].p_after_source,'vehicle');
+ assert.equal(calls[1].p_after_bucket,3);assert.equal(calls[1].p_after_at,'2026-12-16T10:00:00Z');
 });

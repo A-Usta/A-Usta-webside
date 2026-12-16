@@ -45,7 +45,7 @@ test('category filters collapse and detail gallery supports horizontal swipe and
 test('similar-listing errors and empty results have visible detail states', () => {
   assert.match(screens, /Oxşar elanları yükləmək olmadı/);
   assert.match(screens, /Bu kateqoriyada uyğun aktiv elan yoxdur/);
-  assert.match(screens, /listCategory\(sb,category,\{from:0,to:199\}\)/);
+  assert.match(screens, /listCategory\(sb,category,\{from:0,to:47\}\)/);
   assert.match(screens, /row\.id!==found\.id&&row\._source===found\._source&&row\._category===found\._category&&row\.status==='active'/);
   assert.match(screens, /onOpen=\{\(\)=>router\.push\(\{pathname:'\/listing\/\[id\]'/);
   assert.ok(screens.indexOf('<Equipment item={item}/>') < screens.indexOf('<Text style={styles.heading}>Satıcı</Text>'));

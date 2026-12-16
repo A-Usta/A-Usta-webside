@@ -117,8 +117,11 @@ async function open(id,source='vehicle',expected){
  try{
   if(!ref.config||!hooks)throw new Error('Unavailable');
   let row=await read(c);if(!row)return unavailable(c);
-  row=await hooks.hydrate(row);check(c);
-  if(row.seller_profile_id&&window.AUSTA_SELLER_IDENTITY?.resolveFresh){await window.AUSTA_SELLER_IDENTITY.resolveFresh(row.seller_profile_id);check(c);}
+  // These two independent authorized reads overlap. Keep the final fresh
+  // parent and actor checks AFTER both finish, never render stale/private rows.
+  const identity=row.seller_profile_id&&window.AUSTA_SELLER_IDENTITY?.resolveFresh
+   ? window.AUSTA_SELLER_IDENTITY.resolveFresh(row.seller_profile_id):Promise.resolve();
+  [row]=await Promise.all([hooks.hydrate(row),identity]);check(c);
   const fresh=await read(c);if(!fresh)return unavailable(c);
   // An attachment/subtype change during hydration requires a new explicit open.
   if(fresh.seller_profile_id!==row.seller_profile_id||fresh[c.config.field]!==row[c.config.field])return unavailable(c);
@@ -130,6 +133,13 @@ async function open(id,source='vehicle',expected){
 async function lookup(id,source='vehicle'){
  bind();const c=context(reference(id,source)),row=await read(c);await actor(c);check(c);
  return row?{source:c.config.table,canonicalSource:c.source,listing:row}:null;
+}
+// Read-only presentation data for the exact already mounted, authorized page.
+ // Never use this for a new open, a promotion, or a lifecycle action.
+function presentation(page,id,source){
+ const c=active;
+ if(!c||!c.item||c.page!==page||c.id!==id||c.source!==source||!current(c))return null;
+ return {listing:{...c.item}};
 }
 function url(id,source='vehicle'){
  reference(id,source);const value=new URL(location.href);value.searchParams.set('listing',id);value.searchParams.set('source',source);value.hash='';return value.href;
@@ -153,7 +163,7 @@ function openLink(){
  linkWaits=0;linkSeen=href;return open(id,value.searchParams.get('source')||fragment.get('source')||'vehicle');
 }
 function install(value){hooks=value;installation++;if(new URL(location.href).searchParams.has('listing'))setTimeout(openLink,0);}
-window.AUSTA_LISTING_DETAIL=Object.freeze({install,open,lookup,close,url,share,promote,openLink});
+window.AUSTA_LISTING_DETAIL=Object.freeze({install,open,lookup,presentation,close,url,share,promote,openLink});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',openLink,{once:true});else setTimeout(openLink,0);
 window.addEventListener('hashchange',openLink);
 })();

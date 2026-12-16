@@ -393,7 +393,7 @@ export async function createPromotionPaymentIntent(client: SupabaseClient, listi
   return { id: String(row.intent_id), amountMinor: Number(row.amount_minor), currency: row.currency as 'AZN', status: 'pending' as const };
 }
 
-export async function getListing(client: SupabaseClient, category: Category, id: string, onPublicReady?: (listing:Listing)=>void) {
+export async function getListing(client: SupabaseClient, category: Category, id: string, onPublicReady?: (listing:Listing)=>void, onVerifiedActor?: (id:string)=>void) {
   // Authentication is optional for public detail. A missing, expired, or
   // temporarily unreadable session must not block the consent-aware public DTO.
   const publicRead=readPublicListing(client,category,id).then(value=>({value,error:null}),error=>({value:null,error}));
@@ -409,6 +409,12 @@ export async function getListing(client: SupabaseClient, category: Category, id:
   const publicResult=await publicRead;if(publicResult.error)throw publicResult.error;
   let listing:Listing|null=publicResult.value;
   if(listing?.status==='active')onPublicReady?.(listing);
+  // Once the public row is freshly authorized, start media hydration alongside
+  // the outstanding actor lookup. Nothing from this request is exposed until
+  // the actor and optional owner-only projection have been checked.
+  const mediaRead=listing?.status==='active'
+    ? attachMedia(client,category,listing).then(value=>({value,error:null}),error=>({value:null,error}))
+    : null;
   await authRead;
   if(auth.user&&(!listing||listing.owner_id===auth.user.id)){
     const owned:any=await client.from(SOURCE_TABLE[category.source]).select(OWNER_LISTING_SELECT[category.source] as any).eq('id',id).eq('owner_id',auth.user.id).maybeSingle();
@@ -422,6 +428,12 @@ export async function getListing(client: SupabaseClient, category: Category, id:
     }
   }
   if(!listing||(listing.status!=='active'&&listing.owner_id!==auth.user?.id))return null;
+  onVerifiedActor?.(auth.user?.id||'');
+  if(mediaRead){
+    const media=await mediaRead;
+    if(media.error)throw media.error;
+    return {...listing,_media:media.value?._media||[]};
+  }
   return attachMedia(client,category,listing);
 }
 
