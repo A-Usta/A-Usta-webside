@@ -30,6 +30,7 @@ const currency = { getCurrencySnapshot: () => ({ currency: 'AZN', rates: null })
 const actualMarketplace = transpileModule(path.join(mobile, 'src/lib/marketplace.ts'), name => name === './currency' ? currency : requireMobile(name));
 const actualNavigation = transpileModule(path.join(mobile, 'src/lib/navigation.ts'), name => requireMobile(name));
 const actualVin = transpileModule(path.join(mobile, 'src/lib/vin.ts'), name => requireMobile(name));
+const actualPublicAnswers = transpileModule(path.join(mobile, 'src/lib/listing-public-answers.ts'), name => requireMobile(name));
 const categories = actualMarketplace.CATEGORIES;
 const categoryIndex = new Map(categories.map(category => [category.key, category]));
 
@@ -52,6 +53,7 @@ const dependencies = {
   'react-native': { Alert: { alert() {} }, Linking: {}, Platform: { OS: 'web' }, Share: {}, StyleSheet: { ...RNW.StyleSheet, create: value => value, absoluteFill: {} }, useWindowDimensions: () => ({ width: viewportWidth, height: 844 }) },
   '../lib/themed-native': themedNative,
   '../lib/vin': actualVin,
+  '../lib/listing-public-answers': actualPublicAnswers,
   'expo-router': { useFocusEffect: callback => React.useEffect(callback, [callback]), useIsFocused: () => homeFocused, useLocalSearchParams: () => ({ key: routeKey, title: categoryIndex.get(routeKey)?.title }), useRouter: () => ({ push() {}, back() {} }) },
   'expo-image': { Image: RNW.Image },
   'expo-image-picker': {},
