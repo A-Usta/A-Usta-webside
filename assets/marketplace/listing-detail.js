@@ -10,6 +10,33 @@ const sources=Object.freeze({
 const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 let hooks=null,client=null,subscription=null,authKey,authEpoch=0,revision=0,installation=0,active=null,linkSeen=null;
 const stale=()=>Object.assign(new Error('Detail context changed'),{stale:true});
+// A new-tab listing route must never momentarily show the Home feed.
+// Keep private rows behind the existing fresh actor/parent authorization.
+let pendingTimer=null;
+function routePending(){
+ const params=new URL(location.href).searchParams;
+ return params.get('austa_detail')==='1'&&Boolean(params.get('listing'));
+}
+function clearPending(){
+ clearTimeout(pendingTimer);pendingTimer=null;
+ document.documentElement?.classList.remove('austa-detail-pending');
+ document.getElementById('austaDetailLoading')?.remove();
+}
+function showPending(){
+ if(!routePending()||!document.documentElement||!document.body||document.getElementById('austaDetailLoading'))return;
+ document.documentElement.classList.add('austa-detail-pending');
+ const panel=document.createElement('section');panel.id='austaDetailLoading';panel.setAttribute('aria-label','Elan yüklənir');
+ const title=document.createElement('strong');title.textContent='Elan yüklənir…';
+ const status=document.createElement('div');status.setAttribute('role','status');status.textContent='Elanın məlumatları hazırlanır.';
+ const retry=document.createElement('button');retry.type='button';retry.textContent='Yenidən cəhd et';retry.hidden=true;retry.onclick=()=>location.reload();
+ panel.append(title,status,retry);document.body.append(panel);
+ pendingTimer=setTimeout(()=>{
+  if(!panel.isConnected)return;
+  // Invalidate an outstanding slow read; a retry must start fresh.
+  revision++;active=null;linkSeen=location.href;clearTimeout(linkTimer);
+  title.textContent='Elan yüklənmədi';status.textContent='Bağlantı gecikir. Yenidən cəhd edin.';retry.hidden=false;
+ },25000);
+}
 function reference(id,source='vehicle'){
  if(!own(sources,source)||typeof id!=='string'||!id.trim()||id.length>128)throw new Error('Unavailable');
  return {id,source,config:sources[source]};
@@ -21,7 +48,7 @@ function dismiss(){
 }
 function close(event){
  event?.preventDefault?.();event?.stopPropagation?.();event?.stopImmediatePropagation?.();
- const focus=active?.focus;revision++;active=null;dismiss();
+ const focus=active?.focus;revision++;active=null;dismiss();clearPending();
  if(document.body)document.body.style.overflow='';
  try{const url=new URL(location.href);url.searchParams.delete('listing');url.searchParams.delete('source');url.searchParams.delete('austa_detail');if(url.hash.startsWith('#listing='))url.hash='';history.replaceState(null,'',url.pathname+url.search+url.hash);}catch{}
  if(focus?.isConnected)focus.focus?.({preventScroll:true});
@@ -92,7 +119,7 @@ function mount(c,page){
  check(c);c.page=null;dismiss();check(c);
  const standalone=new URL(location.href).searchParams.get('austa_detail')==='1';
  if(standalone)page.classList.add('austa-v426-fullpage');
- document.body.appendChild(page);c.page=page;active=c;
+ document.body.appendChild(page);c.page=page;active=c;clearPending();
  page.setAttribute('aria-label',standalone?'Elan detal səhifəsi':'Elan məlumatları');page.tabIndex=-1;
  if(standalone){
   page.addEventListener('keydown',event=>{if(event.key==='Escape'&&!page.querySelector('.austa-v425-gallery-open'))close(event);});
@@ -159,11 +186,13 @@ function openLink(){
  const href=location.href;if(linkSeen===href)return;
  const value=new URL(href),fragment=new URLSearchParams(value.hash.replace(/^#/,''));
  const id=value.searchParams.get('listing')||fragment.get('listing');if(!id)return;
- if(!hooks||!window.AUSTA_SUPABASE){if(linkWaits++<80){clearTimeout(linkTimer);linkTimer=setTimeout(openLink,100);}return;}
+ showPending();
+ if(!hooks||!window.AUSTA_SUPABASE){if(linkWaits++<(routePending()?250:80)){clearTimeout(linkTimer);linkTimer=setTimeout(openLink,100);}return;}
  linkWaits=0;linkSeen=href;return open(id,value.searchParams.get('source')||fragment.get('source')||'vehicle');
 }
 function install(value){hooks=value;installation++;if(new URL(location.href).searchParams.has('listing'))setTimeout(openLink,0);}
 window.AUSTA_LISTING_DETAIL=Object.freeze({install,open,lookup,presentation,close,url,share,promote,openLink});
+showPending();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',openLink,{once:true});else setTimeout(openLink,0);
 window.addEventListener('hashchange',openLink);
 })();

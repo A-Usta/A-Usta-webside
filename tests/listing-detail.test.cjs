@@ -80,3 +80,23 @@ test('performance: authenticated presentation is invalidated on account change',
  assert.equal(f.api.presentation(page,'listing','vehicle'),null);
  assert.equal(f.page(),null);
 });
+
+test('standalone route immediately hides Home while an authorized detail is loading',async()=>{
+ const f=fixture(),classes=new Set();f.document.documentElement={classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}};
+ f.Element.prototype.append=function(...nodes){nodes.forEach(node=>this.appendChild(node));};
+ f.row('vehicle');f.location.href='https://a-usta.test/?listing=listing&source=vehicle&austa_detail=1';
+ const wait=deferred();f.state.beforeRead=()=>wait.promise;
+ const opened=f.api.openLink();await flush();
+ assert.ok(classes.has('austa-detail-pending'));assert.ok(f.document.getElementById('austaDetailLoading'));assert.equal(f.page(),null);
+ wait.resolve();assert.equal(await opened,true);assert.ok(f.page());assert.equal(f.document.getElementById('austaDetailLoading'),null);assert.equal(classes.has('austa-detail-pending'),false);
+});
+test('a slow standalone read becomes retryable and cannot mount a stale result',async()=>{
+ const f=fixture(),classes=new Set(),timers=[];f.document.documentElement={classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}};
+ f.Element.prototype.append=function(...nodes){nodes.forEach(node=>this.appendChild(node));};
+ f.c.setTimeout=(callback,ms)=>{if(ms===25000)timers.push(callback);return timers.length;};
+ f.row('vehicle');f.location.href='https://a-usta.test/?listing=listing&source=vehicle&austa_detail=1';
+ const wait=deferred();f.state.beforeRead=()=>wait.promise;const opened=f.api.openLink();await flush();
+ assert.equal(timers.length,1);timers[0]();const pending=f.document.getElementById('austaDetailLoading');
+ assert.equal(pending.children[0].textContent,'Elan yüklənmədi');assert.equal(pending.children[2].hidden,false);
+ wait.resolve();assert.equal(await opened,false);assert.equal(f.page(),null);
+});

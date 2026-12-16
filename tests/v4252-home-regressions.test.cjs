@@ -40,7 +40,11 @@ test('new listing tabs retain only the TEST anon key and first auth delivery pre
  assert.match(cards,/sessionStorage\.getItem\('austa:test:anon-key:v1'\)/);
  assert.match(cards,/target\.sessionStorage\.setItem\('austa:test:anon-key:v1',key\)/);
  assert.match(cards,/target\.opener=null/);
- assert.match(detail,/if\(!hooks\|\|!window\.AUSTA_SUPABASE\)\{if\(linkWaits\+\+<80/);
+ // Keep the old bounded modal retry and the longer standalone pending route.
+ assert.match(detail,/if\(!hooks\|\|!window\.AUSTA_SUPABASE\)\{if\(linkWaits\+\+<\(routePending\(\)\?250:80\)\)\{clearTimeout\(linkTimer\);linkTimer=setTimeout\(openLink,100\);\}return;\}/);
+ assert.match(detail,/return params\.get\('austa_detail'\)==='1'&&Boolean\(params\.get\('listing'\)\)/);
+ assert.match(detail,/revision\+\+;active=null;linkSeen=location\.href;clearTimeout\(linkTimer\)/);
+ assert.match(detail,/},25000\);/);
  assert.match(detail,/if\(authKey!==nextKey&&authKey!==undefined\)\{authEpoch\+\+;close\(\);\}/);
  assert.match(detail,/if\(new URL\(location\.href\)\.searchParams\.has\('listing'\)\)setTimeout\(openLink,0\)/);
 });

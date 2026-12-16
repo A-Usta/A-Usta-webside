@@ -153,7 +153,11 @@ function refreshSellers(){
 function start(){
   document.addEventListener('click',event=>{
     const link=event.target.closest?.('a[data-v425-detail-link]');if(!link)return;
-    event.preventDefault();event.stopImmediatePropagation();
+    event.stopImmediatePropagation();
+    // Production uses the native anchor navigation directly; TEST alone needs
+    // a same-origin blank tab to copy its session-scoped public anon key.
+    if(new URL(link.href,location.href).searchParams.get('austa_env')!=='test')return;
+    event.preventDefault();
     const target=window.open('about:blank','_blank');if(!target)return;
     try{
       if(new URL(link.href,location.href).searchParams.get('austa_env')==='test'){

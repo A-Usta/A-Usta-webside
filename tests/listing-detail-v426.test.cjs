@@ -249,3 +249,22 @@ test('V4.26.2 removes duplicate seller actions even if V3.8 inserts one after mo
   assert.match(js, /observer\.observe\(side,\{childList:true,subtree:true\}\)/);
   assert.match(js, /button\.removeAttribute\('data-austa-detail-message'\)/);
 });
+
+test('V4.34.2 thumbnail window keeps every selected photo reachable in one row on desktop and mobile',()=>{
+ const start=js.indexOf(' const syncThumbStrip=()=>{'),end=js.indexOf(' const syncCounter=()=>{',start);
+ assert.ok(start>=0&&end>start);
+ const snippet=js.slice(start,end);
+ for(const [width,tile,gap,padding] of [[900,66,6,0],[390,52,5,0],[1536,66,6,10],[320,52,5,10]]){
+  const capacity=Math.floor((width-2*padding+gap)/(tile+gap)),count=30,thumbStrip={clientWidth:width},buttons=Array.from({length:count},(_,index)=>({index,outside:false,classList:{contains:()=>false},toggleAttribute(name,value){assert.equal(name,'data-v434-outside-strip');this.outside=value;}}));
+  const ctx={thumbStrip,thumbButtons:()=>buttons,c:{valid:()=>true},getComputedStyle:()=>({paddingLeft:String(padding),paddingRight:String(padding),columnGap:String(gap),getPropertyValue:()=>String(tile)})};
+  const sync=vm.runInNewContext(snippet+'\nsyncThumbStrip;',ctx);
+  for(let active=0;active<count;active++){
+   for(const button of buttons)button.classList.contains=()=>button.index===active;
+   sync();
+   const visible=buttons.filter(b=>!b.outside);
+   assert.equal(visible.length,capacity);assert.ok(visible.some(b=>b.index===active));
+   assert.ok(visible.every((b,i)=>i===0||b.index===visible[i-1].index+1),'one contiguous thumbnail window');
+   assert.ok(visible.length*tile+(visible.length-1)*gap<=width-2*padding,'row fits without scrolling');
+  }
+ }
+});
