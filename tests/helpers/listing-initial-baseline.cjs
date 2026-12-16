@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),{createHash}=require('crypto');
 exports.withoutPrivacyRead=source=>source;
 exports.normalize=source=>{
  const currentDigest=createHash('sha256').update(source).digest('hex');
- if(currentDigest==='e001c4f1ac2ed737c8fbfacc522342d7ee7c23bdb6de8e16933d6dae0690bd97'){
+ if(currentDigest==='e001c4f1ac2ed737c8fbfacc522342d7ee7c23bdb6de8e16933d6dae0690bd97'||currentDigest==='89ba57137ce02b93f2662cedcb105742148aae9b950a4e1f3dee338b68375956'){
   assert.match(source,/const subtype=baseType==='service'&&\['leasing','insurance','sober_driver'\]\.includes\(data\.details\?\.service_category\)/);
   assert.match(source,/c\.expected!==baseType/);
   assert.match(source,/const standalone=new URL\(location\.href\)\.searchParams\.get\('austa_detail'\)==='1'/);

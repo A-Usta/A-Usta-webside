@@ -107,5 +107,5 @@ html[data-v35-home=true] #austaMainHeader .austa-header-actions{gap:6px!importan
 @media(max-width:650px){#home #austaV151Marketplace .acf-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* V4.34: compact footer brand typography across the shared directory. */
-#austaV169DBrandCatalog .austa-v169d-brand,#austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-brand{font-size:11px!important;line-height:1.35!important}
+#austaV169DBrandCatalog .austa-v169d-brand,#austaProfessionalFooter #austaV169DBrandCatalog button.austa-v169d-brand{font-size:11px!important;line-height:1.35!important}
 #austaV169DBrandCatalog .austa-v169d-brand b,#austaProfessionalFooter #austaV169DBrandCatalog .austa-v169d-brand b{font-size:10px!important}

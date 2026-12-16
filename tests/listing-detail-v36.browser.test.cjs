@@ -197,17 +197,21 @@ test('V4.26.9 standalone promotion icons and real V157 modal stay visible for th
    await thumbs.evaluate(node=>{for(let i=0;i<15;i++){const button=document.createElement('button');button.className='austa-final-thumb';button.dataset.galleryIndex=String(i);button.textContent=String(i+1);node.append(button);}});
    assert.equal(await thumbs.evaluate(node=>getComputedStyle(node).flexWrap),'wrap');
    assert(await thumbs.evaluate(node=>node.scrollWidth<=node.clientWidth),'thumbnails do not require a horizontal scrollbar');
+   assert.equal(await thumbs.evaluate(node=>getComputedStyle(node).overflowX),'visible');
    await image.click();
    const expanded=page.locator('.austa-v425-gallery-open .austa-final-main-media');
    await expanded.waitFor();
    const box=await expanded.boundingBox(),stage=await image.boundingBox();
    assert(box&&stage&&box.height>500&&Math.abs(stage.height-box.height)<4&&Math.abs(stage.width-box.width)<4,'enlarged media uses the available frame');
-   assert.equal(await image.evaluate(node=>getComputedStyle(node).objectFit),'contain','full photo is retained in the enlarged view');
+   assert.equal(await image.evaluate(node=>getComputedStyle(node).objectFit),'cover','enlarged photo fills the frame');
+   await page.getByRole('button',{name:'Tam şəkli göstər'}).click();
+   assert.equal(await image.evaluate(node=>getComputedStyle(node).objectFit),'contain','full uncropped photo remains available');
    await page.locator('.austa-v425-gallery-close:visible').click();
    await thumbs.evaluate(node=>node.replaceChildren());
    const tile=page.locator('[data-v36-promotion="vip"]');
    await tile.hover();
    await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-v36-promotion="vip"]')).backgroundColor==='rgb(237, 245, 255)');
+   assert.deepEqual(await tile.evaluate(node=>{const s=getComputedStyle(node);return [s.borderTopColor,s.borderTopLeftRadius]}),['rgb(40, 118, 206)','0px']);
   }
   await page.setViewportSize({width:1536,height:1000});
   const baselineWrites=await page.evaluate(()=>window.checkoutWrites);

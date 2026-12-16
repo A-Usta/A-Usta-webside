@@ -168,7 +168,7 @@ async function installContactAndPromotions(page,item,c){
    seller.before(panel);panel.append(seller);
    const place=side.querySelector('.austa-v36-seller-place');if(place)panel.append(place);
    const joined=side.querySelector('.austa-v38-seller-joined');if(joined)panel.append(joined);
-   contact.insertBefore(panel,contact.querySelector('[data-austa-phone]')||null);
+   contact.insertBefore(panel,contact.querySelector('[data-austa-phone],.austa-final-message')||null);
   }
   for(const heading of side.querySelectorAll('.austa-final-section-title'))if(heading.textContent.trim()==='Satıcı və əlaqə')heading.remove();
   // Management belongs to the authenticated My Listings view, not detail.
@@ -183,7 +183,7 @@ async function installContactAndPromotions(page,item,c){
   const card=document.createElement('section');
   card.className='austa-final-side-card austa-v36-promotion-card austa-v4265-promotions';
   const contact=side.querySelector('.austa-v4265-contact-content');
-  if(contact)contact.append(card);else side.insertAdjacentElement('afterend',card);
+  if(contact){const message=contact.querySelector('.austa-final-message');if(message)message.after(card);else contact.append(card);}else side.insertAdjacentElement('afterend',card);
   const catalog=window.AUSTA_PROMOTION_V157?.catalog;
   if(!c.valid())return;
   for(const type of ['boost','vip','premium']){
@@ -289,6 +289,8 @@ function installSellerChat(page,item,c){
   const dedupe=()=>{
    const buttons=[...page.querySelectorAll('.austa-final-message')];
    buttons.slice(1).forEach(node=>node.remove());
+   const message=buttons[0],contact=side?.querySelector('.austa-v4265-contact-content'),promotions=page.querySelector('.austa-v4265-promotions');
+   if(message&&contact&&promotions){if(!contact.contains(message))contact.append(message);if(message.nextElementSibling!==promotions)message.after(promotions);}
   };
   dedupe();
   if(side&&!side.dataset.v426MessageDedup){
@@ -351,6 +353,9 @@ function installFullscreen(page,c){
  title.textContent=[page.querySelector('.austa-final-title')?.textContent?.trim(),page.querySelector('.austa-final-price')?.textContent?.trim()].filter(Boolean).join(' · ');
  const counter=document.createElement('span');counter.className='austa-v426-gallery-counter';counter.setAttribute('aria-live','polite');counter.setAttribute('aria-label','Media mövqeyi');
  const actions=document.createElement('div');actions.className='austa-v425-gallery-actions';
+ const fit=actionButton('Tam şəkil',{'class':'austa-v434-photo-fit','aria-pressed':'false','aria-label':'Tam şəkli göstər'});
+ const setFit=full=>{gallery.classList.toggle('austa-v434-photo-contain',full);fit.setAttribute('aria-pressed',String(full));fit.textContent=full?'Ekranı doldur':'Tam şəkil';};
+ fit.onclick=()=>setFit(fit.getAttribute('aria-pressed')!=='true');actions.append(fit);
  const phone=page.querySelector('[data-austa-phone]');
  if(phone){const show=actionButton('Nömrəni göstər',{'class':'austa-v425-gallery-phone'});show.onclick=()=>{phone.click();show.textContent=phone.textContent;};actions.append(show);}
  actions.append(actionButton('♡',{'class':'austa-v36-favorite austa-v425-gallery-favorite','data-favorite-source':c.source,'data-favorite-id':c.id,'aria-label':'Seçilmişlərdə saxla','aria-pressed':'false'}),close);
@@ -380,7 +385,7 @@ function installFullscreen(page,c){
  };
  const exit=()=>{
   if(!gallery.classList.contains('austa-v425-gallery-open'))return;
-  gallery.classList.remove('austa-v425-gallery-open');close.hidden=true;bar.hidden=true;
+  gallery.classList.remove('austa-v425-gallery-open');setFit(false);close.hidden=true;bar.hidden=true;
   restoreDocumentScroll();previousFocus?.isConnected&&previousFocus.focus?.({preventScroll:true});
  };
  const enter=()=>{
@@ -410,6 +415,7 @@ function installFullscreen(page,c){
     stage.append(indicator);
    }
   }
+  fit.hidden=!image;
   if(image){image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label','Şəkli böyüt');}
   gallery.querySelectorAll('.austa-final-thumbs button').forEach(thumb=>thumb.classList.remove('austa-v425-watermarked'));
   syncCounter();
