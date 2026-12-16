@@ -77,7 +77,7 @@ await page.addScriptTag({content:js});await page.evaluate(()=>document.body.appe
        assert.equal(await dialog.locator('h2').innerText(),expected.name);
        assert.match(await dialog.innerText(),/Elanı yalnız sahibi aktivləşdirə bilər/);
        assert.ok((await dialog.innerText()).includes(expected.description));
-       assert.deepEqual(await dialog.locator('li').allTextContents(),expected.plans);
+       assert.deepEqual(await dialog.locator('li').evaluateAll(nodes=>nodes.map(li=>[li.querySelector('strong').textContent,li.querySelector('small').textContent,li.querySelector('b').textContent].join(' · '))),expected.plans);
        assert.equal(await page.evaluate(()=>window.promotionCalls.length),count,'read-only tariff must not reach checkout');
        await dialog.getByRole('button',{name:'Bağla'}).click();
        await dialog.waitFor({state:'detached'});
@@ -189,6 +189,8 @@ test('V4.26.9 standalone promotion icons and real V157 modal stay visible for th
   await page.waitForSelector('body.austa-v426-document #austaFinalListingPage.austa-v426-fullpage.austa-v426-detail [data-v36-promotion]');
   // V4.34: promotion controls follow the real message button with no blank card below it.
   assert.equal(await page.locator('.austa-v4265-promotions').evaluate(node=>node.previousElementSibling?.matches('.austa-final-message')),true);
+  assert.equal(await page.locator('.austa-v4265-promotion strong').first().evaluate(node=>getComputedStyle(node).flexDirection),'row');
+  assert.equal(await page.locator('.austa-v4265-promotion small').first().evaluate(node=>getComputedStyle(node).color),'rgb(40, 118, 206)');
   for(const width of [1536,390]){
    await page.setViewportSize({width,height:1000});
    const image=page.locator('.austa-v147-main-image');

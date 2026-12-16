@@ -831,6 +831,7 @@
   
 <link rel="stylesheet" href="assets/vehicle/selector.css">
 <link rel="stylesheet" href="assets/marketplace/listing-detail-v36.css">
+<script id="austa-v435-detail-first-paint">(()=>{const p=new URLSearchParams(location.search);if(p.get('austa_detail')==='1'&&p.get('listing'))document.documentElement.classList.add('austa-detail-pending');})();</script>
 <!-- V3.9 first-paint styles: versioned and loaded before the page body. The ordered tail imports below remain to preserve the existing cascade. -->
 <link rel="stylesheet" href="assets/account/personal-account.css?v=20261120-1">
 <link rel="stylesheet" href="assets/account/my-vehicles.css?v=20261120-1">
@@ -30224,9 +30225,18 @@ async function hydrateSupabaseListingMedia(item){
     const media=(Array.isArray(data)?data:[]).filter(row=>
       String(row.listing_id)===String(item.id) && row.storage_path &&
       (row.media_type==='image' || row.media_type==='video'));
-    const resolved=await Promise.all(media.map(async row=>{
+    // Sign all authorized paths in one storage request, not one request per photo.
+    const bucket=sb.storage.from(config.bucket);
+    let resolved;
+    if(media.length&&typeof bucket.createSignedUrls==='function'){
+      const paths=[...new Set(media.map(row=>row.storage_path))];
+      const {data:signed,error:signedError}=await bucket.createSignedUrls(paths,3600);
+      if(signedError)throw signedError;
+      const urls=new Map((signed||[]).filter(row=>!row.error&&row.path&&row.signedUrl).map(row=>[row.path,row.signedUrl]));
+      resolved=media.map(row=>{const signed_url=urls.get(row.storage_path);if(!signed_url)item._austaMediaError=true;return signed_url?{...row,signed_url}:null;});
+    }else resolved=await Promise.all(media.map(async row=>{
       try{
-        const {data:signed,error:signedError}=await sb.storage.from(config.bucket).createSignedUrl(row.storage_path,3600);
+        const {data:signed,error:signedError}=await bucket.createSignedUrl(row.storage_path,3600);
         if(signedError || !signed?.signedUrl)throw signedError || new Error('Media URL alınmadı');
         return {...row,signed_url:signed.signedUrl};
       }catch(error){item._austaMediaError=true;console.warn('A-USTA listing media URL:',item.id,error);return null;}
@@ -49762,10 +49772,28 @@ async function attachImages(
     }
 
 
-    await Promise.all(listings.map(async item => {
-        const path = byListing.get(item.id);
-        item._austaV151Image = path ? await signedImageUrl(supabase, path, mediaBucket) : "";
-    }));
+    const paths=[...new Set(byListing.values())];
+    const bucket=supabase.storage.from(mediaBucket);
+    const urls=new Map(),missing=[];
+    for(const raw of paths){
+        const path=String(raw||"").trim();
+        if(!path)continue;
+        if(/^(?:https?:\/\/|blob:|data:)/i.test(path)){urls.set(raw,path);continue;}
+        const cached=mediaUrlCache.get(mediaBucket+":"+path);
+        if(cached?.expires>Date.now())urls.set(raw,cached.url);
+        else missing.push(path);
+    }
+    if(missing.length&&typeof bucket.createSignedUrls==="function"){
+        const {data,error}=await bucket.createSignedUrls(missing,3600);
+        if(!error)for(const row of data||[]){
+            if(!row.path||row.error||!row.signedUrl)continue;
+            urls.set(row.path,row.signedUrl);
+            mediaUrlCache.set(mediaBucket+":"+row.path,{url:row.signedUrl,expires:Date.now()+3500*1000});
+        }
+    }else if(missing.length){
+        await Promise.all(missing.map(async path=>urls.set(path,await signedImageUrl(supabase,path,mediaBucket))));
+    }
+    for(const item of listings){const path=byListing.get(item.id);item._austaV151Image=urls.get(path)||urls.get(String(path||"").trim())||"";}
 
 
     return listings;
@@ -50014,6 +50042,7 @@ function updateSectionVisibility(){
 async function loadNextHomeBatch(){
     const home = document.getElementById("austaV151Marketplace");
     const supabase = window.AUSTA_SUPABASE;
+    if(new URL(location.href).searchParams.get("austa_detail")==="1"&&new URL(location.href).searchParams.has("listing"))return;
     if(homeLoading || !homeHasMore || !supabase || !home || home.style.display === "none") return;
     const generation = homeGeneration;
     homeLoading = true;
@@ -50042,10 +50071,25 @@ async function loadNextHomeBatch(){
         }));
         if(generation!==homeGeneration)return;
         const eligible=pages.flatMap(page=>page.items).filter(item=>!homeSeenIds.has(item._austaHomeType+":"+item.id));
-        void window.AUSTA_SELLER_IDENTITY?.hydrate(eligible);
-        await Promise.all([attachImages(supabase,eligible.filter(item=>item._austaHomeType!=="dealer")),attachImages(supabase,eligible.filter(item=>item._austaHomeType==="dealer"),"dealer")]);
-        if(generation!==homeGeneration)return;
+        // Paint the public card information immediately; storage signing does not gate the first render.
+        for(const item of eligible)item._austaV435MediaPending=true;
         appendHomeItems(eligible);
+        void window.AUSTA_SELLER_IDENTITY?.hydrate(eligible);
+        await Promise.allSettled([attachImages(supabase,eligible.filter(item=>item._austaHomeType!=="dealer")),attachImages(supabase,eligible.filter(item=>item._austaHomeType==="dealer"),"dealer")]);
+        if(generation!==homeGeneration)return;
+        for(const item of eligible){
+            const node=homeItems.get(item._austaHomeType+":"+item.id)?.node;
+            const placeholder=node?.querySelector(".austa-card-no-image");
+            if(!placeholder)continue;
+            delete item._austaV435MediaPending;
+            placeholder.textContent="Şəkil mövcud deyil";
+            if(!item._austaV151Image)continue;
+            const image=document.createElement("img");
+            image.alt=node.querySelector(".austa-card-title")?.textContent||"Elan";
+            image.loading="lazy";image.decoding="async";
+            image.onerror=()=>{image.hidden=true;placeholder.hidden=false;};
+            placeholder.hidden=true;placeholder.before(image);image.src=item._austaV151Image;
+        }
         for(const page of pages){page.stream.more=page.more;page.stream.cursor=page.last;}
         homeHasMore=[...homeStreams.values()].some(stream=>stream.more);
         if(!homeHasMore) homeObserver?.disconnect();
