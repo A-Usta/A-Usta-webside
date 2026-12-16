@@ -100,12 +100,12 @@ test('video viewer resolves the requested identity and stable sequence index', (
 });
 
 test('mobile home brand preserves requested case on red with no uppercase transform', () => {
-  const header = screens.match(/headerBrand[^\n]*A-Usta\.az/);
+  const header = screens.match(/headerBrand[^\n]*A-Usta\.Az/);
   assert.ok(header);
   assert.match(header[0], /color:RED/);
   assert.match(header[0], /backgroundColor:'transparent'/);
   assert.match(header[0], /textTransform:'none'/);
-  assert.doesNotMatch(header[0], /A-USTA\.az/);
+  assert.doesNotMatch(header[0], /A-USTA\.[Aa][Zz]/);
 });
 
 test('account navigation keeps its auth listener stable and hardware back returns safely', () => {
