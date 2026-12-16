@@ -200,6 +200,7 @@ test('V4.26.9 standalone promotion icons and real V157 modal stay visible for th
    await image.click();
    const expanded=page.locator('.austa-v425-gallery-open .austa-final-main-media');
    await expanded.waitFor();
+   assert.equal(await page.locator('.austa-v425-gallery-open').evaluate(node=>getComputedStyle(node).display),'flex','fullscreen gallery retains its flex-column layout on narrow screens');
    const box=await expanded.boundingBox(),stage=await image.boundingBox();
    assert(box&&stage&&box.height>500&&Math.abs(stage.height-box.height)<4&&Math.abs(stage.width-box.width)<4,'enlarged media uses the available frame');
    assert.equal(await image.evaluate(node=>getComputedStyle(node).objectFit),'contain','full photo is retained in the enlarged view');
