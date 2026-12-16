@@ -182,7 +182,8 @@ async function installContactAndPromotions(page,item,c){
  if(!page.querySelector('.austa-v36-promotion-card')){
   const card=document.createElement('section');
   card.className='austa-final-side-card austa-v36-promotion-card austa-v4265-promotions';
-  side.insertAdjacentElement('afterend',card);
+  const contact=side.querySelector('.austa-v4265-contact-content');
+  if(contact)contact.append(card);else side.insertAdjacentElement('afterend',card);
   const catalog=window.AUSTA_PROMOTION_V157?.catalog;
   if(!c.valid())return;
   for(const type of ['boost','vip','premium']){

@@ -127,7 +127,7 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
     const mechanic=details.cards.find(card=>card.id==='v34MechanicEntry'),tow=details.cards.find(card=>card.service.toLocaleLowerCase('az-AZ').includes('evakuator')),cargo=details.cards.find(card=>card.service.toLocaleLowerCase('az-AZ').includes('yük')),map=details.cards.find(card=>card.id==='austaMapEntry'),charging=details.cards.find(card=>card.chargingOpen==='true'),diagnostic=details.cards.find(card=>card.diagnostic==='true');
     const missing=[['Usta çağır',mechanic],['Evakuator',tow],['Yükdaşıma',cargo],['Yaxın xidmətlər',map],['Elektrik şarj',charging],['Diaqnostika',diagnostic]].filter(([,item])=>!item).map(([name])=>name);
     assert.deepEqual(missing,[],'çatışmayan xidmət kartları: '+missing.join(', '));
-    assert.equal(diagnostic.tagName,'A');assert.equal(diagnostic.href,'https://www.carcarekiosk.com/');assert.match(diagnostic.text,/Avtomobilinizdəki/i);assert.match(diagnostic.background,/v417-diagnostics\.webp/);
+    assert.equal(diagnostic.tagName,'A');assert.equal(diagnostic.href,'https://www.carcarekiosk.com/');assert.match(diagnostic.text,/Avtomobilinizdəki/i);assert.match(diagnostic.background,/avtoservisler\.webp/);
     assert.equal(mechanic.tagName,'BUTTON');
     assert.equal(mechanic.chargingOpen,null);
     assert.doesNotMatch(mechanic.iconBackground,/data:image\/svg\+xml/,'şarj ikonu usta kartına tətbiq edilməməlidir');
@@ -145,10 +145,9 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
     assert.doesNotMatch(mechanic.background,/charg|elektr|yukdasima|evakuator/i);
     assert.match(tow.background,/evakuator\.webp/);
     assert.match(cargo.background,/yukdasima\.webp/);
-    assert.match(map.imageSrc,/avtoservisler\.webp/);
-    assert.equal(map.imageLoaded,true,'xəritə kartının orijinal şəkli yüklənməlidir');
+    assert.match(map.background,/butun-funksiyalar\.webp/,'xəritə kartı mobil Bugatti şəklindən istifadə edir');
     assert.match(charging.iconBackground,/data:image\/svg\+xml/,'şarj kartı yalnız mövcud şarj təsvirindən istifadə etməlidir');
-    for(const item of [mechanic,tow,cargo,charging,diagnostic]){
+    for(const item of [mechanic,tow,cargo,map,charging,diagnostic]){
       const cardWidth=item.cardRect.right-item.cardRect.left,cardHeight=item.cardRect.bottom-item.cardRect.top;
       assert(Math.abs(Number.parseFloat(item.beforeWidth)-cardWidth)<3,'fon şəkli kartın enini doldurmalıdır: '+item.service);
       assert(Math.abs(Number.parseFloat(item.beforeHeight)-cardHeight)<3,'fon şəkli kartın hündürlüyünü doldurmalıdır: '+item.service);
@@ -157,7 +156,7 @@ test('real homepage loads all six service cards with GitHub Pages base path and 
       assert.equal(item.beforeDisplay,'block');
       assert(item.source.includes('/A-Usta-webside/assets/austa-home/'),'şəkil GitHub Pages baza yolundan yüklənməlidir');
     }
-    assert.equal(details.loaded.length,5);assert(details.loaded.some(image=>image.src.includes('v417-stations.webp')));assert(details.loaded.some(image=>image.src.includes('v417-diagnostics.webp')));
+    assert.equal(details.loaded.length,6);assert(details.loaded.some(image=>image.src.includes('v417-stations.webp')));assert(details.loaded.some(image=>image.src.includes('avtoservisler.webp')));assert(details.loaded.some(image=>image.src.includes('butun-funksiyalar.webp')));
     for(const image of details.loaded)assert.equal(image.loaded,true,'xidmət kartının background şəkli yüklənməlidir: '+image.src);
     assert.deepEqual(failedLocalAssets,[]);
     await page.locator(cardSelector).screenshot({path:path.join(screenshotDir,'service-cards-after.png')});
