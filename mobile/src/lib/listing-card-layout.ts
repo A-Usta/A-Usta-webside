@@ -25,20 +25,26 @@ export function listingCardCity(item: Record<string, unknown>): string {
 }
 
 const cardDate = new Intl.DateTimeFormat('az-AZ', {day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Baku'});
-const cardDateTime = new Intl.DateTimeFormat('az-AZ', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Baku'});
+const cardClock = new Intl.DateTimeFormat('az-AZ', {hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Baku'});
 
-/** Show the saved publication timestamp, falling back to creation, without inventing a time. */
-export function listingCardDateTime(item: Record<string, unknown>): string {
+/** Use Azerbaijan calendar days, preserving time today/yesterday and the full date otherwise. */
+export function listingCardDateTime(item: Record<string, unknown>, now = new Date()): string {
   for (const raw of [item.published_at, item.created_at]) {
     if (typeof raw !== 'string' || !raw.trim()) continue;
     const value = raw.trim();
     const date = new Date(value);
     if (!Number.isFinite(date.getTime())) continue;
-    return (/^\d{4}-\d{2}-\d{2}$/.test(value) ? cardDate : cardDateTime).format(date);
+    const day = cardDate.format(date);
+    // Azerbaijan has a fixed UTC+4 offset; compare local calendar dates rather than elapsed hours.
+    const label = day === cardDate.format(now) ? 'bu gün'
+      : day === cardDate.format(new Date(now.getTime()-86_400_000)) ? 'dünən'
+      : '';
+    if (!label) return day;
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? label : `${label}, ${cardClock.format(date)}`;
   }
   return '';
 }
 
-export function listingCardFooter(item: Record<string, unknown>): string {
-  return [listingCardCity(item), listingCardDateTime(item)].filter(Boolean).join(' · ');
+export function listingCardFooter(item: Record<string, unknown>, now = new Date()): string {
+  return [listingCardCity(item), listingCardDateTime(item, now)].filter(Boolean).join(' · ');
 }

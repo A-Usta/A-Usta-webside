@@ -66,18 +66,19 @@ test('explicit Home anchor and stable response listener preserve validated detai
  assert.match(layout,/router\.push\(\{ pathname: '\/\(drawer\)\/\(tabs\)\/messages', params: \{ conversation_id: message\[1\] \}/);
 });
 test('card specs keep horsepower and mileage together; footer shows city, date and time without district',()=>{
+ const today=new Date('2026-12-16T15:00:00Z');
  const data={year:2026,engine_volume:2,mileage:125000,fuel_type:'Benzin',horsepower:200,region:'Bakı',district:'Nəsimi',published_at:'2026-12-16T14:05:00Z',created_at:'2026-12-15T13:00:00Z'};
  const meta=Array.from(vehicleCardSummary(data));
  assert.deepEqual(meta.slice(0,3),['2026','2 L','200 a.g.']);
  assert.match(meta[3],/^125[\s.,]?000 km$/);
  assert.equal(meta.length,4);
  assert.equal(listingCardCity(data),'Bakı');
- assert.match(listingCardFooter(data),/^Bakı · 16\.12\.2026[,\s]+18:05$/);
- assert.doesNotMatch(listingCardFooter(data),/Nəsimi/);
+ assert.equal(listingCardFooter(data,today),'Bakı · bu gün, 18:05');
+ assert.doesNotMatch(listingCardFooter(data,today),/Nəsimi/);
  assert.equal(listingCardCity({region:'  ',details:{city:'Gəncə'},district:'Kəpəz'}),'Gəncə');
  assert.equal(listingCardFooter({district:'Nəsimi',details:{district:'Sabunçu'}}),'');
- assert.equal(listingCardFooter({region:'Gəncə',published_at:'invalid',created_at:'2026-12-15'}),'Gəncə · 15.12.2026');
- assert.match(listingCardDateTime({created_at:'2026-12-15T13:00:00Z'}),/^15\.12\.2026[,\s]+17:00$/);
+ assert.equal(listingCardFooter({region:'Gəncə',published_at:'invalid',created_at:'2026-12-15'},today),'Gəncə · dünən');
+ assert.equal(listingCardDateTime({created_at:'2026-12-15T13:00:00Z'},today),'dünən, 17:00');
  assert.equal(listingCardFooter({region:'Bakı',published_at:'invalid'}),'Bakı');
  assert.deepEqual(Array.from(vehicleCardSummary({mileage:0,horsepower:'150'})),['150 a.g.','0 km']);
  assert.deepEqual(Array.from(vehicleCardSummary({mileage:null,engine_volume:'bad',horsepower:null})),[]);
@@ -90,6 +91,17 @@ test('card specs keep horsepower and mileage together; footer shows city, date a
  assert.doesNotMatch(card,/fuel_type|\.district\b/);
  assert.match(screens,/headerBrand[^\n]*A-Usta\.Az<\/Text>/);
  for(const width of [320,360,390,412]) assert.ok(listingCardWidth(width)*2+34<=width);
+});
+test('relative card dates use Baku midnight, show full dates for older listings and do not invent clock times',()=>{
+ const today=new Date('2026-12-16T20:02:00Z'); // 17 December, 00:02 in Azerbaijan
+ assert.equal(listingCardDateTime({published_at:'2026-12-16T20:00:00Z'},today),'bu gün, 00:00');
+ assert.equal(listingCardDateTime({published_at:'2026-12-16T19:59:00Z'},today),'dünən, 23:59');
+ assert.equal(listingCardDateTime({published_at:'2026-12-15T19:59:00Z'},today),'15.12.2026');
+ assert.equal(listingCardFooter({region:'Bakı',published_at:'2026-12-13T14:05:00Z'},new Date('2026-12-16T15:00:00Z')),'Bakı · 13.12.2026');
+ assert.equal(listingCardDateTime({created_at:'2026-12-17'},today),'bu gün');
+ assert.equal(listingCardDateTime({published_at:'invalid',created_at:'invalid'},today),'');
+ assert.equal(listingCardDateTime({created_at:'2027-01-01T00:00:00+04:00'},new Date('2027-01-02T00:00:00+04:00')),'dünən, 00:00');
+ assert.equal(listingCardDateTime({created_at:'2026-12-31T23:59:00+04:00'},new Date('2027-01-01T00:00:00+04:00')),'dünən, 23:59');
 });
 test('primary feed can settle independently of delayed optional sections and media errors',()=>{
  const screens=read('src/components/MarketplaceScreens.tsx');
