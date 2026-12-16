@@ -141,7 +141,7 @@ test('selected-currency price range builds a bounded source-currency OR predicat
 test('homepage switches the selected category above adaptive search and queries its real table', () => {
   assert.match(appSource, /CATEGORIES\.map\(c=>/);
   assert.match(appSource, /setHomeCategory\(c\.key\);setSearch\(''\);setQuerySearch\(''\);setHomeBrand\(''\);setHomeModel\(''\);setDraftFilters\(\{\}\);setAppliedFilters\(\{\}\)/);
-  assert.match(appSource, /listCategory\(sb,activeCategory,\{from:0,to:19,search:querySearch,brand:homeBrand,model:homeModel,filters:appliedFilters,displayCurrency\}\)/);
+  assert.match(appSource, /listCategory\(sb,activeCategory,\{from:0,to:19,search:querySearch,brand:homeBrand,model:homeModel,filters:appliedFilters,displayCurrency:queryCurrency\}\)/);
   assert.match(appSource, /setRows\(previous=>retainCardMedia\(previous,selected\.slice\(0,12\)\)\);setLoading\(false\)/);
   assert.match(appSource, /CATEGORY_FILTERS\[homeCategory\]/);
 });
@@ -330,4 +330,27 @@ test('gallery signs image, video and poster together and never uses denied paths
   const client={from(){return {select(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:rows,error:null}).then(resolve)}}},storage:{from(){return {async createSignedUrls(paths){calls.push([...paths]);return {data:paths.map(path=>({path,signedUrl:path.endsWith('/c.jpg')?null:'https://test.invalid/'+path,error:path.endsWith('/c.jpg')?'denied':null}))}}}}}};
   const listing=await attachMedia(client,category,{id:'one',_category:'cars',_source:'vehicle'});
   assert.equal(calls.length,1);assert.equal(calls[0].length,4);assert.equal(listing._media.length,2);assert.equal(listing._media[1].poster_url,'https://test.invalid/owner/one/b.jpg');
+});
+
+test('home video feed batches clip and poster signing while excluding non-public parents',async()=>{
+  const {listHomeVideos}=tsModule.exports;
+  const signing=[];
+  const sources=['vehicle','auto_dealer'];
+  const media=Object.fromEntries(sources.map(source=>[source,Array.from({length:6},(_,i)=>({
+    id:source+'-clip-'+i,listing_id:source+'-'+i,storage_path:source+'/'+i+'.mp4',poster_path:source+'/'+i+'.jpg',media_type:'video',sort_order:0,created_at:new Date(1800000000000-i*1000).toISOString()
+  }))]));
+  const client={
+    from(table){let source=table==='listing_media'?'vehicle':table==='auto_dealer_media'?'auto_dealer':null;let start=0;return {
+      select(){return this;},eq(key,value){if(key==='source')source=value;return this;},order(){return this;},range(from){start=from;return this;},in(){return this;},
+      then(resolve){const data=table==='austa_public_listing_feed'?media[source].slice(0,5).map(row=>({id:row.listing_id,source,category:source==='vehicle'?'cars':'dealer',payload:{listing_type:'sale'},status:'active'})):start===0?media[source]:[];return Promise.resolve({data,error:null}).then(resolve);}
+    };},
+    storage:{from(bucket){return {async createSignedUrls(paths,ttl){assert.equal(ttl,3600);signing.push({bucket,paths:[...paths]});return {data:paths.map(path=>({path,signedUrl:'https://test.invalid/'+path,error:null}))};},createSignedUrl(){assert.fail('batch-capable clients must not sign each clip separately');}};}}
+  };
+  const rows=await listHomeVideos(client,8);
+  assert.equal(rows.length,8);
+  assert.equal(signing.length,2,'two batches instead of twenty individual round trips');
+  assert.equal(signing.flatMap(batch=>batch.paths).length,20);
+  assert.ok(signing.every(batch=>batch.paths.every(path=>!path.endsWith('/5.mp4')&&!path.endsWith('/5.jpg'))));
+  assert.ok(rows.every(row=>row._media[0].url&&row._media[0].poster_url));
+  assert.deepEqual(Array.from(rows,row=>row.id),Array.from(sortHomeVideos(rows),row=>row.id));
 });
