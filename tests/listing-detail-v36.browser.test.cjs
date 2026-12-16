@@ -208,7 +208,8 @@ test('V4.26.9 standalone promotion icons and real V157 modal stay visible for th
    await thumbs.evaluate(node=>node.replaceChildren());
    const tile=page.locator('[data-v36-promotion="vip"]');
    await tile.hover();
-   await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-v36-promotion="vip"]')).backgroundColor==='rgb(237, 245, 255)');
+   // Background and border transition independently: wait for both exact final colors.
+   await page.waitForFunction(()=>{const c=getComputedStyle(document.querySelector('[data-v36-promotion="vip"]'));return c.backgroundColor==='rgb(237, 245, 255)'&&c.borderColor==='rgb(40, 118, 206)'&&c.borderRadius==='0px';});
    assert.deepEqual(await tile.evaluate(node=>{const c=getComputedStyle(node);return [c.borderColor,c.borderRadius]}),['rgb(40, 118, 206)','0px']);
   }
   await page.setViewportSize({width:1536,height:1000});
