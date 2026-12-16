@@ -165,7 +165,7 @@ test('V4.26.9 standalone promotion icons and real V157 modal stay visible for th
  const end=index.indexOf('\n};',apiStart)+3;
  assert.ok(start>=0&&apiStart>start&&end>apiStart,'real V157 catalogue and UI source');
  const v157=index.slice(start,end);
- const standalone=html.slice(0,html.lastIndexOf('<script>')).concat('</body></html>').replace('<div id="austaFinalListingPage">','<div id="austaMainHeader">A-USTA</div><div id="austaFinalListingPage" class="austa-v426-fullpage">');
+ const standalone=html.slice(0,html.lastIndexOf('<script>')).concat('</body></html>').replace('<div id="austaFinalListingPage">','<div id="austaMainHeader">A-USTA</div><div id="austaFinalListingPage" class="austa-v426-fullpage">').replace('<div class="austa-final-seller">Elan sahibi</div>','<div class="austa-final-seller">Elan sahibi</div><button data-austa-phone data-phone="+994500000000">Nömrəni göstər</button><button class="austa-final-message">Mesaj yaz</button>');
  const srv=http.createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(standalone);});
  await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve));
  let browser;
@@ -187,6 +187,32 @@ test('V4.26.9 standalone promotion icons and real V157 modal stay visible for th
   await page.addScriptTag({content:js});
   await page.evaluate(()=>document.body.appendChild(window.standaloneFixture));
   await page.waitForSelector('body.austa-v426-document #austaFinalListingPage.austa-v426-fullpage.austa-v426-detail [data-v36-promotion]');
+  // V4.34: promotion controls follow the real message button with no blank card below it.
+  assert.equal(await page.locator('.austa-v4265-promotions').evaluate(node=>node.previousElementSibling?.matches('.austa-final-message')),true);
+  for(const width of [1536,390]){
+   await page.setViewportSize({width,height:1000});
+   const image=page.locator('.austa-v147-main-image');
+   assert.equal(await image.evaluate(node=>getComputedStyle(node).objectFit),'cover');
+   const thumbs=page.locator('.austa-final-thumbs');
+   await thumbs.evaluate(node=>{for(let i=0;i<15;i++){const button=document.createElement('button');button.className='austa-final-thumb';button.dataset.galleryIndex=String(i);button.textContent=String(i+1);node.append(button);}});
+   assert.equal(await thumbs.evaluate(node=>getComputedStyle(node).flexWrap),'wrap');
+   assert(await thumbs.evaluate(node=>node.scrollWidth<=node.clientWidth),'thumbnails do not require a horizontal scrollbar');
+   await image.click();
+   const expanded=page.locator('.austa-v425-gallery-open .austa-final-main-media');
+   await expanded.waitFor();
+   assert.equal(await page.locator('.austa-v425-gallery-open').evaluate(node=>getComputedStyle(node).display),'flex','fullscreen gallery retains its flex-column layout on narrow screens');
+   const box=await expanded.boundingBox(),stage=await image.boundingBox();
+   assert(box&&stage&&box.height>500&&Math.abs(stage.height-box.height)<4&&Math.abs(stage.width-box.width)<4,'enlarged media uses the available frame');
+   assert.equal(await image.evaluate(node=>getComputedStyle(node).objectFit),'contain','full photo is retained in the enlarged view');
+   await page.locator('.austa-v425-gallery-close:visible').click();
+   await thumbs.evaluate(node=>node.replaceChildren());
+   const tile=page.locator('[data-v36-promotion="vip"]');
+   await tile.hover();
+   // Background and border transition independently: wait for both exact final colors.
+   await page.waitForFunction(()=>{const c=getComputedStyle(document.querySelector('[data-v36-promotion="vip"]'));return c.backgroundColor==='rgb(237, 245, 255)'&&c.borderColor==='rgb(40, 118, 206)'&&c.borderRadius==='0px';});
+   assert.deepEqual(await tile.evaluate(node=>{const c=getComputedStyle(node);return [c.borderColor,c.borderRadius]}),['rgb(40, 118, 206)','0px']);
+  }
+  await page.setViewportSize({width:1536,height:1000});
   const baselineWrites=await page.evaluate(()=>window.checkoutWrites);
   for(const actor of [null,'visitor','owner']){
    await page.evaluate(actor=>{window.promotionActor=actor;},actor);
