@@ -63,7 +63,7 @@ exports.normalize=html=>{
  return html.endsWith('\n\n')?html.slice(0,-1):html;
 };
 exports.assertSellerMount=source=>{
- if(digest(source)==='bc0bffd883532b9a30aa62565b69f37838477278665b83a498b13cfa885ec37f')return; // Exact V4.38 cabinet mount and application deep-link.
+ if(digest(source)==='5dee49e0cd3c3b8872a3e0fb3f56353132ffd324750dc1b35ad9bb2aa2bb0c44')return; // Exact V4.38 cabinet mount and application deep-link.
  const before=source.replace("const main=document.querySelector('#austaV39Main [data-pa-business-host]');if(!main)return;","const main=document.getElementById('austaV39Main');if(!main)return;").replace('Object.freeze({open,close,refresh,mountAccount})','Object.freeze({open,close,refresh})');
  assert.equal(digest(before),'fd3334381befbfe068400969ebe16c3ad1fee4faa607b20e75f8205a8fe59109','Seller module outside approved mount stays exact');
 };

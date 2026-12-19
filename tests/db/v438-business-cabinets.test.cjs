@@ -7,7 +7,7 @@ async function user(uid,fn,role='authenticated'){await db.exec('SET ROLE '+role)
 const query=(sql,args=[])=>db.query(sql,args),create=(uid,sector)=>user(uid,()=>query("SELECT * FROM austa_create_business_cabinet($1,'Synthetic company','legal_entity')",[sector])).then(r=>r.rows[0]);
 const save=(uid,id,sector,consent)=>user(uid,()=>query("SELECT austa_save_business_cabinet($1,$2,'Public description','Public address','09:00–18:00',$3)",[id,sector,consent]));
 const publicProfile=id=>user(null,()=>query('SELECT * FROM austa_get_public_business_cabinet($1)',[id]),'anon').then(r=>r.rows);
-before(async()=>{db=new PGlite();await db.exec(read('tests/db/fixtures/pre-p12a-contract.sql'));await db.exec("ALTER TABLE seller_profiles ALTER COLUMN id SET DEFAULT gen_random_uuid(); ALTER TABLE seller_verification_applications ALTER COLUMN id SET DEFAULT gen_random_uuid(); ALTER TABLE seller_verification_applications ADD COLUMN applicant_type text;");await db.exec(read('supabase/migrations/20261219120000_v438_business_cabinets.sql'));});
+before(async()=>{db=new PGlite();await db.exec(read('tests/db/fixtures/pre-p12a-contract.sql'));await db.exec("ALTER TABLE seller_profiles ALTER COLUMN id SET DEFAULT gen_random_uuid(); ALTER TABLE seller_verification_applications ALTER COLUMN id SET DEFAULT gen_random_uuid(); ALTER TABLE seller_verification_applications ADD COLUMN applicant_type text; ALTER TABLE seller_verification_applications ADD COLUMN tax_id text, ADD COLUMN legal_name text, ADD COLUMN representative_name text, ADD COLUMN phone text, ADD COLUMN region text, ADD COLUMN address text; CREATE TABLE public.seller_verification_documents(id uuid DEFAULT gen_random_uuid(),application_id uuid,seller_profile_id uuid,owner_id uuid,document_type text,storage_bucket text,storage_path text,mime_type text,file_size bigint); CREATE SCHEMA storage; CREATE TABLE storage.objects(bucket_id text,name text);");await db.exec(`CREATE FUNCTION private.reject_seller_verification_internal(p_seller uuid,p_app uuid,p_actor uuid) RETURNS void LANGUAGE plpgsql AS $$ BEGIN UPDATE public.seller_profiles SET status='pending',verification_status='rejected' WHERE id=p_seller; UPDATE public.seller_verification_applications SET status='rejected',reviewed_by=p_actor,reviewed_at=now() WHERE id=p_app AND seller_profile_id=p_seller; END $$;`); /* Isolated stand-in for the existing hosted rejection dependency; not deployed. */ await db.exec(read('supabase/migrations/20261219120000_v438_business_cabinets.sql'));});
 after(async()=>db?.close());
 test('all seven businesses can have independent private pending cabinets; no self-verification',async()=>{
  for(const sector of ['dealer','rent','service','moto','leasing','insurance','sober_driver']){const r=await create(A,sector);ids[sector]=r.seller_profile_id;assert.ok(r.application_id);assert.equal((await publicProfile(r.seller_profile_id)).length,0);}
@@ -28,4 +28,46 @@ test('verified only and explicit consent; no owner or KYC fields in public proje
  let [p]=await publicProfile(ids.dealer);assert.equal(p.description,'Public description');assert.equal(p.address,'Public address');assert.ok(!Object.hasOwn(p,'owner_id'));assert.ok(!Object.hasOwn(p,'application_id'));assert.equal(p.official_status,'none');
  await save(A,ids.dealer,'dealer',false);[p]=await publicProfile(ids.dealer);assert.equal(p.description,null);assert.equal(p.address,null);assert.equal(p.working_hours,null);
  await query("UPDATE seller_profiles SET status='suspended' WHERE id=$1",[ids.dealer]);assert.equal((await publicProfile(ids.dealer)).length,0);
+});
+
+const ADMIN='33333333-3333-4333-8333-333333333333';
+test('automatic precheck records a reason without granting verified status; owner/admin only',async()=>{
+ await query("INSERT INTO profiles(id,role,is_active) VALUES($1,'admin',true),($2,'customer',true)",[ADMIN,B]);
+ const [app]=(await query("SELECT id FROM seller_verification_applications WHERE seller_profile_id=$1",[ids.service])).rows;
+ await query("UPDATE seller_verification_applications SET tax_id='1234567890',legal_name='Synthetic legal name',representative_name='Synthetic agent',phone='0500000000',region='Bakı',address='Synthetic address',status='submitted',submitted_at=now() WHERE id=$1",[app.id]);
+ await query("UPDATE seller_profiles SET verification_status='pending' WHERE id=$1",[ids.service]);
+ const [owner]=(await user(A,()=>query('SELECT * FROM austa_get_my_business_cabinets()'))).rows.filter(p=>p.id===ids.service);
+ assert.match(owner.review_reason,/Sənəd faylı çatışmır/);assert.equal(owner.verification_status,'pending');assert.equal((await publicProfile(ids.service)).length,0);
+ await assert.rejects(user(B,()=>query("SELECT * FROM austa_admin_business_review_queue('pending',0)")),{code:'42501'});
+ await assert.rejects(user(A,()=>query("SELECT austa_admin_business_decision($1,'approve','owner bypass')",[app.id])),{code:'42501'});
+ await assert.rejects(user(null,()=>query("SELECT * FROM austa_admin_business_review_queue('pending',0)"),'anon'),{code:'42501'});
+ await assert.rejects(user(A,()=>query('SELECT * FROM private.austa_business_review_notes')),{code:'42501'});
+ const pending=(await user(ADMIN,()=>query("SELECT * FROM austa_admin_business_review_queue('pending',0)"))).rows;
+ assert.equal(pending.find(row=>row.application_id===app.id).sector,'service');
+ await assert.rejects(user(ADMIN,()=>query("SELECT austa_admin_business_decision($1,'reject','')",[app.id])),{code:'22023'});
+ await assert.rejects(user(ADMIN,()=>query("SELECT austa_admin_business_decision($1,'approve','missing documents')",[app.id])),{code:'22023'});
+ const [r]=(await user(ADMIN,()=>query("SELECT austa_admin_business_decision($1,'reject','Sənədlər çatışmır') AS result",[app.id]))).rows;
+ assert.equal(r.result.success,true);
+ assert.equal((await user(A,()=>query('SELECT * FROM austa_get_my_business_cabinets()'))).rows.find(p=>p.id===ids.service).review_reason,'Sənədlər çatışmır');
+ assert.equal((await publicProfile(ids.service)).length,0);
+ await assert.rejects(user(ADMIN,()=>query("SELECT austa_admin_business_decision($1,'approve','stale decision')",[app.id])),{code:'40001'});
+});
+test('all required files present is NOT official business verification; admin decision requires reason and exact application',async()=>{
+ const [app]=(await query("SELECT id FROM seller_verification_applications WHERE seller_profile_id=$1",[ids.insurance])).rows;
+ for(const kind of ['identity_document','tax_registration','business_registration']){
+  const storagePath=A+'/'+ids.insurance+'/'+app.id+'/'+kind+'.pdf';
+  await query("INSERT INTO storage.objects(bucket_id,name) VALUES('seller-verification',$1)",[storagePath]);
+  await query("INSERT INTO seller_verification_documents(application_id,seller_profile_id,owner_id,document_type,storage_bucket,storage_path,mime_type,file_size) VALUES($1,$2,$3,$4,'seller-verification',$5,'application/pdf',200)",[app.id,ids.insurance,A,kind,storagePath]);
+ }
+ await query("UPDATE seller_verification_applications SET tax_id='1234567890',legal_name='Synthetic legal name',representative_name='Synthetic agent',phone='0500000000',region='Bakı',address='Synthetic address',status='submitted',submitted_at=now() WHERE id=$1",[app.id]);
+ await query("UPDATE seller_profiles SET verification_status='pending' WHERE id=$1",[ids.insurance]);
+ let owner=(await user(A,()=>query('SELECT * FROM austa_get_my_business_cabinets()'))).rows.find(p=>p.id===ids.insurance);
+ assert.match(owner.review_reason,/Rəsmi reyestr və nümayəndə səlahiyyəti hələ təsdiqlənməyib/);assert.equal((await publicProfile(ids.insurance)).length,0);
+ await assert.rejects(user(B,()=>query("SELECT austa_admin_business_decision($1,'approve','bypass')",[app.id])),{code:'42501'});
+ await assert.rejects(user(ADMIN,()=>query("SELECT austa_admin_business_decision($1,'approve','')",[app.id])),{code:'22023'});
+ const start=(await user(ADMIN,()=>query("SELECT austa_admin_business_decision($1,'start','') AS result",[app.id]))).rows[0].result;assert.equal(start.status,'under_review');
+ const approved=(await user(ADMIN,()=>query("SELECT austa_admin_business_decision($1,'approve','Synthetic official evidence checked') AS result",[app.id]))).rows[0].result;assert.equal(approved.success,true);
+ owner=(await user(A,()=>query('SELECT * FROM austa_get_my_business_cabinets()'))).rows.find(p=>p.id===ids.insurance);
+ assert.equal(owner.verification_status,'verified');assert.equal(owner.official_status,'none');assert.equal(owner.review_reason,'Synthetic official evidence checked');
+ assert.equal((await publicProfile(ids.insurance)).length,1);
 });
