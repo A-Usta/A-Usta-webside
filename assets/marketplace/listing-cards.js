@@ -105,7 +105,7 @@ function statusBadges(type,item,sellerId,orderByRequest,profileOverride){
   const api=window.AUSTA_SELLER_IDENTITY,profile=profileOverride||api?.getForListing({seller_profile_id:sellerId});
   const items=[];
   const add=(kind,label)=>items.push(`<span class="austa-card-status-badge ${kind}">${label}</span>`);
-  if(type==='dealer'||(api?.label(profile)&&profile.business_type==='dealer'))add('dealer','Avtosalon');
+  if(type==='dealer'||(api?.label(profile)&&profile.business_type==='dealer'))add('dealer',type==='rent'?'Rent a Car':'Avtosalon');
   if(orderByRequest)add('order','Sifarişlə');
   if(api?.isOfficial(profile)===true)add('official','Rəsmi');
   if(type==='cars'&&item.listing_type==='sale'&&hasAccident(item))add('damaged','Qəzalı');
@@ -114,7 +114,7 @@ function statusBadges(type,item,sellerId,orderByRequest,profileOverride){
 function sellerHtml(id,sale=false,rental=false){
   const api=window.AUSTA_SELLER_IDENTITY,profile=api?.getForListing({seller_profile_id:id}),label=api?.label(profile)||'';
   if(!label)return '';
-  const identity=profile.business_type==='dealer'?`<button type="button" class="austa-card-seller-link" data-austa-seller-page="${esc(profile.id)}" data-austa-seller-listing-type="${rental?'rent':'sale'}" aria-label="${esc((text(profile.display_name)||label)+(rental?' — Rent a Car elanlarına bax':' — Avtosalona bax'))}">${esc(label)}</button>`:esc(label);
+  const identity=profile.business_type!=='usta'?`<button type="button" class="austa-card-seller-link" data-austa-seller-page="${esc(profile.id)}" data-austa-seller-listing-type="${rental?'rent':sale?'sale':'all'}" aria-label="${esc((text(profile.display_name)||label)+(rental?' — Rent a Car elanlarına bax':' — Biznes profilinə bax'))}">${esc(label)}</button>`:esc(label);
   return `<span class="austa-card-seller-label" title="${esc(text(profile.display_name)||label)}">${identity}</span>`;
 }
 function render(typeValue,item,options={}){
@@ -123,7 +123,7 @@ function render(typeValue,item,options={}){
   const connection=home?`data-austa-v151-listing-id="${esc(id)}" data-austa-v151-listing-type="${esc(type)}"`:`data-austa-v154-id="${esc(id)}" data-austa-v154-type="${esc(type)}"`;
   const image=text(item._austaV151Image),sellerId=text(item.seller_profile_id),sale=type==='cars'&&item.listing_type==='sale',rental=type==='rent'&&item.listing_type==='rent';
   const vin=sale&&window.AUSTA_VEHICLE_VIN?.valid(item.vin)?'<span class="austa-card-vin" title="VIN-kod mövcuddur">VIN</span>':'';
-  const orderByRequest=type==='dealer'&&(item.details?.order_type==='order'||item.details?.order_type==='Sifarişlə'||item.order_type==='order'||item.order_by_request===true);
+  const orderByRequest=(type==='dealer'||sale)&&(item.details?.order_type==='order'||item.details?.order_type==='Sifarişlə'||item.order_type==='order'||item.order_by_request===true||window.AUSTA_LISTING_ATTRIBUTES?.parse('cars',item.description).answers.order_type==='Sifarişlə');
   const badges=statusBadges(type,item,sellerId,orderByRequest);
   const price=c.price?`<div class="austa-card-price">${esc(c.price)}</div>`:'';
   const source=window.AUSTA_MARKETPLACE_CARD_DATA.source?.(type);

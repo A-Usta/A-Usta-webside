@@ -8,6 +8,7 @@ const business=Object.freeze({cars:'dealer',rent:'dealer',parts:'store',accessor
 const fields=['id','business_type','display_name','status','verification_status','official_status','official_scope'];
 const roots=new WeakMap(),tokens=new WeakMap(),live=new Set();
 let client=null,subscription=null,epoch=0,authKey=null,cache=null,pending=null;
+let cabinetSelection=null;
 const error=()=>new Error('Satıcı profili təsdiqlənmədi. Seçimi yoxlayıb yenidən cəhd edin.');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eligible=p=>p&&typeof p.id==='string'&&p.id.length>0&&typeof p.display_name==='string'&&
@@ -96,7 +97,7 @@ async function load(state){
     const data=await discover();
     if(!currentState(state,version,revision))return;
     state.owner=data.who.id;state.version=data.who.version;
-    state.profiles=data.profiles.filter(p=>p.business_type===business[state.type]);render(state);
+    state.profiles=data.profiles.filter(p=>p.business_type===business[state.type]);if(state.cabinet){state.changed=true;state.selected=state.cabinet.id;state.blocked=state.cabinet.owner!==state.owner||!state.profiles.some(p=>p.id===state.selected);state.cabinet=null;}render(state);
   }catch{
     if(currentState(state,version,revision))render(state,'Peşəkar profillər yüklənmədi. Şəxsi elan yerləşdirə və ya formanı yenidən aça bilərsiniz.');
   }
@@ -108,6 +109,7 @@ function mount(root,type,existing=null){
   const box=document.createElement('section');box.className='austa-v153c-field full';
   box.dataset.sellerIntent='true';root.appendChild(box);
   const state={root,type,existing,box,owner:null,version:epoch,profiles:[],selected:null,changed:false,blocked:false,revision:0};
+  if(!existing&&cabinetSelection?.type===type){state.cabinet=cabinetSelection;state.blocked=true;cabinetSelection=null;}
   roots.set(root,state);live.add(state);render(state,'Peşəkar profillər yüklənir...');
   return load(state);
 }
@@ -150,5 +152,6 @@ function preview(root){
   return Object.freeze({intent,presentation,isCurrent:()=>client===window.AUSTA_SUPABASE &&
     (state?currentState(state,version,revision)&&!state.blocked:!roots.has(root)&&epoch===version)});
 }
-window.AUSTA_SELLER_INTENT=Object.freeze({mount,capture,resolve,detail,preview});
+function openBusiness(type,id,owner){if(!Object.hasOwn(business,type)||!id||!owner)throw error();cabinetSelection={type,id,owner};try{window.AUSTA_V153C.open(type);}finally{cabinetSelection=null;}}
+window.AUSTA_SELLER_INTENT=Object.freeze({mount,capture,resolve,detail,preview,openBusiness});
 })();

@@ -83,8 +83,7 @@ test('index outside approved V39 controller and new asset references is byte-ide
 test('Seller Verification only changes Account mount target and exposes mount lifecycle',()=>{
  const seller=fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8');
  assert.match(seller,/querySelector\('#austaV39Main \[data-pa-business-host\]'\)/);
- const before=seller.replace("const main=document.querySelector('#austaV39Main [data-pa-business-host]');if(!main)return;","const main=document.getElementById('austaV39Main');if(!main)return;").replace('Object.freeze({open,close,refresh,mountAccount})','Object.freeze({open,close,refresh})');
- assert.equal(createHash('sha256').update(before).digest('hex'),'fd3334381befbfe068400969ebe16c3ad1fee4faa607b20e75f8205a8fe59109');
+ require('./helpers/personal-account-baseline.cjs').assertSellerMount(seller);
 });
 test('historical compatibility rejects unknown Account edits and preserves unrelated mutations',()=>{
  const normalize=require('./helpers/personal-account-baseline.cjs').normalize;
