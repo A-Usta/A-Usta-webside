@@ -141,3 +141,8 @@ test('Baku calendar rollover, publication/update precedence, missing/invalid ser
  assert.equal(cards.publication({created_at:'2026-12-10',updated_at:'2026-12-10T12:00:00'}),'');
  assert.match(cards.locationRow({city:'Bakı',published_at:'2026-12-10T20:00:00Z'}),/Bakı<\/span><span class="austa-card-location-separator" aria-hidden="true">,<\/span><span class="austa-card-posted">bugün 00:00/);
 });
+
+test('V4.38 dealer category canonical vehicle uses automotive card rather than company card',()=>{
+ const html=api().render('dealer',{id:'canonical',_source:'vehicle',listing_type:'sale',brand:'Toyota',model:'Corolla',year:2025,price:34000,mileage:0,credit_available:true,order_by_request:true});
+ assert.match(html,/data-card-category="cars"/);assert.match(html,/Toyota Corolla/);assert.match(html,/Sifarişlə/);assert.match(html,/0 km/);assert.match(html,/Kredit mümkündür/);
+});

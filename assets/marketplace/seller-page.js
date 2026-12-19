@@ -126,5 +126,29 @@ document.addEventListener('click',event=>{
   const control=event.target.closest?.('button[data-austa-seller-page]');if(!control)return;
   event.preventDefault();event.stopPropagation();void open(control.dataset.austaSellerPage,control.dataset.austaSellerListingType||'sale');
 });
+// Explicit Avtosalon category only. Home keeps its existing dealer stream, so
+// the same vehicle is never inserted twice in the ordinary automotive feed.
+function installDealerCategory(){
+ const api=window.AUSTA_V153;if(!api?.fetchCategory||api.fetchCategory.__v438)return;
+ const original=api.fetchCategory,cache=new Map();
+ const fetch=async function(type,page=1,filters={}){
+  if(type!=='dealer')return original.apply(this,arguments);
+  const normalized=window.AUSTA_CATEGORY_FILTERS?.normalize('dealer',filters)||{},key=JSON.stringify(Object.entries(normalized).sort());
+  let state=cache.get(key);if(!state||Date.now()-state.at>15000){state={pages:[],cursor:null,more:true,at:Date.now()};cache.set(key,state);}
+  const target=Math.max(1,Math.trunc(Number(page)||1));
+  while(state.pages.length<target&&state.more){
+   const c=state.cursor,r=await window.AUSTA_SUPABASE.rpc('austa_public_dealer_listing_page',{p_category:'dealer',p_after_bucket:c?.sort_bucket??null,p_after_at:c?.sort_at??null,p_after_source:c?.source??null,p_after_id:c?.id??null,p_page_size:40,p_search:null,p_filters:normalized,p_price_field:'price',p_price_bounds:{},p_promotions_only:false});
+   if(r.error)throw r.error;
+   const rows=Array.isArray(r.data)?r.data:[],pageRows=rows.slice(0,40),last=pageRows.at(-1);
+   const items=pageRows.map(row=>({...row.payload,id:row.id,status:row.status,published_at:row.published_at,expires_at:row.expires_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,last_boosted_at:row.last_boosted_at,_category:row.category,_source:row.source,__feed_sort_bucket:row.sort_bucket,__feed_sort_at:row.sort_at}));
+   await hydrateCards(items.filter(row=>row._source==='vehicle'));
+   state.pages.push(items);state.more=rows.length>40;state.cursor=last||null;state.at=Date.now();
+  }
+  const actual=Math.min(target,Math.max(1,state.pages.length)),items=state.pages[actual-1]||[],more=actual<state.pages.length||state.more;
+  return {category:'dealer',categoryName:'Avtosalon elanları',page:actual,pageSize:40,total:(actual-1)*40+items.length+(more?1:0),totalPages:actual+(more?1:0),items};
+ };
+ fetch.__v438=true;api.fetchCategory=fetch;
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installDealerCategory,{once:true});else installDealerCategory();
 window.AUSTA_SELLER_PAGE=Object.freeze({open,close,hydrateCards});
 })();

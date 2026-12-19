@@ -170,13 +170,14 @@ export async function listPublicFeedPage(client:SupabaseClient,category:Category
   const priceFilters=['price','price_max','daily_price','daily_price_max'];
   const serverFilters=Object.fromEntries(Object.entries(filters).filter(([key])=>!priceFilters.includes(key)).map(([key,value])=>{const field=(CATEGORY_FILTERS[category!]||[]).find(item=>item.key===key);return [key,field?normalizedFilterValue(field,value):String(value).trim()];}).filter(([,value])=>String(value).trim()!==''));
   const cursor=options.cursor||null,pageSize=Math.max(1,Math.min(100,Math.trunc(options.pageSize||40)));
-  const {data,error}=await client.rpc('austa_public_listing_page',{
+  const rpcArgs={
     p_category:category,p_after_bucket:cursor?.sort_bucket??null,p_after_at:cursor?.sort_at??null,p_after_source:cursor?.source??null,p_after_id:cursor?.id??null,
     p_page_size:pageSize,p_search:options.search||null,p_filters:serverFilters,p_price_field:category==='rent'?'daily_price':'price',p_price_bounds:category?priceBounds(config!,options):{},p_promotions_only:Boolean(options.promotionsOnly)
-  });
+  };
+  const {data,error}=category==='dealer'?await client.rpc('austa_public_dealer_listing_page',rpcArgs):await client.rpc('austa_public_listing_page',rpcArgs);
   if(error)throw error;
   const raw=Array.isArray(data)?data as Record<string,any>[]:[];
-  const hasMore=raw.length>pageSize,items=cachedPublicSellerIdentity(raw.slice(0,pageSize).map(row=>feedPayload(row,category||undefined)));
+  const hasMore=raw.length>pageSize,items=cachedPublicSellerIdentity(raw.slice(0,pageSize).map(row=>feedPayload(row,category==='dealer'?undefined:category||undefined)));
   const last=raw.slice(0,pageSize).at(-1);
   return {items,nextCursor:hasMore&&last?{sort_bucket:last.sort_bucket,sort_at:last.sort_at,source:last.source,id:last.id}:null,hasMore};
 }
@@ -315,6 +316,7 @@ export async function attachMedia(client: SupabaseClient, category: Category, li
 /** One media query + batch signing for visible cards, never the full galleries. */
 export async function attachCardMedia(client:SupabaseClient,category:Category,listings:Listing[]):Promise<Listing[]>{
   if(!listings.length)return [];
+  if(category.key==='dealer'&&listings.some(row=>row._source==='vehicle')){const groups=await Promise.all([attachCardMedia(client,category,listings.filter(row=>row._source!=='vehicle')),attachCardMedia(client,categoryConfig('cars')!,listings.filter(row=>row._source==='vehicle'))]);const byKey=new Map(groups.flat().map(row=>[row._source+':'+row.id,row]));return listings.map(row=>byKey.get(row._source+':'+row.id)||row);}
   const ids=new Set(listings.map(row=>row.id));
   const grouped=new Map<string,Record<string,any>[]>();
   // Covers first; the bounded fallback handles older listings without a cover.

@@ -118,7 +118,7 @@ function sellerHtml(id,sale=false,rental=false){
   return `<span class="austa-card-seller-label" title="${esc(text(profile.display_name)||label)}">${identity}</span>`;
 }
 function render(typeValue,item,options={}){
-  const type=typeValue==='mechanic'?'usta':typeValue,c=content(type,item),home=options.home===true,id=text(item.id);
+  const type=typeValue==='mechanic'?'usta':typeValue==='dealer'&&item._source==='vehicle'&&item.listing_type==='sale'?'cars':typeValue,c=content(type,item),home=options.home===true,id=text(item.id);
   const klass=home?'austa-v151-card':'austa-v154-card',mediaClass=home?'austa-v151-media':'austa-v154-media';
   const connection=home?`data-austa-v151-listing-id="${esc(id)}" data-austa-v151-listing-type="${esc(type)}"`:`data-austa-v154-id="${esc(id)}" data-austa-v154-type="${esc(type)}"`;
   const image=text(item._austaV151Image),sellerId=text(item.seller_profile_id),sale=type==='cars'&&item.listing_type==='sale',rental=type==='rent'&&item.listing_type==='rent';
