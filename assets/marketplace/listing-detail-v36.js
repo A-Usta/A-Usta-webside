@@ -489,10 +489,38 @@ async function priceHistory(page,c){
  document.body.append(d);document.body.style.overflow='hidden';const out=d.querySelector('[data-v36-history]'),close=()=>{if(!d.isConnected)return;d.remove();document.body.style.overflow=previousOverflow;};const watcher=new MutationObserver(()=>{if(!c.valid()){watcher.disconnect();close();}else if(!d.isConnected)watcher.disconnect();});watcher.observe(document.body,{childList:true,subtree:true});d.querySelector('[data-v36-close]').onclick=()=>{watcher.disconnect();close();};d.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close();}});d.querySelector('[data-v36-close]').focus();
  try{if(!db?.rpc)throw new Error('Unavailable');const r=await db.rpc('austa_get_listing_price_history',{p_source:c.source,p_listing_id:c.id});if(!c.valid()||!d.isConnected)return;out.replaceChildren();const rows=Array.isArray(r.data)?r.data:[];if(r.error)throw r.error;if(!rows.length){const empty=document.createElement('p');empty.className='austa-v36-history-empty';empty.textContent='Bu elan üçün qiymət tarixçəsi mövcud deyil.';out.append(empty);return;}rows.forEach((row,i)=>{const previous=rows[i-1],currentPrice=Number(row.price),previousPrice=previous?Number(previous.price):null,el=document.createElement('article'),heading=document.createElement('h2'),time=document.createElement('time'),amount=document.createElement('strong'),context=document.createElement('p'),change=document.createElement('p');el.className='austa-v36-history-item';heading.textContent=i===0?(row.initial_known?'İlkin qiymət':'İlk qeydə alınan qiymət'):'Qiymət yeniləndi';time.dateTime=row.changed_at;time.textContent=date(row.changed_at)||'Tarix yoxdur';amount.textContent=`${currentPrice.toLocaleString('az-AZ')} ${row.currency||'AZN'}`;context.textContent=previous?`Əvvəlki qiymət: ${previousPrice.toLocaleString('az-AZ')} ${previous.currency||'AZN'}`:row.initial_known?'İlkin dərc edilmiş qiymət':'İlkin qiymət sistemdə qeydə alınmayıb.';if(!previous)change.textContent='İlk qiymət qeydi';else if(previous.currency!==row.currency)change.textContent='Valyuta dəyişib; qiymət fərqi müqayisə edilmir.';else{const delta=currentPrice-previousPrice,percent=previousPrice===0?null:delta/previousPrice*100;change.textContent=delta>0?'Qiymət artıb':delta<0?'Qiymət azalıb':'Qiymət dəyişməyib';if(percent!==null)change.textContent+=` · ${percent>0?'+':''}${percent.toLocaleString('az-AZ',{maximumFractionDigits:2})}%`;change.dataset.direction=delta>0?'up':delta<0?'down':'same';}el.append(heading,time,amount,context,change);out.append(el);});}catch{if(c.valid()&&d.isConnected){out.replaceChildren();const error=document.createElement('p');error.className='austa-v36-history-empty';error.textContent='Qiymət tarixçəsini yükləmək mümkün olmadı.';out.append(error);}}
 }
+// Company information comes only from the verified public projection, not from listing answers.
+async function installBusinessPanel(page,item,c){
+ const id=item.seller_profile_id,sb=window.AUSTA_SUPABASE;if(!id||!sb)return;
+ const response=await sb.rpc('austa_get_public_business_cabinet',{p_seller_profile_id:id});
+ const profile=response.data?.[0];if(!c.valid()||response.error||profile?.id!==id)return;
+ const side=page.querySelector('.austa-final-side-card'),main=page.querySelector('.austa-final-main');if(!side||!main)return;
+ const name=side.querySelector('.austa-final-seller'),old=side.querySelector('[data-professional-seller]');
+ if(name)name.textContent=profile.display_name;if(old)old.hidden=true;
+ const company=document.createElement('section');company.className='austa-v438-company';
+ const title=document.createElement('strong');title.textContent=profile.display_name;const logo=document.createElement('img');logo.alt='Şirkət loqosu';logo.hidden=true;
+ const header=document.createElement('div');header.className='austa-v438-company-head';header.append(logo,title);company.append(header);
+ for(const value of [profile.description,profile.address,profile.working_hours,profile.created_at?'A-USTA-da '+new Date(profile.created_at).toLocaleDateString('az-AZ',{month:'2-digit',year:'numeric'})+' tarixindən':''])if(value){const p=document.createElement('p');p.textContent=value;company.append(p);}
+ const count=document.createElement('p');company.append(count);
+ const link=actionButton('Biznes profilinə keç',{'class':'austa-v438-company-link'});link.addEventListener('click',()=>{if(c.valid()){window.AUSTA_LISTING_DETAIL.close();void window.AUSTA_SELLER_PAGE?.open(id,'all');}});company.append(link);
+ const anchor=side.querySelector('.austa-v4264-seller')||name;
+ if(anchor){anchor.after(company);anchor.hidden=true;anchor.style.display='none';}else side.append(company);
+ void (async()=>{const a=await sb.rpc('austa_get_public_seller_avatar',{p_seller_profile_id:id});if(!a.data?.[0]?.avatar_path)return;const signed=await sb.storage.from('seller-profile-avatars').createSignedUrl(a.data[0].avatar_path,600);if(c.valid()&&signed.data?.signedUrl){logo.src=signed.data.signedUrl;logo.hidden=false;}})().catch(()=>{});
+ const r=await sb.from('austa_public_listing_feed').select('*',{count:'exact'}).eq('payload->>seller_profile_id',id).order('sort_bucket',{ascending:true}).order('sort_at',{ascending:false}).order('source',{ascending:true}).order('id',{ascending:false}).limit(5);
+ if(!c.valid()||r.error)return;
+ if(typeof r.count==='number')count.textContent=r.count+' aktiv elan';
+ const rows=(r.data||[]).filter(row=>row.payload?.seller_profile_id===id&&row.status==='active'&&!(row.id===item.id&&row.source===c.source)).slice(0,4).map(row=>({...row.payload,id:row.id,status:row.status,created_at:row.created_at,published_at:row.published_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,_category:row.category,_source:row.source}));
+ if(!rows.length)return;
+ await window.AUSTA_SELLER_PAGE?.hydrateCards(rows);
+ if(!c.valid())return;
+ const section=document.createElement('section');section.className='austa-v438-company-other';const h=document.createElement('h3');h.textContent=profile.sector==='dealer'?'Salonun digər elanları':'Şirkətin digər elanları';section.append(h);
+ const grid=document.createElement('div');grid.className='austa-v438-company-grid';grid.innerHTML=rows.map(row=>window.AUSTA_LISTING_CARDS.render(row._category,row)).join('');section.append(grid);
+ const similar=main.querySelector('.austa-final-similar');if(similar)similar.replaceWith(section);else main.append(section);
+}
 async function enhance(page){
  if(activePages.has(page))return;const c=context(page);if(!c)return;activePages.add(page);
  const result=typeof api.presentation==='function'?api.presentation(page,c.id,c.source):await api.lookup(c.id,c.source);if(!c.valid())return;if(!result?.listing)return;const item=result.listing;
- if(new URL(location.href).searchParams.get('austa_detail')==='1')page.classList.add('austa-v425-independent');installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);window.AUSTA_LISTING_ATTRIBUTES?.present(page,item);polishExistingVin(page);await installContactAndPromotions(page,item,c);if(!c.valid())return;installSellerChat(page,item,c);installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
+ if(new URL(location.href).searchParams.get('austa_detail')==='1')page.classList.add('austa-v425-independent');installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);window.AUSTA_LISTING_ATTRIBUTES?.present(page,item);polishExistingVin(page);await installContactAndPromotions(page,item,c);if(!c.valid())return;installSellerChat(page,item,c);void installBusinessPanel(page,item,c).catch(()=>{});installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
 }
 // Run promotion interception before any legacy document-capture router.
 window.addEventListener('click',event=>{

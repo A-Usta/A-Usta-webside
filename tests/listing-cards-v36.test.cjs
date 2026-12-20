@@ -141,3 +141,21 @@ test('Baku calendar rollover, publication/update precedence, missing/invalid ser
  assert.equal(cards.publication({created_at:'2026-12-10',updated_at:'2026-12-10T12:00:00'}),'');
  assert.match(cards.locationRow({city:'Bakı',published_at:'2026-12-10T20:00:00Z'}),/Bakı<\/span><span class="austa-card-location-separator" aria-hidden="true">,<\/span><span class="austa-card-posted">bugün 00:00/);
 });
+
+test('V4.38 dealer category canonical vehicle uses automotive card rather than company card',()=>{
+ const html=api().render('dealer',{id:'canonical',_source:'vehicle',listing_type:'sale',brand:'Toyota',model:'Corolla',year:2025,price:34000,mileage:0,credit_available:true,order_by_request:true});
+ assert.match(html,/data-card-category="cars"/);assert.match(html,/Toyota Corolla/);assert.match(html,/Sifarişlə/);assert.match(html,/0 km/);assert.match(html,/Kredit mümkündür/);
+});
+
+test('V4.38.1 homepage shows vehicle information, not company dossier, with separate photo badges',()=>{
+ const cards=api();
+ const company=cards.render('dealer',{id:'legacy',dealer_name:'Legacy salon',description:'Company description',working_hours:'09:00-20:00',phone:'0125555555',details:{brands:'Company brands',order_type:'order'}},{home:true});
+ assert.doesNotMatch(company,/Company description|09:00-20:00|0125555555|Company brands/);
+ const car=cards.render('dealer',{id:'vehicle',_source:'vehicle',listing_type:'sale',brand:'Toyota',model:'Corolla',year:2025,mileage:12000,price:34500,credit_available:true,barter_available:true,order_by_request:true,dealer_name:'Company name'},{home:true});
+ assert.match(car,/austa-card-upper-overlay[^\n]*austa-card-attribute credit[^\n]*austa-card-attribute barter/);
+ assert.match(car,/austa-card-status-badge order/);
+ assert.match(car,/Toyota Corolla/);
+ assert.doesNotMatch(car,/Company name/);
+ assert.match(css,/\.austa-card-upper-overlay\{position:absolute;top:8px;left:8px/);
+ assert.match(css,/\.austa-card-status-badges\{position:absolute;bottom:8px;left:8px/);
+});

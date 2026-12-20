@@ -196,7 +196,12 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  const approvedTest='backend/a-usta56/tests/listing-media.test.ts';
  // E.2A remains byte-pinned; V4.33 changes exactly one source-preservation
  // assertion into three assertions for overlapping media and final rechecks.
- const reviewedMediaTest=fs.readFileSync(path.join(root,approvedTest),'utf8');
+ const currentMediaTest=fs.readFileSync(path.join(root,approvedTest),'utf8');
+ assert.equal(createHash('sha256').update(currentMediaTest).digest('hex'),'186f4f58514a6fa1ee3c94ecb2175cdbe97c4aedcde59ba58e4136ea4c5c72aa','exact V4.38 authorized seller media contract');
+ // Restore only the exact V4.38 public-feed adapter assertion delta to verify V4.33 and E.2A.
+ const v438MediaAssertion="  assert.match(seller, /await hydrateCards\\(eligible\\);/);\n  assert.match(seller, /api\\?\\.hydrateVehicleCardMedia\\?\\.\\(rows\\.filter\\(r=>r\\._source==='vehicle'\\)\\)/);\n  assert.match(seller, /const eligible=consumed\\.filter\\(row=>row\\?\\.id&&row\\.status==='active'&&row\\.payload\\?\\.seller_profile_id===state\\.id/);";
+ assert.equal(currentMediaTest.split(v438MediaAssertion).length,2,'exact single V4.38 seller media-test delta');
+ const reviewedMediaTest=currentMediaTest.replace(v438MediaAssertion,"  assert.ok(seller.includes(\"await api.hydrateVehicleCardMedia(eligible)\"));");
  assert.equal(createHash('sha256').update(reviewedMediaTest).digest('hex'),'f1541429ad7fdf963932e930e0b1047c598ca9fb0beb29d3751825a1d45ae0d3','exact V4.33 authorized parallel detail media contract');
  const v433MediaAssertion="  assert.match(detail, /\\[row\\]=await Promise\\.all\\(\\[hooks\\.hydrate\\(row\\),identity\\]\\);check\\(c\\);\\s*const fresh=await read\\(c\\);if\\(!fresh\\)return unavailable\\(c\\);/);\n  assert.match(detail, /fresh\\.seller_profile_id!==row\\.seller_profile_id\\|\\|fresh\\[c\\.config\\.field\\]!==row\\[c\\.config\\.field\\]/);\n  assert.match(detail, /await actor\\(c\\);check\\(c\\);\\s*const item=/);";
  assert.equal(reviewedMediaTest.split(v433MediaAssertion).length,2,'exact single V4.33 media-test delta');

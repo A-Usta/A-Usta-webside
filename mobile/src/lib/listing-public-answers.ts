@@ -5,6 +5,7 @@
 export type PublicQuestion = [string,string,'number'|'date'|'select'|'text',string[]?];
 const catalog: Record<string,PublicQuestion[]> = {
   "cars": [
+    ["order_type","Satış növü","select",["Hazır avtomobil","Sifarişlə"]],
     [
       "history",
       "Servis tarixçəsi mövcuddur",

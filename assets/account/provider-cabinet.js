@@ -1,0 +1,57 @@
+/* A-USTA professional service registration — existing KYC and order authority. */
+(function(){
+'use strict';
+const roles=Object.freeze({mechanic:['Usta çağır','İxtisas və xidmətlər','Mühərrik, elektrik, diaqnostika…'],tow:['Evakuator','Evakuator növü və imkanları','Platforma, vinç, daşıma tutumu…'],cargo:['Yükdaşıma','Nəqliyyat və daşıma imkanları','Furqon, yük tutumu, xidmət növü…']});
+const labels={pending:'Yoxlanılır',approved:'Təsdiqlənib',rejected:'İmtina edilib'};
+const known=role=>Object.prototype.hasOwnProperty.call(roles,role);
+const eligible=(profile,row)=>!!(profile?.is_active===true&&row?.kyc_status==='approved'&&profile.role===row.requested_role&&known(row.requested_role));
+const canSubmit=row=>!row||row.kyc_status==='rejected'||(row.kyc_status==='pending'&&(!row.id_document_path||row.auto_check_status==='failed'));
+const mimeExt={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+function normalizePhone(value){const v=String(value||'').replace(/[\s()-]/g,'');return /^0\d{9}$/.test(v)?'+994'+v.slice(1):/^\+994\d{9}$/.test(v)?v:null;}
+async function imageInfo(file){const ext=mimeExt[file?.type];if(!ext||!file.size||file.size>10485760)throw Error('JPEG, PNG və WebP şəkli seçin (maksimum 10 MB).');const b=new Uint8Array(await file.slice(0,12).arrayBuffer()),ascii=(a,z)=>String.fromCharCode(...b.slice(a,z));const valid=ext==='jpg'?b[0]===255&&b[1]===216&&b[2]===255:ext==='png'?b[0]===137&&ascii(1,4)==='PNG'&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10:ascii(0,4)==='RIFF'&&ascii(8,12)==='WEBP';if(!valid)throw Error('Şəkil faylının məzmunu uyğun deyil.');return ext;}
+function values(form){const p=Object.fromEntries(new FormData(form));const phone=normalizePhone(p.phone),fin=String(p.fin||'').trim().toUpperCase(),required=['name','experience','sector','region','address'];if(!known(p.role)||!phone||!/^[A-Z0-9]{7}$/.test(fin)||required.some(k=>!String(p[k]||'').trim()||String(p[k]).trim().length>200))throw Error('Bütün xanaları düzgün doldurun; FIN 7 simvol, telefon +994 formatında olmalıdır.');return {role:p.role,name:p.name.trim(),phone,fin,experience:p.experience.trim(),sector:p.sector.trim(),region:p.region.trim(),address:p.address.trim()};}
+function node(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
+function button(text,handler,primary=false){const el=node('button',text,'austa-v39-btn'+(primary?' primary':''));el.type='button';el.onclick=handler;return el;}
+let cleanup=()=>{};
+function mount(host,client){
+ cleanup();if(!host)return;
+ let alive=true,busy=false,actor=null,profile=null,row=null;
+ const sub=client?.auth?.onAuthStateChange?.((event,session)=>{if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&actor&&session?.user?.id!==actor)){alive=false;host.replaceChildren(node('p','Hesab dəyişdi. Bölməni yenidən açın.'));}})?.data?.subscription;
+ cleanup=()=>{alive=false;sub?.unsubscribe();};
+ const current=()=>alive&&host.isConnected;
+ const message=(text,error=false)=>{if(current()){const el=host.querySelector('[data-provider-message]');if(el){el.textContent=text;el.setAttribute('role',error?'alert':'status');}}};
+ const guard=async()=>{const r=await client.auth.getUser();if(!current()||r.error||!r.data.user||r.data.user.id!==actor)throw Error('Hesab dəyişib. Bölməni yenidən açın.');};
+ async function load(){
+  if(!client?.auth){host.textContent='Əvvəlcə A-USTA hesabınıza daxil olun.';return;}
+  host.replaceChildren(node('p','Müraciət yoxlanılır…'));
+  try{
+   const auth=await client.auth.getUser();if(!current())return;if(auth.error||!auth.data.user){host.replaceChildren(node('p','Peşəkar qeydiyyat üçün əvvəlcə A-USTA hesabınıza daxil olun.'),button('Hesaba giriş',()=>document.querySelector('#austaV39Nav [data-page="home"]')?.click(),true));return;}
+   actor=auth.data.user.id;
+   const [p,k]=await Promise.all([client.from('profiles').select('id,full_name,phone,region,role,is_active').eq('id',actor).maybeSingle(),client.from('provider_profiles').select('requested_role,kyc_status,auto_check_status,auto_check_reason,rejection_reason,id_document_path,experience,sector,region,address,updated_at').eq('user_id',actor).maybeSingle()]);
+   await guard();if(p.error||k.error||!p.data)throw Error('Profil məlumatları yüklənmədi.');profile=p.data;row=k.data;render();
+  }catch{if(current()){host.replaceChildren(node('p','Peşəkar hesab məlumatları yüklənmədi.'),button('Yenidən yoxla',()=>void load()));}}
+ }
+ function render(){
+  host.replaceChildren();const card=node('article',null,'austa-v39-card full');
+  const status=row?(labels[row.kyc_status]||'Status əlçatan deyil'):'Qeydiyyat aparılmayıb';
+  card.append(node('h4',row&&known(row.requested_role)?roles[row.requested_role][0]:'Xidmət göstərən hesabı'),node('p',status));
+  if(row?.updated_at)card.append(node('small','Yenilənib: '+new Date(row.updated_at).toLocaleString('az-AZ')));
+  if(row?.rejection_reason)card.append(node('p','İmtina səbəbi: '+row.rejection_reason));
+  if(row?.kyc_status==='pending'){card.append(node('p',row.auto_check_status==='passed'?'Texniki yoxlama keçib. Yekun təsdiq gözlənilir.':row.auto_check_reason||'Müraciət yoxlanılır.'));}
+  const actions=node('div',null,'austa-v39-actions');actions.append(button('Statusu yenilə',()=>void load()));
+  if(eligible(profile,row)){
+   actions.append(button('Gələn sifarişlər',()=>{window.AUSTA_V39_SYNC_ROLE?.(profile.role);document.querySelector('#austaV39Nav [data-page="orders"]')?.click();},true),button('Balans və qazanc',()=>document.querySelector('#austaV39Nav [data-page="wallet"]')?.click()),button('Bildirişlər',()=>document.querySelector('#austaV39Nav [data-page="notifications"]')?.click()));
+  }else if(row?.kyc_status==='approved')card.append(node('p','Sifariş qəbul etmək üçün aktiv xidmət rolu təsdiqlənməlidir. Dəstəyə müraciət edin.'));
+  card.append(actions);host.append(card);
+  if(!canSubmit(row)||profile.is_active!==true||!['customer','mechanic','tow','cargo'].includes(profile.role))return;
+  const form=node('form',null,'austa-v39-card full');
+  form.innerHTML='<h4>Peşəkar qeydiyyat</h4><div class="austa-v39-form"><label class="full">Xidmət növü<select name="role" required><option value="">Seçin</option><option value="mechanic">Usta çağır</option><option value="tow">Evakuator</option><option value="cargo">Yükdaşıma</option></select></label><label>Ad və soyad<input name="name" required maxlength="200" autocomplete="name"></label><label>Telefon<input name="phone" required type="tel" autocomplete="tel" placeholder="+994"></label><label>FIN kodu<input name="fin" required maxlength="7" autocomplete="off"></label><label>İş təcrübəsi<input name="experience" required maxlength="200" placeholder="Məsələn: 5 il"></label><label class="full"><span data-sector-label>Xidmət istiqaməti</span><input name="sector" required maxlength="200"></label><label>Şəhər / rayon<input name="region" required maxlength="200"></label><label>İş ünvanı<input name="address" required maxlength="200"></label><label class="full">Şəxsiyyət vəsiqəsinin aydın şəkli<input name="document" type="file" accept="image/jpeg,image/png,image/webp" required><small>Yalnız KYC yoxlamasında istifadə edilir. İctimai profildə görünmür.</small></label></div><div class="austa-v39-actions"><button type="submit" class="austa-v39-btn primary">Müraciəti göndər</button></div>';
+  const f=form.elements;f.name.value=profile.full_name||'';f.phone.value=profile.phone||'';f.region.value=row?.region||profile.region||'';f.experience.value=row?.experience||'';f.sector.value=row?.sector||'';f.address.value=row?.address||'';f.role.value=known(row?.requested_role)?row.requested_role:'';
+  const change=()=>{const t=roles[f.role.value];form.querySelector('[data-sector-label]').textContent=t?.[1]||'Xidmət istiqaməti';f.sector.placeholder=t?.[2]||'';};f.role.onchange=change;change();
+  form.onsubmit=async event=>{event.preventDefault();if(busy)return;busy=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;message('Müraciət göndərilir…');try{const v=values(form),file=f.document.files[0],ext=await imageInfo(file);await guard();const path=actor+'/'+crypto.randomUUID()+'.'+ext;const upload=await client.storage.from('austa-kyc').upload(path,file,{contentType:file.type,upsert:false});if(upload.error)throw Error('Şəxsiyyət sənədi yüklənmədi.');await guard();const result=await client.rpc('austa_submit_my_service_provider',{p_role:v.role,p_name:v.name,p_phone:v.phone,p_fin:v.fin,p_experience:v.experience,p_sector:v.sector,p_region:v.region,p_address:v.address,p_document_path:path});if(result.error)throw Error('Müraciət saxlanılmadı. Statusu yeniləyib təkrar yoxlayın.');await load();message('Müraciət göndərildi. Yekun təsdiq statusunu izləyə bilərsiniz.');}catch(e){message(e?.message||'Müraciət göndərilmədi.',true);}finally{busy=false;submit.disabled=false;}};
+  host.append(form,node('p','', 'austa-v39-note'));host.lastChild.dataset.providerMessage='';host.lastChild.setAttribute('role','status');
+ }
+ void load();
+}
+window.AUSTA_PROVIDER_CABINET=Object.freeze({mount,eligible,canSubmit,normalizePhone,imageInfo});
+})();

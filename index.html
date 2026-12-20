@@ -27605,6 +27605,7 @@ const estimateText =
         }
 
         <div class="austa-provider-actions">${(order.evidence_files || []).filter(file => file.signed_url).map(file => `<img src="${escapeHtml(file.signed_url)}" alt="${escapeHtml(file.category === "before" ? "İşdən əvvəl foto" : file.category === "after" ? "İşdən sonra foto" : "Problem şəkli")}" loading="lazy" style="width:84px;height:84px;object-fit:cover;border-radius:8px" />`).join("")}</div>
+        ${["accepted","in_progress"].includes(assignmentStatus) && assignmentStatus === orderStatus && ["mechanic_service","tow_service","cargo_service"].includes(order.service_category) ? `<button type="button" class="austa-provider-action" data-austa-track-order="${escapeHtml(order.id)}">Canlı sifariş xəritəsi</button>` : ""}
         ${actionHtml}
 
       </article>
@@ -29056,6 +29057,8 @@ const estimateText =
         ${renderProvider(
           order.provider
         )}
+
+        ${["accepted","in_progress"].includes(status) && ["mechanic_service","tow_service","cargo_service"].includes(order.service_category) ? `<button type="button" class="austa-provider-action" data-austa-track-order="${escapeHtml(order.id)}">Canlı sifariş xəritəsi</button>` : ""}
 
        ${renderPrice(
           order
@@ -60013,5 +60016,7 @@ if(
 <script src="assets/map/data.js"></script>
 <script src="assets/map/publication.js"></script>
 <script src="assets/map/map.js"></script>
+<link rel="stylesheet" href="assets/service/live-tracking.css">
+<script src="assets/service/live-tracking.js" defer></script>
 <link rel="stylesheet" href="assets/marketplace/service-company-v37.css?v=20261120-1">
 <script src="assets/marketplace/service-company-v37.js"></script>

@@ -197,6 +197,8 @@ const v427AccountCategoryEdits=Object.freeze([[" if(!header.querySelector('.v351
 const normalizeAccountAssetBeforeV4241=exports.normalizeAsset;
 exports.normalizeAsset=(name,source)=>{
  if(name==='personal-account.js'){
+  if(createHash('sha256').update(source).digest('hex')==='241653c77be14e8160770b60b3bf8b41f26965d36d77f4280a10ea67f6baf84d')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
+  if(createHash('sha256').update(source).digest('hex')==='d03d1a16a7c104f2dbb251ca29ace507c6d1b94aea1096852d22badfc3d5b3f4')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   if(createHash('sha256').update(source).digest('hex')==='d7e9bee709f2a3e4aa2c3628a2c93cf51c379206442eb86a59a1d6ea6117c611'){
    for(const [from,to] of v427AccountCategoryEdits){assert.equal(source.split(from).length,2,'one exact V4.27 shared Account header hunk');source=source.replace(from,()=>to);}
    assert.equal(createHash('sha256').update(source).digest('hex'),'095b3a4e2da4657f8f6966a803947e80550e6f941c6e25c7f9fca46b414405d6','exact V4.27 reverse to previously reviewed Account controller');

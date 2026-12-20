@@ -21,6 +21,17 @@ function controls(state){
   state.more.disabled=state.loading;
   state.more.textContent=state.loading?'Yüklənir...':'Daha çox elan göstər';
 }
+// Resolve only media attached to already authorized public feed results.
+async function hydrateCards(rows){
+ const sb=window.AUSTA_SUPABASE,api=window.AUSTA_V151_MARKETPLACE;
+ await Promise.all([api?.hydrateVehicleCardMedia?.(rows.filter(r=>r._source==='vehicle')),
+ ...Object.entries({marketplace:['marketplace_listing_media','marketplace-media'],service_provider:['service_provider_media','provider-media'],auto_dealer:['auto_dealer_media','auto-dealer-media']}).map(async([source,[table,bucket]])=>{
+  const group=rows.filter(r=>r._source===source);if(!group.length)return;
+  try{const r=await sb.from(table).select('listing_id,storage_path,is_cover,sort_order').in('listing_id',group.map(x=>x.id)).eq('media_type','image').order('is_cover',{ascending:false}).order('sort_order',{ascending:true});if(r.error)return;
+   const seen=new Set();await Promise.all((r.data||[]).filter(m=>group.some(x=>x.id===m.listing_id)&&!seen.has(m.listing_id)&&seen.add(m.listing_id)).map(async m=>{const signed=await sb.storage.from(bucket).createSignedUrl(m.storage_path,600);const item=group.find(x=>x.id===m.listing_id);if(item&&signed.data?.signedUrl)item._austaV151Image=signed.data.signedUrl;}));
+  }catch{/* Missing or denied media stays absent. */}
+ })]);
+}
 async function loadBatch(state){
   if(!active(state)||!state.profile||state.loading||!state.hasMore)return;
   state.loading=true;status(state,'Elanlar yüklənir...');controls(state);
@@ -28,24 +39,27 @@ async function loadBatch(state){
   try{
     const sb=window.AUSTA_SUPABASE,api=window.AUSTA_V151_MARKETPLACE;
     if(!sb?.from||!api?.hydrateVehicleCardMedia||!api?.vehicleCardHtml)throw new Error('Elanlar hazırda yüklənmir.');
-    let query=sb.from('austa_public_vehicle_listings').select(fields)
-      .eq('status','active').eq('listing_type',state.listingType).eq('seller_profile_id',state.id)
-      .order('created_at',{ascending:false}).order('id',{ascending:false})
+    let query=sb.from('austa_public_listing_feed').select('*',{count:'exact'})
+      .eq('payload->>seller_profile_id',state.id).eq('status','active')
+      .order('sort_bucket',{ascending:true}).order('sort_at',{ascending:false}).order('source',{ascending:true}).order('id',{ascending:false})
       .range(state.offset,state.offset+BATCH_SIZE);
+    if(state.listingType!=='all')query=query.eq('category',state.listingType==='rent'?'rent':'cars');
     if(typeof query.abortSignal==='function')query=query.abortSignal(controller.signal);
-    const {data,error}=await query;
+    const {data,error,count}=await query;
     if(!active(state)||controller.signal.aborted)return;
     if(error)throw error;
     if(!Array.isArray(data))throw new Error('Elan məlumatının formatı düzgün deyil.');
     const consumed=data.slice(0,BATCH_SIZE);
-    const eligible=consumed.filter(item=>item?.id&&item.status==='active'&&item.listing_type===state.listingType&&item.seller_profile_id===state.id&&!state.seen.has(item.id));
-    await api.hydrateVehicleCardMedia(eligible);
+    const eligible=consumed.filter(row=>row?.id&&row.status==='active'&&row.payload?.seller_profile_id===state.id&&!state.seen.has(row.source+':'+row.id))
+      .map(row=>({...row.payload,id:row.id,status:row.status,created_at:row.created_at,published_at:row.published_at,updated_at:row.updated_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,_category:row.category,_source:row.source}));
+    await hydrateCards(eligible);
     if(!active(state)||controller.signal.aborted)return;
-    const markup=eligible.map(item=>api.vehicleCardHtml(item)).join('');
+    const markup=eligible.map(item=>window.AUSTA_LISTING_CARDS.render(item._category,item)).join('');
+    if(count!==null&&count!==undefined)state.header.querySelector('[data-bc-count]').textContent=count+' aktiv elan';
     state.grid.insertAdjacentHTML('beforeend',markup);
-    eligible.forEach(item=>state.seen.add(item.id));
+    eligible.forEach(item=>state.seen.add(item._source+':'+item.id));
     state.offset+=consumed.length;state.hasMore=data.length>BATCH_SIZE;
-    status(state,state.seen.size?'':state.hasMore?'':'Bu avtosalonun aktiv avtomobil satışı elanı yoxdur.');
+    status(state,state.seen.size?'':state.hasMore?'':'Bu biznesin aktiv elanı yoxdur.');
   }catch(error){
     if(active(state)&&!controller.signal.aborted){console.warn('A-USTA seller listings:',error?.message);status(state,'Elanlar yüklənmədi. Yenidən cəhd edin.',true);}
   }finally{if(active(state)){state.loading=false;controls(state);}}
@@ -53,28 +67,32 @@ async function loadBatch(state){
 async function resolve(state){
   if(!active(state)||state.resolving)return;
   state.resolving=true;
-  status(state,'Avtosalon yüklənir...');state.retry.hidden=true;
+  status(state,'Biznes profili yüklənir...');state.retry.hidden=true;
   try{
     const api=window.AUSTA_SELLER_IDENTITY;
     if(!api?.resolveFresh)throw new Error('Satıcı məlumatı hazır deyil.');
     const profile=await api.resolveFresh(state.id);
     if(!active(state))return;
-    if(!profile||profile.id!==state.id||profile.status!=='active'||profile.verification_status!=='verified'||profile.business_type!=='dealer'){
-      status(state,'Avtosalon mövcud deyil');return;
+    if(!profile||profile.id!==state.id||profile.status!=='active'||profile.verification_status!=='verified'){
+      status(state,'Biznes profili mövcud deyil');return;
     }
     state.profile=profile;
-    const companyLabel=state.listingType==='rent'?'Rent a Car':'Avtosalon';
-    state.header.innerHTML=`<h1 id="austaSellerPageTitle">${esc(profile.display_name||companyLabel)}</h1><div class="austa-seller-page-meta"><span>${companyLabel}</span>${api.isOfficial(profile)===true?'<span class="austa-seller-page-official">Rəsmi</span>':''}${profile.country_code?`<span>${esc(profile.country_code)}</span>`:''}</div>`;
+    const publicInfo=await window.AUSTA_SUPABASE.rpc('austa_get_public_business_cabinet',{p_seller_profile_id:state.id});
+    if(!active(state))return;
+    const info=publicInfo.data?.[0]||{},labels={dealer:'Avtosalon',rent:'Rent a Car',service:'Avtoservis',moto:'Moto / Moped',leasing:'Lizinq şirkəti',insurance:'Sığorta şirkəti',sober_driver:'Ayıq sürücü'};
+    const companyLabel=labels[info.sector]||(state.listingType==='rent'?'Rent a Car':api.label?.(profile))||'Biznes';
+    state.header.innerHTML=`<div style="display:flex;align-items:center;gap:16px"><img data-bc-avatar hidden alt="Şirkət loqosu" style="width:80px;height:80px;object-fit:contain;border-radius:12px"><div><h1 id="austaSellerPageTitle">${esc(profile.display_name||companyLabel)}</h1><div class="austa-seller-page-meta"><span>${esc(companyLabel)}</span>${api.isOfficial(profile)===true?'<span class="austa-seller-page-official">Rəsmi</span>':''}<span data-bc-count></span></div></div></div>${info.description?'<p>'+esc(info.description)+'</p>':''}${info.address?'<p>'+esc(info.address)+'</p>':''}${info.working_hours?'<p>'+esc(info.working_hours)+'</p>':''}`;
+    void (async()=>{const sb=window.AUSTA_SUPABASE,r=await sb.rpc('austa_get_public_seller_avatar',{p_seller_profile_id:state.id});if(!r.data?.[0]?.avatar_path)return;const signed=await sb.storage.from('seller-profile-avatars').createSignedUrl(r.data[0].avatar_path,600);if(active(state)&&signed.data?.signedUrl){const img=state.header.querySelector('[data-bc-avatar]');img.src=signed.data.signedUrl;img.hidden=false;}})().catch(()=>{});
     await loadBatch(state);
-  }catch(error){if(active(state)){console.warn('A-USTA seller page:',error?.message);status(state,'Avtosalon məlumatı yüklənmədi. Yenidən cəhd edin.',true);}}
+  }catch(error){if(active(state)){console.warn('A-USTA seller page:',error?.message);status(state,'Biznes məlumatı yüklənmədi. Yenidən cəhd edin.',true);}}
   finally{state.resolving=false;}
 }
 async function open(id,listingType='sale'){
-  if(!['sale','rent'].includes(listingType))return;
+  if(!['sale','rent','all'].includes(listingType))return;
   close();
   if(typeof id!=='string'||!id)return;
   const root=document.createElement('section');root.id='austaSellerPage';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','austaSellerPageTitle');root.tabIndex=-1;
-  root.innerHTML='<div class="austa-seller-page-inner"><button type="button" class="austa-seller-page-back" data-seller-close>← Geri</button><header data-seller-header><h1 id="austaSellerPageTitle">Avtosalon</h1></header><div data-seller-status role="status" aria-live="polite"></div><button type="button" data-seller-retry hidden>Yenidən cəhd et</button><div class="austa-seller-page-grid" data-seller-grid></div><button type="button" data-seller-more hidden>Daha çox elan göstər</button></div>';
+  root.innerHTML='<div class="austa-seller-page-inner"><button type="button" class="austa-seller-page-back" data-seller-close>← Geri</button><header data-seller-header><h1 id="austaSellerPageTitle">Biznes profili</h1></header><div data-seller-status role="status" aria-live="polite"></div><button type="button" data-seller-retry hidden>Yenidən cəhd et</button><div class="austa-seller-page-grid" data-seller-grid></div><button type="button" data-seller-more hidden>Daha çox elan göstər</button></div>';
   const state={root,id,listingType,session:++session,profile:null,offset:0,hasMore:true,loading:false,seen:new Set(),returnFocus:document.activeElement,overflow:document.body.style.overflow};
   state.header=root.querySelector('[data-seller-header]');state.message=root.querySelector('[data-seller-status]');state.grid=root.querySelector('[data-seller-grid]');state.retry=root.querySelector('[data-seller-retry]');state.more=root.querySelector('[data-seller-more]');current=state;
   root.querySelector('[data-seller-close]').addEventListener('click',close);
@@ -108,5 +126,29 @@ document.addEventListener('click',event=>{
   const control=event.target.closest?.('button[data-austa-seller-page]');if(!control)return;
   event.preventDefault();event.stopPropagation();void open(control.dataset.austaSellerPage,control.dataset.austaSellerListingType||'sale');
 });
-window.AUSTA_SELLER_PAGE=Object.freeze({open,close});
+// Explicit Avtosalon category only. Home keeps its existing dealer stream, so
+// the same vehicle is never inserted twice in the ordinary automotive feed.
+function installDealerCategory(){
+ const api=window.AUSTA_V153;if(!api?.fetchCategory||api.fetchCategory.__v438)return;
+ const original=api.fetchCategory,cache=new Map();
+ const fetch=async function(type,page=1,filters={}){
+  if(type!=='dealer')return original.apply(this,arguments);
+  const normalized=window.AUSTA_CATEGORY_FILTERS?.normalize('dealer',filters)||{},key=JSON.stringify(Object.entries(normalized).sort());
+  let state=cache.get(key);if(!state||Date.now()-state.at>15000){state={pages:[],cursor:null,more:true,at:Date.now()};cache.set(key,state);}
+  const target=Math.max(1,Math.trunc(Number(page)||1));
+  while(state.pages.length<target&&state.more){
+   const c=state.cursor,r=await window.AUSTA_SUPABASE.rpc('austa_public_dealer_listing_page',{p_category:'dealer',p_after_bucket:c?.sort_bucket??null,p_after_at:c?.sort_at??null,p_after_source:c?.source??null,p_after_id:c?.id??null,p_page_size:40,p_search:null,p_filters:normalized,p_price_field:'price',p_price_bounds:{},p_promotions_only:false});
+   if(r.error)throw r.error;
+   const rows=Array.isArray(r.data)?r.data:[],pageRows=rows.slice(0,40),last=pageRows.at(-1);
+   const items=pageRows.map(row=>({...row.payload,id:row.id,status:row.status,published_at:row.published_at,expires_at:row.expires_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,last_boosted_at:row.last_boosted_at,_category:row.category,_source:row.source,__feed_sort_bucket:row.sort_bucket,__feed_sort_at:row.sort_at}));
+   await hydrateCards(items.filter(row=>row._source==='vehicle'));
+   state.pages.push(items);state.more=rows.length>40;state.cursor=last||null;state.at=Date.now();
+  }
+  const actual=Math.min(target,Math.max(1,state.pages.length)),items=state.pages[actual-1]||[],more=actual<state.pages.length||state.more;
+  return {category:'dealer',categoryName:'Avtosalon elanları',page:actual,pageSize:40,total:(actual-1)*40+items.length+(more?1:0),totalPages:actual+(more?1:0),items};
+ };
+ fetch.__v438=true;api.fetchCategory=fetch;
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installDealerCategory,{once:true});else installDealerCategory();
+window.AUSTA_SELLER_PAGE=Object.freeze({open,close,hydrateCards});
 })();

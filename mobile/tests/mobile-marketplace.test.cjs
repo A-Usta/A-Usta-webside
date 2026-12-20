@@ -99,7 +99,7 @@ test('each category filter is passed to the canonical server feed before paginat
     const client = { rpc: async(name,args) => { calls.push([name,args]); return {data:[],error:null}; } };
     const value = field.kind === 'number' ? '100' : 'test';
     await listCategory(client,category,{filters:{[field.key]:value}});
-    assert.equal(calls[0][0],'austa_public_listing_page',category.key+' uses one feed RPC');
+    assert.equal(calls[0][0],category.key==='dealer'?'austa_public_dealer_listing_page':'austa_public_listing_page',category.key+' uses one feed RPC');
     assert.equal(calls[0][1].p_category,category.key);
     assert.equal(calls[0][1].p_filters[field.key],value,category.key+' filter reaches the server');
     assert.equal(calls[0][1].p_page_size,20);
