@@ -1,3 +1,4 @@
+import {cabinetError} from '../lib/cabinet-errors';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {StyleSheet} from 'react-native';
 import {View,Text,TextInput,Pressable,Feather} from '../lib/themed-native';
@@ -35,7 +36,7 @@ export function ProfessionalCabinet({client,owner,onOrders,onWallet,onNotificati
   await guard(epoch);if(p.error||k.error||!p.data)throw Error('Peşəkar hesab məlumatları yüklənmədi.');
   const result=k.data as Kyc|null;setProfile(p.data);setRow(result);setLoaded(true);setForm({...blank,role:isRole(result?.requested_role)?result.requested_role:'',name:p.data.full_name||'',phone:p.data.phone||'',region:result?.region||p.data.region||'',experience:result?.experience||'',sector:result?.sector||'',address:result?.address||''});setFile(null);
  },[client,owner,guard]);
- const refresh=useCallback(async()=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');setNotice('');const epoch=generation.current;try{await reload(epoch);}catch(e){if(live.current&&epoch===generation.current){setLoaded(false);setError(e instanceof Error?e.message:'Məlumatlar yüklənmədi.');}}finally{if(live.current&&epoch===generation.current){lock.current=false;setBusy(false);}}},[reload]);
+ const refresh=useCallback(async()=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');setNotice('');const epoch=generation.current;try{await reload(epoch);}catch(e){if(live.current&&epoch===generation.current){setLoaded(false);setError(cabinetError(e,'Məlumatlar yüklənmədi.'));}}finally{if(live.current&&epoch===generation.current){lock.current=false;setBusy(false);}}},[reload]);
  useEffect(()=>{live.current=true;const auth=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&session?.user.id!==owner)){generation.current++;setLoaded(false);setProfile(null);setRow(null);setForm(blank);setFile(null);setError('Hesab dəyişdi. Bölməni yenidən açın.');setBusy(false);lock.current=false;}}).data.subscription;void refresh();return()=>{live.current=false;generation.current++;lock.current=false;auth.unsubscribe();};},[client,owner,refresh]);
  useEffect(()=>{if(refreshKey)void refresh();},[refreshKey,refresh]);
  const choose=async()=>{const epoch=generation.current;try{const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],copyToCacheDirectory:true,multiple:false});if(live.current&&epoch===generation.current&&!result.canceled)setFile(result.assets[0]);}catch{if(live.current)setError('Şəkil seçilə bilmədi.');}};
@@ -51,8 +52,8 @@ export function ProfessionalCabinet({client,owner,onOrders,onWallet,onNotificati
    await guard(epoch);const path=owner+'/'+Crypto.randomUUID()+'.'+attachmentExtension(mime);
    const upload=await client.storage.from('austa-kyc').upload(path,bytes,{contentType:mime,upsert:false});if(upload.error)throw Error('Şəxsiyyət sənədi yüklənmədi.');
    await guard(epoch);const result=await client.rpc('austa_submit_my_service_provider',{p_role:form.role,p_name:form.name.trim(),p_phone:phone,p_fin:fin,p_experience:form.experience.trim(),p_sector:form.sector.trim(),p_region:form.region.trim(),p_address:form.address.trim(),p_document_path:path});
-   if(result.error)throw Error('Müraciət saxlanılmadı. Statusu yeniləyib təkrar yoxlayın.');await reload(epoch);setNotice('Müraciət göndərildi. Yekun təsdiq statusunu izləyə bilərsiniz.');
-  }catch(e){if(live.current&&epoch===generation.current)setError(e instanceof Error?e.message:'Müraciət göndərilmədi.');}
+   if(result.error)throw result.error;await reload(epoch);setNotice('Müraciət göndərildi. Yekun təsdiq statusunu izləyə bilərsiniz.');
+  }catch(e){if(live.current&&epoch===generation.current)setError(cabinetError(e,'Müraciət göndərilmədi. Statusu yeniləyib təkrar yoxlayın.'));}
   finally{if(live.current&&epoch===generation.current){lock.current=false;setBusy(false);}}
  };
  const names:Record<typeof fields[number],string>={name:'Ad və soyad',phone:'Telefon (+994)',fin:'FIN kodu',experience:'İş təcrübəsi',sector:form.role?SERVICE_ROLES[form.role].sector:'Xidmət istiqaməti',region:'Şəhər / rayon',address:'İş ünvanı'};

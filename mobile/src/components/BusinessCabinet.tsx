@@ -1,3 +1,4 @@
+import {cabinetError} from '../lib/cabinet-errors';
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -18,10 +19,10 @@ export function BusinessCabinet({client,owner,avatars,onLogo,refreshKey}:{client
  const selected=rows.find(p=>p.id===id);
  const actor=async()=>{const r=await client.auth.getUser();if(r.error||r.data.user?.id!==owner)throw Error('Hesab dəyişib.');};
  const load=async()=>{await actor();const r=await client.rpc('austa_get_my_business_cabinets');if(r.error)throw r.error;await actor();return (r.data||[]) as Profile[];};
- useEffect(()=>{let live=true;void load().then(result=>{if(live)setRows(result);}).catch(e=>{if(live)setError(e.message||'Kabinet yüklənmədi.');});return()=>{live=false;};},[client,owner,refreshKey]);
+ useEffect(()=>{let live=true;void load().then(result=>{if(live)setRows(result);}).catch(e=>{if(live)setError(cabinetError(e,'Kabinet yüklənmədi.'));});return()=>{live=false;};},[client,owner,refreshKey]);
  const open=(p:Profile)=>{setId(p.id);setSector(p.sector||(Object.keys(sectors) as Sector[]).find(k=>sectors[k][2]===p.business_type)||'dealer');setDescription(p.description);setAddress(p.address);setHours(p.working_hours);setConsent(p.public_consent);setItems([]);};
- useEffect(()=>{if(!id)return;let live=true;void (async()=>{await actor();const result=await loadOwnedListings(client,owner);await actor();if(!live)return;setItems(result.rows.filter(row=>row.seller_profile_id===id));if(result.errors.length)setError('Bəzi elanlar yüklənmədi.');})().catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[id,client,owner,refreshKey]);
- const run=async(fn:()=>Promise<void>)=>{if(busy)return;setBusy(true);setError('');try{await actor();await fn();}catch(e){setError((e as Error).message||'Əməliyyat alınmadı.');}finally{setBusy(false);}};
+ useEffect(()=>{if(!id)return;let live=true;void (async()=>{await actor();const result=await loadOwnedListings(client,owner);await actor();if(!live)return;setItems(result.rows.filter(row=>row.seller_profile_id===id));if(result.errors.length)setError('Bəzi elanlar yüklənmədi.');})().catch(e=>{if(live)setError(cabinetError(e,'Elanlar yüklənmədi.'));});return()=>{live=false;};},[id,client,owner,refreshKey]);
+ const run=async(fn:()=>Promise<void>)=>{if(busy)return;setBusy(true);setError('');try{await actor();await fn();}catch(e){setError(cabinetError(e));}finally{setBusy(false);}};
  const create=()=>void run(async()=>{const r=await client.rpc('austa_create_business_cabinet',{p_sector:sector,p_display_name:name.trim(),p_applicant_type:applicant});if(r.error)throw r.error;const fresh=await load();setRows(fresh);const p=fresh.find(x=>x.id===r.data?.[0]?.seller_profile_id);if(!p)throw Error('Biznes yaradılması təsdiqlənmədi.');setName('');open(p);});
  const save=()=>void run(async()=>{if(!selected)return;const r=await client.rpc('austa_save_business_cabinet',{p_seller_profile_id:selected.id,p_sector:selected.sector||sector,p_description:description,p_address:address,p_working_hours:hours,p_public_consent:consent});if(r.error)throw r.error;const fresh=await load();setRows(fresh);const p=fresh.find(x=>x.id===id);if(p)open(p);});
  const newListing=()=>void run(async()=>{const fresh=(await load()).find(x=>x.id===id);if(!fresh||!verified(fresh)||!fresh.sector)throw Error('Biznes təsdiqlənməyib və ya fəaliyyət sahəsi seçilməyib.');router.push({pathname:'/(drawer)/(tabs)/create',params:{key:sectors[fresh.sector][1],seller_profile_id:fresh.id}});});
