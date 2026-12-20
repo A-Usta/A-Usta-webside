@@ -93,11 +93,17 @@ test('V4.15.2 real repository account page stays before the footer in Chromium',
    await page.evaluate(()=>window.AUSTA_V39_SHOW_ROLE('provider'));
    await page.locator('[data-pa-menu-toggle]').click();
    await page.locator('#austaV39Nav [data-page=orders]').click({timeout:5000});
-   await page.locator('#austaV39RealOrdersHost #austaRealProviderOrders').waitFor({state:'visible',timeout:5000});
+   // V4.42 opens personal orders first, even for a registered provider.
+   const providerOrders=page.locator('#austaV39RealOrdersHost #austaRealProviderOrders');
+   await customer.waitFor({state:'visible',timeout:5000});
+   assert.equal(await providerOrders.isVisible(),false,'incoming orders must not replace personal history by default');
+   assert.equal(await page.locator('[data-order-view=customer]').getAttribute('aria-pressed'),'true');
+   await page.locator('[data-order-view=provider]').click({timeout:5000});
+   await providerOrders.waitFor({state:'visible',timeout:5000});
    await page.locator('[data-order-view=customer]').click({timeout:5000});
    await customer.waitFor({state:'visible',timeout:5000});
    await page.locator('[data-order-view=provider]').click({timeout:5000});
-   await page.locator('#austaV39RealOrdersHost #austaRealProviderOrders').waitFor({state:'visible',timeout:5000});
+   await providerOrders.waitFor({state:'visible',timeout:5000});
    await page.evaluate(()=>window.AUSTA_V39_SHOW_ROLE('customer'));
    await page.locator('.pa-primary-navigation [data-page=home]').click();
    await page.locator('.pa-v415-summary').waitFor();
