@@ -304,4 +304,3 @@ BEGIN
 
 END;
 $function$;
-
