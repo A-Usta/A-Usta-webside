@@ -7,7 +7,11 @@ async function user(uid,fn,role='authenticated'){await db.exec('SET ROLE '+role)
 const query=(sql,args=[])=>db.query(sql,args),create=(uid,sector)=>user(uid,()=>query("SELECT * FROM austa_create_business_cabinet($1,'Synthetic company','legal_entity')",[sector])).then(r=>r.rows[0]);
 const save=(uid,id,sector,consent)=>user(uid,()=>query("SELECT austa_save_business_cabinet($1,$2,'Public description','Public address','09:00–18:00',$3)",[id,sector,consent]));
 const publicProfile=id=>user(null,()=>query('SELECT * FROM austa_get_public_business_cabinet($1)',[id]),'anon').then(r=>r.rows);
-before(async()=>{db=new PGlite();await db.exec(read('tests/db/fixtures/pre-p12a-contract.sql'));await db.exec("ALTER TABLE seller_profiles ALTER COLUMN id SET DEFAULT gen_random_uuid(); ALTER TABLE seller_verification_applications ALTER COLUMN id SET DEFAULT gen_random_uuid(); ALTER TABLE seller_verification_applications ADD COLUMN applicant_type text; ALTER TABLE seller_verification_applications ADD COLUMN tax_id text, ADD COLUMN legal_name text, ADD COLUMN representative_name text, ADD COLUMN phone text, ADD COLUMN region text, ADD COLUMN address text; CREATE TABLE public.seller_verification_documents(id uuid DEFAULT gen_random_uuid(),application_id uuid,seller_profile_id uuid,owner_id uuid,document_type text,storage_bucket text,storage_path text,mime_type text,file_size bigint); CREATE SCHEMA storage; CREATE TABLE storage.objects(bucket_id text,name text);");await db.exec(`CREATE FUNCTION private.reject_seller_verification_internal(p_seller uuid,p_app uuid,p_actor uuid) RETURNS void LANGUAGE plpgsql AS $$ BEGIN UPDATE public.seller_profiles SET status='pending',verification_status='rejected' WHERE id=p_seller; UPDATE public.seller_verification_applications SET status='rejected',reviewed_by=p_actor,reviewed_at=now() WHERE id=p_app AND seller_profile_id=p_seller; END $$;`); /* Isolated stand-in for the existing hosted rejection dependency; not deployed. */ await db.exec(read('supabase/migrations/20261219120000_v438_business_cabinets.sql'));});
+before(async()=>{db=new PGlite();await db.exec(read('tests/db/fixtures/pre-p12a-contract.sql'));await db.exec("ALTER TABLE seller_profiles ALTER COLUMN id SET DEFAULT gen_random_uuid(); ALTER TABLE seller_verification_applications ALTER COLUMN id SET DEFAULT gen_random_uuid(); ALTER TABLE seller_verification_applications ADD COLUMN applicant_type text; ALTER TABLE seller_verification_applications ADD COLUMN tax_id text, ADD COLUMN legal_name text, ADD COLUMN representative_name text, ADD COLUMN phone text, ADD COLUMN region text, ADD COLUMN address text; CREATE TABLE public.seller_verification_documents(id uuid DEFAULT gen_random_uuid(),application_id uuid,seller_profile_id uuid,owner_id uuid,document_type text,storage_bucket text,storage_path text,mime_type text,file_size bigint); CREATE SCHEMA storage; CREATE TABLE storage.objects(bucket_id text,name text);");await db.exec(`CREATE FUNCTION private.reject_seller_verification_internal(p_seller uuid,p_app uuid,p_actor uuid) RETURNS void LANGUAGE plpgsql AS $$ BEGIN UPDATE public.seller_profiles SET status='pending',verification_status='rejected' WHERE id=p_seller; UPDATE public.seller_verification_applications SET status='rejected',reviewed_by=p_actor,reviewed_at=now() WHERE id=p_app AND seller_profile_id=p_seller; END $$;`); /* Isolated stand-in for the existing hosted rejection dependency; not deployed. */ await db.exec(`CREATE SCHEMA austa_private;
+ CREATE TABLE austa_private.user_notifications(id uuid DEFAULT gen_random_uuid(),owner_id uuid,event_key text,event_type text,title text,body text,target_path text,UNIQUE(owner_id,event_key),CHECK(length(body) BETWEEN 1 AND 240));
+ CREATE FUNCTION austa_private.enqueue_notification(p_owner uuid,p_event_key text,p_type text,p_title text,p_body text,p_path text) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE n uuid; BEGIN INSERT INTO austa_private.user_notifications(owner_id,event_key,event_type,title,body,target_path) VALUES(p_owner,p_event_key,p_type,p_title,p_body,p_path) ON CONFLICT(owner_id,event_key) DO NOTHING RETURNING id INTO n; RETURN n; END $$;
+ REVOKE ALL ON FUNCTION austa_private.enqueue_notification(uuid,text,text,text,text,text) FROM PUBLIC,anon,authenticated;
+ CREATE FUNCTION public.submit_seller_verification_application(p_application_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE sid uuid; BEGIN UPDATE public.seller_verification_applications SET status='submitted',submitted_at=now() WHERE id=p_application_id AND owner_id=auth.uid() AND status='draft' RETURNING seller_profile_id INTO sid; IF sid IS NULL THEN RAISE EXCEPTION 'Invalid draft'; END IF; UPDATE public.seller_profiles SET status='pending',verification_status='pending' WHERE id=sid; END $$;`); /* Synthetic local models of hosted submit and bound outbox; not deployed. */ await db.exec(read('supabase/migrations/20261219120000_v438_business_cabinets.sql'));});
 after(async()=>db?.close());
 test('all seven businesses can have independent private pending cabinets; no self-verification',async()=>{
  for(const sector of ['dealer','rent','service','moto','leasing','insurance','sober_driver']){const r=await create(A,sector);ids[sector]=r.seller_profile_id;assert.ok(r.application_id);assert.equal((await publicProfile(r.seller_profile_id)).length,0);}
@@ -70,4 +74,38 @@ test('all required files present is NOT official business verification; admin de
  owner=(await user(A,()=>query('SELECT * FROM austa_get_my_business_cabinets()'))).rows.find(p=>p.id===ids.insurance);
  assert.equal(owner.verification_status,'verified');assert.equal(owner.official_status,'none');assert.equal(owner.review_reason,'Synthetic official evidence checked');
  assert.equal((await publicProfile(ids.insurance)).length,1);
+});
+
+test('owner receives one correction notification immediately, can repair draft, and cannot submit another business',async()=>{
+ const [app]=(await query('SELECT id FROM seller_verification_applications WHERE seller_profile_id=$1',[ids.moto])).rows;
+ const submit=uid=>user(uid,()=>query('SELECT austa_submit_business_for_check($1) result',[app.id])).then(r=>r.rows[0].result);
+ await assert.rejects(submit(B),{code:'42501'});
+ await assert.rejects(user(null,()=>query('SELECT austa_submit_business_for_check($1)',[app.id]),'anon'),{code:'42501'});
+ const failure=await submit(A);assert.equal(failure.status,'needs_correction');assert.match(failure.reason,/VÖEN/);
+ assert.equal((await submit(A)).status,'needs_correction');
+ let notifications=(await query("SELECT * FROM austa_private.user_notifications WHERE event_key LIKE $1",['business-verification:'+app.id+':%'])).rows;
+ assert.equal(notifications.length,1);assert.equal(notifications[0].owner_id,A);assert.equal(notifications[0].event_type,'seller_verification');assert.equal(notifications[0].target_path,'/account');assert.match(notifications[0].body,/VÖEN/);
+ assert.equal((await query('SELECT status FROM seller_verification_applications WHERE id=$1',[app.id])).rows[0].status,'draft');
+ await query("UPDATE seller_verification_applications SET tax_id='1234567890',legal_name='Synthetic legal name',representative_name='Synthetic agent',phone='0500000000',region='Bakı',address='Synthetic address' WHERE id=$1",[app.id]);
+ assert.match((await submit(A)).reason,/Sənəd faylı çatışmır/);
+ for(const kind of ['identity_document','tax_registration','business_registration']){
+  const storagePath=A+'/'+ids.moto+'/'+app.id+'/'+kind+'.pdf';
+  await query("INSERT INTO storage.objects(bucket_id,name) VALUES('seller-verification',$1)",[storagePath]);
+  await query("INSERT INTO seller_verification_documents(application_id,seller_profile_id,owner_id,document_type,storage_bucket,storage_path,mime_type,file_size) VALUES($1,$2,$3,$4,'seller-verification',$5,'application/pdf',200)",[app.id,ids.moto,A,kind,storagePath]);
+ }
+ assert.equal((await submit(A)).status,'submitted');assert.equal((await publicProfile(ids.moto)).length,0);
+ const row=(await user(A,()=>query('SELECT * FROM austa_get_my_business_cabinets()'))).rows.find(p=>p.id===ids.moto);
+ assert.equal(row.verification_status,'pending');assert.match(row.review_reason,/Rəsmi reyestr/);
+ notifications=(await query("SELECT * FROM austa_private.user_notifications WHERE event_key LIKE $1",['business-verification:'+app.id+':%'])).rows;
+ assert.equal(notifications.length,2);assert(notifications.every(n=>n.owner_id===A));
+ await assert.rejects(user(A,()=>query('SELECT * FROM austa_private.user_notifications')),{code:'42501'});
+});
+test('official admin decision emits one owner notification, not a public broadcast',async()=>{
+ for(const [sector,decision] of [['service','rejected'],['insurance','approved']]){
+  const [app]=(await query('SELECT id FROM seller_verification_applications WHERE seller_profile_id=$1',[ids[sector]])).rows;
+  const key='business-verification:'+app.id+':'+decision;
+  const rows=(await query('SELECT * FROM austa_private.user_notifications WHERE event_key=$1',[key])).rows;
+  assert.equal(rows.length,1);assert.equal(rows[0].owner_id,A);assert.equal(rows[0].event_type,'seller_verification');
+  assert.doesNotMatch(rows[0].body,/1234567890|Synthetic legal name/);
+ }
 });

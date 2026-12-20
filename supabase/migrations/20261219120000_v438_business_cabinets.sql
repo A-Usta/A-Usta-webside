@@ -53,6 +53,7 @@ END $$;
 CREATE TABLE private.austa_business_review_notes (
  application_id uuid PRIMARY KEY REFERENCES public.seller_verification_applications(id) ON DELETE CASCADE,
  precheck_reason text NOT NULL,
+ check_code text NOT NULL CHECK(check_code IN ('needs_correction','ready_for_registry','manual_review')),
  checked_at timestamptz NOT NULL DEFAULT now(),
  decision_reason text,
  decision_actor uuid
@@ -61,17 +62,22 @@ ALTER TABLE private.austa_business_review_notes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON private.austa_business_review_notes FROM PUBLIC,anon,authenticated;
 
 CREATE FUNCTION private.austa_business_precheck(p_application_id uuid)
-RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE a public.seller_verification_applications%ROWTYPE; missing text;
 BEGIN
  SELECT * INTO a FROM public.seller_verification_applications WHERE id=p_application_id;
  IF NOT FOUND OR a.applicant_type NOT IN ('legal_entity','individual_entrepreneur') THEN
-  RETURN 'Müraciətin hüquqi forması ayrıca yoxlanmalıdır.';
+  RETURN jsonb_build_object('code','manual_review','reason','Müraciətin hüquqi forması ayrıca yoxlanmalıdır.');
  END IF;
- IF a.tax_id IS NULL OR a.tax_id !~ '^[0-9]{10}$' OR nullif(btrim(a.legal_name),'') IS NULL
- OR nullif(btrim(a.representative_name),'') IS NULL OR nullif(btrim(a.phone),'') IS NULL
- OR nullif(btrim(a.address),'') IS NULL OR nullif(btrim(a.region),'') IS NULL THEN
-  RETURN 'Məcburi VÖEN, hüquqi ad və ya əlaqə məlumatı uyğun deyil. Admin yoxlaması tələb olunur.';
+ missing:=concat_ws(', ',
+ CASE WHEN a.tax_id IS NULL OR a.tax_id !~ '^[0-9]{10}$' THEN 'VÖEN (10 rəqəm)' END,
+ CASE WHEN nullif(btrim(a.legal_name),'') IS NULL THEN 'hüquqi ad' END,
+ CASE WHEN nullif(btrim(a.representative_name),'') IS NULL THEN 'nümayəndə' END,
+ CASE WHEN nullif(btrim(a.phone),'') IS NULL THEN 'telefon' END,
+ CASE WHEN nullif(btrim(a.address),'') IS NULL THEN 'ünvan' END,
+ CASE WHEN nullif(btrim(a.region),'') IS NULL THEN 'region' END);
+ IF missing<>'' THEN
+  RETURN jsonb_build_object('code','needs_correction','reason','Məcburi məlumat uyğun deyil: '||missing||'. Düzəldib yenidən göndərin.');
  END IF;
  SELECT string_agg(r.label,', ' ORDER BY r.label) INTO missing
  FROM (VALUES ('identity_document','şəxsiyyət sənədi'),('tax_registration','vergi qeydiyyatı'),('business_registration','biznes qeydiyyatı')) r(kind,label)
@@ -84,26 +90,76 @@ BEGIN
   AND d.mime_type IN ('image/jpeg','image/png','image/webp','application/pdf')
   AND d.file_size BETWEEN 1 AND 10485760
  );
- IF missing IS NOT NULL THEN RETURN 'Sənəd faylı çatışmır və ya texniki məlumatı uyğun deyil: '||missing||'. Admin yoxlaması tələb olunur.'; END IF;
- RETURN 'İlkin texniki yoxlama tamamlandı: tələb olunan məlumatlar və fayllar mövcuddur. Rəsmi reyestr və nümayəndə səlahiyyəti hələ təsdiqlənməyib; admin baxışı tələb olunur.';
+ IF missing IS NOT NULL THEN RETURN jsonb_build_object('code','needs_correction','reason','Sənəd faylı çatışmır və ya texniki məlumatı uyğun deyil: '||missing||'.'); END IF;
+ RETURN jsonb_build_object('code','ready_for_registry','reason','İlkin texniki yoxlama tamamlandı: tələb olunan məlumatlar və fayllar mövcuddur. Rəsmi reyestr və nümayəndə səlahiyyəti hələ təsdiqlənməyib; admin baxışı tələb olunur.');
 END $$;
 REVOKE ALL ON FUNCTION private.austa_business_precheck(uuid) FROM PUBLIC,anon,authenticated;
 
+-- A-USTA's existing private notification/outbox function persists in-app
+-- notifications and enqueues push only for the owner's registered devices.
+-- Keys are scoped per application and reason; client never supplies recipient.
+CREATE FUNCTION private.austa_notify_business_correction(p_application_id uuid,p_owner uuid,p_reason text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ PERFORM austa_private.enqueue_notification(p_owner,'business-verification:'||p_application_id::text||':correction:'||md5(p_reason),
+ 'seller_verification','Biznes məlumatlarını düzəldin',left(p_reason,240),'/account');
+END $$;
+REVOKE ALL ON FUNCTION private.austa_notify_business_correction(uuid,uuid,text) FROM PUBLIC,anon,authenticated;
+
 CREATE FUNCTION private.austa_record_business_precheck()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE check_result jsonb;
 BEGIN
- IF NEW.status='submitted' AND OLD.status IS DISTINCT FROM NEW.status
- AND NEW.applicant_type IN ('legal_entity','individual_entrepreneur')
- AND EXISTS(SELECT 1 FROM public.seller_profiles s WHERE s.id=NEW.seller_profile_id AND s.owner_id=NEW.owner_id AND s.business_type<>'usta') THEN
-  INSERT INTO private.austa_business_review_notes(application_id,precheck_reason)
-  VALUES(NEW.id,private.austa_business_precheck(NEW.id))
-  ON CONFLICT(application_id) DO NOTHING;
+ IF OLD.status IS NOT DISTINCT FROM NEW.status OR NEW.applicant_type NOT IN ('legal_entity','individual_entrepreneur')
+ OR NOT EXISTS(SELECT 1 FROM public.seller_profiles s WHERE s.id=NEW.seller_profile_id AND s.owner_id=NEW.owner_id AND s.business_type<>'usta') THEN RETURN NEW; END IF;
+ IF NEW.status='submitted' THEN
+  check_result:=private.austa_business_precheck(NEW.id);
+  INSERT INTO private.austa_business_review_notes(application_id,precheck_reason,check_code)
+  VALUES(NEW.id,check_result->>'reason',check_result->>'code')
+  ON CONFLICT(application_id) DO UPDATE SET precheck_reason=excluded.precheck_reason,check_code=excluded.check_code,checked_at=now();
+  IF check_result->>'code'='needs_correction' THEN
+   PERFORM private.austa_notify_business_correction(NEW.id,NEW.owner_id,check_result->>'reason');
+  END IF;
+ ELSIF NEW.status='approved' THEN
+  PERFORM austa_private.enqueue_notification(NEW.owner_id,'business-verification:'||NEW.id::text||':approved','seller_verification',
+   'Biznesiniz təsdiqləndi','Biznes kabinetinizdən elanlarınızı yerləşdirə və idarə edə bilərsiniz.','/account');
+ ELSIF NEW.status='rejected' THEN
+  PERFORM austa_private.enqueue_notification(NEW.owner_id,'business-verification:'||NEW.id::text||':rejected','seller_verification',
+   'Biznes müraciəti təsdiqlənmədi','Qərarın səbəbini biznes kabinetinizdə oxuyun və məlumatları düzəldərək yenidən göndərin.','/account');
  END IF;
  RETURN NEW;
 END $$;
 REVOKE ALL ON FUNCTION private.austa_record_business_precheck() FROM PUBLIC,anon,authenticated;
 CREATE TRIGGER austa_record_business_precheck AFTER UPDATE OF status ON public.seller_verification_applications
  FOR EACH ROW EXECUTE FUNCTION private.austa_record_business_precheck();
+
+-- Owner-safe submit: deterministic technical mismatches are returned as
+-- actionable correction requests, with one private notification. Draft remains
+-- editable. No official verification or seller eligibility change on failure.
+CREATE FUNCTION public.austa_submit_business_for_check(p_application_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE actor uuid:=auth.uid(); app public.seller_verification_applications%ROWTYPE; check_result jsonb;
+BEGIN
+ IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+ SELECT a.* INTO app FROM public.seller_verification_applications a JOIN public.seller_profiles s
+ ON s.id=a.seller_profile_id AND s.owner_id=a.owner_id
+ WHERE a.id=p_application_id AND a.owner_id=actor AND a.status='draft'
+ AND a.applicant_type IN ('legal_entity','individual_entrepreneur') AND s.business_type<>'usta'
+ AND s.status='pending' AND s.verification_status IN ('unverified','rejected') FOR UPDATE OF a;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Müraciət əlçatan deyil.' USING ERRCODE='42501'; END IF;
+ check_result:=private.austa_business_precheck(app.id);
+ IF check_result->>'code'<>'ready_for_registry' THEN
+  INSERT INTO private.austa_business_review_notes(application_id,precheck_reason,check_code)
+  VALUES(app.id,check_result->>'reason',check_result->>'code')
+  ON CONFLICT(application_id) DO UPDATE SET precheck_reason=excluded.precheck_reason,check_code=excluded.check_code,checked_at=now();
+  IF check_result->>'code'='needs_correction' THEN PERFORM private.austa_notify_business_correction(app.id,actor,check_result->>'reason'); END IF;
+  RETURN jsonb_build_object('status','needs_correction','application_id',app.id,'reason',check_result->>'reason');
+ END IF;
+ PERFORM public.submit_seller_verification_application(app.id);
+ RETURN jsonb_build_object('status','submitted','application_id',app.id,'reason',check_result->>'reason');
+END $$;
+REVOKE ALL ON FUNCTION public.austa_submit_business_for_check(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.austa_submit_business_for_check(uuid) TO authenticated;
 
 -- Admin inspection: scoped to genuine active-admin sessions. No public KYC access.
 CREATE FUNCTION public.austa_admin_business_review_queue(p_status text DEFAULT 'pending',p_offset integer DEFAULT 0)
@@ -133,7 +189,7 @@ END $$;
 -- audited RPC. A stale admin screen cannot decide a newer resubmission.
 CREATE FUNCTION public.austa_admin_business_decision(p_application_id uuid,p_decision text,p_reason text DEFAULT '')
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE actor uuid:=auth.uid(); sid uuid; latest uuid; app_status text; reason text:=btrim(coalesce(p_reason,'')); result jsonb;
+DECLARE actor uuid:=auth.uid(); sid uuid; latest uuid; app_status text; reason text:=btrim(coalesce(p_reason,'')); result jsonb; check_result jsonb;
 BEGIN
  IF actor IS NULL OR NOT EXISTS(SELECT 1 FROM public.profiles p WHERE p.id=actor AND p.role='admin' AND p.is_active IS TRUE) THEN
   RAISE EXCEPTION 'Admin icazəsi yoxdur.' USING ERRCODE='42501';
@@ -150,13 +206,14 @@ BEGIN
  WHERE a.seller_profile_id=sid AND a.status IN ('submitted','under_review')
  ORDER BY a.submitted_at DESC NULLS LAST,a.created_at DESC,a.id DESC LIMIT 1 FOR UPDATE;
  IF latest IS DISTINCT FROM p_application_id THEN RAISE EXCEPTION 'Müraciət dəyişib. Siyahını yeniləyin.' USING ERRCODE='40001'; END IF;
- INSERT INTO private.austa_business_review_notes(application_id,precheck_reason)
- VALUES(p_application_id,private.austa_business_precheck(p_application_id)) ON CONFLICT(application_id) DO NOTHING;
+ check_result:=private.austa_business_precheck(p_application_id);
+ INSERT INTO private.austa_business_review_notes(application_id,precheck_reason,check_code)
+ VALUES(p_application_id,check_result->>'reason',check_result->>'code') ON CONFLICT(application_id) DO UPDATE SET precheck_reason=excluded.precheck_reason,check_code=excluded.check_code,checked_at=now();
  IF p_decision='start' THEN
   IF app_status<>'submitted' THEN RAISE EXCEPTION 'Müraciət artıq baxışdadır.' USING ERRCODE='40001'; END IF;
   result:=public.admin_start_seller_verification_review(p_application_id);
  ELSIF p_decision='approve' THEN
-  IF private.austa_business_precheck(p_application_id) NOT LIKE 'İlkin texniki yoxlama tamamlandı:%' THEN
+  IF check_result->>'code'<>'ready_for_registry' THEN
    RAISE EXCEPTION 'Tələb olunan sənədlər və məlumatlar tamamlanmadan təsdiq verilə bilməz.' USING ERRCODE='22023';
   END IF;
   result:=public.admin_review_seller_profile(sid,'approve');

@@ -14,3 +14,13 @@ test('web and mobile owner cabinets display the recorded decision reason',()=>{
  assert.match(read('assets/marketplace/business-cabinet.js'),/p\.review_reason\?[^\n]*esc\(p\.review_reason\)/);
  assert.match(read('mobile/src/components/BusinessCabinet.tsx'),/selected\.review_reason\?<Text[^>]*>\{selected\.review_reason\}/);
 });
+test('business submission uses server decision and presents correction reason without falsely approving it',()=>{
+ assert.match(loader,/austa_submit_business_for_check/);
+ assert.match(loader,/result\.status==='needs_correction'/);
+ assert.match(loader,/s\.message=result\.reason/);
+ const sql=read('supabase/migrations/20261219120000_v438_business_cabinets.sql');
+ assert.match(sql,/austa_private\.enqueue_notification\(p_owner/);
+ assert.match(sql,/'seller_verification','Biznes məlumatlarını düzəldin'/);
+ assert.match(sql,/a\.owner_id=actor AND a\.status='draft'/);
+ assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.austa_submit_business_for_check\(uuid\) TO authenticated/);
+});

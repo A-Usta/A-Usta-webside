@@ -136,7 +136,12 @@ async function action(s,name,control){
     }
     if(name==='upload'){await upload(s,file,documentType);return;}
     if(name==='delete'){const doc=s.docs.find(d=>d.id===control.dataset.svDocument);if(!doc)throw new Error('Sənəd tapılmadı.');if(!window.confirm('Sənədi silmək istəyirsiniz?'))return;try{await deleteDocument(s,doc);}finally{s.needsRefresh=true;}return;}
-    if(name==='submit'){await readState(s);await ensureDraft(s);checkDocuments(s);await rpc(s,'submit_seller_verification_application',{p_application_id:selected(s).id});return;}
+    if(name==='submit'){await readState(s);const app=await ensureDraft(s);if(pendingCleanup(s))throw new Error('Əvvəl uğursuz fayl təmizlənməsini tamamlayın.');
+      if(profile(s)?.business_type!=='usta'&&['legal_entity','individual_entrepreneur'].includes(app.applicant_type)){
+       const result=await rpc(s,'austa_submit_business_for_check',{p_application_id:app.id});
+       if(result?.application_id!==app.id||!['submitted','needs_correction'].includes(result?.status))throw new Error('Yoxlama cavabı təsdiqlənmədi.');
+       if(result.status==='needs_correction'){s.step=2;s.message=result.reason||'Biznes məlumatlarını düzəldin. Bildirişlərə baxın.';}
+      }else{checkDocuments(s);await rpc(s,'submit_seller_verification_application',{p_application_id:app.id});}return;}
     if(name==='cancel'){
       if(!window.confirm('Qaralamanı və ona aid sənədləri ləğv etmək istəyirsiniz?'))return;
       await readState(s);await ensureDraft(s);if(pendingCleanup(s))throw new Error('Əvvəl uğursuz fayl təmizlənməsini tamamlayın.');
