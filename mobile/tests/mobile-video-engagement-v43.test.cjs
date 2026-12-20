@@ -59,7 +59,9 @@ test('listing marketplace cards use four-to-three imagery and detail exposes fre
   assert.match(detail, /accessibilityLabel="Satıcıya mesaj göndər"/);
   assert.match(detail, /sendSellerQuestion\(message\.trim\(\)\)/);
   assert.match(detail, /p_client_message_id:requestId/);
-  assert.match(detail, /const sellerQuestions=item\._category/);
+  assert.match(detail, /const sellerQuestions=\(item\._category==='cars'\|\|item\._category==='dealer'\)\?/);
+  assert.match(detail, /sellerQuestions\.map\(question=>/);
+  assert.match(detail, /item\._category==='insurance'\?\[[^\]]*'Bu sığorta hansı halları əhatə edir\?'/);
 });
 
 test('promotions rank only after start and before expiry in all marketplace queries', () => {

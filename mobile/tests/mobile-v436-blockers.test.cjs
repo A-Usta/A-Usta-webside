@@ -56,7 +56,12 @@ test('all 17 category forms expose the newly reconciled public address and provi
   for (const field of ['address','price_policy','part_name','original_paint']) assert.match(screen + read('src/lib/listing-form-options.ts'), new RegExp(field));
   assert.match(screen, /vehicle:\[[^\]]*'address'/s);
   assert.match(screen, /service_provider:\[[^\]]*'address'/s);
-  assert.match(screen, /auto_dealer:\[[^\]]*'address'/s);
+  // Address is still collected and persisted, but only the company panel displays it for a business offer.
+  assert.match(screen, /const commonFields:[^=]*=\[[^\n]*\['address','Tam ünvan'\]/);
+  assert.match(screen, /return \{\.\.\.common,dealer_name:values\.title\.trim\(\)[^\n]*address:values\.address/);
+  const dealerSpecs=screen.match(/auto_dealer:\[([^\]]*)\]/)?.[1];
+  assert.ok(dealerSpecs);assert.doesNotMatch(dealerSpecs, /'address'|'dealer_name'|'working_hours'/);
+  assert.match(screen, /companyDetailKeys=new Set\(\[[^\]]*'address'/);
   assert.match(screen, /Object\.entries\(item\.details\|\|\{\}\)/);
   assert.match(screen, /data\.damage_condition&&typeof data\.damage_condition==='object'/);
   const labelsBlock=screen.slice(screen.indexOf('const DETAIL_LABELS'),screen.indexOf('function displayDetailValue'));

@@ -17,7 +17,11 @@ test('all 17 active categories expose a listing form and a generic public detail
   assert.match(screen, /Object\.entries\(item\.details\|\|\{\}\)/);
   assert.match(screen, /DETAIL_LABELS\[key\]\|\|`Əlavə məlumat/);
   assert.match(screen, /service_provider:\['title','name','specialty','services','about','experience','working_hours','message_contact','price','address'\]/);
-  assert.match(screen, /auto_dealer:\['dealer_name','contact_name','brands','vehicle_condition','working_hours','about','address','credit_available','leasing_available','barter_available','delivery_available'\]/);
+  // Dealer offers now show product specifications; the company's dossier belongs to the seller panel.
+  assert.match(screen, /auto_dealer:\['brand','model','year','engine_volume','mileage','vehicle_condition','credit_available','leasing_available','barter_available','delivery_available'\]/);
+  assert.match(screen, /companyDetailKeys=new Set\(\[[^\]]*'dealer_name'[^\]]*'brands'[^\]]*'working_hours'[^\]]*'address'/);
+  assert.match(screen, /filter\(key=>!business\|\|!companyDetailKeys\.has\(key\)\)/);
+  assert.match(payloadSource, /dealer_name:values\.title\.trim\(\)[^\n]*address:values\.address[^\n]*working_hours:values\.working_hours/);
   for (const [key, fields] of Object.entries({
     leasing: ['company_name','tax_id','legal_name','email','website','city','service_area','vehicle_categories','vehicle_condition','customer_types','minimum_down_payment','minimum_term','maximum_term','rate','interest_type','currency','minimum_financing','maximum_financing','guarantor_required','income_proof_required','required_documents','terms','license_reference','license_disclosure'],
     insurance: ['company_name','tax_id','email','website','city','service_area','insurance_types','coverage','franchise','contract_months','payment_methods','installments_available','online_application','claims_support','repair_network','exclusions','license_reference','license_disclosure'],
