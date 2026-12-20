@@ -279,4 +279,155 @@ REVOKE ALL ON FUNCTION public.austa_create_business_cabinet(text,text,text),
 GRANT EXECUTE ON FUNCTION public.austa_create_business_cabinet(text,text,text),
  public.austa_get_my_business_cabinets(),public.austa_save_business_cabinet(uuid,text,text,text,text,boolean) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.austa_get_public_business_cabinet(uuid) TO anon,authenticated;
+-- V4.38 professional service providers: a single private KYC application per
+-- identity; service roles are never granted by a client or format-only check.
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM storage.buckets WHERE id='austa-kyc' AND public IS FALSE) THEN
+  RAISE EXCEPTION 'Private provider KYC bucket required';
+ END IF;
+END $$;
+UPDATE storage.buckets SET file_size_limit=least(coalesce(file_size_limit,10485760),10485760),
+ allowed_mime_types=CASE WHEN allowed_mime_types IS NULL THEN ARRAY['image/jpeg','image/png','image/webp']::text[]
+ ELSE ARRAY(SELECT mime FROM unnest(allowed_mime_types) mime WHERE mime IN ('image/jpeg','image/png','image/webp')) END
+WHERE id='austa-kyc';
+CREATE FUNCTION public.austa_submit_my_service_provider(
+ p_role text,p_name text,p_phone text,p_fin text,p_experience text,
+ p_sector text,p_region text,p_address text,p_document_path text
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE actor uuid:=auth.uid(); old_row public.provider_profiles%ROWTYPE; result jsonb;
+BEGIN
+ IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+ IF p_role IS NULL OR p_role NOT IN ('mechanic','tow','cargo')
+ OR p_phone IS NULL OR p_phone !~ '^\+994[0-9]{9}$'
+ OR p_fin IS NULL OR upper(btrim(p_fin)) !~ '^[A-Z0-9]{7}$'
+ OR EXISTS(SELECT 1 FROM unnest(ARRAY[p_name,p_experience,p_sector,p_region,p_address]) value WHERE value IS NULL OR length(btrim(value)) NOT BETWEEN 1 AND 200)
+ OR p_document_path IS NULL OR p_document_path !~ ('^'||actor::text||'/[0-9a-f-]{36}\.(jpg|png|webp)$')
+ OR NOT EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='austa-kyc' AND name=p_document_path
+ AND metadata->>'mimetype' IN ('image/jpeg','image/png','image/webp')
+ AND CASE WHEN metadata->>'size' ~ '^[0-9]{1,8}$' THEN (metadata->>'size')::integer END BETWEEN 1 AND 10485760) THEN
+  RAISE EXCEPTION 'Invalid provider registration or missing private document' USING ERRCODE='22023';
+ END IF;
+ -- Serializes new submissions; the same row lock is used by admin review.
+ PERFORM pg_advisory_xact_lock(hashtextextended(actor::text||':provider-kyc',0));
+ SELECT * INTO old_row FROM public.provider_profiles WHERE user_id=actor FOR UPDATE;
+ IF FOUND AND (old_row.kyc_status='approved' OR (old_row.kyc_status='pending' AND old_row.id_document_path IS NOT NULL AND old_row.auto_check_status<>'failed')) THEN
+  RAISE EXCEPTION 'Application already submitted or approved' USING ERRCODE='40001';
+ END IF;
+ UPDATE public.profiles SET full_name=btrim(p_name),phone=p_phone,region=btrim(p_region),updated_at=now()
+ WHERE id=actor AND is_active IS TRUE AND role IN ('customer',p_role)
+ AND (phone_verified IS NOT TRUE OR phone=p_phone);
+ IF NOT FOUND THEN RAISE EXCEPTION 'Active compatible account required' USING ERRCODE='42501'; END IF;
+ INSERT INTO public.provider_profiles(user_id,requested_role,fin_code,experience,sector,region,address,id_document_path,kyc_status,auto_check_status,updated_at)
+ VALUES(actor,p_role,upper(btrim(p_fin)),btrim(p_experience),btrim(p_sector),btrim(p_region),btrim(p_address),p_document_path,'pending','pending',now())
+ ON CONFLICT(user_id) DO UPDATE SET requested_role=excluded.requested_role,fin_code=excluded.fin_code,
+ experience=excluded.experience,sector=excluded.sector,region=excluded.region,address=excluded.address,
+ id_document_path=excluded.id_document_path,kyc_status='pending',auto_check_status='pending',
+ auto_check_reason=NULL,auto_checked_at=NULL,reviewed_by=NULL,reviewed_at=NULL,rejection_reason=NULL,updated_at=now();
+ result:=public.run_provider_auto_check(actor);
+ IF result->>'status'='failed' THEN
+  PERFORM austa_private.enqueue_notification(actor,'provider-kyc:correction:'||p_document_path,'seller_verification','Peşəkar müraciəti düzəldin',left(coalesce(result->>'reason','Müraciət məlumatlarını yoxlayın.'),240),'/account');
+ END IF;
+ RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION public.austa_submit_my_service_provider(text,text,text,text,text,text,text,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.austa_submit_my_service_provider(text,text,text,text,text,text,text,text,text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.run_provider_auto_check(uuid) FROM PUBLIC,anon,authenticated;
+-- Old clients must not alter KYC evidence or decision fields during review.
+REVOKE INSERT,UPDATE,DELETE ON public.provider_profiles FROM PUBLIC,anon,authenticated;
+-- Also remove column-level grants if present, as table-level REVOKE is not sufficient.
+REVOKE INSERT(user_id,requested_role,fin_code,id_document_path,kyc_status,created_at,updated_at,experience,sector,region,address,reviewed_by,reviewed_at,rejection_reason,auto_check_status,auto_check_reason,auto_checked_at),
+ UPDATE(user_id,requested_role,fin_code,id_document_path,kyc_status,created_at,updated_at,experience,sector,region,address,reviewed_by,reviewed_at,rejection_reason,auto_check_status,auto_check_reason,auto_checked_at)
+ ON public.provider_profiles FROM PUBLIC,anon,authenticated;
+-- Dedicated non-login role, limited to changing a profile's role as part of an
+-- authenticated admin review. No client can assume this role or call its helper.
+CREATE ROLE austa_kyc_role_writer NOLOGIN NOINHERIT;
+GRANT austa_kyc_role_writer TO CURRENT_USER;
+GRANT USAGE ON SCHEMA public,private TO austa_kyc_role_writer;
+GRANT SELECT(id,role,is_active),UPDATE(role,updated_at) ON public.profiles TO austa_kyc_role_writer;
+CREATE POLICY austa_kyc_role_writer_select ON public.profiles FOR SELECT TO austa_kyc_role_writer USING(true);
+CREATE POLICY austa_kyc_role_writer_update ON public.profiles FOR UPDATE TO austa_kyc_role_writer USING(true) WITH CHECK(true);
+-- These existing triggers blocked even the authenticated admin's privileged RPC.
+-- SECURITY INVOKER preserves the true executing role, not the trigger owner.
+CREATE OR REPLACE FUNCTION public.austa_protect_profile_security_fields() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+BEGIN
+ IF current_user='austa_kyc_role_writer' THEN
+  IF NEW.role NOT IN ('mechanic','tow','cargo','shop') OR NEW.is_active IS DISTINCT FROM OLD.is_active OR NEW.phone_verified IS DISTINCT FROM OLD.phone_verified THEN
+   RAISE EXCEPTION 'Invalid privileged KYC role change';
+  END IF;
+  RETURN NEW;
+ END IF;
+ IF auth.uid() IS NOT NULL THEN
+  IF NEW.role IS DISTINCT FROM OLD.role THEN RAISE EXCEPTION 'A-USTA SECURITY: role frontend tərəfindən dəyişdirilə bilməz.'; END IF;
+  IF NEW.is_active IS DISTINCT FROM OLD.is_active THEN RAISE EXCEPTION 'A-USTA SECURITY: is_active frontend tərəfindən dəyişdirilə bilməz.'; END IF;
+  IF NEW.phone_verified IS DISTINCT FROM OLD.phone_verified THEN RAISE EXCEPTION 'A-USTA SECURITY: phone_verified frontend tərəfindən dəyişdirilə bilməz.'; END IF;
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE OR REPLACE FUNCTION private.prevent_profile_role_change() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+BEGIN
+ IF current_user='austa_kyc_role_writer' THEN
+  IF TG_OP<>'UPDATE' OR NEW.role NOT IN ('mechanic','tow','cargo','shop') OR NEW.is_active IS DISTINCT FROM OLD.is_active THEN
+   RAISE EXCEPTION 'Invalid privileged KYC role change';
+  END IF;
+  RETURN NEW;
+ END IF;
+ IF auth.uid() IS NOT NULL THEN
+  IF TG_OP='INSERT' THEN
+   IF NEW.role='admin' THEN RAISE EXCEPTION 'Admin role cannot be assigned by a client'; END IF;
+  ELSIF TG_OP='UPDATE' THEN
+   IF NEW.role IS DISTINCT FROM OLD.role OR NEW.is_active IS DISTINCT FROM OLD.is_active THEN
+    RAISE EXCEPTION 'Role and active status cannot be changed by a client';
+   END IF;
+  END IF;
+ END IF;
+ IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.austa_protect_profile_security_fields(),private.prevent_profile_role_change() FROM PUBLIC,anon,authenticated;
+CREATE FUNCTION private.austa_apply_reviewed_provider_role(p_user_id uuid,p_role text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF p_role IS NULL OR p_role NOT IN ('mechanic','tow','cargo','shop') THEN RAISE EXCEPTION 'Invalid service role' USING ERRCODE='22023'; END IF;
+ UPDATE public.profiles SET role=p_role,updated_at=now()
+ WHERE id=p_user_id AND is_active IS TRUE AND role IN ('customer',p_role);
+ IF NOT FOUND THEN RAISE EXCEPTION 'Active compatible account required' USING ERRCODE='42501'; END IF;
+END $$;
+-- The new role must have CREATE only while taking ownership of the narrow helper.
+GRANT CREATE ON SCHEMA private TO austa_kyc_role_writer;
+ALTER FUNCTION private.austa_apply_reviewed_provider_role(uuid,text) OWNER TO austa_kyc_role_writer;
+REVOKE CREATE ON SCHEMA private FROM austa_kyc_role_writer;
+REVOKE ALL ON FUNCTION private.austa_apply_reviewed_provider_role(uuid,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION private.austa_apply_reviewed_provider_role(uuid,text) TO CURRENT_USER;
+
+CREATE OR REPLACE FUNCTION public.admin_review_provider_kyc(p_user_id uuid,p_decision text,p_rejection_reason text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE actor uuid:=auth.uid(); r public.provider_profiles%ROWTYPE; reason text; verdict text;
+BEGIN
+ IF actor IS NULL OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=actor AND role='admin' AND is_active IS TRUE) THEN
+  RAISE EXCEPTION 'Admin permission required' USING ERRCODE='42501';
+ END IF;
+ SELECT * INTO r FROM public.provider_profiles WHERE user_id=p_user_id FOR UPDATE;
+ IF NOT FOUND OR r.kyc_status<>'pending' THEN RAISE EXCEPTION 'Pending application required' USING ERRCODE='40001'; END IF;
+ IF p_decision='approve' THEN
+  IF r.requested_role NOT IN ('mechanic','tow','cargo','shop') OR r.auto_check_status NOT IN ('passed','manual_review')
+  OR r.id_document_path IS NULL OR NOT starts_with(r.id_document_path,p_user_id::text||'/')
+  OR NOT EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='austa-kyc' AND name=r.id_document_path) THEN
+   RAISE EXCEPTION 'Technical check and private identity document required' USING ERRCODE='22023';
+  END IF;
+  PERFORM private.austa_apply_reviewed_provider_role(p_user_id,r.requested_role);
+  verdict:='approved'; reason:='Peşəkar hesabınız təsdiqləndi. Gələn sifarişləri idarə edə bilərsiniz.';
+ ELSIF p_decision='reject' THEN
+  IF p_rejection_reason IS NULL OR length(btrim(p_rejection_reason)) NOT BETWEEN 1 AND 500 THEN RAISE EXCEPTION 'Rejection reason required' USING ERRCODE='22023'; END IF;
+  verdict:='rejected'; reason:=btrim(p_rejection_reason);
+ ELSE RAISE EXCEPTION 'Invalid decision' USING ERRCODE='22023'; END IF;
+ UPDATE public.provider_profiles SET kyc_status=verdict,reviewed_by=actor,reviewed_at=now(),
+ rejection_reason=CASE WHEN verdict='rejected' THEN reason END,updated_at=now() WHERE user_id=p_user_id;
+ PERFORM austa_private.enqueue_notification(p_user_id,'provider-kyc:decision:'||extract(epoch from r.updated_at)::text||':'||verdict,'seller_verification',
+ CASE WHEN verdict='approved' THEN 'Peşəkar hesab təsdiqləndi' ELSE 'Peşəkar hesab müraciətinə imtina' END,left(reason,240),'/account');
+ RETURN jsonb_build_object('success',true,'decision',verdict,'user_id',p_user_id,'role',r.requested_role);
+END $$;
+REVOKE ALL ON FUNCTION public.admin_review_provider_kyc(uuid,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_review_provider_kyc(uuid,text,text) TO authenticated;
 COMMIT;

@@ -40,7 +40,7 @@ async function loadBatch(state){
     const sb=window.AUSTA_SUPABASE,api=window.AUSTA_V151_MARKETPLACE;
     if(!sb?.from||!api?.hydrateVehicleCardMedia||!api?.vehicleCardHtml)throw new Error('Elanlar hazırda yüklənmir.');
     let query=sb.from('austa_public_listing_feed').select('*',{count:'exact'})
-      .eq('payload->>seller_profile_id',state.id)
+      .eq('payload->>seller_profile_id',state.id).eq('status','active')
       .order('sort_bucket',{ascending:true}).order('sort_at',{ascending:false}).order('source',{ascending:true}).order('id',{ascending:false})
       .range(state.offset,state.offset+BATCH_SIZE);
     if(state.listingType!=='all')query=query.eq('category',state.listingType==='rent'?'rent':'cars');

@@ -3,7 +3,7 @@ const {PGlite}=require('@electric-sql/pglite');
 const root=path.resolve(__dirname,'../..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
 let db,ids={};
-async function user(uid,fn,role='authenticated'){await db.exec('SET ROLE '+role);await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[uid||'']);try{return await fn();}finally{await db.exec('RESET ROLE');}}
+async function user(uid,fn,role='authenticated'){await db.exec('SET ROLE '+role);await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[uid||'']);try{return await fn();}finally{await db.exec('RESET ROLE');await db.query("SELECT set_config('request.jwt.claim.sub','',false)");}}
 const query=(sql,args=[])=>db.query(sql,args),create=(uid,sector)=>user(uid,()=>query("SELECT * FROM austa_create_business_cabinet($1,'Synthetic company','legal_entity')",[sector])).then(r=>r.rows[0]);
 const save=(uid,id,sector,consent)=>user(uid,()=>query("SELECT austa_save_business_cabinet($1,$2,'Public description','Public address','09:00–18:00',$3)",[id,sector,consent]));
 const publicProfile=id=>user(null,()=>query('SELECT * FROM austa_get_public_business_cabinet($1)',[id]),'anon').then(r=>r.rows);
@@ -11,7 +11,7 @@ before(async()=>{db=new PGlite();await db.exec(read('tests/db/fixtures/pre-p12a-
  CREATE TABLE austa_private.user_notifications(id uuid DEFAULT gen_random_uuid(),owner_id uuid,event_key text,event_type text,title text,body text,target_path text,UNIQUE(owner_id,event_key),CHECK(length(body) BETWEEN 1 AND 240));
  CREATE FUNCTION austa_private.enqueue_notification(p_owner uuid,p_event_key text,p_type text,p_title text,p_body text,p_path text) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE n uuid; BEGIN INSERT INTO austa_private.user_notifications(owner_id,event_key,event_type,title,body,target_path) VALUES(p_owner,p_event_key,p_type,p_title,p_body,p_path) ON CONFLICT(owner_id,event_key) DO NOTHING RETURNING id INTO n; RETURN n; END $$;
  REVOKE ALL ON FUNCTION austa_private.enqueue_notification(uuid,text,text,text,text,text) FROM PUBLIC,anon,authenticated;
- CREATE FUNCTION public.submit_seller_verification_application(p_application_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE sid uuid; BEGIN UPDATE public.seller_verification_applications SET status='submitted',submitted_at=now() WHERE id=p_application_id AND owner_id=auth.uid() AND status='draft' RETURNING seller_profile_id INTO sid; IF sid IS NULL THEN RAISE EXCEPTION 'Invalid draft'; END IF; UPDATE public.seller_profiles SET status='pending',verification_status='pending' WHERE id=sid; END $$;`); /* Synthetic local models of hosted submit and bound outbox; not deployed. */ await db.exec(read('supabase/migrations/20261219120000_v438_business_cabinets.sql'));});
+ CREATE FUNCTION public.submit_seller_verification_application(p_application_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE sid uuid; BEGIN UPDATE public.seller_verification_applications SET status='submitted',submitted_at=now() WHERE id=p_application_id AND owner_id=auth.uid() AND status='draft' RETURNING seller_profile_id INTO sid; IF sid IS NULL THEN RAISE EXCEPTION 'Invalid draft'; END IF; UPDATE public.seller_profiles SET status='pending',verification_status='pending' WHERE id=sid; END $$;`); /* Synthetic local models of hosted submit and bound outbox; not deployed. */ await db.exec(read('tests/db/fixtures/pre-v438-provider-kyc.sql'));await db.exec(read('supabase/migrations/20261219120000_v438_business_cabinets.sql'));});
 after(async()=>db?.close());
 test('all seven businesses can have independent private pending cabinets; no self-verification',async()=>{
  for(const sector of ['dealer','rent','service','moto','leasing','insurance','sober_driver']){const r=await create(A,sector);ids[sector]=r.seller_profile_id;assert.ok(r.application_id);assert.equal((await publicProfile(r.seller_profile_id)).length,0);}
@@ -108,4 +108,42 @@ test('official admin decision emits one owner notification, not a public broadca
   assert.equal(rows.length,1);assert.equal(rows[0].owner_id,A);assert.equal(rows[0].event_type,'seller_verification');
   assert.doesNotMatch(rows[0].body,/1234567890|Synthetic legal name/);
  }
+});
+
+test('professional registration and admin review: three distinct service roles, rejection reason, no client activation',async()=>{
+ const [bucket]=(await query("SELECT public,file_size_limit,allowed_mime_types FROM storage.buckets WHERE id='austa-kyc'")).rows;assert.equal(bucket.public,false);assert.equal(Number(bucket.file_size_limit),10485760);assert.deepEqual(bucket.allowed_mime_types,['image/jpeg','image/png','image/webp']);
+ const cases=[['mechanic','44444444-4444-4444-8444-444444444444','A123456'],['tow','55555555-5555-4555-8555-555555555555','B123456'],['cargo','66666666-6666-4666-8666-666666666666','C123456']];
+ const submit=(id,role,fin,doc)=>user(id,()=>query("SELECT austa_submit_my_service_provider($1,'Synthetic applicant','+994500000001',$2,'4 il','Synthetic sector','Bakı','Synthetic address',$3) AS result",[role,fin,doc]));
+ const decide=(actor,id,decision,reason)=>user(actor,()=>query('SELECT admin_review_provider_kyc($1,$2,$3) AS result',[id,decision,reason]));
+ for(const [role,id,fin] of cases){
+  await query("INSERT INTO profiles(id,role,is_active) VALUES($1,'customer',true)",[id]);
+  const doc=id+'/11111111-2222-4333-8444-555555555555.jpg';
+  await assert.rejects(submit(id,role,fin,doc),{code:'22023'});
+  await query("INSERT INTO storage.objects(bucket_id,name,metadata) VALUES('austa-kyc',$1,jsonb_build_object('size',4096,'mimetype','image/jpeg'))",[doc]);
+  await assert.rejects(submit(id,'admin',fin,doc),{code:'22023'});
+  assert.equal((await submit(id,role,fin,doc)).rows[0].result.status,'passed');
+  assert.equal((await query('SELECT role FROM profiles WHERE id=$1',[id])).rows[0].role,'customer');
+  await assert.rejects(user(id,()=>query("UPDATE provider_profiles SET kyc_status='approved' WHERE user_id=$1",[id])),{code:'42501'});
+  await assert.rejects(user(id,()=>query("UPDATE profiles SET role='admin' WHERE id=$1",[id])));
+  await assert.rejects(decide(id,id,'approve',null),{code:'42501'});
+  await assert.rejects(submit(id,role,fin,doc),{code:'40001'});
+  if(role==='tow'){
+   await assert.rejects(decide(ADMIN,id,'reject',''),{code:'22023'});
+   await decide(ADMIN,id,'reject','Sənəd aydın deyil');
+   assert.equal((await query('SELECT rejection_reason FROM provider_profiles WHERE user_id=$1',[id])).rows[0].rejection_reason,'Sənəd aydın deyil');
+   const doc2=id+'/22222222-2222-4333-8444-555555555555.jpg';
+   await query("INSERT INTO storage.objects(bucket_id,name,metadata) VALUES('austa-kyc',$1,jsonb_build_object('size',4096,'mimetype','image/jpeg'))",[doc2]);
+   assert.equal((await submit(id,role,fin,doc2)).rows[0].result.status,'passed');
+  }
+  await decide(ADMIN,id,'approve',null);
+  assert.equal((await query('SELECT role FROM profiles WHERE id=$1',[id])).rows[0].role,role);
+  assert.equal((await query('SELECT kyc_status FROM provider_profiles WHERE user_id=$1',[id])).rows[0].kyc_status,'approved');
+  assert.equal((await query("SELECT COUNT(*)::int n FROM austa_private.user_notifications WHERE owner_id=$1 AND event_key LIKE 'provider-kyc:decision:%'",[id])).rows[0].n,role==='tow'?2:1);
+  await assert.rejects(decide(ADMIN,id,'approve',null),{code:'40001'});
+  await assert.rejects(submit(id,role,fin,doc),{code:'40001'});
+  await assert.rejects(user(B,()=>query('SELECT private.austa_apply_reviewed_provider_role($1,$2)',[B,role])),{code:'42501'});
+  assert.equal((await user(B,()=>query('SELECT user_id FROM provider_profiles WHERE user_id=$1',[id]))).rows.length,0);
+ }
+ assert.equal((await query("SELECT pg_has_role('authenticated','austa_kyc_role_writer','MEMBER') AS can_assume")).rows[0].can_assume,false);
+ assert.equal((await query("SELECT has_function_privilege('anon','public.austa_submit_my_service_provider(text,text,text,text,text,text,text,text,text)','EXECUTE') AS allowed")).rows[0].allowed,false);
 });
