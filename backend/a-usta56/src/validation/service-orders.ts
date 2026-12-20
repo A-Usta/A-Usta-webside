@@ -52,19 +52,21 @@ export function serviceOrderInputError(route: string, method: string, body: unkn
   const complete = route.endsWith("/complete");
   const location = route === "/provider/location";
   const offer = route.endsWith("/price-offer");
-  const numeric = create ? ["latitude","longitude","estimated_price_min","estimated_price_max"] : assignment ? ["distance_km"] : complete ? ["final_price"] : location ? ["latitude","longitude"] : offer ? ["proposed_price"] : [];
+  const numeric = create ? ["latitude","longitude","estimated_price_min","estimated_price_max","pricing_quantity"] : assignment ? ["distance_km"] : complete ? ["final_price"] : location ? ["latitude","longitude"] : offer ? ["proposed_price"] : [];
   for (const key of numeric) {
     const value = b[key], required = location || offer;
     if (absent(value)) { if (required) return key + " is required"; continue; }
     const n = serviceNumber(value);
     if (n === null) return key + " must be finite numeric input";
-    if (key === "latitude" ? n < -90 || n > 90 : key === "longitude" ? n < -180 || n > 180 : n < 0) return key + " is outside its valid range";
+    if (key === "latitude" ? n < -90 || n > 90 : key === "longitude" ? n < -180 || n > 180 : key === "pricing_quantity" ? n <= 0 || n > 1_000_000 : n < 0) return key + " is outside its valid range";
   }
   if (create) {
     if (!absent(b.payment_method) && (typeof b.payment_method !== 'string' || !['card','cash'].includes(b.payment_method))) return 'Invalid payment_method';
     for (const key of ["service_description","address","region","district","customer_note","client_order_id","form_version"]) if (!absent(b[key]) && typeof b[key] !== "string") return key + " must be text";
     if (typeof b.client_order_id === "string" && b.client_order_id.trim().length > 120) return "client_order_id is too long";
     if (!absent(b.vehicle_id) && (typeof b.vehicle_id !== "string" || !uuid.test(b.vehicle_id))) return "vehicle_id must be a UUID";
+    if (!absent(b.provider_listing_id) && (typeof b.provider_listing_id !== "string" || !uuid.test(b.provider_listing_id))) return "provider_listing_id must be a UUID";
+    if (!absent(b.pricing_service_code) && (typeof b.pricing_service_code !== "string" || !/^[a-z][a-z0-9_]{1,63}$/.test(b.pricing_service_code))) return "pricing_service_code is invalid";
     for (const key of ["answers","evidence_files"]) if (!absent(b[key]) && !Array.isArray(b[key])) return key + " must be an array";
     const bounds = resourceBounds(b);
     if (bounds) return bounds;

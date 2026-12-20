@@ -159,10 +159,19 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  // The reviewed P1.6 backend test/mock update is not production implementation.
  // Keep unrelated backend paths protected; the exact P2.D.1 config files
  // excluded below are independently fingerprinted, never directory-exempted.
- // P2.C: two exact production paths and one exact dedicated test path.
+ // P2.C: reviewed exact production paths and dedicated tests remain byte-pinned.
+ // V4.24.5 adapter and V4.24.6 support paths are excluded only by exact name and full-content SHA.
  require('../helpers/server-key-baseline.cjs').assertConfig();
  const cardBaseline=require('../helpers/homepage-baseline.cjs');assert(cardBaseline.isReviewedFile('assets/marketplace/listing-cards.css'));assert(cardBaseline.isReviewedFile('assets/marketplace/listing-cards.js'));
- const protectedPaths=['backend',':(exclude)backend/a-usta56/tools/v453-final-e2e.ps1',':(exclude)backend/a-usta56/src/config/privileged-fetch.ts',':(exclude)backend/a-usta56/tests/privileged-fetch.test.ts',':(exclude)backend/a-usta56/src/config/supabase.ts',':(exclude)backend/a-usta56/src/authority/worker.ts',':(exclude)backend/a-usta56/tests/durable-uploads.test.ts',':(exclude)backend/a-usta56/src/authority/reconcile-uploads.ts',':(exclude)backend/a-usta56/src/authority/upload-reservations.ts',':(exclude)backend/a-usta56/src/authority/durable-quotas.ts',':(exclude)backend/a-usta56/src/config/server.ts',':(exclude)backend/a-usta56/.env.example',':(exclude)backend/a-usta56/src/config/cors.ts',':(exclude)backend/a-usta56/src/config/env.ts',':(exclude)backend/a-usta56/tests/cors.test.ts',':(exclude)backend/a-usta56/src/diagnostics/foundation.ts',':(exclude)backend/a-usta56/src/diagnostics/admission.ts',':(exclude)backend/a-usta56/src/routes/listing-media.ts',':(exclude)backend/a-usta56/package.json',':(exclude)backend/a-usta56/package-lock.json',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.mjs',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.test.mjs',':(exclude)backend/a-usta56/src/notifications/push-worker.ts',':(exclude)backend/a-usta56/src/notifications/worker.ts',':(exclude)backend/a-usta56/src/notifications/worker-gate.ts',':(exclude)supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql',':(exclude)backend/a-usta56/.gitignore',':(exclude)backend/a-usta56/src/routes/service-orders.ts',':(exclude)backend/a-usta56/src/validation/service-orders.ts',':(exclude)backend/a-usta56/tests/service-orders.test.ts',':(exclude)backend/a-usta56/src/payments/provider.ts',':(exclude)backend/a-usta56/tests/payment-provider.test.ts',':(exclude)backend/a-usta56/tests/listing-media.test.ts',':(exclude)backend/a-usta56/src/routes/google-places.ts',':(exclude)backend/a-usta56/tests/google-places.test.ts',':(exclude)backend/a-usta56/src/payments/charging-subscription-provider.ts',':(exclude)backend/a-usta56/tests/charging-subscription-provider.test.ts','assets/marketplace/seller-verification.js','assets/marketplace/seller-identity.js',':(exclude)assets/marketplace/seller-page.js',':(exclude)assets/marketplace/category-filters.js','assets/marketplace/seller-page.js','assets/marketplace/category-filters.js'];
+ const protectedPaths=['backend',':(exclude)backend/a-usta56/tools/v453-final-e2e.ps1',':(exclude)backend/a-usta56/tools/v4222-test-runner.ps1',':(exclude)backend/a-usta56/tools/v4224-functional-e2e.mjs',':(exclude)backend/a-usta56/tools/v4224-load-test.sql',':(exclude)backend/a-usta56/tools/v414-listing-e2e.mjs',':(exclude)backend/a-usta56/tools/v414-listing-e2e.ps1',':(exclude)backend/a-usta56/src/config/privileged-fetch.ts',':(exclude)backend/a-usta56/tests/privileged-fetch.test.ts',':(exclude)backend/a-usta56/src/config/supabase.ts',':(exclude)backend/a-usta56/src/authority/worker.ts',':(exclude)backend/a-usta56/tests/durable-uploads.test.ts',':(exclude)backend/a-usta56/src/authority/reconcile-uploads.ts',':(exclude)backend/a-usta56/src/authority/upload-reservations.ts',':(exclude)backend/a-usta56/src/authority/durable-quotas.ts',':(exclude)backend/a-usta56/src/config/server.ts',':(exclude)backend/a-usta56/src/routes/provider-service-tariffs.ts',':(exclude)backend/a-usta56/src/services/provider-service-pricing.ts',':(exclude)backend/a-usta56/.env.example',':(exclude)backend/a-usta56/src/config/cors.ts',':(exclude)backend/a-usta56/src/config/env.ts',':(exclude)backend/a-usta56/tests/cors.test.ts',':(exclude)backend/a-usta56/src/diagnostics/foundation.ts',':(exclude)backend/a-usta56/src/diagnostics/admission.ts',':(exclude)backend/a-usta56/src/routes/listing-media.ts',':(exclude)backend/a-usta56/package.json',':(exclude)backend/a-usta56/package-lock.json',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.mjs',':(exclude)backend/a-usta56/tools/test-auth-bootstrap.test.mjs',':(exclude)backend/a-usta56/src/notifications/push-worker.ts',':(exclude)backend/a-usta56/src/notifications/worker.ts',':(exclude)backend/a-usta56/src/notifications/worker-gate.ts',':(exclude)supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql',':(exclude)backend/a-usta56/.gitignore',':(exclude)backend/a-usta56/src/routes/service-orders.ts',':(exclude)backend/a-usta56/src/validation/service-orders.ts',':(exclude)backend/a-usta56/tests/service-orders.test.ts',':(exclude)backend/a-usta56/tests/provider-service-tariffs.test.ts',':(exclude)backend/a-usta56/src/payments/provider.ts',':(exclude)backend/a-usta56/tests/payment-provider.test.ts',':(exclude)backend/a-usta56/tests/listing-media.test.ts',':(exclude)backend/a-usta56/src/routes/google-places.ts',':(exclude)backend/a-usta56/tests/google-places.test.ts',':(exclude)backend/a-usta56/src/payments/charging-subscription-provider.ts',':(exclude)backend/a-usta56/tests/charging-subscription-provider.test.ts','assets/marketplace/seller-verification.js','assets/marketplace/seller-identity.js',':(exclude)assets/marketplace/seller-page.js',':(exclude)assets/marketplace/category-filters.js','assets/marketplace/seller-page.js','assets/marketplace/category-filters.js',...require('../helpers/homepage-baseline.cjs').v4245ExactScopeExclusions,...require('../helpers/homepage-baseline.cjs').v4246ExactScopeExclusions,...require('../helpers/homepage-baseline.cjs').v4251ExactScopeExclusions,...require('../helpers/homepage-baseline.cjs').v4252ExactScopeExclusions,...require('../helpers/homepage-baseline.cjs').v4253ExactScopeExclusions,...require('../helpers/homepage-baseline.cjs').v4254ExactScopeExclusions];
+ require('../helpers/homepage-baseline.cjs').assertV4246Files();
+ require('../helpers/homepage-baseline.cjs').assertV42410Files();
+ assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/src/routes/whatsapp-support.ts'))).digest('hex'),'7ca5f6c004b0762c0a5963dcd051af2960504c351398444a1a5a7a3f4d3a5b52','exact V4.24.6 WhatsApp customer-support route');
+ assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tests/whatsapp-support.test.ts'))).digest('hex'),'71feb0334fa16bd51bfe6a769e279e201c9e3820403f64aa0a02a977c46de4a2','exact V4.24.6 WhatsApp route tests');
+ assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/src/notifications/whatsapp-business.ts'))).digest('hex'),'7d23594b0d435cb06abc4a9c43946a697f312f76b8e7216a13e694a6c6fdf187','exact V4.24.5 WhatsApp notification adapter');
+ assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tests/whatsapp-business.test.ts'))).digest('hex'),'957a695ab4205feeb48febf732fc9071125884bf3b3a92231fe689d5f87f9c50','exact V4.24.5 WhatsApp adapter contract');
+ // V4.22.5 operational TEST runner is a dedicated tool; do not treat its implementation as protected backend runtime.
+ protectedPaths.splice(protectedPaths.indexOf(':(exclude)backend/a-usta56/tools/v414-listing-e2e.mjs'),0,':(exclude)backend/a-usta56/tools/v4225-live-e2e.mjs');
  // V4.7.4 notification code is excluded only by exact paths and pinned full-content hashes.
  const v474NotificationFiles=[
   ['backend/a-usta56/src/notifications/push-worker.ts','0810b98465c5627b3d64de2b8b55e4ae7e343444ff8bf65c37ef8b8b31036d58'],
@@ -170,20 +179,34 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
   ['backend/a-usta56/src/notifications/worker.ts','e2faffec71d8e0e4cad1f4576aa319d4f8440eeae140525aa1e9cd364c733228'],
   ['supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql','0d421481858793d8b868a6d039d089588e7ce4fd7021328be300da58c27d5332']
  ];
+ assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tests/provider-service-tariffs.test.ts'))).digest('hex'),'3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb','exact V4.24.3 provider tariff route test');
  for(const [file,sha] of v474NotificationFiles)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha,'exact V4.7.4 notification artifact: '+file);
  // V4.6.1 exact, reviewed vehicle return projection; full file SHA keeps the scope narrow.
- assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'assets/marketplace/listing-publish.js'))).digest('hex'),'a03d72b6fd0678a444121ec2d9d78ead192ccbc60dd514cc8ea849dd2c76676f','V4.6.1 exact safe vehicle returning projection');
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'assets/marketplace/listing-publish.js'))).digest('hex'),'5dfb33122d9cecf942c02a8fecf11bb15d4553f2914ec661a9052e2c43363b1a','V4.23 exact idempotent listing attempt coordinator');
  // Exact approved Phase 1 mounting delta; all other Seller bytes remain fingerprinted.
  require('../helpers/personal-account-baseline.cjs').assertSellerMount(fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8'));
  protectedPaths.splice(protectedPaths.indexOf('assets/marketplace/seller-verification.js'),1);
  assert.equal(cp.execFileSync('git',['diff',base,'--',...protectedPaths],{cwd:root,encoding:'utf8'}),'');
  assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tools/v453-final-e2e.ps1'))).digest('hex'),'5378e74aacff518df1ab3c009682cb7cc50e21c10896e0e372271fabb6bc03d0','exact V453 disposable TEST E2E script');
+ const v414RunnerFiles=[['backend/a-usta56/tools/v414-listing-e2e.mjs','4d30abd211ded300032c75e76cd7d2b8bf0489d2eb83223bae41f81784c18a41'],['backend/a-usta56/tools/v414-listing-e2e.ps1','60158e073021941755af941b1e7e2a107efa9fa58715cd9afeef7b35071fce5a'],['tests/v414-listing-e2e-runner.test.cjs','c8f1375e9304eb0e5bc01a9a9dc12761d5aea3dd10104063786aa00ee3793a6e']];
+ for(const [file,sha] of v414RunnerFiles)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha,'exact V4.14.4 TEST runner file: '+file);
  for(const file of cp.execFileSync('git',['ls-files','-z','--',...protectedPaths],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean)){
   assert.deepEqual(fs.readFileSync(path.join(root,file)),cp.execFileSync('git',['show',base+':'+file],{cwd:root}),file);
  }
  const approvedTest='backend/a-usta56/tests/listing-media.test.ts';
- // E.2A extends this exact reviewed test; retain byte authority rather than dropping the guard.
- assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,approvedTest))).digest('hex'),'c201de5d6ccbfc41303acb398313b1b44f6c32a711b82f55903f51c0471f4555');
+ // E.2A remains byte-pinned; V4.33 changes exactly one source-preservation
+ // assertion into three assertions for overlapping media and final rechecks.
+ const currentMediaTest=fs.readFileSync(path.join(root,approvedTest),'utf8');
+ assert.equal(createHash('sha256').update(currentMediaTest).digest('hex'),'186f4f58514a6fa1ee3c94ecb2175cdbe97c4aedcde59ba58e4136ea4c5c72aa','exact V4.38 authorized seller media contract');
+ // Restore only the exact V4.38 public-feed adapter assertion delta to verify V4.33 and E.2A.
+ const v438MediaAssertion="  assert.match(seller, /await hydrateCards\\(eligible\\);/);\n  assert.match(seller, /api\\?\\.hydrateVehicleCardMedia\\?\\.\\(rows\\.filter\\(r=>r\\._source==='vehicle'\\)\\)/);\n  assert.match(seller, /const eligible=consumed\\.filter\\(row=>row\\?\\.id&&row\\.status==='active'&&row\\.payload\\?\\.seller_profile_id===state\\.id/);";
+ assert.equal(currentMediaTest.split(v438MediaAssertion).length,2,'exact single V4.38 seller media-test delta');
+ const reviewedMediaTest=currentMediaTest.replace(v438MediaAssertion,"  assert.ok(seller.includes(\"await api.hydrateVehicleCardMedia(eligible)\"));");
+ assert.equal(createHash('sha256').update(reviewedMediaTest).digest('hex'),'f1541429ad7fdf963932e930e0b1047c598ca9fb0beb29d3751825a1d45ae0d3','exact V4.33 authorized parallel detail media contract');
+ const v433MediaAssertion="  assert.match(detail, /\\[row\\]=await Promise\\.all\\(\\[hooks\\.hydrate\\(row\\),identity\\]\\);check\\(c\\);\\s*const fresh=await read\\(c\\);if\\(!fresh\\)return unavailable\\(c\\);/);\n  assert.match(detail, /fresh\\.seller_profile_id!==row\\.seller_profile_id\\|\\|fresh\\[c\\.config\\.field\\]!==row\\[c\\.config\\.field\\]/);\n  assert.match(detail, /await actor\\(c\\);check\\(c\\);\\s*const item=/);";
+ assert.equal(reviewedMediaTest.split(v433MediaAssertion).length,2,'exact single V4.33 media-test delta');
+ const restoredMediaTest=reviewedMediaTest.replace(v433MediaAssertion,"  assert.ok(detail.includes(\"row=await hooks.hydrate(row);check(c);\"));");
+ assert.equal(createHash('sha256').update(restoredMediaTest).digest('hex'),'c201de5d6ccbfc41303acb398313b1b44f6c32a711b82f55903f51c0471f4555','historical E.2A media test remains byte-identical outside V4.33 delta');
  // V4.3.14 adds exactly one fail-closed provider adapter and its test. Keep
  // them exact-path exceptions and fingerprint their reviewed contents.
  const reviewedPaymentFiles=[
@@ -241,19 +264,20 @@ function assertP2D1Configuration(){
  const reviewed={
   "backend/a-usta56/src/diagnostics/admission.ts": "02d2cee6a650ffd3962ba39b4a284bd62540b756c7ece2ba8b3390e0f6b4ee8b",
   "backend/a-usta56/src/routes/listing-media.ts": "c5856ed33bac19d6f0a30b4cb4dc30e0a8831712af949350a1fc61021b9bdbe8",
-  "backend/a-usta56/src/config/server.ts": "77cb7613dea995ecabe63bf40463162e78e5d5eb468b72f1db2031fe47347082",
-  "backend/a-usta56/.env.example": "ec156a5a9081202759d5576019c3c998997dc15fef2edfa7be70196d9f932078",
+  "backend/a-usta56/src/config/server.ts": "9be7bfa1675b8ef85e9f4ca662a9c79ec05b32474fd2d69c1b6eb1b1b402ed33",
+  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
+  "backend/a-usta56/.env.example": "e3276a55607be05845459071a8dd2f2b533467076be857e46dc33c810f278119",
   "backend/a-usta56/src/config/cors.ts": "24b3ffa59a096bfb74c42e26fa2c76e1a8e95dbe747e9383deb0a3eb65082c7e",
   "backend/a-usta56/src/config/env.ts": "cce30ee7759f81465f19d3edaf7cc462df2cce84ac89a29dc8366a5001394807",
   "backend/a-usta56/tests/cors.test.ts": "bb91f9f8bc1c02146ab6819d14615019e889d9f9494bebdae8ade6bd3587763c",
   "backend/a-usta56/src/diagnostics/foundation.ts": "fc6a6cdeda3f510326baf785c3c779d3ccc1719f52e1f1bdffde73437700acee",
-  "backend/a-usta56/package.json": "cfee11ceea3568a764983e5d4e1b132500c6c4dedce963d2083445b9e4544802",
+  "backend/a-usta56/package.json": "1c16f02cd03ff87c5f86071f7b4cc205f8f072fc78f2cc697b9edb8d5dba6e46",
   "backend/a-usta56/package-lock.json": "fb3575fd4b25888badc2e0fd3192cba2f756a216d21d1c72c950e6506cfa9d19",
   "backend/a-usta56/.gitignore": "a459038af144bb649dd32c98f20e160838ec500ed5580fb1669ed0860196e140",
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "88905659b2b2df794a14f22c8018ad52879b88c17e18c621a4234c91005824a0"
+  ".github/workflows/main.yml": "8db51ee2f69c34d7584bde5b2eab4ff1e39f6f3611b1f02654933717c4bcc78c"
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);

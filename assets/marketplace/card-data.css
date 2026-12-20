@@ -1,7 +1,7 @@
 /* V169F.1 card controls: independent promotion, attributes and favorite. */
 .austa-v154-media,.austa-v151-media{position:relative}
 .austa-favorite{position:absolute;top:9px;right:9px;z-index:5;width:36px;height:36px;border:1px solid #e4e8e6;border-radius:50%;background:#fff;color:#44534c;font:26px/1 sans-serif;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 7px #0002}
-.austa-favorite[aria-pressed="true"]{color:#d82942}
+.austa-favorite[aria-pressed="true"]{color:#e87924}
 .austa-favorite:focus-visible,.austa-sale-toggle:focus-within{outline:3px solid #168856;outline-offset:2px}
 .austa-favorite:disabled{cursor:wait;opacity:.7}
 .austa-sale-badges{position:absolute;left:9px;top:46px;right:52px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none}

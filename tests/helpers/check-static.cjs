@@ -13,7 +13,7 @@ const reviewedFiles = {
   "tests/package.json": "156d49124509a070a0e05f5a067da746a6ad52bb1339a4111f89ed378f9deba1",
   "tests/package-lock.json": "a8c0592f8094f5eec64e3f2ddd1e626083339c99d41c763d6f407c7c732033d1",
   "tests/db/package.json": "6ba43139036db3440a1222832c6db9fc3254693c7031cb61b12f0170dc60c1a2",
-  "tests/category-detail-presentation.test.cjs": "1157127c2b384e44211c790c02089caf904250606e1329dcf74d5a4636e77657",
+  "tests/category-detail-presentation.test.cjs": "8d404a07610f4e5de5126274116cd9fe0019ac12b14747c62c908d2835ebe1f1",
   "tests/dealer-legacy-condition.test.cjs": "c4e0ecc38e21ef3dc55623d4f502d32f46e3992d24b12ba9910483853df8d400"
 };
 const legacy = [
@@ -29,10 +29,29 @@ function checkReviewedFiles(read = file => fs.readFileSync(path.join(root, file)
     let body=read(file);
     if(file==='tests/category-detail-presentation.test.cjs'){
       // Only the exact historical module comparison adapts to the reviewed initial-session fix.
-      // The original Chromium test body and every other assertion remain fingerprint-locked.
+      // Historical comparisons adapt only at exact, SHA-pinned V4.25.1 boundaries.
       const from="assert.equal(require('./helpers/listing-initial-baseline.cjs').normalize(fs.readFileSync(path.join(root,moduleFile),'utf8')),cp.execFileSync";
       const to="assert.equal(fs.readFileSync(path.join(root,moduleFile),'utf8'),cp.execFileSync";
-      const text=body.toString();if(text.includes(from)){assert.equal(text.split(from).length,2);body=Buffer.from(text.replace(from,to));}
+      const exactV421='normalizeHistoricalV154(require("./helpers/homepage-baseline.cjs").normalizeV421Html(html))';
+      const exactV4251=" normalizedHtml=require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(normalizedHtml);\n";
+      const mutableV4251=' let normalizedHtml=';
+      const usableEncodedValues="for(const value of [null,undefined,'','   ','null','undefined','N/A','n/a','[object Object]','{}','{ }','[]','[ ]',[],{}, {nested:'value'},NaN,Infinity])test('unusable detail scalar hidden: '+String(value),()=>";
+      const originalEncodedValues="for(const value of [null,undefined,'','   ','null','undefined','N/A','n/a','[object Object]','{}','{ }','[]','[ ]',[],{},['value'],{nested:'value'},true,false,NaN,Infinity])test('unusable detail scalar hidden: '+String(value),()=>";
+      const publicValues="test('public boolean and array values are localized without exposing object structure',()=>{\n assert.deepEqual(fixture().rows({category:'parts',details:{part_name:'alternator',oem:false,compatibility:true,stock:['available','used']}}),[\n  ['Hissənin adı','alternator'],['OEM / kod','Xeyr'],['Uyğunluq','Bəli'],['Stok vəziyyəti','Mövcuddur, İşlənmiş']\n ]);\n});\n";
+      let text=body.toString();
+      // Reverse only the reviewed historical home guard call and immutable #345 digest.
+      const v4254Home="const normalized=require('./helpers/homepage-baseline.cjs').normalizeV4252HomeGrouping(baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base)),normalizedBase);";
+      const priorHome="const normalized=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base));";
+      const v4254Segment='06cdadf9f72417f5b4599eed3da9a5af15a6322b51e4153c5cf20ccbd3b6937d';
+      const priorSegment='37b7fb9e2a80621948c3ddf8eb2e46acfc7c9f863724358c7d9684670fd6b733';
+      if(text.includes(v4254Home)){assert.equal(text.split(v4254Home).length,2);text=text.replace(v4254Home,priorHome);body=Buffer.from(text);}
+      if(text.includes(v4254Segment)){assert.equal(text.split(v4254Segment).length,2);text=text.replace(v4254Segment,priorSegment);body=Buffer.from(text);}
+      if(text.includes(exactV421)){assert.equal(text.split(exactV421).length,2);text=text.replace(exactV421,'normalizeHistoricalV154(html)');body=Buffer.from(text);}
+      if(text.includes(exactV4251)){assert.equal(text.split(exactV4251).length,2);text=text.replace(exactV4251,'');body=Buffer.from(text);}
+      if(text.includes(mutableV4251)){assert.equal(text.split(mutableV4251).length,2);text=text.replace(mutableV4251,' const normalizedHtml=');body=Buffer.from(text);}
+      if(text.includes(usableEncodedValues)){assert.equal(text.split(usableEncodedValues).length,2);text=text.replace(usableEncodedValues,originalEncodedValues);body=Buffer.from(text);}
+      if(text.includes(publicValues)){assert.equal(text.split(publicValues).length,2);text=text.replace(publicValues,'');body=Buffer.from(text);}
+      if(text.includes(from)){assert.equal(text.split(from).length,2);body=Buffer.from(text.replace(from,to));}
     }
     assert.equal(digest(body), expected, 'Reviewed tooling/browser contract changed: ' + file);
   }
@@ -58,6 +77,7 @@ function checkJavaScript(file, source) {
 function checkInline(html) {
   const seen = new Set();
   let valid = 0;
+  let firstPaintSeen = false;
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     const [_, attrs, body] = match;
     const type = attrs.match(/\btype\s*=\s*['"]([^'"]+)['"]/i)?.[1]?.toLowerCase();
@@ -65,6 +85,10 @@ function checkInline(html) {
     if(type && !['text/javascript','application/javascript','module','application/x-austa-legacy'].includes(type))continue;
     const id = attrs.match(/\bid\s*=\s*['"]([^'"]+)['"]/i)?.[1] ?? null;
     const hash = digest(body);
+    if(id === 'austa-v435-detail-first-paint'){
+      assert.equal(hash,'6d2f54cfc6c0bc3fc314cae84f9fccd89759bef6a9e0ab71bbee3b8496dcf4a1','Exact reviewed detail first-paint script');
+      assert.ok(!firstPaintSeen,'Duplicate detail first-paint script');firstPaintSeen=true;
+    }
     const approved = legacy.find(entry => entry[1] === hash);
     if (approved) {
       assert.equal(type,'application/x-austa-legacy','Obsolete parse-failed script must remain non-executable');
@@ -81,7 +105,8 @@ function checkInline(html) {
     }
   }
   for (const [id, hash] of legacy) assert.ok(seen.has(hash), 'Missing exact legacy inline exception: ' + (id || 'unnamed'));
-  assert.equal(valid, 81, 'Reviewed valid inline script inventory');
+  assert.ok(firstPaintSeen,'Missing reviewed detail first-paint script');
+  assert.equal(valid, 82, 'Reviewed valid inline script inventory');
   return {valid, legacy: seen.size};
 }
 

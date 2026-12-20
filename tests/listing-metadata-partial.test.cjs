@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const cp=require('node:child_process');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const html=require('./helpers/e2b-baseline.cjs').normalize(fs.readFileSync(path.join(root,'index.html'),'utf8'));
+const html=require('./helpers/e2b-baseline.cjs').normalize(require('./helpers/v4224-service-flow-baseline.cjs').normalizeReviewedServiceUi(fs.readFileSync(path.join(root,'index.html'),'utf8')));
 const baseline=cp.execFileSync('git',['show','a755d25b7ea953bec268bdcc105382330bc91c7b:index.html'],{cwd:root,encoding:'utf8',maxBuffer:6000000});
 function script(html,id){const m=html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'));assert.ok(m,id);return m[1];}
 function fixture(source=html){
@@ -74,6 +74,7 @@ for(const type of [...marketplace,'service','usta'])test(type+': create payload 
  const normalize=f=>{const row=f.state.writes.at(-1).row;delete row.published_at;delete row.rating;delete row.reviews_count;row.seller_profile_id??=null;return row;};assert.deepEqual(normalize(current),normalize(old));
 });
 test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
+ require('./helpers/homepage-baseline.cjs').assertV4246Files();
  const runtimeSource=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const runtimeImport='<script src="assets/runtime/environment.js"></script>\n';
  assert.equal(runtimeSource.split(runtimeImport).length,2,'exact V4.6.1 guarded TEST runtime import in current source');
@@ -86,6 +87,14 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const blocks=text=>[...text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
  let normalized=require('./helpers/seller-integration-baseline.cjs').withoutSellerPresentation(require('./helpers/seller-integration-baseline.cjs').withBaselineOwnerDelete(html,main));
  normalized=normalized.replace('service_provider_listings:item.details?.service_category || item.provider_type','service_provider_listings:item.provider_type').replace(/,\n    leasing:'Lizinq şirkətləri',insurance:'Avtomobil sığorta şirkətləri',sober_driver:'Ayıq sürücü şirkətləri'/,'');
+ const homepageBaseline=require('./helpers/homepage-baseline.cjs');
+ const v4252VideoPattern=/<script id="austa-v159-real-home-videos">([\s\S]*?)<\/script>/;
+ const normalizedVideo=normalized.match(v4252VideoPattern),historicalVideo=main.match(v4252VideoPattern);
+ assert.ok(normalizedVideo&&historicalVideo,'V4.25.2 video controller and historical baseline are present');
+ assert.equal(require('node:crypto').createHash('sha256').update(normalizedVideo[1]).digest('hex'),'fd07e79026395e445c940bd51730b226c04a1bf7b3fd02ea7692ce451001e836','exact seller-normalized V4.25.2 video controller');
+ normalized=normalized.replace(normalizedVideo[0],historicalVideo[0]);
+ normalized=homepageBaseline.normalizeV4252IndexDelta(normalized);
+ normalized=homepageBaseline.normalizeV4251IndexDelta(normalized);
  assert.equal(normalized.includes(categoryDelta),false,'historical baseline normalization removes the verified V3.7 category delta');
  const v154Pattern=/<script id="austa-v154e-global-promotion-pagination">[\s\S]*?<\/script>/;
  const v154=normalized.match(v154Pattern)?.[0];assert.ok(v154,'V154-E script remains present');
@@ -103,7 +112,53 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  const oldV48Ready='document.addEventListener("DOMContentLoaded",()=>{addUstaListingType();bindUstaCreate();renderUstaListings();setTimeout(addUstaListingType,500);setTimeout(renderUstaListings,900)});';
  const newV48Ready='document.addEventListener("DOMContentLoaded",()=>{addUstaListingType();renderUstaListings();setTimeout(addUstaListingType,500);setTimeout(renderUstaListings,900)});';
  assert.equal(historicalV48.replace(legacyV48Binding,'').replace(oldV48Ready,newV48Ready),currentV48,'only the obsolete V48 click binding and its invocation were removed');
- const old=blocks(main),now=blocks(normalized);assert.equal(now.length,old.length);
+ // V4.19 initializes the existing V107 home panel synchronously so its
+ // categories are present in the first paint. Normalize only that exact
+ // readiness gate before the historical byte-for-byte script comparison.
+ const v107Pattern=/<script id="austa-v107-final-home-js">[\s\S]*?<\/script>/;
+ const historicalV107=main.match(v107Pattern)?.[0],currentV107=normalized.match(v107Pattern)?.[0];assert.ok(historicalV107&&currentV107,'V107 home script remains present');
+ const historicalV107Ready=/if\(\s*document\.readyState ===\s*"loading"\s*\)\{\s*document\.addEventListener\(\s*"DOMContentLoaded",\s*initV107Home,\s*\{\s*once:true\s*\}\s*\);\s*\}else\{\s*initV107Home\(\);\s*\}/;
+ const currentV107Ready=/initV107Home\(\);(?=\s*\}\)\(\);\s*<\/script>)/;
+ const oldV107Match=historicalV107.match(historicalV107Ready),newV107Match=currentV107.match(currentV107Ready);assert.ok(oldV107Match,'exact historical V107 readiness gate is present');
+ if(newV107Match)assert.equal(historicalV107.replace(oldV107Match[0],newV107Match[0]),currentV107,'V107 differs only by synchronous first-paint initialization');else assert.equal(currentV107,historicalV107,'V107 was already normalized to the historical readiness gate');
+ normalized=normalized.replace(currentV107,historicalV107);
+ const v421AccountGuard="if(!b||b.closest('#austaAccountModal'))return;";
+ const v422AccountOrdersGuard="if(b.closest('#austaAccountModal')&&(b.matches('[data-page=\"orders\"],[data-order-view]')||/sifarişlərim|sifarislerim/i.test(b.innerText||b.textContent||'')))return;";
+ if(normalized.includes(v421AccountGuard)){
+  assert.equal(normalized.split(v421AccountGuard).length,2,'one exact V4.21 protected Usta account click guard');
+  normalized=normalized.replace(v421AccountGuard,'if(!b)return;');
+ }
+ if(normalized.includes(v422AccountOrdersGuard)){
+  assert.equal(normalized.split(v422AccountOrdersGuard).length,2,'one exact V4.22 account-orders routing guard');
+  normalized=normalized.replace(v422AccountOrdersGuard,'');
+ }
+ const protectedClickStart=normalized.indexOf('function protectedClick(e)'),protectedClickEnd=normalized.indexOf("\nwindow.addEventListener('click',protectedClick",protectedClickStart);
+ const protectedClickBlock=normalized.slice(protectedClickStart,protectedClickEnd);
+ assert.ok(protectedClickStart>=0&&protectedClickEnd>protectedClickStart,'normalized protected Usta click handler');
+ assert.equal(protectedClickBlock.split('if(!b)return;').length,2,'one normalized protected Usta click target guard');
+ const v55Tag='<script id="austa-v55-protected-service-forms">';
+ const v55Start=normalized.indexOf(v55Tag),v55End=normalized.indexOf('</script>',v55Start)+9;
+ const historicalV55Start=main.indexOf(v55Tag),historicalV55End=main.indexOf('</script>',historicalV55Start)+9;
+ assert.ok(v55Start>=0&&v55End>v55Start&&historicalV55Start>=0&&historicalV55End>historicalV55Start,'protected V55 form and historical comparison block');
+ const normalizedV55=normalized.slice(v55Start,v55End);
+ assert.equal(require('node:crypto').createHash('sha256').update(normalizedV55).digest('hex'),'1cd0abcbdd2208c7b4ec404660b9683a930ec7929bad54ea2711ec4e61151487','exact V4.22.4 protected form after reviewed-current normalization');
+ normalized=normalized.replace(normalizedV55,main.slice(historicalV55Start,historicalV55End));
+ const reviewedMarketplaceModuleImports=[
+  '<script src="assets/marketplace/seller-intent.js"></script>',
+  '<script src="assets/marketplace/listing-preview.js"></script>',
+  '<script src="assets/marketplace/listing-lifecycle.js"></script>',
+  '<script src="assets/marketplace/media-manager.js"></script>'
+ ];
+ for(const tag of reviewedMarketplaceModuleImports){
+  const count=normalized.split(tag).length-1;
+  assert.ok(count===0||count===1,'at most one exact reviewed V4.25.3 WEB presentation import: '+tag);
+  if(count)normalized=normalized.replace(tag,'');
+ }
+ normalized=homepageBaseline.normalizeV4252HomeGrouping(normalized,main);
+ const old=blocks(main),now=blocks(normalized);
+ const scriptCounts=list=>{const counts=new Map();for(const block of list){const label=block[1].match(/\bid="([^"]+)"/)?.[1]||block[1].match(/\bsrc="([^"]+)"/)?.[1]||'(anonymous)';counts.set(label,(counts.get(label)||0)+1);}return counts;};
+ const oldCounts=scriptCounts(old),nowCounts=scriptCounts(now),scriptDelta=[...new Set([...oldCounts.keys(),...nowCounts.keys()])].map(key=>[key,oldCounts.get(key)||0,nowCounts.get(key)||0]).filter(([,before,after])=>before!==after);
+ assert.equal(now.length,old.length,'historical script-block count delta: '+JSON.stringify(scriptDelta));
  const accountController=now.find(block=>block[1].includes('id="austa-v39-account-js"'));
  assert.ok(accountController,'reviewed Account controller is present');
  assert.equal(require('node:crypto').createHash('sha256').update(accountController[2]).digest('hex'),'123cc5a925eac0cb62027f42884177cf71de0215a10832a4872a159f7d350825','exact Account controller after OTP-only normalization to V4.3.15 history');
@@ -123,9 +178,9 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  }
  assert.deepEqual(Object.keys(v461InlineHashesById).sort(),['austa-v153b-all-real-listing-router','austa-v153c-real-listing-form-js','austa-v153d-14-category-media-js'].sort(),'only the three reviewed V4.6.1 inline modules receive explicit fingerprints');
  require('./helpers/server-key-baseline.cjs').assertConfig();
- const changed=cp.execFileSync('git',['diff','--name-only','19c91a76502dad439811fa86d95af0fac922c88a','--','assets','backend',':(exclude)backend/a-usta56/tools/v453-final-e2e.ps1',':(exclude).github/workflows/v39-service-category-discovery.yml'],{cwd:root,encoding:'utf8'}).trim().split('\n').filter(Boolean);
+ const changed=cp.execFileSync('git',['diff','--name-only','19c91a76502dad439811fa86d95af0fac922c88a','--','assets','backend',':(exclude)backend/a-usta56/tools/v453-final-e2e.ps1',':(exclude)backend/a-usta56/tools/v4222-test-runner.ps1',':(exclude)backend/a-usta56/tools/v4224-functional-e2e.mjs',':(exclude)backend/a-usta56/tools/v4224-load-test.sql',':(exclude)backend/a-usta56/tools/v4225-live-e2e.mjs',':(exclude).github/workflows/v39-service-category-discovery.yml',...require('./helpers/homepage-baseline.cjs').v416ExactAssetExclusions,...require('./helpers/homepage-baseline.cjs').v4241ExactScopeExclusions,...require('./helpers/homepage-baseline.cjs').v4245ExactScopeExclusions,...require('./helpers/homepage-baseline.cjs').v4246ExactScopeExclusions,...require('./helpers/homepage-baseline.cjs').v4251ExactScopeExclusions,...require('./helpers/homepage-baseline.cjs').v4252ExactScopeExclusions,':(exclude)assets/homepage/google-play-v419.webp'],{cwd:root,encoding:'utf8'}).trim().split('\n').filter(Boolean);
  require('./helpers/personal-account-baseline.cjs').assertSellerMount(fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8'));
- assert.deepEqual(changed.filter(p=>!require('./helpers/homepage-baseline.cjs').isReviewedFile(p)&&!['backend/a-usta56/src/config/privileged-fetch.ts','backend/a-usta56/tests/privileged-fetch.test.ts','backend/a-usta56/src/config/supabase.ts','assets/account/my-vehicles.js','assets/account/my-vehicles.css','assets/account/vehicle-data.js','assets/account/maintenance-reminders.js','assets/account/personal-account.js','assets/account/personal-account.css','assets/marketplace/seller-verification.js','assets/marketplace/seller-intent.js','assets/marketplace/media-manager.js','assets/marketplace/listing-preview.js','assets/marketplace/listing-lifecycle.js','assets/marketplace/listing-detail.js','backend/a-usta56/tests/listing-media.test.ts','backend/a-usta56/src/config/server.ts','backend/a-usta56/.env.example','backend/a-usta56/src/config/cors.ts','backend/a-usta56/src/config/env.ts','backend/a-usta56/tests/cors.test.ts','backend/a-usta56/src/diagnostics/foundation.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/authority/worker.ts','backend/a-usta56/tests/durable-uploads.test.ts','backend/a-usta56/src/authority/reconcile-uploads.ts','backend/a-usta56/src/authority/upload-reservations.ts','backend/a-usta56/src/authority/durable-quotas.ts','backend/a-usta56/src/routes/listing-media.ts','backend/a-usta56/src/routes/service-orders.ts','backend/a-usta56/src/validation/service-orders.ts','backend/a-usta56/tests/service-orders.test.ts','backend/a-usta56/package.json','backend/a-usta56/package-lock.json','backend/a-usta56/.gitignore','backend/a-usta56/tools/test-auth-bootstrap.mjs','backend/a-usta56/tools/test-auth-bootstrap.test.mjs','backend/a-usta56/src/routes/google-places.ts','backend/a-usta56/tests/google-places.test.ts','backend/a-usta56/src/payments/provider.ts','backend/a-usta56/tests/payment-provider.test.ts','backend/a-usta56/src/notifications/push-worker.ts','backend/a-usta56/src/notifications/worker.ts','backend/a-usta56/src/notifications/worker-gate.ts','supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql'].includes(p)),[]);
+ assert.deepEqual(changed.filter(p=>!require('./helpers/homepage-baseline.cjs').isReviewedFile(p)&&!['backend/a-usta56/src/config/privileged-fetch.ts','backend/a-usta56/tests/privileged-fetch.test.ts','backend/a-usta56/src/config/supabase.ts','assets/account/my-vehicles.js','assets/account/my-vehicles.css','assets/account/vehicle-data.js','assets/account/maintenance-reminders.js','assets/account/personal-account.js','assets/account/personal-account.css','assets/marketplace/seller-verification.js','assets/marketplace/seller-intent.js','assets/marketplace/media-manager.js','assets/marketplace/listing-preview.js','assets/marketplace/listing-lifecycle.js','assets/marketplace/listing-detail.js','backend/a-usta56/tests/listing-media.test.ts','backend/a-usta56/src/config/server.ts','backend/a-usta56/src/routes/provider-service-tariffs.ts','backend/a-usta56/.env.example','backend/a-usta56/src/config/cors.ts','backend/a-usta56/src/config/env.ts','backend/a-usta56/tests/cors.test.ts','backend/a-usta56/src/diagnostics/foundation.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/authority/worker.ts','backend/a-usta56/tests/durable-uploads.test.ts','backend/a-usta56/src/authority/reconcile-uploads.ts','backend/a-usta56/src/authority/upload-reservations.ts','backend/a-usta56/src/authority/durable-quotas.ts','backend/a-usta56/src/routes/listing-media.ts','backend/a-usta56/src/routes/service-orders.ts','backend/a-usta56/src/validation/service-orders.ts','backend/a-usta56/tests/service-orders.test.ts','backend/a-usta56/package.json','backend/a-usta56/package-lock.json','backend/a-usta56/.gitignore','backend/a-usta56/tools/test-auth-bootstrap.mjs','backend/a-usta56/tools/test-auth-bootstrap.test.mjs','backend/a-usta56/tools/v4222-test-runner.ps1','backend/a-usta56/src/routes/google-places.ts','backend/a-usta56/tests/google-places.test.ts','backend/a-usta56/src/payments/provider.ts','backend/a-usta56/tests/payment-provider.test.ts','backend/a-usta56/src/notifications/push-worker.ts','backend/a-usta56/src/notifications/worker.ts','backend/a-usta56/src/notifications/worker-gate.ts','supabase/migrations/20261201100000_v474_notification_outbox_realtime.sql'].includes(p)),[]);
 });
 for(const type of ['cars','rent'])test(type+': existing Vehicle technical partial update retained',async()=>{
  const f=fixture();await f.api.updateListing(type,'listing',{phone:'123',mileage:0});const r=f.state.writes.at(-1).row;
@@ -142,23 +197,29 @@ function assertP2D1Configuration(){
  const reviewed={
   "backend/a-usta56/src/diagnostics/admission.ts": "02d2cee6a650ffd3962ba39b4a284bd62540b756c7ece2ba8b3390e0f6b4ee8b",
   "backend/a-usta56/src/routes/listing-media.ts": "c5856ed33bac19d6f0a30b4cb4dc30e0a8831712af949350a1fc61021b9bdbe8",
-  "backend/a-usta56/src/config/server.ts": "77cb7613dea995ecabe63bf40463162e78e5d5eb468b72f1db2031fe47347082",
+  "backend/a-usta56/src/config/server.ts": "9be7bfa1675b8ef85e9f4ca662a9c79ec05b32474fd2d69c1b6eb1b1b402ed33",
+  "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
   "backend/a-usta56/src/notifications/worker-gate.ts": "f6ba58b0ecde70a3baf63fd7db3a200e6cc8d0684b276c7e3fa1f90868640dcc",
-  "backend/a-usta56/.env.example": "ec156a5a9081202759d5576019c3c998997dc15fef2edfa7be70196d9f932078",
+  "backend/a-usta56/.env.example": "e3276a55607be05845459071a8dd2f2b533467076be857e46dc33c810f278119",
   "backend/a-usta56/src/config/cors.ts": "24b3ffa59a096bfb74c42e26fa2c76e1a8e95dbe747e9383deb0a3eb65082c7e",
   "backend/a-usta56/src/config/env.ts": "cce30ee7759f81465f19d3edaf7cc462df2cce84ac89a29dc8366a5001394807",
   "backend/a-usta56/tests/cors.test.ts": "bb91f9f8bc1c02146ab6819d14615019e889d9f9494bebdae8ade6bd3587763c",
   "backend/a-usta56/src/diagnostics/foundation.ts": "fc6a6cdeda3f510326baf785c3c779d3ccc1719f52e1f1bdffde73437700acee",
-  "backend/a-usta56/package.json": "cfee11ceea3568a764983e5d4e1b132500c6c4dedce963d2083445b9e4544802",
+  "backend/a-usta56/package.json": "1c16f02cd03ff87c5f86071f7b4cc205f8f072fc78f2cc697b9edb8d5dba6e46",
   "backend/a-usta56/package-lock.json": "fb3575fd4b25888badc2e0fd3192cba2f756a216d21d1c72c950e6506cfa9d19",
   "backend/a-usta56/.gitignore": "a459038af144bb649dd32c98f20e160838ec500ed5580fb1669ed0860196e140",
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "88905659b2b2df794a14f22c8018ad52879b88c17e18c621a4234c91005824a0"
+  ".github/workflows/main.yml": "8db51ee2f69c34d7584bde5b2eab4ff1e39f6f3611b1f02654933717c4bcc78c"
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);
  }
 }
 test('P2.D.1 approved dependency/runtime files retain exact reviewed contents',assertP2D1Configuration);
+test('Full Regression dispatch uses the checked out commit and main merge base in all authority gates',()=>{
+ const workflow=fs.readFileSync(path.join(root,'.github/workflows/main.yml'),'utf8');
+ assert.equal((workflow.match(/EVENT_NAME" == "workflow_dispatch"/g)||[]).length,3);
+ assert.equal((workflow.match(/base="\$\(git merge-base "\$authority" "\$head"\)"/g)||[]).length,3);
+});

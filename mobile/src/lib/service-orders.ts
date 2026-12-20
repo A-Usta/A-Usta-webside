@@ -147,6 +147,13 @@ export async function providerPriceOffer(client: SupabaseClient, assignmentId: s
   return serviceRequest<Record<string, any>>(client, `/service-order-assignments/${encodeURIComponent(assignmentId)}/price-offer`, { method: 'PATCH', body: JSON.stringify({ proposed_price: proposedPrice }) });
 }
 
+export async function saveServiceWorkReport(client: SupabaseClient, assignmentId: string, partsReplaced: string[], workPerformed: string) {
+  return serviceRequest<Record<string, any>>(client, `/service-order-assignments/${encodeURIComponent(assignmentId)}/work-report`, {
+    method: 'PATCH',
+    body: JSON.stringify({ parts_replaced: partsReplaced, work_performed: workPerformed }),
+  });
+}
+
 export async function uploadProviderEvidence(client: SupabaseClient, assignmentId: string, stage: 'before' | 'after', file: { uri: string; name: string; type: string }) {
   const form = new FormData();
   form.append('file', { uri: file.uri, name: file.name, type: file.type } as any);

@@ -1,0 +1,10 @@
+.austa-tracking-dialog{box-sizing:border-box;width:min(640px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid #d7dee6;border-radius:16px;padding:18px;background:#fff;color:#17212b;font:inherit;box-shadow:0 20px 70px #0005}
+.austa-tracking-dialog::backdrop{background:#111827a8}
+.austa-tracking-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.austa-tracking-head h2{margin:0;font-size:20px}
+.austa-tracking-dialog p{margin:8px 0;font-size:14px}
+.austa-tracking-dialog small{display:block;font-size:12px;color:#526071}
+.austa-tracking-dialog button,.austa-tracking-dialog a{display:inline-block;margin:6px 8px 6px 0;padding:10px 14px;border:1px solid #d7dee6;border-radius:9px;background:#f5f7fa;color:#1a3658;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.austa-tracking-dialog button:disabled{opacity:.5;cursor:default}
+.austa-tracking-dialog [hidden]{display:none!important}
+.austa-tracking-map{height:min(42dvh,340px);min-height:200px;background:#edf1f5;border:1px solid #d7dee6;border-radius:12px;overflow:hidden}

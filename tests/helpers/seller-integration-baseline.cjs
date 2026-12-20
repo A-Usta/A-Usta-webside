@@ -2572,7 +2572,7 @@ const recipes={
    "left": " : ''])\n  ].filter(([,value])=>value!=='');\n}\n\n\n",
    "from": "window.AUSTA_LISTING_PRESENTATION=Object.freeze({vehicleSpecs:carSpecs,marketplaceSpecs});\n",
    "to": "",
-   "right": "function genericSpecs(item){\n\n  const ignored=ne"
+   "right": "function genericSpecs(item){\n"
   },
   {
    "left": "baseListingMedia(\n        item\n      );\n  }\n\n\n  ",
@@ -2867,9 +2867,9 @@ function apply(text,name){
  return text;
 }
 const crypto=require('node:crypto');
-const historicalHashes=["96825bf2f263aabfd8bde04678d2dee4452e180a84f7178fcac59209a5867e32", "6c98fdf8ce688b304165eaa81ee653667bfa628fef43a4a40eccf52078a87ccf"];
+const historicalHashes=["96825bf2f263aabfd8bde04678d2dee4452e180a84f7178fcac59209a5867e32", "6c98fdf8ce688b304165eaa81ee653667bfa628fef43a4a40eccf52078a87ccf", "18d2976b335bf361aeafc88877d454d46a87c581d4fe0f3a0f1f933324b61471", "97f455a966e1179e6730f91c9d763a0a57496ca27d5e0f5694385fa281071070"];
 const digest=text=>crypto.createHash('sha256').update(text).digest('hex');
-function recent(base){const index=historicalHashes.indexOf(digest(base));assert.ok(index>=0,'P2.A unreviewed historical baseline');return index===1;}
+function recent(base){const index=historicalHashes.indexOf(digest(base));assert.ok(index>=0,'P2.A unreviewed historical baseline: '+digest(base));return index===1;}
 
 // Explicit current-contract partition: these approved units are checked and
 // retained separately, NOT reverse-normalized into nonexistent historical code.
@@ -2902,6 +2902,7 @@ const currentUnits=[
   "name": "detailModuleImport",
   "start": "<script src=\"assets/marketplace/listing-detail.js\">",
   "end": "\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-cards.css\">",
+  "reviewedEnd": "\n<link rel=\"stylesheet\" href=\"assets/marketplace/listing-cards.css?v=20261211-v4258\">",
   "sha256": "8bdec13fba39e7119dc553abc5dfbe518aea426ab620c0a918f900c7f9f42e4f"
  },
  {
@@ -2929,7 +2930,12 @@ function partitionCurrent(html){
  const scriptStart=html.indexOf('<script id="austa-final-full-listing-js">');
  const scriptEnd=html.indexOf('</script>',scriptStart);
  const parts=currentUnits.map(spec=>{
-  const start=html.indexOf(spec.start),end=html.indexOf(spec.end,start);
+  const start=html.indexOf(spec.start);
+  // Raw V4.25.8 and the historical normalization pipeline differ only by this
+  // exact cache-busting URL. Require one of the two pinned boundaries, not a wildcard.
+  const boundaries=[spec.end,...(spec.reviewedEnd?[spec.reviewedEnd]:[])];
+  if(spec.reviewedEnd)assert.equal(boundaries.reduce((count,value)=>count+html.split(value).length-1,0),1,'P2.A current exact boundary '+spec.name);
+  const end=html.indexOf(spec.reviewedEnd&&html.includes(spec.reviewedEnd)?spec.reviewedEnd:spec.end,start);
   assert.ok(start>=0&&html.indexOf(spec.start,start+1)<0&&end>start,'P2.A current boundary '+spec.name);
   if(!['detailModuleImport','detailStyle'].includes(spec.name))assert.ok(start>scriptStart&&end<scriptEnd,'P2.A current placement '+spec.name);
   const source=html.slice(start,end);
@@ -2953,11 +2959,12 @@ function partitionLifecycleState(html){
 }
 exports.currentLifecycleContracts=partitionLifecycleState;
 
-exports.withBaselineDetail=(html,base)=>{recent(base);const v461Source="url.searchParams.set('listing',card.dataset.listingId);url.searchParams.set('source','vehicle');url.hash='';";if(html.includes(v461Source)){assert.equal(html.split(v461Source).length,2,'exact V4.6 source-aware video link');html=html.replace(v461Source,"url.searchParams.set('listing',card.dataset.listingId);url.hash='';");}const start="\n  if(['leasing','insurance','sober_driver'].includes(categoryOf(item))){",end="\n  if(['cars','rent'].includes(categoryOf(item))){";if(html.includes(start)){assert.equal(html.split(start).length,2,'one V3.7 service detail branch');assert.equal(html.split(end).length,2,'V3.7 detail insertion point');html=html.slice(0,html.indexOf(start))+html.slice(html.indexOf(end));}if(html.includes('function equipmentValues(item)'))html=require('./homepage-baseline.cjs').reverseV36Equipment(html);return apply(partitionCurrent(html).historical,'detail');};
-exports.withBaselineLifecycle=(html,base)=>recent(base)?html:apply(partitionLifecycleState(html).historical,'lifecycle');
+exports.withBaselineDetail=(html,base)=>{html=require("./homepage-baseline.cjs").normalizeV421Html(html);recent(base);const v461Source="url.searchParams.set('listing',card.dataset.listingId);url.searchParams.set('source','vehicle');url.hash='';";if(html.includes(v461Source)){assert.equal(html.split(v461Source).length,2,'exact V4.6 source-aware video link');html=html.replace(v461Source,"url.searchParams.set('listing',card.dataset.listingId);url.hash='';");}const start="\n  if(['leasing','insurance','sober_driver'].includes(categoryOf(item))){",end="\n  if(['cars','rent'].includes(categoryOf(item))){";if(html.includes(start)){assert.equal(html.split(start).length,2,'one V3.7 service detail branch');assert.equal(html.split(end).length,2,'V3.7 detail insertion point');html=html.slice(0,html.indexOf(start))+html.slice(html.indexOf(end));}if(html.includes('function equipmentValues(item)'))html=require('./homepage-baseline.cjs').reverseV36Equipment(html);return apply(partitionCurrent(html).historical,'detail');};
+exports.withBaselineLifecycle=(html,base)=>{html=require("./homepage-baseline.cjs").normalizeV421Html(html);return recent(base)?html:apply(partitionLifecycleState(html).historical,'lifecycle');};
 exports.withBaselineMediaHydration=(html,base)=>{assert.equal(recent(base),false,'P2.A media historical generation');return apply(html,'media');};
 const presentationInputs=new Map();
 exports.withBaselineOwnerDelete=(html,base)=>{
+ html=require("./homepage-baseline.cjs").normalizeV421Html(html);
  const v38js='<script src="assets/marketplace/seller-messaging.js"></script>';if(html.includes(v38js)){assert.equal(html.split(v38js).length,2,'exact V3.8 seller-messaging script import');const escaped='\\n';if(html.split(v38js+escaped).length===2)html=html.replace(v38js+escaped,'');else{assert.equal(html.split(v38js+'\n').length,2,'exact V3.8 script placement');html=html.replace(v38js+'\n','');}}
  const v36css='<link rel="stylesheet" href="assets/marketplace/listing-detail-v36.css">',v36js='<script src="assets/marketplace/listing-detail-v36.js"></script>';
  if(html.includes(v36css)){assert.equal(html.split(v36css).length,2,'exact V3.6 stylesheet import');const line='\n'+v36css+'\n';assert.equal(html.split(line).length,2,'exact V3.6 stylesheet placement');html=html.replace(line,'\n');}
@@ -2972,11 +2979,13 @@ exports.withBaselineOwnerDelete=(html,base)=>{
  return html;
 };
 exports.withoutSellerPresentation=html=>{
+ // Preserve the exact owner-normalized input classification before subsequent normalization.
+ const known=presentationInputs.get(html);
+ const historical=known?null:recent(html);
  html=require('./homepage-baseline.cjs').normalizeV461Runtime(html);
  html=require('./personal-account-baseline.cjs').normalize(html);
- const known=presentationInputs.get(html);
  if(known)return apply(html,known);
- if(!recent(html))return html;
+ if(!historical)return html;
  return apply(html,'presentation');
 };
 exports.inventory=()=>Object.entries(recipes).flatMap(([helper,rules])=>rules.map((r,index)=>({helper,index:index+1,...r,classification:'NARROW',failClosed:true})));

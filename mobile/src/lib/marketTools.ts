@@ -15,7 +15,7 @@ export function getBakuDayBounds(now = new Date()) {
 
 export async function getTodayActiveVehicleCount(client: SupabaseClient, now = new Date()): Promise<number> {
   const { from, to } = getBakuDayBounds(now);
-  const { count, error } = await client.from('vehicle_listings').select('id', { count: 'exact', head: true })
+  const { count, error } = await client.from('austa_public_vehicle_listings').select('id', { count: 'exact', head: true })
     .eq('status', 'active').eq('listing_type', 'sale').gte('created_at', from).lt('created_at', to);
   if (error) throw error;
   if (typeof count !== 'number') throw new Error('Bu günün elan sayı təsdiqlənmədi.');
@@ -79,7 +79,7 @@ export async function getVerifiedDealerDirectory(client: SupabaseClient): Promis
   const entries: DealerDirectoryEntry[] = [];
   for (let start = 0; start < verified.length; start += 6) {
     const batch = await Promise.all(verified.slice(start, start + 6).map(async (profile: Record<string, string>) => {
-      const { data, error: listingsError, count } = await client.from('vehicle_listings')
+      const { data, error: listingsError, count } = await client.from('austa_public_vehicle_listings')
         .select('id,owner_id,seller_profile_id,status,listing_type,brand,model,year,mileage,engine,engine_volume,fuel_type,price,region,created_at,details', { count: 'exact' })
         .eq('seller_profile_id', profile.id).eq('status', 'active').eq('listing_type', 'sale')
         .order('created_at', { ascending: false }).limit(8);

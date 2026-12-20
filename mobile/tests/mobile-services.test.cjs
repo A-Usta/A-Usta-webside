@@ -20,6 +20,7 @@ test('drawer keeps all five service destinations and CarCareKiosk stays external
 
 test('service orders use the owner-authenticated API and existing idempotency field', () => {
   for (const route of ['/service-orders','/service-order-assignments','/price-offer','/evidence/${stage}','/price/${action}']) assert.ok(api.includes(route), route);
+  assert.match(api, /work-report/);
   assert.match(api, /Authorization: `Bearer \$\{token\}`/);
   assert.match(api, /client_order_id/);
   assert.match(api, /EXPO_PUBLIC_SERVICE_API_URL/);
@@ -33,7 +34,21 @@ test('service orders use the owner-authenticated API and existing idempotency fi
   assert.match(screens, /clean\(cargoType\)/);
   assert.match(screens, /evidence_files:files/);
   assert.match(screens, /Təsdiqlə/);
+  assert.match(screens, /price_status==='offered'/);
+  assert.doesNotMatch(screens, /loadApprovedProviderTariffs|estimateProviderTariff|selectedRate|parsedRateQuantity/);
+  assert.doesNotMatch(api, /\/provider-service-tariffs\/catalog|pricing_service_code|provider_listing_id/);
+  assert.match(screens, /estimated_price_min:null,estimated_price_max:null/);
+  assert.match(screens, /price_status:'unknown' as const/);
+  assert.match(screens, /dispatchServiceOrder\(client,created\.id\)/);
+  assert.match(screens, /customerPriceAction\(client,orderId,action\)/);
+  assert.match(screens, /providerPriceOffer\(client,assignment\.id,Number\(amount\)\)/);
+  assert.doesNotMatch(screens, /Təxmini minimum \(AZN\)|Təxmini maksimum \(AZN\)/);
+  assert.match(screens, /saveServiceWorkReport/);
+  assert.match(screens, /İş hesabatını saxla/);
+  assert.match(screens, /Dəyişdirilən hissələr/);
   assert.match(screens, /price_status==='confirmed'/);
+  assert.match(screens, /təsdiqlənmiş məbləği saxlayır/);
+  assert.doesNotMatch(screens, /setFinalPrices|finalPrices\[a\.id\]/);
   assert.match(screens, /values=\{\[\["card","Bank kartı"\],\["cash","Nağd"\]\]\}/);
   assert.match(screens, /payment_method:paymentMethod/);
   assert.match(screens, /Kartdan pul tutulmur/);

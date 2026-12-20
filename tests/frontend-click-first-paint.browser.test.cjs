@@ -84,6 +84,7 @@ test('V48 no longer binds document-wide clicks to textContent',()=>{
   assert.equal((html.match(new RegExp(bootstrapComment.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'))||[]).length,1);
   const head=html.slice(html.indexOf('<head>'),html.indexOf('</head>'));
   for(const asset of ['homepage.css','premium-homepage.css','header-ads.css','header-search-polish.css','service-experience.css','listing-experience.css']){
-    assert(head.includes(`${asset}?v=20261120-1`),`${asset} is versioned in the render-blocking head`);
+    const version=asset==='header-search-polish.css'?'20261207-1':'20261120-1';
+    assert(head.includes(`${asset}?v=${version}`),`${asset} is versioned in the render-blocking head`);
   }
 });

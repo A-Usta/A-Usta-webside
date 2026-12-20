@@ -1,11 +1,14 @@
 /* V3.5.4: presentation only. Existing selects, field nodes, media and Save own all data. */
+/* V3.5.4: presentation only. Existing selects, field nodes, media and Save own all data. */
 (function(){
 'use strict';
 if(window.AUSTA_LISTING_EXPERIENCE)return;
-window.AUSTA_LISTING_EXPERIENCE=Object.freeze({version:'3.5.4'});
-const images={cars:'avtomobiller',rent:'rent-a-car',parts:'ehtiyat-hisseleri',accessories:'aksesuarlar',moto:'moto-moped',special:'xususi-texnika',bus:'avtobuslar',water:'su-neqliyyati',caravan:'karavanlar',trailer:'qosqu-treyler',plate:'qeydiyyat-nomreleri',service:'avtoservisler',usta:'usta-profilleri',dealer:'avtosalonlar',leasing:'lizinq-sirketleri',insurance:'sigorta-sirketleri',sober_driver:'ayiq-surucu'};
-const titles={basic:'Əsas məlumatlar',technical:'Kateqoriyaya aid məlumatlar',media:'Şəkil və video',contact:'Əlaqə və yerləşmə'};
-const basic=new Set(['brand','model','year','price','daily_price','deposit','part_name','accessory_name','service_name','company_name','tax_id','legal_name','website','dealer_name','plate_number','special_type','water_type','trailer_type','moto_type','caravan_type','sale_rent','rental_type','description','about']);
+const categoryLabels={cars:'Avtomobillər',dealer:'Avtosalon',service:'Avtoservislər',rent:'Rent a Car',parts:'Ehtiyat hissələri',accessories:'Aksesuarlar',moto:'Moto',special:'Xüsusi texnika',bus:'Avtobuslar',water:'Su nəqliyyatı',caravan:'Karavan',trailer:'Qoşqular',plate:'Avtomobil nömrələri',usta:'Ustalar',leasing:'Lizinq',insurance:'Sığorta',sober_driver:'Ayıq sürücü'};
+const titles={basic:'Əsas məlumatlar',technical:'Kateqoriyaya uyğun xüsusiyyətlər',price:'Qiymət və satış şərtləri',media:'Şəkillər və video',contact:'Əlaqə məlumatları',description:'Elanın təsviri',publication:'Elanın yerləşdirilməsi'};
+const sectionTitles={basic:'Əsas məlumatlar',technical:'Texniki xüsusiyyətlər',price:'Qiymət və satış şərtləri',media:'Şəkillər və video',contact:'Əlaqə və yerləşmə',description:'Elanın təsviri'};
+const basic=new Set(['brand','model','year','part_name','accessory_name','service_name','company_name','tax_id','legal_name','website','dealer_name','plate_number','special_type','water_type','trailer_type','moto_type','caravan_type']);
+const pricing=new Set(['price','daily_price','deposit','currency','barter_available','credit_available','has_credit','sale_rent','rental_type']);
+const description=new Set(['description','about']);
 // Presentation hints mirror the existing controller; no new validation gate.
 const required={cars:['phone','brand','model','year','price'],rent:['phone','brand','model','year','daily_price'],parts:['phone','part_name','price'],accessories:['phone','accessory_name','price'],moto:['phone','price'],special:['phone','special_type','price'],bus:['phone','price'],water:['phone','water_type','price'],caravan:['phone','price'],trailer:['phone','trailer_type','price'],plate:['phone','plate_number','price'],service:['phone','service_name','specialty'],usta:['phone','name','specialty'],dealer:['dealer_name','phone','region','address'],leasing:['phone','company_name','city','service_area'],insurance:['phone','company_name','city','service_area'],sober_driver:['phone','company_name','city','service_area']};
 const contact=new Set(['name','phone','email','city','service_area','region_address','message_contact','region','district','address','contact_name','working_hours']);
@@ -14,6 +17,25 @@ function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefi
 function button(text,run,cls){const b=node('button',text,cls);b.type='button';b.addEventListener('click',run);return b;}
 function categoryButton(run){const b=node('div',undefined,'v354-category');b.setAttribute('role','button');b.tabIndex=0;b.addEventListener('click',run);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click();}});return b;}
 function label(text){return text.replace(/^[^\p{L}\p{N}]+/u,'').trim();}
+function prepareVisualShell(overlay){
+ if(!overlay)return false;
+ const modal=overlay.querySelector('#austaV153CModal'),body=overlay.querySelector('.austa-v153c-body'),select=overlay.querySelector('#austaV153CCategory');
+ if(!modal||!body||!select)return false;
+ if(overlay.dataset.v354Shell==='1')return true;
+ overlay.dataset.v354='';overlay.dataset.v354Shell='1';
+ modal.setAttribute('aria-labelledby','v354Title');
+ const title=modal.querySelector('h2');title.id='v354Title';title.textContent='Yeni elan';
+ const intro=node('p','Kateqoriyanı seçin, məlumatları əlavə edin və elanı ön baxışda yoxlayın.','v354-intro');
+ const grid=node('div',undefined,'v354-categories');grid.setAttribute('aria-label','Elan kateqoriyasını seçin');
+ const registry=window.AUSTA_V153C?.categories;
+ const options=[...select.options].filter(option=>registry?Object.hasOwn(registry,option.value):option.value).filter((option,index,all)=>option.value&& (option.value!=='dealer'||all.findIndex(candidate=>candidate.value==='dealer')===index)).sort((a,b)=>Object.keys(categoryLabels).indexOf(a.value)-Object.keys(categoryLabels).indexOf(b.value));
+ for(const option of options){const card=node('div',undefined,'v354-category');card.dataset.v354Category=option.value;card.setAttribute('role','button');card.setAttribute('aria-disabled','true');card.tabIndex=-1;card.append(node('strong',categoryLabels[option.value]||label(option.textContent)));grid.append(card);}
+ body.prepend(intro,grid);
+ select.hidden=true;body.querySelector('.austa-v153c-category-label')?.setAttribute('hidden','');
+ overlay.querySelector('#austaV153CFields').hidden=true;overlay.querySelector('.austa-v153c-note').hidden=true;overlay.querySelector('#austaV153CStatus').hidden=true;overlay.querySelector('.austa-v153c-actions').hidden=true;
+ return true;
+}
+window.AUSTA_LISTING_EXPERIENCE=Object.freeze({version:'3.5.4',prepare:prepareVisualShell});
 function topLayer(){return document.querySelector('dialog[open]');}
 function queue(){if(!scheduled){scheduled=true;queueMicrotask(()=>{scheduled=false;sync();});}}
 function closeGate(){if(gate){if(gate.open)gate.close();gate.remove();gate=null;}}
@@ -54,6 +76,7 @@ function protectErrorStatus(status){const value=status.textContent||'';if(!value
 function focusInvalidField(s){const field=[...s.fields.querySelectorAll('input,select,textarea')].find(input=>!input.disabled&&(input.getAttribute('aria-invalid')==='true'||!input.checkValidity()));if(!field)return;field.setAttribute('aria-invalid','true');field.focus({preventScroll:true});field.scrollIntoView?.({block:'center'}); }
 function cleanup(s){s.observer.disconnect();s.statusObserver?.disconnect();s.selectObserver?.disconnect();s.previewObserver?.disconnect();document.removeEventListener('keydown',s.keys,true);document.removeEventListener('change',s.fileChange,true);s.mediaBox?.removeEventListener('dragover',s.dragOver);s.mediaBox?.removeEventListener('dragleave',s.dragLeave);s.mediaBox?.removeEventListener('drop',s.dropFiles);s.confirmBox?.remove();if(window.alert===s.alertProxy)window.alert=s.originalAlert;for(const [n,inert]of s.background)if(n.isConnected)n.inert=inert;document.body.style.overflow=s.overflow;if(!topLayer())s.focus?.focus?.();}
 function applyCategory(s,option){const changing=s.select.value!==option.value;s.confirmBox?.remove();s.confirmBox=null;s.picker=false;s.step='basic';if(changing)s.dirty=false;if(changing){s.select.value=option.value;s.select.dispatchEvent(new Event('change',{bubbles:true}));}decorate(s);paint(s);s.heading.focus();}
+function resetNewListing(s){if(s.select.disabled)return;if(!window.confirm('Yeni elan formasındakı daxil edilmiş məlumatlar silinəcək. Davam edilsin?'))return;for(const field of s.fields.querySelectorAll('input,select,textarea')){if(field.type==='file'){s.setFiles?.(field,[]);continue;}if(field.type==='checkbox'||field.type==='radio')field.checked=field.defaultChecked;else if(field.tagName==='SELECT'){field.selectedIndex=[...field.options].findIndex(option=>option.defaultSelected);if(field.selectedIndex<0)field.selectedIndex=0;}else field.value=field.defaultValue;field.removeAttribute('aria-invalid');const hint=field.parentElement?.querySelector('.v354-field-error');if(hint){hint.hidden=true;hint.textContent='';}field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));}s.dirty=false;s.step='basic';s.picker=true;s.confirmBox?.remove();s.confirmBox=null;const status=s.overlay.querySelector('#austaV153CStatus');status.replaceChildren();status.classList.remove('error');status.setAttribute('role','status');status.setAttribute('aria-live','polite');delete s.overlay.dataset.v354Error;paint(s);s.grid.querySelector('[role=button]')?.focus();}
 function confirmCategoryReset(s,option){
  s.confirmBox?.remove();const box=node('section');box.className='v354-category-confirm';box.setAttribute('role','alertdialog');box.setAttribute('aria-label','Kateqoriyanı dəyişmək');
  box.append(node('strong','Formadakı məlumatlar silinə bilər.'));box.append(node('p','Kateqoriyanı dəyişdikdə hazırkı formanın daxil edilmiş məlumatları sıfırlanacaq. Davam edilsin?'));
@@ -63,18 +86,25 @@ function mediaInputs(s){
  const images=s.overlay.querySelector('#austaV153DImages'),videos=s.overlay.querySelector('#austaV153DVideo');
  if(!images||s.fileChange)return;
  s.fileLists=new WeakMap();s.replaceFileList=new WeakSet();s.fileLists.set(images,[]);if(videos)s.fileLists.set(videos,[]);
+ images.multiple=true;
+ let count=s.overlay.querySelector('#austaV153DImagesCount');
+ if(!count){count=node('p','0 şəkil seçilib','v354-image-count');count.id='austaV153DImagesCount';count.setAttribute('aria-live','polite');images.closest('.austa-v153d-media-field')?.append(count);}
+ let hint=s.overlay.querySelector('#austaV153DImagesHint');
+ if(!hint){hint=node('small','Bir dəfəyə bir neçə şəkil seçin; növbəti seçimlər əvvəlkiləri saxlayır.','v354-image-hint');hint.id='austaV153DImagesHint';images.closest('.austa-v153d-media-field')?.append(hint);}
+ const updateCount=()=>{const total=images.files?.length||0;count.textContent=`${total} şəkil seçilib`;count.dataset.count=String(total);};
  images.dataset.v354SelectionBound='true';const signature=file=>[file.name,file.size,file.lastModified,file.type].join('\u0000');
  const setFiles=(input,list)=>{try{const transfer=new DataTransfer();list.forEach(file=>transfer.items.add(file));input.files=transfer.files;s.fileLists.set(input,[...list]);s.replaceFileList.add(input);input.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch{return false;}};
  s.fileChange=event=>{
   const input=event.target;if(input!==images&&input!==videos||s.select.disabled)return;
-  const incoming=[...(input.files||[])];if(s.replaceFileList.has(input)){s.replaceFileList.delete(input);s.fileLists.set(input,incoming);return;}
+  const incoming=[...(input.files||[])];if(s.replaceFileList.has(input)){s.replaceFileList.delete(input);s.fileLists.set(input,incoming);if(input===images)updateCount();return;}
   if(input===videos){s.fileLists.set(input,incoming);return;}
   const old=s.fileLists.get(input)||[],seen=new Set(old.map(signature)),merged=[...old];for(const file of incoming)if(!seen.has(signature(file))){seen.add(signature(file));merged.push(file);}
   if(merged.length!==incoming.length||merged.some((file,index)=>file!==incoming[index])){
    if(!setFiles(input,merged))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Bu brauzer fayl seçimini birləşdirə bilmədi. Şəkilləri yenidən seçin.');
   }else s.fileLists.set(input,merged);
+  updateCount();
  };
- s.setFiles=setFiles;s.fileLists.set(images,[...(images.files||[])]);if(videos)s.fileLists.set(videos,[...(videos.files||[])]);
+ s.setFiles=setFiles;s.fileLists.set(images,[...(images.files||[])]);if(videos)s.fileLists.set(videos,[...(videos.files||[])]);updateCount();
  document.addEventListener('change',s.fileChange,true);
  s.preview=s.overlay.querySelector('#austaV153DPreview');if(s.preview){s.previewObserver=new MutationObserver(()=>decoratePreview(s));s.previewObserver.observe(s.preview,{childList:true});decoratePreview(s);}
  s.mediaBox=s.overlay.querySelector('#austaV153CMediaBox');if(!s.mediaBox)return;
@@ -83,7 +113,8 @@ function mediaInputs(s){
  s.dropFiles=event=>{if(s.select.disabled)return;event.preventDefault();delete s.mediaBox.dataset.dragover;const dropped=[...(event.dataTransfer?.files||[])],imageFiles=dropped.filter(file=>file.type.startsWith('image/')),videoFiles=dropped.filter(file=>file.type.startsWith('video/'));
   if(dropped.length!==imageFiles.length+videoFiles.length){safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Yalnız uyğun şəkil və video fayllarını əlavə edin.');return;}
   if(videoFiles.length>1||videoFiles.length&&videos?.files?.length){safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Bu kateqoriyada bir video seçin; mövcud videonu əvvəl silin.');return;}
-  if(imageFiles.length&&!setFiles(images,[...(s.fileLists.get(images)||[]),...imageFiles])){safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Şəkilləri əlavə etmək mümkün olmadı. Faylları yenidən seçin.');return;}
+  const combined=new Map([...(s.fileLists.get(images)||[]),...imageFiles].map(file=>[signature(file),file]));
+  if(imageFiles.length&&!setFiles(images,[...combined.values()])){safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Şəkilləri əlavə etmək mümkün olmadı. Faylları yenidən seçin.');return;}
   if(videoFiles.length&&videos&&!setFiles(videos,videoFiles))safelySetStatus(s.overlay.querySelector('#austaV153CStatus'),'Videonu əlavə etmək mümkün olmadı. Faylı yenidən seçin.');
  };
  s.mediaBox.addEventListener('dragover',s.dragOver);s.mediaBox.addEventListener('dragleave',s.dragLeave);s.mediaBox.addEventListener('drop',s.dropFiles);
@@ -108,13 +139,15 @@ function sync(){
  const overlay=document.getElementById('austaV153COverlay');
  if(active&&active.overlay!==overlay){if(topLayer())return;cleanup(active);active=null;}
  if(!overlay||active)return;
+ prepareVisualShell(overlay);
  if(overlay.dataset.austaAuthPassed!=='true'){
   if(overlay.dataset.austaAuthCheck==='pending')return;
+  overlay.hidden=true;
   overlay.dataset.austaAuthCheck='pending';
   void verifiedUser(window.AUSTA_SUPABASE).then(user=>{
    if(document.getElementById('austaV153COverlay')!==overlay)return;
    delete overlay.dataset.austaAuthCheck;
-   if(user){overlay.dataset.austaAuthPassed='true';queue();}
+   if(user){overlay.hidden=false;overlay.dataset.austaAuthPassed='true';queue();}
    else showGate(overlay);
   });return;
  }
@@ -122,9 +155,9 @@ function sync(){
  if(!select||!fields)return;
  const s={overlay,select,fields,modal:overlay.querySelector('#austaV153CModal'),body:overlay.querySelector('.austa-v153c-body'),picker:true,step:'basic',background:new Map(),focus:document.activeElement,overflow:document.body.style.overflow,originalAlert:window.alert};active=s;
  s.alertProxy=message=>{const status=overlay.querySelector('#austaV153CStatus');if(!status)return;safelySetStatus(status,message);};window.alert=s.alertProxy;
- overlay.dataset.v354='';s.modal.setAttribute('aria-labelledby','v354Title');const title=s.modal.querySelector('h2');title.id='v354Title';
- s.intro=node('p','Kateqoriyanı seçin, məlumatları əlavə edin və elanı ön baxışda yoxlayın.','v354-intro');s.body.prepend(s.intro);
- s.grid=node('div',undefined,'v354-categories');s.grid.setAttribute('aria-label','Elan kateqoriyasını seçin');s.intro.after(s.grid);
+ overlay.dataset.v354='';s.modal.setAttribute('aria-labelledby','v354Title');const title=s.modal.querySelector('h2');title.id='v354Title';title.textContent='Yeni elan';
+ const header=s.modal.querySelector('.austa-v153c-head'),close=overlay.querySelector('#austaV153CClose'),headerActions=node('div',undefined,'v354-head-actions'),reset=button('Sıfırla',()=>resetNewListing(s));reset.id='austaV153CReset';headerActions.append(reset,close);header.append(headerActions);
+ s.intro=s.body.querySelector('.v354-intro');s.grid=s.body.querySelector('.v354-categories');
  s.nav=node('nav',undefined,'v354-steps');s.nav.setAttribute('aria-label','Elan məlumatları');fields.before(s.nav);
  s.heading=node('h3',undefined,'v354-section-title');fields.before(s.heading);
  s.back=button('← Kateqoriyalar',()=>{s.picker=true;paint(s);s.grid.querySelector('[role=button]')?.focus();},'v354-back');s.intro.before(s.back);
@@ -151,48 +184,58 @@ function sync(){
  // The picker is built from options, not the homepage cards. Keep one canonical dealer tile.
  const dealerOptions=[...select.options].filter(option=>option.value==='dealer');
  for(const duplicate of dealerOptions.slice(1))duplicate.remove();
- const options=[...select.options].filter(option=>Object.hasOwn(registry,option.value)).filter((option,index,all)=>option.value!=='dealer'||all.findIndex(candidate=>candidate.value==='dealer')===index);for(const option of options){if(!option.value)continue;const b=categoryButton(()=>{
+ const options=[...select.options].filter(option=>Object.hasOwn(registry,option.value)).filter((option,index,all)=>option.value!=='dealer'||all.findIndex(candidate=>candidate.value==='dealer')===index).sort((a,b)=>Object.keys(categoryLabels).indexOf(a.value)-Object.keys(categoryLabels).indexOf(b.value));for(const option of options){if(!option.value)continue;let b=s.grid.querySelector('[data-v354-category="'+CSS.escape(option.value)+'"]');if(!b){b=categoryButton(()=>{});b.dataset.v354Category=option.value;b.append(node('strong',categoryLabels[option.value]||label(option.textContent)));s.grid.append(b);}b.setAttribute('aria-disabled','false');b.tabIndex=0;if(b.dataset.v354Bound!=='1'){b.dataset.v354Bound='1';b.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();b.click();}});b.addEventListener('click',()=>{
   if(option.value!==select.value&&s.dirty){confirmCategoryReset(s,option);return;}
   applyCategory(s,option);
- });b.dataset.v354Category=option.value;
- if(images[option.value]){const img=node('img');img.src='assets/austa-home/'+images[option.value]+'.webp';img.alt='';img.loading='lazy';b.append(img);}else b.append(node('span','A-USTA','v354-category-mark'));
- b.append(node('strong',label(option.textContent)),node('span','Elan məlumatlarını əlavə edin →','v354-category-caption'));s.grid.append(b);}
+  });}}
  s.heading.tabIndex=-1;decorate(s);s.picker=!select.disabled;paint(s);(s.picker?s.grid.querySelector('[role=button]'):s.heading)?.focus();
 }
 function safelySetStatus(status,message){status.textContent=safeMessage(message);status.classList.add('error');status.setAttribute('role','alert');status.setAttribute('aria-live','assertive');status.scrollIntoView?.({block:'nearest'});}
 function decorate(s){
  mediaInputs(s);
+ if(s.fields.querySelector('[data-v153c-key="brand"]')&&s.fields.querySelector('[data-v153c-key="model"]'))window.AUSTA_VEHICLE_SELECTOR?.mount(s.fields);
  let changed=false;for(const child of s.fields.children){
   if(child.dataset.v354Group)continue;
   const inputs=[...child.querySelectorAll('[data-v153c-key]')],key=inputs[0]?.dataset.v153cKey;
-  const group=child.id==='austaV153CMediaBox'?'media':key?(contact.has(key)?'contact':basic.has(key)?'basic':'technical'):'contact';
+  const group=child.id==='austaV153CMediaBox'?'media':key?(contact.has(key)?'contact':description.has(key)?'description':pricing.has(key)?'price':basic.has(key)?'basic':'technical'):'contact';
   child.dataset.v354Group=group;changed=true;
-  for(const input of inputs){if(!input.id)input.id='v354-field-'+input.dataset.v153cKey;const l=input.closest('.austa-v153c-field')?.querySelector('label');if(l)l.htmlFor=input.id;
+   for(const input of inputs){if(!input.id)input.id='v354-field-'+input.dataset.v153cKey;const l=input.closest('.austa-v153c-field')?.querySelector('label');if(l)l.htmlFor=input.id;
+    if(input.dataset.v153cKey==='year'&&input.type==='number'&&!input.hasAttribute('list')){const years=node('datalist');years.id='austaV414VehicleYears-'+input.id;const currentYear=new Date().getFullYear();for(let year=currentYear;year>=1950;year--){const option=node('option');option.value=String(year);years.append(option);}input.after(years);input.setAttribute('list',years.id);input.placeholder='İli seçin';}
+   // Suggested categorical values do not erase existing/custom values during edit.
+   const suggestions={body_type:['Sedan','SUV / krossover','Hetçbek','Universal','Kupe','Kabriolet','Miniven','Furqon','Pikap','Digər'],color:['Ağ','Qara','Boz','Gümüşü','Göy','Qırmızı','Yaşıl','Qəhvəyi','Bej','Sarı','Narıncı','Bənövşəyi','Digər'],seats:['2','4','5','6','7','8','9','10','12','16','20']};
+   const choices=suggestions[input.dataset.v153cKey];if(choices&&input.tagName==='INPUT'&&!input.hasAttribute('list')){const list=node('datalist');list.id='v425-choices-'+input.id;for(const value of choices){const option=node('option');option.value=value;list.append(option);}input.after(list);input.setAttribute('list',list.id);input.placeholder='Seçin və ya daxil edin';}
    const mandatory=(required[s.select.value]||[]).includes(input.dataset.v153cKey);if(mandatory){input.setAttribute('aria-required','true');l?.append(node('span',' *','v354-required'));}
    const hint=node('span',undefined,'v354-field-error');hint.id=input.id+'-hint';hint.hidden=true;input.after(hint);
    const described=input.getAttribute('aria-describedby');input.setAttribute('aria-describedby',[described,hint.id].filter(Boolean).join(' '));
    const check=()=>{const missing=mandatory&&!input.value.trim();const invalid=missing||Boolean(input.value&&!input.validity.valid);hint.textContent=missing?'Bu sahəni doldurun.':invalid?'Dəyəri yoxlayın.':'';hint.hidden=!invalid;input.setAttribute('aria-invalid',String(invalid));};
    input.addEventListener('blur',check);input.addEventListener('input',()=>{if(input.getAttribute('aria-invalid')==='true')check();});}
  }
- if(changed)paint(s);
+ if(changed)paint(s);renderSectionHeadings(s);
 }
-function groups(s){return Object.keys(titles).filter(k=>[...s.fields.children].some(n=>n.dataset.v354Group===k));}
+function renderSectionHeadings(s){
+ const fields=[...s.fields.children].filter(child=>!child.hasAttribute('data-v354-section-title')&&child.dataset.v354Group),signature=fields.map(child=>child.dataset.v354Group).join('|');
+ if(signature===s.sectionSignature&&s.fields.querySelector(':scope > [data-v354-section-title]'))return;
+ s.fields.querySelectorAll(':scope > [data-v354-section-title]').forEach(title=>title.remove());s.sectionSignature=signature;
+ let previous='';for(const field of fields){const group=field.dataset.v354Group;if(group===previous)continue;previous=group;const title=node('h3',sectionTitles[group]||'Əlavə məlumatlar','v354-group-title');title.dataset.v354SectionTitle='true';title.dataset.v354Group=group;s.fields.insertBefore(title,field);}
+}
+function groups(s){return Object.keys(titles).filter(k=>k==='publication'||[...s.fields.children].some(n=>n.dataset.v354Group===k));}
 function move(s,delta){const list=groups(s);const i=list.indexOf(s.step);s.step=list[Math.max(0,Math.min(list.length-1,i+delta))];paint(s);s.heading.focus();s.body.scrollTop=0;}
 function paint(s){
  if(!s.overlay.isConnected)return;
  const list=groups(s);if(!list.includes(s.step)&&s.step!=='all')s.step=list[0];
  s.overlay.dataset.v354View=s.picker?'categories':'form';
  s.grid.hidden=!s.picker;s.back.hidden=s.picker||s.select.disabled;s.nav.hidden=s.picker;s.heading.hidden=s.picker;s.fields.hidden=s.picker;s.controls.hidden=s.picker;
+ const reset=s.overlay.querySelector('#austaV153CReset');if(reset)reset.hidden=s.select.disabled;
  // Cards/back control replace the visual select; the same canonical select still owns routing.
  s.select.hidden=true;s.body.querySelector('.austa-v153c-category-label')?.setAttribute('hidden','');s.intro.hidden=!s.picker;
  s.body.querySelector('#v352ListingHelp')?.setAttribute('hidden','');
  const actions=s.body.querySelector('.austa-v153c-actions'),note=s.body.querySelector('.austa-v153c-note');actions.hidden=s.picker;note.hidden=s.picker;
- s.heading.textContent=s.step==='all'?'Bütün məlumatlar':titles[s.step];
- const h=s.modal.querySelector('h2');h.textContent=s.picker?'Elan yerləşdir':label(s.select.selectedOptions[0]?.textContent||'Elan məlumatları');
- s.nav.replaceChildren();for(const [i,k]of list.entries()){const b=button((i+1)+'. '+titles[k],()=>{s.step=k;paint(s);s.heading.focus();});b.setAttribute('aria-current',s.step===k?'step':'false');s.nav.append(b);}
- const all=button('Hamısı',()=>{s.step='all';paint(s);s.heading.focus();});all.setAttribute('aria-current',s.step==='all'?'step':'false');s.nav.append(all);
- for(const child of s.fields.children)child.hidden=s.step!=='all'&&child.dataset.v354Group!==s.step;
- s.prev.hidden=s.step==='all'||list.indexOf(s.step)===0;s.next.hidden=s.step==='all'||list.indexOf(s.step)===list.length-1;
+ s.overlay.querySelector('#austaV153CStatus').hidden=s.picker;
+  s.heading.textContent='Bütün məlumatlar';
+ const h=s.modal.querySelector('h2');h.textContent='Yeni elan';
+  s.nav.replaceChildren();s.nav.hidden=true;s.heading.hidden=true;s.controls.hidden=true;
+  for(const child of s.fields.children)child.hidden=false;
+  s.step='all';
 }
 new MutationObserver(queue).observe(document.body,{childList:true});queue();
 })();
