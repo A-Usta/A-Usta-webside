@@ -21,7 +21,9 @@ test('VIN consent is opt-in, owner-scoped and public DTO filters active sale VIN
  assert.match(ownerMigration,/l\.owner_id=\(SELECT auth\.uid\(\)\)/);
  assert.match(screens,/vin_public:category\.key==='cars'/);
  assert.match(screens,/VIN tarixçəsini yoxla/);
- assert.match(screens,/if\(ownsListing&&found\._source==='vehicle'&&found\.listing_type==='sale'\)\{try\{const ownerVin=await readOwnedVehicleVin\(sb,found\.id\);if\(ownerVin\)setItem\(current=>current\?\{\.\.\.current,vin:ownerVin\}:current\)/);
+ assert.match(marketplace,/if\(auth\.user&&\(!listing\|\|listing\.owner_id===auth\.user\.id\)\)\{[\s\S]*?\.eq\('owner_id',auth\.user\.id\)[\s\S]*?const vin=await readOwnedVehicleVin\(client,id\);[\s\S]*?listing\.vin=vin/);
+ assert.match(screens,/getListing\(sb,category,String\(id\),preview=>[\s\S]*?verifiedId=>\{actorId=verifiedId;\}\)/);
+ assert.doesNotMatch(screens,/readOwnedVehicleVin\(sb,found\.id\)/,'the verified owner VIN must not be fetched twice');
  assert.match(screens,/accessibilityRole="link" accessibilityLabel="VIN üzrə Google-da axtar"[\s\S]*?Linking\.openURL\(urls\.web\)/);
 });
 test('public DTO remains a fixed allowlist and does not expose unconsented VIN',()=>{
@@ -95,11 +97,14 @@ test('active public detail renders before a slow auth lookup; private owner data
  const category=CATEGORIES.find(row=>row.key==='cars'),publicRow=feedRow(category);
  const client=detailClient({publicRow});
  let finishAuth;client.auth.getUser=()=>new Promise(resolve=>{finishAuth=resolve;});
- let preview,finished=false;
- const result=getListing(client,category,publicRow.id,row=>{preview=row;}).then(row=>{finished=true;return row;});
+ let preview,finished=false,actor;
+ const result=getListing(client,category,publicRow.id,row=>{preview=row;},id=>{actor=id;}).then(row=>{finished=true;return row;});
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(preview?.id,publicRow.id);assert.equal(preview.status,'active');assert.equal(finished,false);
  assert.equal(client.ownerScopes.length,0);assert.equal(preview.vin,undefined);
+ assert.ok(client.tables.includes(category.mediaTable),'authorized public media query starts before slow auth completes');
+ assert.equal(actor,undefined,'actor is not verified yet');
  finishAuth({data:{user:null},error:null});
- assert.equal((await result).id,publicRow.id);
+ assert.equal((await result).id,publicRow.id);assert.equal(actor,'');
+ assert.equal(client.tables.filter(table=>table===category.mediaTable).length,1,'media read is not repeated');
 });

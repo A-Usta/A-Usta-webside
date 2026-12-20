@@ -20,8 +20,8 @@ async function ready(){
   const response=await fetch(url,{signal:control.signal,credentials:'omit',cache:'no-store',redirect:'error'});
   if(response.url&&new URL(response.url).origin!==url.origin)return false;
   if(!response.ok){
-   // Source-published Pages has no server build step. This public default ships with the map.
-   if(response.status===404&&window.location.origin==='https://a-usta.github.io'&&new URL(document.baseURI).pathname.startsWith('/A-Usta-webside/')){window.AUSTA_MAP_SETTINGS=Object.freeze({proxyPath:'/map-api',proxyOrigin:'https://austa-map-test.austahelper.workers.dev',geoapifyBrowserKey:''});return true;}
+   // Source-published Pages/custom domain has no server build step. Owner-approved exact origins share the key-free Worker.
+   if(response.status===404&&((window.location.origin==='https://a-usta.github.io'&&new URL(document.baseURI).pathname.startsWith('/A-Usta-webside/'))||(window.location.origin==='https://a-usta.az'&&new URL(document.baseURI).pathname==='/'))){window.AUSTA_MAP_SETTINGS=Object.freeze({proxyPath:'/map-api',proxyOrigin:'https://austa-map-test.austahelper.workers.dev',geoapifyBrowserKey:''});return true;}
    return false;
   }
   const body=await response.text();if(body.length>4096)return false;

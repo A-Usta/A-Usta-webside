@@ -17,7 +17,7 @@ vm.runInNewContext(`(function(exports,module){${currencyJs}\n})(module.exports,m
 const tsModule = { exports: {} };
 const js = ts.transpile(marketplaceSource, { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
 vm.runInNewContext(`(function(exports,module,require){${js}\n})(module.exports,module,require)`, { module: tsModule, require: name => name === './currency' ? currencyModule.exports : require(name) });
-const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, listHome, attachMedia, attachCardMedia, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
+const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, listPublicFeedPage, listHome, attachMedia, attachCardMedia, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
 const formOptionsModule = { exports: {} };
 const formOptionsJs = ts.transpile(read('src/lib/listing-form-options.ts'), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
 vm.runInNewContext(`(function(exports,module){${formOptionsJs}\n})(module.exports,module)`, { module: formOptionsModule });
@@ -99,7 +99,7 @@ test('each category filter is passed to the canonical server feed before paginat
     const client = { rpc: async(name,args) => { calls.push([name,args]); return {data:[],error:null}; } };
     const value = field.kind === 'number' ? '100' : 'test';
     await listCategory(client,category,{filters:{[field.key]:value}});
-    assert.equal(calls[0][0],'austa_public_listing_page',category.key+' uses one feed RPC');
+    assert.equal(calls[0][0],category.key==='dealer'?'austa_public_dealer_listing_page':'austa_public_listing_page',category.key+' uses one feed RPC');
     assert.equal(calls[0][1].p_category,category.key);
     assert.equal(calls[0][1].p_filters[field.key],value,category.key+' filter reaches the server');
     assert.equal(calls[0][1].p_page_size,20);
@@ -141,7 +141,7 @@ test('selected-currency price range builds a bounded source-currency OR predicat
 test('homepage switches the selected category above adaptive search and queries its real table', () => {
   assert.match(appSource, /CATEGORIES\.map\(c=>/);
   assert.match(appSource, /setHomeCategory\(c\.key\);setSearch\(''\);setQuerySearch\(''\);setHomeBrand\(''\);setHomeModel\(''\);setDraftFilters\(\{\}\);setAppliedFilters\(\{\}\)/);
-  assert.match(appSource, /listCategory\(sb,activeCategory,\{from:0,to:19,search:querySearch,brand:homeBrand,model:homeModel,filters:appliedFilters,displayCurrency\}\)/);
+  assert.match(appSource, /listCategory\(sb,activeCategory,\{from:0,to:19,search:querySearch,brand:homeBrand,model:homeModel,filters:appliedFilters,displayCurrency:queryCurrency\}\)/);
   assert.match(appSource, /setRows\(previous=>retainCardMedia\(previous,selected\.slice\(0,12\)\)\);setLoading\(false\)/);
   assert.match(appSource, /CATEGORY_FILTERS\[homeCategory\]/);
 });
@@ -270,14 +270,14 @@ test('mobile equipment choices and detail values match the website category cata
   assert.equal(equipmentValue('["ABS"]', 'cars', 'not-an-option'), '["ABS"]');
 });
 
-test('category listings fetch the first 40 rows only and fetch later pages on demand', () => {
-  assert.match(appSource, /listCategory\(sb,category,\{from:0,to:39,search:querySearch/);
-  assert.match(appSource, /setPageOffset\(40\)/);
-  assert.match(appSource, /setHasMore\(recent\.length===40\)/);
-  assert.doesNotMatch(appSource, /promotion\?listCategory/);
-  assert.match(appSource, /from:pageOffset,to:pageOffset\+99/);
+test('category listings fetch the first 40 rows and continue the server cursor without replaying earlier pages', () => {
+  assert.match(appSource, /listPublicFeedPage\(sb,category\.key,\{pageSize:40,search:querySearch/);
+  assert.match(appSource, /setPageCursor\(page\.nextCursor\)/);
+  assert.match(appSource, /setHasMore\(page\.hasMore\)/);
+  assert.match(appSource, /listPublicFeedPage\(sb,category\.key,\{cursor:pageCursor,pageSize:40/);
+  assert.doesNotMatch(appSource, /from:pageOffset|setPageOffset/);
+  assert.match(appSource, /<FlatList<Listing>[\s\S]*?numColumns=\{2\} initialNumToRender=\{5\} windowSize=\{5\}/);
 });
-
 test('17 category filter headers keep search and one red trigger inline at supported phone widths', () => {
   assert.equal(CATEGORIES.length, 17);
   const categoryScreen = appSource.slice(appSource.indexOf('export function MarketplaceCategoryScreen()'), appSource.indexOf('const DETAIL_LABELS'));
@@ -330,4 +330,39 @@ test('gallery signs image, video and poster together and never uses denied paths
   const client={from(){return {select(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:rows,error:null}).then(resolve)}}},storage:{from(){return {async createSignedUrls(paths){calls.push([...paths]);return {data:paths.map(path=>({path,signedUrl:path.endsWith('/c.jpg')?null:'https://test.invalid/'+path,error:path.endsWith('/c.jpg')?'denied':null}))}}}}}};
   const listing=await attachMedia(client,category,{id:'one',_category:'cars',_source:'vehicle'});
   assert.equal(calls.length,1);assert.equal(calls[0].length,4);assert.equal(listing._media.length,2);assert.equal(listing._media[1].poster_url,'https://test.invalid/owner/one/b.jpg');
+});
+
+test('home video feed batches clip and poster signing while excluding non-public parents',async()=>{
+  const {listHomeVideos}=tsModule.exports;
+  const signing=[];
+  const sources=['vehicle','auto_dealer'];
+  const media=Object.fromEntries(sources.map(source=>[source,Array.from({length:6},(_,i)=>({
+    id:source+'-clip-'+i,listing_id:source+'-'+i,storage_path:source+'/'+i+'.mp4',poster_path:source+'/'+i+'.jpg',media_type:'video',sort_order:0,created_at:new Date(1800000000000-i*1000).toISOString()
+  }))]));
+  const client={
+    from(table){let source=table==='listing_media'?'vehicle':table==='auto_dealer_media'?'auto_dealer':null;let start=0;return {
+      select(){return this;},eq(key,value){if(key==='source')source=value;return this;},order(){return this;},range(from){start=from;return this;},in(){return this;},
+      then(resolve){const data=table==='austa_public_listing_feed'?media[source].slice(0,5).map(row=>({id:row.listing_id,source,category:source==='vehicle'?'cars':'dealer',payload:{listing_type:'sale'},status:'active'})):start===0?media[source]:[];return Promise.resolve({data,error:null}).then(resolve);}
+    };},
+    storage:{from(bucket){return {async createSignedUrls(paths,ttl){assert.equal(ttl,3600);signing.push({bucket,paths:[...paths]});return {data:paths.map(path=>({path,signedUrl:'https://test.invalid/'+path,error:null}))};},createSignedUrl(){assert.fail('batch-capable clients must not sign each clip separately');}};}}
+  };
+  const rows=await listHomeVideos(client,8);
+  assert.equal(rows.length,8);
+  assert.equal(signing.length,2,'two batches instead of twenty individual round trips');
+  assert.equal(signing.flatMap(batch=>batch.paths).length,20);
+  assert.ok(signing.every(batch=>batch.paths.every(path=>!path.endsWith('/5.mp4')&&!path.endsWith('/5.jpg'))));
+  assert.ok(rows.every(row=>row._media[0].url&&row._media[0].poster_url));
+  assert.deepEqual(Array.from(rows,row=>row.id),Array.from(sortHomeVideos(rows),row=>row.id));
+});
+
+test('category cursor requests only the next page with the exact returned keyset',async()=>{
+ const calls=[];
+ const rows=Array.from({length:41},(_,i)=>({id:'id-'+i,source:'vehicle',category:'cars',status:'active',sort_bucket:3,sort_at:'2026-12-16T10:00:00Z',payload:{brand:'Test'}}));
+ const client={rpc:async(_name,args)=>{calls.push(args);return {data:calls.length===1?rows:[],error:null};}};
+ const first=await listPublicFeedPage(client,'cars',{pageSize:40});
+ assert.equal(first.items.length,40);assert.equal(first.hasMore,true);
+ await listPublicFeedPage(client,'cars',{pageSize:40,cursor:first.nextCursor});
+ assert.equal(calls.length,2);assert.equal(calls[0].p_after_id,null);
+ assert.equal(calls[1].p_after_id,'id-39');assert.equal(calls[1].p_after_source,'vehicle');
+ assert.equal(calls[1].p_after_bucket,3);assert.equal(calls[1].p_after_at,'2026-12-16T10:00:00Z');
 });

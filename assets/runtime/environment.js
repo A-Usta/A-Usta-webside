@@ -13,9 +13,14 @@
       if(!validKey(key,TEST_REF))return null;
       return Object.freeze({environment:'test',url:TEST_URL,key,apiBase:TEST_API});
     }
-    const ref=new URL(productionUrl).hostname.split('.')[0];
+    const parsed=new URL(productionUrl);
+    // Cutover target is the verified owner-controlled alias for this exact Production project.
+    const canonical='https://yafpnqcoyvoclmxdlxxc.supabase.co';
+    const vanity='https://a-usta.supabase.co';
+    const isProductionAlias=[canonical,canonical+'/',vanity,vanity+'/'].includes(productionUrl);
+    const ref=isProductionAlias?'yafpnqcoyvoclmxdlxxc':parsed.hostname.split('.')[0];
     if(!validKey(productionKey,ref))return null;
-    return Object.freeze({environment:'production',url:productionUrl,key:productionKey,apiBase:'https://a-usta-webside.onrender.com'});
+    return Object.freeze({environment:'production',url:isProductionAlias?vanity:productionUrl,key:productionKey,apiBase:'https://a-usta-webside.onrender.com'});
   }
   function enterTest(){
     const key=prompt('A-USTA-TEST Supabase public anon key daxil edin. Service-role/secret key istifadə etməyin.');

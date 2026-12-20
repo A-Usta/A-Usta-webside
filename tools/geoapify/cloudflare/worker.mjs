@@ -359,10 +359,15 @@ export default {
   async fetch(request, env) {
     try {
       const u = new URL(request.url);
-      if (!workerOrigin(env) || u.origin !== workerOrigin(env))
-        fail("TEST_SCOPE");
       if (u.username || u.password || u.hash) fail("PARAMETERS", 400);
       const path = u.pathname;
+      // Only the public, secret-free config may be served on the custom site.
+      // All other Worker routes retain their exact host boundary.
+      if (env.AUSTA_MAP_MODE === "TEST" && u.origin === "https://a-usta.az" &&
+          path === "/assets/map/runtime-config.json" && request.method === "GET" && !u.search)
+        return reply(JSON.stringify({ proxyPath: "/map-api", proxyOrigin: ORIGIN, allowedOrigins: ["https://a-usta.az"] }));
+      if (!workerOrigin(env) || u.origin !== workerOrigin(env))
+        fail("TEST_SCOPE");
       if (path === "/health" && request.method === "GET" && !u.search) {
         const stats =
           await env.MAP_ADMISSION.getByName("austa-map-test-v1").stats();
@@ -386,8 +391,10 @@ export default {
       if (path.startsWith("/map-api/")) {
         if (request.headers.has("CF-Worker")) fail("WORKER_SUBREQUEST");
         const origin=request.headers.get('Origin'),referer=request.headers.get('Referer'),site=request.headers.get('Sec-Fetch-Site');
-        const cross=origin===PAGES_ORIGIN && env.AUSTA_MAP_PAGES_ORIGIN===PAGES_ORIGIN;
-        const cors=cross?{'Access-Control-Allow-Origin':PAGES_ORIGIN,'Vary':'Origin'}:{};
+        // Owner-approved exact custom-domain origin, sharing the existing admission ledger.
+        const cross=(origin===PAGES_ORIGIN && env.AUSTA_MAP_PAGES_ORIGIN===PAGES_ORIGIN) ||
+          (origin==='https://a-usta.az' && env.AUSTA_MAP_MODE==='TEST');
+        const cors=cross?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{};
         if(origin && origin!==u.origin && !cross)fail('ORIGIN');
         if(!origin){try{if(new URL(referer).origin!==u.origin)fail('ORIGIN');}catch{fail('ORIGIN');}}
         if(site && site!=='same-origin' && !cross)fail('ORIGIN');

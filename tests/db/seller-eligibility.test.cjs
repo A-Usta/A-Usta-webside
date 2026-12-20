@@ -194,8 +194,19 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
   assert.deepEqual(fs.readFileSync(path.join(root,file)),cp.execFileSync('git',['show',base+':'+file],{cwd:root}),file);
  }
  const approvedTest='backend/a-usta56/tests/listing-media.test.ts';
- // E.2A extends this exact reviewed test; retain byte authority rather than dropping the guard.
- assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,approvedTest))).digest('hex'),'c201de5d6ccbfc41303acb398313b1b44f6c32a711b82f55903f51c0471f4555');
+ // E.2A remains byte-pinned; V4.33 changes exactly one source-preservation
+ // assertion into three assertions for overlapping media and final rechecks.
+ const currentMediaTest=fs.readFileSync(path.join(root,approvedTest),'utf8');
+ assert.equal(createHash('sha256').update(currentMediaTest).digest('hex'),'186f4f58514a6fa1ee3c94ecb2175cdbe97c4aedcde59ba58e4136ea4c5c72aa','exact V4.38 authorized seller media contract');
+ // Restore only the exact V4.38 public-feed adapter assertion delta to verify V4.33 and E.2A.
+ const v438MediaAssertion="  assert.match(seller, /await hydrateCards\\(eligible\\);/);\n  assert.match(seller, /api\\?\\.hydrateVehicleCardMedia\\?\\.\\(rows\\.filter\\(r=>r\\._source==='vehicle'\\)\\)/);\n  assert.match(seller, /const eligible=consumed\\.filter\\(row=>row\\?\\.id&&row\\.status==='active'&&row\\.payload\\?\\.seller_profile_id===state\\.id/);";
+ assert.equal(currentMediaTest.split(v438MediaAssertion).length,2,'exact single V4.38 seller media-test delta');
+ const reviewedMediaTest=currentMediaTest.replace(v438MediaAssertion,"  assert.ok(seller.includes(\"await api.hydrateVehicleCardMedia(eligible)\"));");
+ assert.equal(createHash('sha256').update(reviewedMediaTest).digest('hex'),'f1541429ad7fdf963932e930e0b1047c598ca9fb0beb29d3751825a1d45ae0d3','exact V4.33 authorized parallel detail media contract');
+ const v433MediaAssertion="  assert.match(detail, /\\[row\\]=await Promise\\.all\\(\\[hooks\\.hydrate\\(row\\),identity\\]\\);check\\(c\\);\\s*const fresh=await read\\(c\\);if\\(!fresh\\)return unavailable\\(c\\);/);\n  assert.match(detail, /fresh\\.seller_profile_id!==row\\.seller_profile_id\\|\\|fresh\\[c\\.config\\.field\\]!==row\\[c\\.config\\.field\\]/);\n  assert.match(detail, /await actor\\(c\\);check\\(c\\);\\s*const item=/);";
+ assert.equal(reviewedMediaTest.split(v433MediaAssertion).length,2,'exact single V4.33 media-test delta');
+ const restoredMediaTest=reviewedMediaTest.replace(v433MediaAssertion,"  assert.ok(detail.includes(\"row=await hooks.hydrate(row);check(c);\"));");
+ assert.equal(createHash('sha256').update(restoredMediaTest).digest('hex'),'c201de5d6ccbfc41303acb398313b1b44f6c32a711b82f55903f51c0471f4555','historical E.2A media test remains byte-identical outside V4.33 delta');
  // V4.3.14 adds exactly one fail-closed provider adapter and its test. Keep
  // them exact-path exceptions and fingerprint their reviewed contents.
  const reviewedPaymentFiles=[

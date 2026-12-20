@@ -45,7 +45,7 @@ test('category filters collapse and detail gallery supports horizontal swipe and
 test('similar-listing errors and empty results have visible detail states', () => {
   assert.match(screens, /Oxşar elanları yükləmək olmadı/);
   assert.match(screens, /Bu kateqoriyada uyğun aktiv elan yoxdur/);
-  assert.match(screens, /listCategory\(sb,category,\{from:0,to:199\}\)/);
+  assert.match(screens, /listCategory\(sb,category,\{from:0,to:47\}\)/);
   assert.match(screens, /row\.id!==found\.id&&row\._source===found\._source&&row\._category===found\._category&&row\.status==='active'/);
   assert.match(screens, /onOpen=\{\(\)=>router\.push\(\{pathname:'\/listing\/\[id\]'/);
   assert.ok(screens.indexOf('<Equipment item={item}/>') < screens.indexOf('<Text style={styles.heading}>Satıcı</Text>'));
@@ -100,12 +100,12 @@ test('video viewer resolves the requested identity and stable sequence index', (
 });
 
 test('mobile home brand preserves requested case on red with no uppercase transform', () => {
-  const header = screens.match(/headerBrand[^\n]*A-Usta\.az/);
+  const header = screens.match(/headerBrand[^\n]*A-Usta\.Az/);
   assert.ok(header);
   assert.match(header[0], /color:RED/);
   assert.match(header[0], /backgroundColor:'transparent'/);
   assert.match(header[0], /textTransform:'none'/);
-  assert.doesNotMatch(header[0], /A-USTA\.az/);
+  assert.doesNotMatch(header[0], /A-USTA\.[Aa][Zz]/);
 });
 
 test('account navigation keeps its auth listener stable and hardware back returns safely', () => {

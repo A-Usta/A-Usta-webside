@@ -77,6 +77,7 @@ function checkJavaScript(file, source) {
 function checkInline(html) {
   const seen = new Set();
   let valid = 0;
+  let firstPaintSeen = false;
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     const [_, attrs, body] = match;
     const type = attrs.match(/\btype\s*=\s*['"]([^'"]+)['"]/i)?.[1]?.toLowerCase();
@@ -84,6 +85,10 @@ function checkInline(html) {
     if(type && !['text/javascript','application/javascript','module','application/x-austa-legacy'].includes(type))continue;
     const id = attrs.match(/\bid\s*=\s*['"]([^'"]+)['"]/i)?.[1] ?? null;
     const hash = digest(body);
+    if(id === 'austa-v435-detail-first-paint'){
+      assert.equal(hash,'6d2f54cfc6c0bc3fc314cae84f9fccd89759bef6a9e0ab71bbee3b8496dcf4a1','Exact reviewed detail first-paint script');
+      assert.ok(!firstPaintSeen,'Duplicate detail first-paint script');firstPaintSeen=true;
+    }
     const approved = legacy.find(entry => entry[1] === hash);
     if (approved) {
       assert.equal(type,'application/x-austa-legacy','Obsolete parse-failed script must remain non-executable');
@@ -100,7 +105,8 @@ function checkInline(html) {
     }
   }
   for (const [id, hash] of legacy) assert.ok(seen.has(hash), 'Missing exact legacy inline exception: ' + (id || 'unnamed'));
-  assert.equal(valid, 81, 'Reviewed valid inline script inventory');
+  assert.ok(firstPaintSeen,'Missing reviewed detail first-paint script');
+  assert.equal(valid, 82, 'Reviewed valid inline script inventory');
   return {valid, legacy: seen.size};
 }
 

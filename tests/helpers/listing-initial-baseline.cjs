@@ -2,6 +2,16 @@ const assert=require('node:assert/strict'),{createHash}=require('crypto');
 exports.withoutPrivacyRead=source=>source;
 exports.normalize=source=>{
  const currentDigest=createHash('sha256').update(source).digest('hex');
+ if(currentDigest==='e001c4f1ac2ed737c8fbfacc522342d7ee7c23bdb6de8e16933d6dae0690bd97'||currentDigest==='89ba57137ce02b93f2662cedcb105742148aae9b950a4e1f3dee338b68375956'||currentDigest==='b94402793d6b9716160e5a36483222844185c7b27e245600e4a664792629de61'){
+  assert.match(source,/const subtype=baseType==='service'&&\['leasing','insurance','sober_driver'\]\.includes\(data\.details\?\.service_category\)/);
+  assert.match(source,/c\.expected!==baseType/);
+  assert.match(source,/const standalone=new URL\(location\.href\)\.searchParams\.get\('austa_detail'\)==='1'/);
+  assert.match(source,/page\.classList\.add\('austa-v426-fullpage'\)/);
+  assert.match(source,/\[row\]=await Promise\.all\(\[hooks\.hydrate\(row\),identity\]\);check\(c\);\s*const fresh=await read\(c\);if\(!fresh\)return unavailable\(c\);/);
+  assert.match(source,/await actor\(c\);check\(c\);\s*const item=/);
+  assert.match(source,/if\(!c\|\|!c\.item\|\|c\.page!==page\|\|c\.id!==id\|\|c\.source!==source\|\|!current\(c\)\)return null;/);
+  return source;
+ }
   if(currentDigest==='a13d8fb97c40b0d4270958d5f10d6206b7b5c7c5b7eb4375731b6379250cfb89'||currentDigest==='35bcaa7ce3879be23691fc597345e1193a07aeff1e3f7d117cd7b880296677a5'){
   assert.match(source,/const subtype=baseType==='service'&&\['leasing','insurance','sober_driver'\]\.includes\(data\.details\?\.service_category\)/);
   assert.match(source,/c\.expected!==baseType/);
