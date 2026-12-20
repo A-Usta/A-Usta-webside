@@ -147,3 +147,27 @@ test('professional registration and admin review: three distinct service roles, 
  assert.equal((await query("SELECT pg_has_role('authenticated','austa_kyc_role_writer','MEMBER') AS can_assume")).rows[0].can_assume,false);
  assert.equal((await query("SELECT has_function_privilege('anon','public.austa_submit_my_service_provider(text,text,text,text,text,text,text,text,text)','EXECUTE') AS allowed")).rows[0].allowed,false);
 });
+
+test('V4.42 private professional details, all three roles, GPS and distinct vehicle fields; no role or approval is granted',async()=>{
+ await db.exec("DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF; END $$;");
+ await db.exec(read('supabase/migrations/20261220154009_v442_professional_registration_details.sql'));
+ const fixture=[['mechanic','e4420000-0000-4000-8000-000000000011','Z442011'],['tow','e4420000-0000-4000-8000-000000000012','Z442012'],['cargo','e4420000-0000-4000-8000-000000000013','Z442013']];
+ for(const [role,id,fin] of fixture){
+  await query("INSERT INTO profiles(id,role,is_active) VALUES($1,'customer',true)",[id]);const doc=id+'/11111111-2222-4333-8444-555555555555.jpg';
+  await query("INSERT INTO storage.objects(bucket_id,name,metadata) VALUES('austa-kyc',$1,jsonb_build_object('size',4096,'mimetype','image/jpeg'))",[doc]);
+  const submit=details=>user(id,()=>query("SELECT austa_submit_my_service_provider_v2($1,'Synthetic applicant','+994500000001',$2,'4 il','Synthetic sector','Bakı','Synthetic address',$3,$4::jsonb) AS result",[role,fin,doc,JSON.stringify(details)]));
+  const details={voen:'1234567890',about:'Synthetic',latitude:40,longitude:49,...(role==='mechanic'?{}:{vehicle_make:'Fixture',vehicle_model:'Test',vehicle_plate:'00XX000',vehicle_year:2020})};
+  await assert.rejects(submit({...details,latitude:999}),{code:'22023'});
+  if(role!=='mechanic')await assert.rejects(submit({...details,vehicle_make:''}),{code:'22023'});
+  await submit(details);
+  const own=(await user(id,()=>query('SELECT austa_get_my_service_provider_details() details'))).rows[0].details;
+  assert.equal(own.requested_role,role);assert.equal(own.latitude,40);assert.equal(own.vehicle_plate,role==='mechanic'?null:'00XX000');
+  assert.equal((await user(B,()=>query('SELECT austa_get_my_service_provider_details() details'))).rows[0].details,null);
+  assert.equal((await query('SELECT role FROM profiles WHERE id=$1',[id])).rows[0].role,'customer');
+  assert.equal((await query('SELECT kyc_status FROM provider_profiles WHERE user_id=$1',[id])).rows[0].kyc_status,'pending');
+  await assert.rejects(user(id,()=>query('SELECT * FROM private.austa_provider_registration_details')),{code:'42501'});
+ }
+ assert.equal((await query("SELECT has_function_privilege('anon','public.austa_submit_my_service_provider_v2(text,text,text,text,text,text,text,text,text,jsonb)','EXECUTE') AS allowed")).rows[0].allowed,false);
+ assert.equal((await query("SELECT has_column_privilege('service_role','public.provider_profiles','fin_code','SELECT') allowed")).rows[0].allowed,false);
+ assert.equal((await query("SELECT has_column_privilege('service_role','public.provider_profiles','kyc_status','SELECT') allowed")).rows[0].allowed,true);
+});
