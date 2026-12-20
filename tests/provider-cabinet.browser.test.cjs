@@ -18,16 +18,21 @@ test('professional cabinet: explicit service type, secure upload, pending and ap
   await page.addScriptTag({content:read('assets/account/provider-cabinet.js')});
   await page.evaluate(()=>window.AUSTA_PROVIDER_CABINET.mount(document.getElementById('host'),window.AUSTA_SUPABASE));
   const select=page.locator('select[name=role]');
-  await select.waitFor();
+  await page.getByRole('button',{name:'Usta kimi qeydiyyatdan keç'}).waitFor();
   for(const role of ['admin','shop']){
    await page.evaluate(role=>fixture.setRole(role),role);await page.getByRole('button',{name:'Statusu yenilə'}).click();
    await page.getByRole('button',{name:'Hesabı dəyişmək üçün profilə keç'}).waitFor();
-   assert.equal(await select.count(),0);assert.equal(await page.evaluate(()=>fixture.calls.length),0);
+   assert.equal(await select.count(),0);assert.equal(await page.locator('[data-provider-choice]:disabled').count(),3);assert.equal(await page.evaluate(()=>fixture.calls.length),0);
   }
   await page.evaluate(()=>fixture.setRole('customer',false));await page.getByRole('button',{name:'Statusu yenilə'}).click();
   await page.getByText('Hesab aktiv deyil. Qeydiyyat üçün dəstəyə müraciət edin.').waitFor();assert.equal(await select.count(),0);
-  await page.evaluate(()=>fixture.setRole('customer'));await page.getByRole('button',{name:'Statusu yenilə'}).click();await select.waitFor();
-  assert.deepEqual(await select.locator('option').evaluateAll(ns=>ns.map(n=>n.value)),['','mechanic','tow','cargo']);await select.selectOption('tow');
+  await page.evaluate(()=>fixture.setRole('customer'));await page.getByRole('button',{name:'Statusu yenilə'}).click();await page.getByRole('button',{name:'Usta kimi qeydiyyatdan keç'}).waitFor();
+  assert.equal(await page.locator('[data-provider-choice]').count(),3);
+  for(const title of ['Avtomobil təmiri xidmətləri','Evakuasiya xidmətləri','Yükdaşıma xidmətləri'])assert.equal(await page.getByText(title,{exact:true}).isVisible(),true);
+  assert.equal(await page.locator('[name=fin]').isVisible(),false);
+  await page.getByRole('button',{name:'Usta kimi qeydiyyatdan keç'}).click();assert.equal(await select.inputValue(),'mechanic');assert.equal(await page.locator('[name=vehicle_make]').isVisible(),false);
+  await page.getByRole('button',{name:'Yükdaşıma üzrə qeydiyyatdan keç'}).click();assert.equal(await select.inputValue(),'cargo');assert.equal(await page.locator('[name=vehicle_make]').isVisible(),true);
+  await page.getByRole('button',{name:'Evakuator kimi qeydiyyatdan keç'}).click();assert.equal(await select.inputValue(),'tow');
   await page.getByText('Evakuator növü və imkanları',{exact:true}).waitFor();
   await page.locator('[name=fin]').fill('S123456');await page.locator('[name=experience]').fill('5 il');await page.locator('[name=sector]').fill('Platforma');await page.locator('[name=address]').fill('Synthetic address');await page.locator('[name=about]').fill('Synthetic experience');await page.locator('[name=vehicle_make]').fill('Fixture');await page.locator('[name=vehicle_model]').fill('Test');await page.locator('[name=vehicle_plate]').fill('00XX000');await page.locator('[name=vehicle_year]').fill('2020');await page.getByRole('button',{name:'Cari lokasiyanı qeyd et'}).click();await page.getByText('Lokasiya qeyd edildi.').waitFor();
   await page.locator('[name=document]').setInputFiles({name:'test.jpg',mimeType:'image/jpeg',buffer:Buffer.from([0,1,2])});
@@ -42,7 +47,7 @@ test('professional cabinet: explicit service type, secure upload, pending and ap
   await page.evaluate(()=>fixture.reject());await page.getByRole('button',{name:'Statusu yenilə'}).click();
   await page.getByText('İmtina səbəbi: Şəkli yeniləyin').waitFor();assert.equal(await page.getByRole('button',{name:'Müraciəti göndər'}).isVisible(),true);
   await page.evaluate(()=>fixture.approve());await page.getByRole('button',{name:'Statusu yenilə'}).click();
-  await page.getByRole('button',{name:'Sifarişlərimə keç'}).waitFor();assert.equal(await page.getByRole('button',{name:'Online ol'}).count(),0);
+  await page.getByRole('button',{name:'Sifarişlərimə keç'}).waitFor();assert.equal(await page.locator('[data-provider-choice]:disabled').count(),3);assert.equal(await page.getByRole('button',{name:'Online ol'}).count(),0);
   await page.evaluate(async()=>{const host=document.createElement('div');host.id='ordersHost';document.body.append(host);await window.AUSTA_PROVIDER_CABINET.mountAvailability(host,window.AUSTA_SUPABASE);});
   await page.evaluate(()=>fixture.setGpsFailure(true));await page.getByRole('button',{name:'Online ol'}).click();await page.getByText('Status dəyişmədi. GPS və internet icazəsini yoxlayın.').waitFor();assert.equal(await page.evaluate(()=>fixture.calls.some(c=>c[0]==='service')),false);
   await page.evaluate(()=>fixture.setGpsFailure(false));await page.getByRole('button',{name:'Online ol'}).click();await page.getByText('Online · yaxın sifarişlər qəbul edilir').waitFor();assert.deepEqual(await page.evaluate(()=>fixture.calls.slice(-2)),[['GPS'],['service','tow']]);await page.getByRole('button',{name:'Offline ol'}).click();await page.getByText('Offline · yeni təkliflər dayandırılıb').waitFor();
@@ -70,6 +75,7 @@ test('V4.42 approved providers control availability in orders, not registration'
   const client={auth:{getUser:async()=>({data:{user:{id}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from(table){const q={select(){return q;},eq(k,v){assert.equal(v,k==='service_type'?type:id);return q;},maybeSingle:async()=>({data:table==='profiles'?profile:table==='provider_profiles'?row:service}),upsert:async(v)=>{assert.equal(table,'provider_services');assert.equal(v.provider_id,id);assert.equal(v.service_type,type);assert.equal(v.is_active,true);activations++;service={is_active:true};return {};},update(v){assert.equal(v.is_active,false);service={is_active:false};return q;}};return q;}};
   vm.runInNewContext(read('assets/account/provider-cabinet.js'),{window,document:{createElement:tag=>new Element(tag)},setInterval:()=>1,clearInterval:()=>{}});
   window.AUSTA_PROVIDER_CABINET.mount(host,client);await tick();
+  for(const title of ['Usta kimi qeydiyyatdan keç','Evakuator kimi qeydiyyatdan keç','Yükdaşıma üzrə qeydiyyatdan keç'])assert.ok(host.find(el=>el.attributes['aria-label']===title&&el.disabled===true));
   assert.equal(host.find(el=>el.tag==='form'),null);assert.equal(host.find(el=>el.tag==='button'&&el.textContent==='Online ol'),null);assert.ok(host.find(el=>el.textContent==='Sifarişlərimə keç'));
   const orders=new Element('main');await window.AUSTA_PROVIDER_CABINET.mountAvailability(orders,client);
   const click=async(text)=>{const b=orders.find(el=>el.tag==='button'&&el.textContent===text);assert.ok(b,text);await b.onclick();await tick();};
@@ -84,5 +90,5 @@ test('V4.42 separates registration from availability and preserves personal orde
  const web=read('assets/account/personal-account.js'),mobile=read('mobile/src/components/AccountScreens.tsx'),registration=read('mobile/src/components/ProfessionalCabinet.tsx');
  assert.match(web,/data-order-view="customer"/);assert.match(web,/mountAvailability/);assert.match(web,/protectLegacyProviderLocation/);
  assert.match(mobile,/ProfessionalAvailability.*visible=\{page==='orders'\}/);assert.match(mobile,/loadProviderAssignments\(sb\)\.catch/);assert.match(mobile,/Şəxsi xidmət sifarişlərim/);
- assert.match(registration,/if\(!initialized\|\|!status.current/);assert.match(registration,/AppState.currentState!=='active'/);assert.match(registration,/austa_submit_my_service_provider_v2/);
+ assert.match(registration,/if\(!initialized\|\|!status.current/);assert.match(registration,/AppState.currentState!=='active'/);assert.match(registration,/austa_submit_my_service_provider_v2/);for(const title of ['Usta kimi qeydiyyatdan keç','Evakuator kimi qeydiyyatdan keç','Yükdaşıma üzrə qeydiyyatdan keç'])assert.ok(registration.includes(title));
 });

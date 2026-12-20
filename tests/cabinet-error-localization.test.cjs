@@ -20,7 +20,8 @@ for(const [name,format] of formatters)test(name+' translates contract errors and
  assert.equal(format({code:'23505',message:'An open application already exists for this sector'}),'Bu fəaliyyət sahəsi üzrə açıq müraciətiniz var. Mövcud kabinetə daxil olun.');
  assert.equal(format({code:'40001',message:'Application already submitted or approved'}),'Müraciət artıq göndərilib və ya təsdiqlənib. Statusu yeniləyin.');
  assert.equal(format({code:'22023',message:'Invalid provider registration or missing private document'}),'Qeydiyyat məlumatlarını və şəxsiyyət sənədini yoxlayın.');
- assert.equal(format({code:'42501',message:'permission denied for table private_data'}),'Əməliyyata icazə yoxdur. Hesabınıza yenidən daxil olun.');
+ assert.equal(format({code:'42501',message:'permission denied for table private_data'}),'Bu əməliyyata hesabınız üçün icazə verilmir. Dəstəyə müraciət edin.');
+ assert.equal(format({code:'PGRST301'}),'Sessiya bitib. Hesabınıza yenidən daxil olun.');
  assert.equal(format(new Error('Şəkil faylının məzmunu uyğun deyil.')),'Şəkil faylının məzmunu uyğun deyil.');
  for(const error of [null,undefined,new Error('Failed to fetch'),{message:'constructor'},{message:'<script>secret</script>'}])assert.equal(format(error,'Məlumatlar yüklənmədi.'),'Məlumatlar yüklənmədi.');
 });

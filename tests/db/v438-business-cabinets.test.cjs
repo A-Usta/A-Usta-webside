@@ -171,3 +171,24 @@ test('V4.42 private professional details, all three roles, GPS and distinct vehi
  assert.equal((await query("SELECT has_column_privilege('service_role','public.provider_profiles','fin_code','SELECT') allowed")).rows[0].allowed,false);
  assert.equal((await query("SELECT has_column_privilege('service_role','public.provider_profiles','kyc_status','SELECT') allowed")).rows[0].allowed,true);
 });
+
+test('V4.43 business logo ownership works without reopening private seller owner field',async()=>{
+ await db.exec("CREATE TABLE auth.users(id uuid PRIMARY KEY); ALTER TABLE storage.buckets ADD COLUMN name text;");
+ await query('INSERT INTO auth.users VALUES($1),($2)',[A,B]);
+ await db.exec(read('supabase/migrations/20261125193000_v436_seller_public_avatar.sql'));
+ const id=ids.rent,path=A+'/'+id+'/avatar.jpg';
+ const insert=(actor,target,owner)=>user(actor,()=>query('INSERT INTO seller_profile_public_avatars(seller_profile_id,owner_id,storage_path,public_consent,consented_at) VALUES($1,$2,$3,true,now())',[target,owner,owner+'/'+target+'/avatar.jpg']));
+ await assert.rejects(insert(A,id,A),{code:'42501'}); // reproduce the original RLS permission error
+ await db.exec(read('supabase/migrations/20261220203000_v443_business_avatar_owner_policy.sql'));
+ await insert(A,id,A);
+ await assert.rejects(insert(B,id,B),{code:'42501'});
+ assert.equal((await user(A,()=>query('SELECT * FROM seller_profile_public_avatars WHERE seller_profile_id=$1',[id]))).rows.length,1);
+ assert.equal((await user(B,()=>query('SELECT * FROM seller_profile_public_avatars WHERE seller_profile_id=$1',[id]))).rows.length,0);
+ assert.equal((await user(B,()=>query('UPDATE seller_profile_public_avatars SET public_consent=false,consented_at=null WHERE seller_profile_id=$1',[id]))).affectedRows,0);
+ assert.equal((await user(A,()=>query('UPDATE seller_profile_public_avatars SET public_consent=false,consented_at=null WHERE seller_profile_id=$1',[id]))).affectedRows,1);
+ await user(A,()=>query('UPDATE seller_profile_public_avatars SET public_consent=true,consented_at=now() WHERE seller_profile_id=$1',[id]));
+ assert.equal((await user(null,()=>query('SELECT * FROM austa_get_public_seller_avatar($1)',[id]),'anon')).rows.length,0);
+ assert.equal((await user(null,()=>query('SELECT austa_public_seller_avatar_visible($1) visible',[path]),'anon')).rows[0].visible,false);
+ await assert.rejects(user(A,()=>query('SELECT owner_id FROM seller_profiles')),{code:'42501'});
+ await assert.rejects(user(null,()=>query('SELECT * FROM seller_profile_public_avatars'),'anon'),{code:'42501'});
+});
