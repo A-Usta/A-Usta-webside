@@ -1445,7 +1445,7 @@ if (evidenceFiles === null) {
           if (reply.sent) return;
           continue;
         }
-        if (eligibleRole === provider.provider_type && provider.provider_type === providerType)
+        if (eligibleRole === provider.provider_type && provider.provider_type === providerType && provider.service_type === requiredServiceType && provider.provider_id !== order.customer_id)
           eligibleMatches.push(provider);
       }
 
@@ -1747,7 +1747,7 @@ if (evidenceFiles === null) {
           if (reply.sent) return;
           continue;
         }
-        if (eligibleRole === provider.provider_type) providers.push(provider);
+        if (eligibleRole === provider.provider_type && provider.provider_type === expectedProviderType(serviceCategory, serviceMode) && provider.service_type === requiredServiceType && provider.provider_id !== order.customer_id) providers.push(provider);
       }
 
       /*
@@ -2947,7 +2947,7 @@ app.patch(
       }
 
       const providerAssignments =
-        assignments ?? [];
+        (assignments ?? []).filter((assignment) => assignment.provider_type === eligibleRole);
 
       if (providerAssignments.length === 0) {
         return reply.send({
@@ -2988,7 +2988,10 @@ app.patch(
       );
 
       const enrichedAssignments =
-        providerAssignments.map(
+        providerAssignments.filter((assignment) => {
+          const order = orderById.get(assignment.order_id);
+          return !!order && isAllowed(order.service_category, allowedCategories) && isAllowed(order.service_mode, allowedServiceModes) && expectedProviderType(order.service_category as ServiceCategory, order.service_mode as ServiceMode) === eligibleRole;
+        }).map(
           (assignment) => ({
             ...assignment,
             order:

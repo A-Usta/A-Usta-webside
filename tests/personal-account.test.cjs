@@ -7,7 +7,7 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 function fixture(){
  const name={},email={},entry={},avatar={dataset:{},replaceChildren(){},append(){}};
  const elements={'[data-pa-name]':name,'[data-pa-email]':email,'[data-pa-avatar]':avatar};
- const document={getElementById:id=>id==='austaAccountModal'?({querySelector:s=>elements[s],querySelectorAll:()=>[entry]}):null,querySelector:()=>null,createElement:()=>({})};
+ const document={getElementById:id=>id==='austaAccountModal'?({querySelector:s=>elements[s],querySelectorAll:()=>[entry]}):null,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>({})};
  const window={AUSTA_MY_VEHICLES:{shell:()=>'<div data-my-vehicles></div>',mount(){}}},timers=[];const context={window,document,URL,setTimeout:fn=>timers.push(fn)};
  vm.runInNewContext(source,context);return {window,document,timers,name,email,entry,api:window.AUSTA_PERSONAL_ACCOUNT};
 }
@@ -21,7 +21,7 @@ test('Account dashboard keeps four primary tabs and all existing modules in the 
  assert.match(source,/const accountCategories=\[\['cars','Avtomobillər'\],[\s\S]*?\['sober_driver','Ayıq sürücü'\]\]/);assert.match(source,/accountCategoryNav\.append\(button\)/);assert.match(source,/window\.AUSTA_V151_MARKETPLACE\?\.openCategory\?\.\(key\)/);assert.match(source,/previousHelpLabel/);
  assert.match(source,/if\(window\.AUSTA_SELLER_MESSAGING\?\.mountInbox\)window\.AUSTA_SELLER_MESSAGING\.mountInbox\(host\)/);const messageHandler=source.split('function bindMessages(root){')[1].split('\nfunction notificationsPage')[0];assert.doesNotMatch(messageHandler,/openInboxDialog/);
  assert.doesNotMatch(api.dashboard(),/pa-dashboard-grid|example@mail|DEMO|BMW/);
- const navigation=api.sidebar();for(const label of ['Şəxsi kabinet','Elanlarım','Profilim','Kartlarım','Digər bölmələr','Usta çağır, evakuator, yükdaşıma və digər xidmətlər','Sığorta və sənədlər','Elektrik şarj rezervasiyaları','İcarə rezervasiyaları','Peşəkar xidmət kabineti · Usta, evakuator, yükdaşıma','Biznes profili və satıcı təsdiqi'])assert(navigation.includes(label),label);
+ const navigation=api.sidebar();for(const label of ['Şəxsi kabinet','Elanlarım','Profilim','Kartlarım','Digər bölmələr','Usta çağır, evakuator, yükdaşıma və digər xidmətlər','Sığorta və sənədlər','Elektrik şarj rezervasiyaları','İcarə rezervasiyaları','Peşəkar qeydiyyat · Usta, evakuator, yükdaşıma','Biznes profili və satıcı təsdiqi'])assert(navigation.includes(label),label);
  assert.match(navigation,/data-page=\"home\"[^>]*aria-current=\"page\"/);assert.match(navigation,/data-page=\"cards\"/);assert.match(navigation,/data-page=\"cards\"><svg[\s\S]*?<span>Kartlarım<\/span>/);
  assert.match(source,/function cardsPage\(\)/);assert.match(source,/saved_payment_tokens'\)\.select\('id,provider,brand,last4,exp_month,exp_year,created_at'\)/);assert.doesNotMatch(source,/select\(['\"]\*['\"]\).*saved_payment_tokens/);
  assert.match(source,/from\('charging_reservations'\)\.select\('id,customer_id,station_id,starts_at,ends_at,status,customer_note,created_at'\)/);assert.match(source,/manage_charging_reservation/);assert.match(source,/window\.AUSTA_RENTAL_ACCOUNT=Object\.freeze\(\{page,bind\}\)/);assert.match(source,/austa_rental_create_booking/);assert.match(source,/austa_rental_get_or_create_inspection/);assert.match(source,/austa_rental_register_evidence/);assert.match(source,/austa_rental_signoff/);assert.match(source,/rental-evidence/);

@@ -64,4 +64,4 @@
 @media(max-width:480px){.austa-market-card .austa-card-location-time{font-size:10px;font-weight:500;gap:3px}.austa-market-card .austa-card-location-separator{margin-left:-3px}}
 
 /* V4.38.1: one clickable business badge, no duplicate seller label. */
-.austa-market-card .austa-card-status-badge .austa-card-seller-label{display:inline;background:transparent;color:inherit;font:inherit;padding:0;border:0;box-shadow:none;pointer-events:auto}.austa-market-card .austa-card-upper-overlay .austa-card-vin{font-size:9px;line-height:1;padding:5px 4px}
+.austa-market-card .austa-card-status-badge .austa-card-seller-label{display:inline;background:transparent;color:inherit;font:inherit;padding:0;border:0;box-shadow:none;pointer-events:auto}.austa-market-card .austa-card-status-badges .austa-card-vin{display:inline-flex;align-items:center;font-size:9px;line-height:1;padding:5px 4px;min-height:19px;box-sizing:border-box}

@@ -25,9 +25,9 @@ const examples=[
  ['caravan','caravan',{title:'Səyahət karavanı',year:2023,price:22000,details:{caravan_type:'Karavan',beds:4,sale_rent:'Satış'},region:'Bakı',created_at:'2026-11-19T02:42:00Z'},['Karavan','2023','4','Satış']],
  ['trailer','trailer',{title:'Yük qoşqusu',year:2021,price:6000,condition:'used',details:{trailer_type:'Qoşqu',load_capacity:1500},region:'Bakı',created_at:'2026-11-19T02:42:00Z'},['Qoşqu','2021','1500','İşlənmiş']],
  ['plate','plate',{title:'10-AA-100',price:12000,details:{plate_number:'10-AA-100',plate_series:'10 AA',document_status:'Sənədlər qaydasında'},region:'Bakı',created_at:'2026-11-19T02:42:00Z'},['10 AA','Sənədlər qaydasında']],
- ['service','service',{name:'Servis Mərkəzi',specialty:'Mühərrik təmiri',experience:'12 il',working_hours:'09:00–18:00',price:50,region:'Bakı',created_at:'2026-11-19T02:42:00Z',details:{price_policy:'Diaqnostika 50 AZN'}},['Mühərrik təmiri','12 il','09:00–18:00']],
+ ['service','service',{name:'Servis Mərkəzi',specialty:'Mühərrik təmiri',experience:'12 il',working_hours:'09:00–18:00',price:50,region:'Bakı',created_at:'2026-11-19T02:42:00Z',details:{price_policy:'Diaqnostika 50 AZN'}},[]],
  ['usta','usta',{name:'Usta Rauf',specialty:'Avtoelektrik',experience:'8 il',working_hours:'09:00–18:00',region:'Gəncə',created_at:'2026-11-19T02:42:00Z'},['Avtoelektrik','8 il','09:00–18:00']],
- ['dealer','dealer',{dealer_name:'A-USTA Avtosalon',details:{brands:'Toyota / Lexus',working_hours:'10:00–19:00',vehicle_condition:'Yeni və işlənmiş',credit_available:true},region:'Bakı',created_at:'2026-11-19T02:42:00Z'},['Toyota / Lexus','10:00–19:00','Yeni və işlənmiş','Kredit']]
+ ['dealer','dealer',{dealer_name:'A-USTA Avtosalon',details:{brands:'Toyota / Lexus',working_hours:'10:00–19:00',vehicle_condition:'Yeni və işlənmiş',credit_available:true},region:'Bakı',created_at:'2026-11-19T02:42:00Z'},[]]
 ];
 for(const [name,type,item,expected] of examples){
  test(`${name}: canonical card content renders its real category fields`,()=>{
@@ -40,7 +40,7 @@ for(const [name,type,item,expected] of examples){
  test(`${name}: card markup follows price, title, summary, location and time`,()=>{
   const markup=api().render(name,item),price=markup.indexOf('austa-card-price'),title=markup.indexOf('austa-card-title'),summary=markup.indexOf('austa-card-summary'),location=markup.indexOf('austa-card-location-time');
   if(item.price||item.daily_price||item.details?.price_policy)assert(price>=0&&price<title,`${name} price must precede title`);
-  assert(title>=0&&title<summary&&summary<location,`${name} order: ${price}, ${title}, ${summary}, ${location}`);
+  assert(title>=0&&title<location&&(expected.length?title<summary&&summary<location:summary===-1),`${name} order: ${price}, ${title}, ${summary}, ${location}`);
   assert(markup.includes('austa-card-location-separator'),'city and post time share one left-aligned row');
  });
 }
@@ -158,4 +158,21 @@ test('V4.38.1 homepage shows vehicle information, not company dossier, with sepa
  assert.doesNotMatch(car,/Company name/);
  assert.match(css,/\.austa-card-upper-overlay\{position:absolute;top:8px;left:8px/);
  assert.match(css,/\.austa-card-status-badges\{position:absolute;bottom:8px;left:8px/);
+});
+
+test('V4.39 company listings never expose dossier fields in category or homepage cards and VIN is in the lower left badge group',()=>{
+ const cards=api();
+ for(const home of [false,true]){
+  const legacy=cards.render('dealer',{id:'legacy',dealer_name:'Private salon name',brands:'BRAND-LIST',working_hours:'HOURS-LIST',about:'DOSSIER',details:{brands:'BRAND-LIST',working_hours:'HOURS-LIST'}},{home});
+  assert.match(legacy,/Avtomobil satış təklifi/);assert.doesNotMatch(legacy,/Private salon name|BRAND-LIST|HOURS-LIST|DOSSIER|austa-card-price/);
+  const service=cards.render('service',{id:'s',title:'Yağ dəyişimi',name:'Company name',working_hours:'HOURS-LIST',services:'DOSSIER',price:35},{home});assert.match(service,/Yağ dəyişimi/);assert.doesNotMatch(service,/Company name|HOURS-LIST|DOSSIER/);
+  for(const category of ['leasing','insurance','sober_driver']){
+   const html=cards.render(category,{id:'x',title:'Xidmət təklifi',details:{company_name:'Company name',website:'DOSSIER',working_hours:'HOURS-LIST',service_area:'PRIVATE-AREA'}},{home});
+   assert.match(html,/Xidmət təklifi/);assert.doesNotMatch(html,/Company name|DOSSIER|HOURS-LIST|PRIVATE-AREA/);
+  }
+  const car=cards.render('cars',{id:'a',listing_type:'sale',vin_available:true,brand:'Toyota',model:'Corolla',price:23000,year:2025,credit_available:true,barter_available:true,region:'Bakı',created_at:'2026-12-19T10:00:00Z'},{home});
+  assert.match(car,/austa-card-upper-overlay[^\n]*austa-card-attribute credit[^\n]*austa-card-attribute barter/);
+  assert.match(car,/austa-card-status-badges[^>]*>[^\n]*austa-card-vin/);
+  assert.doesNotMatch(car,/<div class="austa-card-upper-overlay">[^<]*(?:<span class="austa-card-vin")/);
+ }
 });

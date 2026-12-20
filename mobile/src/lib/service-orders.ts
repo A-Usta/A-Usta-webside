@@ -130,6 +130,10 @@ export async function dispatchServiceOrder(client: SupabaseClient, orderId: stri
   return serviceRequest<{ order_id: string; discovered_count: number; offered_count: number; skipped_count: number; assignments: Record<string, any>[] }>(client, `/service-orders/${encodeURIComponent(orderId)}/dispatch`, { method: 'POST' });
 }
 
+export async function updateProviderLocation(client: SupabaseClient, latitude: number, longitude: number) {
+  if (!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180) throw new Error('Lokasiya düzgün deyil.');
+  return serviceRequest<Record<string, any>>(client, '/provider/location', { method: 'PATCH', body: JSON.stringify({ latitude, longitude }) });
+}
 export async function loadProviderAssignments(client: SupabaseClient) {
   const result = await serviceRequest<{ assignments?: Record<string, any>[] }>(client, '/service-order-assignments');
   return Array.isArray(result.assignments) ? result.assignments : [];
