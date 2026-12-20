@@ -10,7 +10,7 @@ test('business cabinet resumes an owned pending application, recovers a duplicat
    const owner='11111111-1111-4111-8111-111111111111';
    const make=(sector,name)=>({id:sector,sector,display_name:name,business_type:'dealer',status:'pending',verification_status:'pending',application_status:'submitted',application_id:sector,public_consent:false});
    const rows=[make('dealer','Synthetic dealer')],calls=[];
-   window.fixture={calls};
+   window.fixture={calls,fail:true};
    window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user:{id:owner}}})},rpc:async(name,args)=>{
     calls.push(name);
     if(name==='austa_get_my_business_cabinets')return {data:rows.slice()};
@@ -19,7 +19,7 @@ test('business cabinet resumes an owned pending application, recovers a duplicat
      throw Error('Unexpected creation');
     }
     throw Error('Unexpected RPC');
-   },from(table){const q={select(){return q;},eq(){return q;},order(){return q;},limit(){return Promise.resolve(table==='marketplace_listings'?{error:{code:'42501'}}:{data:[],count:0});},maybeSingle(){return Promise.resolve({data:null});}};return q;}};
+   },from(table){const q={select(){return q;},eq(){return q;},order(column){if(!['updated_at','id'].includes(column))throw Error('Wrong ordering column');return q;},limit(){return Promise.resolve(table==='marketplace_listings'&&fixture.fail?{error:{code:'42501'}}:{data:[],count:0});},maybeSingle(){return Promise.resolve({data:null});}};return q;}};
    window.AUSTA_SELLER_VERIFICATION={open:()=>calls.push('verify')};
   });
   await p.addScriptTag({content:source});await p.evaluate(()=>AUSTA_BUSINESS_CABINET.mount(document.getElementById('host'),'11111111-1111-4111-8111-111111111111'));
@@ -28,6 +28,8 @@ test('business cabinet resumes an owned pending application, recovers a duplicat
   await p.getByRole('heading',{name:'Synthetic dealer'}).waitFor();
   await p.getByText('Bəzi elanlar yüklənmədi. Kabinet açıqdır; yenidən yoxlayın.').waitFor();
   assert.equal(await p.locator('[data-bc=create-listing]').count(),0);
+  assert.equal(await p.getByText('Elan yoxdur',{exact:true}).count(),0);
+  await p.evaluate(()=>fixture.fail=false);await p.getByRole('button',{name:'Elanları yenilə'}).click();await p.getByText('Elan yoxdur',{exact:true}).waitFor();
   assert.equal(await p.evaluate(()=>fixture.calls.filter(x=>x==='austa_create_business_cabinet').length),0);
   await p.getByRole('button',{name:'Təsdiq müraciəti və sənədlər'}).click();await p.waitForFunction(()=>fixture.calls.includes('verify'));
   await p.getByRole('button',{name:'← Bizneslərim'}).click();

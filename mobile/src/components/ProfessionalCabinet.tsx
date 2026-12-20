@@ -16,6 +16,7 @@ export const SERVICE_ROLES={
  tow:{title:'Evakuator',sector:'Evakuator növü və imkanları',key:'tow_service'},
  cargo:{title:'Yükdaşıma',sector:'Nəqliyyat və daşıma imkanları',key:'cargo_service'},
 } as const;
+const REGISTRATION_CHOICES={mechanic:{title:'Usta kimi qeydiyyatdan keç',subtitle:'Avtomobil təmiri xidmətləri'},tow:{title:'Evakuator kimi qeydiyyatdan keç',subtitle:'Evakuasiya xidmətləri'},cargo:{title:'Yükdaşıma üzrə qeydiyyatdan keç',subtitle:'Yükdaşıma xidmətləri'}} as const;
 type Role=keyof typeof SERVICE_ROLES;
 const SERVICE_TYPES={mechanic:'mechanic_mobile',tow:'tow',cargo:'cargo'} as const;
 const isRole=(v:unknown):v is Role=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(SERVICE_ROLES,v);
@@ -61,7 +62,9 @@ export function ProfessionalCabinet({client,owner,refreshKey}:{client:SupabaseCl
  };
  const captureRegistrationLocation=async()=>{const epoch=generation.current;try{await guard(epoch);const perm=await Location.requestForegroundPermissionsAsync();if(perm.status!=='granted')throw Error('permission');const fix=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});await guard(epoch);setRegistrationFix({latitude:fix.coords.latitude,longitude:fix.coords.longitude});setNotice('İlkin lokasiya qeyd edildi.');}catch{if(live.current){setRegistrationFix(null);setError('Lokasiya alınmadı. GPS icazəsini yoxlayın.');}}};
  const names:Record<typeof fields[number],string>={name:'Ad və soyad',phone:'Telefon (+994)',fin:'FIN kodu',experience:'İş təcrübəsi',sector:form.role?SERVICE_ROLES[form.role].sector:'Xidmət istiqaməti',region:'Şəhər / rayon',address:'İş ünvanı'};
+ const canRegister=loaded&&profile?.is_active===true&&['customer','mechanic','tow','cargo'].includes(profile.role)&&canSubmit(row);
  return <View style={{gap:12}}>
+  {loaded&&(Object.keys(REGISTRATION_CHOICES) as Role[]).map(role=><Pressable key={role} accessibilityRole="button" accessibilityLabel={REGISTRATION_CHOICES[role].title} accessibilityState={{selected:form.role===role,disabled:!canRegister||busy}} disabled={!canRegister||busy} onPress={()=>{if(form.role!==role){setForm(v=>({...v,role,sector:''}));setExtra(v=>({...v,vehicle_make:'',vehicle_model:'',vehicle_plate:'',vehicle_year:''}));}}} style={[s.card,canRegister&&form.role===role&&s.selected,!canRegister&&{opacity:.7}]}><Text style={s.title}>{REGISTRATION_CHOICES[role].title}</Text><Text style={s.help}>{REGISTRATION_CHOICES[role].subtitle}</Text></Pressable>)}
   <View style={s.card}><View style={s.head}><Feather name="briefcase" size={24} color="#176244"/><Text style={s.title}>{row&&isRole(row.requested_role)?SERVICE_ROLES[row.requested_role].title:'Peşəkar qeydiyyat'}</Text></View>
    <Text style={s.status}>{!loaded?'Məlumatlar yoxlanılır…':row?statuses[row.kyc_status]||'Status əlçatan deyil':'Qeydiyyat aparılmayıb'}</Text>
    {row?.updated_at&&<Text style={s.help}>Yenilənib: {new Date(row.updated_at).toLocaleString('az-AZ')}</Text>}
@@ -70,9 +73,9 @@ export function ProfessionalCabinet({client,owner,refreshKey}:{client:SupabaseCl
    {loaded&&profile?.is_active!==true&&<Text style={s.help}>Hesab aktiv deyil. Dəstəyə müraciət edin.</Text>}{loaded&&profile?.is_active===true&&!['customer','mechanic','tow','cargo'].includes(profile.role)&&<Text style={s.help}>{profile.role==='admin'?'Admin hesabının səlahiyyətləri qorunur. Peşəkar qeydiyyat üçün ayrıca şəxsi hesabla daxil olun.':'Mövcud hesab rolu qeydiyyata uyğun deyil. Şəxsi hesabla daxil olun və ya dəstəyə müraciət edin.'}</Text>}<Button label="Statusu yenilə" disabled={busy} onPress={()=>void refresh()}/>
    {loaded&&eligible(profile,row)&&row&&isRole(row.requested_role)?<Text style={s.help}>Qeydiyyat tamamlanıb. Online / Offline statusunu Sifarişlərim bölməsindən idarə edin.</Text>:row?.kyc_status==='approved'?<Text style={s.help}>Aktiv xidmət rolu təsdiqlənməlidir. Dəstəyə müraciət edin.</Text>:null}
   </View>
-  {loaded&&profile?.is_active===true&&['customer','mechanic','tow','cargo'].includes(profile.role)&&canSubmit(row)&&<View style={s.card}>
-   <Text style={s.title}>Peşəkar qeydiyyat</Text><Text style={s.help}>Xidmət növü</Text>
-   {(Object.keys(SERVICE_ROLES) as Role[]).map(role=><Pressable key={role} accessibilityRole="radio" accessibilityState={{checked:form.role===role}} disabled={busy} onPress={()=>setForm(v=>({...v,role,sector:v.role===role?v.sector:''}))} style={[s.button,form.role===role&&s.selected]}><Text style={s.buttonText}>{SERVICE_ROLES[role].title}</Text></Pressable>)}
+  {loaded&&row?.kyc_status==='approved'&&<Text style={s.help}>Təsdiqlənmiş xidmət növünüz dəyişdirilmir. Digər xidmətlər üçün dəstəyə müraciət edin.</Text>}
+  {canRegister&&isRole(form.role)&&<View style={s.card}>
+   <Text style={s.title}>{REGISTRATION_CHOICES[form.role].title}</Text>
    {fields.map(k=><View key={k} style={{gap:5}}><Text style={s.help}>{names[k]}</Text><TextInput editable={!busy} style={s.input} value={form[k]} onChangeText={v=>setForm(old=>({...old,[k]:v}))} maxLength={k==='fin'?7:k==='phone'?20:200} autoCapitalize={k==='fin'?'characters':'sentences'} keyboardType={k==='phone'?'phone-pad':'default'}/></View>)}
    {(['voen','about',...(['tow','cargo'].includes(form.role)?['vehicle_make','vehicle_model','vehicle_plate','vehicle_year']:[])] as (keyof typeof extra)[]).map(k=><View key={k} style={{gap:5}}><Text style={s.help}>{{voen:'VÖEN (varsa)',about:'Özünüz haqqında',vehicle_make:'Avtomobilin markası',vehicle_model:'Model',vehicle_plate:'Dövlət qeydiyyat nişanı',vehicle_year:'Buraxılış ili'}[k]}</Text><TextInput editable={!busy} value={extra[k]} onChangeText={v=>setExtra(old=>({...old,[k]:v}))} style={s.input} maxLength={k==='voen'?10:k==='about'?500:k==='vehicle_year'?4:60} keyboardType={k==='voen'||k==='vehicle_year'?'number-pad':'default'}/></View>)}
    <Button label={registrationFix?'Lokasiya qeyd edilib · yenilə':'Cari lokasiyanı qeyd et'} disabled={busy} onPress={()=>void captureRegistrationLocation()}/>

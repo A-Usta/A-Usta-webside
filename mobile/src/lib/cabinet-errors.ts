@@ -8,7 +8,8 @@ export function cabinetError(error: unknown,fallback: string='Əməliyyat alınm
  if(localCabinetMessages.has(message))return message;
  const code=String(e?.code||'');
  if(['PGRST202','PGRST205','42883','42P01','42703'].includes(code))return 'Bölmə müvəqqəti əlçatan deyil. Bir az sonra yenidən yoxlayın.';
- if(code==='42501'||code==='PGRST301')return 'Əməliyyata icazə yoxdur. Hesabınıza yenidən daxil olun.';
+ if(code==='PGRST301')return 'Sessiya bitib. Hesabınıza yenidən daxil olun.';
+ if(code==='42501')return 'Bu əməliyyata hesabınız üçün icazə verilmir. Dəstəyə müraciət edin.';
  if(code==='23505')return 'Bu məlumat artıq mövcuddur. Siyahını yeniləyin.';
  if(code==='22023')return 'Daxil etdiyiniz məlumatları yoxlayın.';
  if(code==='40001')return 'Məlumat dəyişib. Statusu yeniləyib təkrar yoxlayın.';
