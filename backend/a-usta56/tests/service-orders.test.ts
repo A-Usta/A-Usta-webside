@@ -522,3 +522,9 @@ test('M7.11 dispatch fails closed on eligibility database error before any assig
  const f=await fixture({actor:customer,order:{status:'pending',service_category:'mechanic_service',service_mode:'mobile',latitude:40.4,longitude:49.8},providerProfileError:{code:'08006'},rpcResults:[{data:[providerMatch],error:null}]});
  try{const res=await f.app.inject({method:'POST',url:`/service-orders/${id}/dispatch`,headers:{authorization:'Bearer test-token'}});assert.equal(res.statusCode,500);assert.equal(f.calls.some(c=>c[0]==='insert'),false);}finally{await f.app.close();}
 });
+
+test('V4.40 dispatch omits approved providers whose service or role does not match the order',async()=>{
+ const providerMatch={provider_id:provider,provider_type:'mechanic',service_type:'tow',distance_km:1,service_radius_km:10,location_updated_at:'2026-11-22T00:00:00Z'};
+ const f=await fixture({actor:customer,order:{status:'pending',service_category:'mechanic_service',service_mode:'mobile',latitude:40.4,longitude:49.8},rpcResults:[{data:[providerMatch],error:null}]});
+ try{const res=await f.app.inject({method:'POST',url:`/service-orders/${id}/dispatch`,headers:{authorization:'Bearer test-token'}});assert.equal(res.statusCode,200);assert.equal(res.json().offered_count,0);assert.equal(f.calls.some(c=>c[0]==='insert'),false);}finally{await f.app.close();}
+});
