@@ -1,3 +1,4 @@
+import { approvedCopyCodeTemplate, copyCodeComponents } from "../_shared/whatsapp-otp.mjs";
 // Supabase Auth Send SMS Hook adapter. Supabase generates and verifies the OTP.
 // Configure the Auth hook only after Meta approves the authentication template and
 // server secrets have been added to this TEST project.
@@ -93,10 +94,11 @@ Deno.serve(async (request: Request) => {
   }
   let payload: { user?: { phone?: unknown }; sms?: { otp?: unknown } };
   try { payload = JSON.parse(rawBody); } catch { return json(400, { error: "invalid_request" }); }
-  const phone = typeof payload.user?.phone === "string" ? payload.user.phone : "";
-  const otp = typeof payload.sms?.otp === "string" ? payload.sms.otp : "";
+  const phone = typeof payload?.user?.phone === "string" ? payload.user.phone : "";
+  const otp = typeof payload?.sms?.otp === "string" ? payload.sms.otp : "";
   if (!/^\+994\d{9}$/.test(phone) || !/^\d{6}$/.test(otp)) return json(400, { error: "invalid_auth_payload" });
 
+  try {
   // Re-check Meta each time: deployment flags alone cannot mark a template approved.
   const templatesUrl = new URL("https://graph.facebook.com/" + graphVersion + "/" + wabaId + "/message_templates");
   templatesUrl.searchParams.set("name", templateName);
@@ -105,25 +107,18 @@ Deno.serve(async (request: Request) => {
   templatesUrl.searchParams.set("language", templateLanguage);
   const templateCheck = await fetch(templatesUrl, {
     headers: { authorization: "Bearer " + accessToken },
+    redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
   if (!templateCheck.ok) return json(503, { error: "whatsapp_template_status_unavailable" });
-  const templateResult = await templateCheck.json() as { data?: Array<{ name?: string; language?: string; status?: string; category?: string; components?: Array<{ type?: string; buttons?: Array<{ type?: string; otp_type?: string }> }> }> };
-  const approvedTemplate = templateResult.data?.some((item) =>
-    item.name === templateName &&
-    item.language === templateLanguage &&
-    item.status === "APPROVED" &&
-    item.category === "AUTHENTICATION" &&
-    item.components?.some((component) =>
-      component.type === "BUTTONS" &&
-      component.buttons?.some((button) => button.type === "OTP" && button.otp_type === "COPY_CODE")
-    )
-  );
+  const templateResult = await templateCheck.json() as { data?: unknown[] };
+  const approvedTemplate = Array.isArray(templateResult?.data) && templateResult.data.some((item) => approvedCopyCodeTemplate(item, templateName, templateLanguage));
   if (!approvedTemplate) return json(503, { error: "approved_authentication_template_not_found" });
 
   // The generated code is sent only as a body variable and is never logged or stored.
   const response = await fetch("https://graph.facebook.com/" + graphVersion + "/" + phoneNumberId + "/messages", {
     method: "POST",
+    redirect: "error",
     headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
     body: JSON.stringify({
       messaging_product: "whatsapp",
@@ -133,11 +128,12 @@ Deno.serve(async (request: Request) => {
       template: {
         name: templateName,
         language: { code: templateLanguage },
-        components: [{ type: "body", parameters: [{ type: "text", text: otp }] }],
+        components: copyCodeComponents(otp),
       },
     }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) return json(502, { error: "whatsapp_delivery_failed" });
   return json(200, {});
+  } catch { return json(503, { error: "whatsapp_provider_unavailable" }); }
 });
