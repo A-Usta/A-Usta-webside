@@ -28,7 +28,9 @@ test('V4.3.4 sends seller questions through the message RPC for every category',
   assert.match(source, /questionRequest\.current\?\.body===questionBody/);
   assert.match(source, /p_client_message_id:requestId/);
   assert.match(source, /questionSending\.current/);
-  assert.match(source, /const sellerQuestions=item\._category/);
+  assert.match(source, /const sellerQuestions=\(item\._category==='cars'\|\|item\._category==='dealer'\)\?/);
+  assert.match(source, /sellerQuestions\.map\(question=>/);
+  assert.match(source, /item\._category==='insurance'\?\[[^\]]*'Bu sığorta hansı halları əhatə edir\?'/);
 });
 
 test('V4.3.4 ranks similar listings with category fields and excludes the current listing', () => {
