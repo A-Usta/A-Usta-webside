@@ -1,0 +1,47 @@
+name: V4.17 homepage visual Chromium
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'assets/homepage/**'
+      - 'assets/austa-home/v417-*'
+      - 'tests/homepage-v417-real-index.browser.test.cjs'
+      - '.github/workflows/v417-homepage-visual.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    name: Real homepage Chromium responsive screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.2
+      - name: Install pinned Playwright Chromium
+        run: |
+          npm ci --prefix tests --ignore-scripts
+          npm run browser:install --prefix tests
+      - name: Run actual index responsive test
+        env:
+          AUSTA_V417_SCREENSHOTS: ${{ runner.temp }}/austa-v417-homepage
+        run: node --test --test-reporter=tap tests/homepage-v417-real-index.browser.test.cjs
+      - name: Upload V4.17 homepage screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v417-homepage-responsive
+          path: ${{ runner.temp }}/austa-v417-homepage/*.png
+          if-no-files-found: ignore
+          retention-days: 7

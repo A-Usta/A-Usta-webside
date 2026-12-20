@@ -17,6 +17,7 @@ const yesNo=[['true','Bəli'],['false','Xeyr']];
 // Text-backed fields intentionally stay text search; no invented canonical facets or numeric JSON casts.
 const definitions={
  cars:{title:'Avtomobil axtar',fields:[...vehicleBrand,year,price,range('mileage','Yürüş (km)',true),range('engine_volume','Mühərrik həcmi (L)'),range('horsepower','Mühərrik gücü (a.g.)',true),technical('fuel_type','Yanacaq növü'),technical('transmission'),technical('drivetrain'),text('body_type','Ban növü'),text('color','Rəng'),technical('vehicle_condition','Avtomobilin vəziyyəti'),technical('market','Bazar'),choice('credit_available','Kredit',yesNo),choice('barter_available','Barter',yesNo),...location]},
+ dealer:{title:'Avtosalon elanları',fields:[text('dealer_name','Avtosalon'),choice('order_type','Satış növü',[['sale','Satışdadır'],['order','Sifarişlə']],'details->>order_type'),text('brands','Marka'),text('region','Şəhər'),text('district','Rayon'),choice('vehicle_condition','Avtomobilin vəziyyəti',[['new','Yeni'],['used','Sürülmüş']]),choice('credit_available','Kredit',yesNo),choice('barter_available','Barter',yesNo),choice('delivery_available','Çatdırılma',yesNo)]},
  rent:{title:'İcarə avtomobili axtar',fields:[...vehicleBrand,year,range('daily_price','Günlük qiymət (AZN)'),text('rental_type','İcarə növü'),technical('fuel_type','Yanacaq növü'),technical('transmission'),text('body_type','Ban növü'),...location]},
  parts:{title:'Ehtiyat hissəsi axtar',fields:[text('title','Hissənin adı'),text('brand','Avtomobil markası'),text('model','Avtomobil modeli'),detail('oem','OEM / hissə kodu'),condition,price,...location]},
  accessories:{title:'Avtomobil aksessuarı axtar',fields:[text('title','Aksessuarın adı'),text('brand','Avtomobil markası'),text('model','Avtomobil modeli'),condition,price,...location]},
@@ -70,11 +71,12 @@ function applyQuery(query,type,input){
 }
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const states=new WeakMap();
-function fieldHtml(field,filters){
- const id='austaFilter-'+field.key;
+const homeModelList=prefix=>prefix==='austaFilter-'?'austaFilterModels':'austaHomeFilterModels';
+function fieldHtml(field,filters,prefix){
+ const id=prefix+field.key;
  if(field.kind==='range')return `<fieldset><legend>${esc(field.label)}</legend><div class="acf-range">${['min','max'].map((side,i)=>`<label><span>${i?'Maksimum':'Minimum'}</span><input aria-label="${esc(field.label)} ${i?'Maksimum':'Minimum'}" name="${field.key}_${side}" type="number" min="0" step="${field.integer?'1':'any'}" value="${esc(filters[field.key+'_'+side])}"></label>`).join('')}</div></fieldset>`;
  if(field.kind==='choice')return `<label for="${id}">${esc(field.label)}</label><select id="${id}" name="${field.key}"><option value="">Hamısı</option>${values(field).map(([value,label])=>`<option value="${esc(value)}" ${String(filters[field.key])===String(value)?'selected':''}>${esc(label)}</option>`).join('')}</select>`;
- return `<label for="${id}">${esc(field.label)}</label><input id="${id}" name="${field.key}" type="text" maxlength="150" value="${esc(filters[field.key])}" ${field.key==='model'?'list="austaFilterModels"':''}>`;
+ return `<label for="${id}">${esc(field.label)}</label><input id="${id}" name="${field.key}" type="text" maxlength="150" value="${esc(filters[field.key])}" ${field.key==='model'?'list="'+homeModelList(prefix)+'"':''}>`;
 }
 function chipsHtml(def,filters){
  if(!def)return '';
@@ -87,19 +89,20 @@ function chipsHtml(def,filters){
  }).join('')+(Object.keys(filters).length?'<button type="button" data-acf-reset>Filtrləri təmizlə</button>':'');
 }
 function mount(page,type,filters,onApply){
+ const home=page.id==='austaV151Marketplace',prefix=home?'austaHomeFilter-':'austaFilter-';
  const def=schema(type);let state=states.get(page);
  if(!state){
   const layout=document.createElement('div');layout.className='acf-layout';
   const results=document.createElement('div');results.className='acf-results';
   const grid=page.querySelector('#austaV151CategoryGrid'),pagination=page.querySelector('#austaV151Pagination');
-  grid.before(layout);layout.append(results);results.append(grid,pagination);
-  const panel=document.createElement('aside');panel.className='acf-panel';panel.id='austaCategoryFilters';panel.setAttribute('aria-label','Filtrlər');layout.prepend(panel);
+  if(home){const sections=[...page.children].filter(node=>node.matches('.austa-v151-section,#austaV169ESentinel,#austaV151Loader,#austaV151End,.austa-v169c-controls'));sections[0].before(layout);layout.append(results);results.append(...sections);}
+  else{grid.before(layout);layout.append(results);results.append(grid,pagination);}
+  const panel=document.createElement('aside');panel.className='acf-panel';panel.id=home?'austaHomeCarFilters':'austaCategoryFilters';panel.setAttribute('aria-label','Filtrlər');layout.prepend(panel);
   const toggle=document.createElement('button');toggle.type='button';toggle.className='acf-toggle';toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');layout.before(toggle);
   const count=document.createElement('p');count.className='acf-count';count.setAttribute('role','status');
-  const header=page.querySelector('.austa-v151-category-header');header.after(count);
-  const breadcrumb=document.createElement('nav');breadcrumb.className='acf-breadcrumb';breadcrumb.setAttribute('aria-label','Səhifə yolu');header.before(breadcrumb);
-  const toolbar=document.createElement('div');toolbar.className='acf-toolbar';toolbar.textContent='Sıralama: mövcud elan prioriteti';results.prepend(toolbar);
-  const chips=document.createElement('div');chips.className='acf-chips';chips.setAttribute('aria-label','Tətbiq edilmiş filtrlər');toolbar.after(chips);
+  const header=page.querySelector('.austa-v151-category-header');if(!home)header.append(count);
+  const breadcrumb=document.createElement('nav');breadcrumb.className='acf-breadcrumb';breadcrumb.setAttribute('aria-label','Səhifə yolu');if(!home)header.before(breadcrumb);
+  const chips=document.createElement('div');chips.className='acf-chips';chips.setAttribute('aria-label','Tətbiq edilmiş filtrlər');layout.before(chips);
   state={panel,toggle,count,layout,breadcrumb,chips};
   chips.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;const next={...state.filters};if(button.hasAttribute('data-acf-reset'))state.onApply({});else if(button.dataset.acfChip){delete next[button.dataset.acfChip];delete next[button.dataset.acfChip+'_min'];delete next[button.dataset.acfChip+'_max'];if(button.dataset.acfChip==='brand')delete next.model;state.onApply(next);}});
   results.addEventListener('click',event=>{if(event.target.closest('[data-acf-empty-clear]'))state.onApply({});if(event.target.closest('[data-acf-retry]'))state.onApply(state.filters);});
@@ -110,13 +113,13 @@ function mount(page,type,filters,onApply){
  }
  if(state.type!==type){page.classList.remove('acf-filters-open');state.toggle.setAttribute('aria-expanded','false');}state.type=type;
  state.filters={...filters};state.onApply=onApply;
- state.crumb.textContent=page.querySelector('#austaV151CategoryTitle').textContent;
+ if(!home){const title=page.querySelector('#austaV151CategoryTitle');if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}
  state.chips.innerHTML=chipsHtml(def,filters);
- try{window.AUSTA_CATEGORY_CAMPAIGNS?.mount(page,{onAction:()=>window.AUSTA_V151_MARKETPLACE.openCategory('cars')});}catch(error){console.warn('A-USTA category campaign:',error?.message);}
+ if(!home)try{window.AUSTA_CATEGORY_CAMPAIGNS?.mount(page,{onAction:()=>window.AUSTA_V151_MARKETPLACE.openCategory('cars')});}catch(error){console.warn('A-USTA category campaign:',error?.message);}
  state.panel.hidden=!def;state.toggle.hidden=!def;state.layout.classList.toggle('acf-with-filters',Boolean(def));state.count.textContent='Elanlar yüklənir…';
  if(!def)return;
  state.toggle.textContent='Filtrlər · '+Object.keys(filters).length;
- state.panel.innerHTML=`<form><p class="acf-panel-label">Filtrlər</p><h3>${esc(def.title)}</h3>${def.fields.map(f=>fieldHtml(f,filters)).join('')}<datalist id="austaFilterModels"></datalist><p class="acf-error" role="alert"></p><div class="acf-actions"><button type="submit">Tətbiq et</button><button type="button" data-acf-clear>Filtrləri təmizlə</button></div></form>`;
+ state.panel.innerHTML=`<form>${def.fields.map(f=>fieldHtml(f,filters,prefix)).join('')}<datalist id="${homeModelList(prefix)}"></datalist><p class="acf-error" role="alert"></p><div class="acf-actions"><button type="submit">Tətbiq et</button><button type="button" data-acf-clear>Filtrləri təmizlə</button></div></form>`;
  const form=state.panel.querySelector('form');
  const models=()=>{const brand=form.elements.namedItem('brand')?.value;form.querySelector('datalist').innerHTML=(window.AUSTA_VEHICLE_CATALOG?.models[brand]||[]).map(model=>`<option value="${esc(model)}"></option>`).join('');};models();
  form.elements.namedItem('brand')?.addEventListener('change',()=>{const model=form.elements.namedItem('model');if(model)model.value='';models();});
@@ -124,7 +127,7 @@ function mount(page,type,filters,onApply){
  form.addEventListener('submit',event=>{event.preventDefault();try{navigate(normalize(type,Object.fromEntries(new FormData(form))));}catch(error){form.querySelector('.acf-error').textContent=error.message;}});
  form.querySelector('[data-acf-clear]').addEventListener('click',()=>navigate({}));
 }
-function result(page,total){const state=states.get(page);if(state){state.count.textContent=Number(total)+' elan';state.crumb.textContent=page.querySelector('#austaV151CategoryTitle').textContent;}}
+function result(page,total){const state=states.get(page);if(state){state.count.textContent=Number(total)+' elan';const title=page.querySelector('#austaV151CategoryTitle');if(title){if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}}}
 function error(page){const state=states.get(page);if(state)state.count.textContent='Elanları yükləmək mümkün olmadı.';}
 window.AUSTA_CATEGORY_FILTERS=Object.freeze({normalize,applyQuery,mount,result,error});
 })();

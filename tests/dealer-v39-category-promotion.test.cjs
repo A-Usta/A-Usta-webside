@@ -39,15 +39,20 @@ test('Dealer edit hydrates the stored order type and retains the additive JSON f
  assert.match(html,/dealer: \['order_type','contact_name'/);
 });
 
-test('Home Premium reads active, unexpired Dealer Premium rows and uses Dealer media/cards',()=>{
+test('Home reads all public car and dealer tiers through shared cursor and retains Dealer media/cards',()=>{
  const loader=html.slice(html.indexOf('async function loadNextHomeBatch(){'),html.indexOf('function checkHomeScroll(){'));
- assert.match(loader,/from\("auto_dealer_listings"\)/);
- assert.match(loader,/\.eq\("status", "active"\)[\s\S]*?\.ilike\("promotion_type", "premium"\)[\s\S]*?\.lte\("promotion_started_at", requestTime\)[\s\S]*?\.gt\("promotion_until", requestTime\)/);
- assert.match(loader,/attachImages\(supabase, eligible\.filter\(item => item\._austaHomeType === "dealer"\), "dealer"\)/);
- assert.match(loader,/range\(homeDealerOffset, homeDealerOffset \+ HOME_BATCH_SIZE\)/);
- assert.match(loader,/homeDealerOffset \+= consumedDealers\.length/);
- assert.match(loader,/range\(homeDealerOffset, homeDealerOffset \+ HOME_BATCH_SIZE\)/);
- assert.match(loader,/homeDealerOffset \+= consumedDealers\.length/);
+ assert.match(html,/homeStreams = new Map\(\[\["cars",/);
+ assert.match(loader,/rpc\("austa_public_listing_page"/);
+ assert.match(loader,/p_promotions_only:false/);
+ assert.match(loader,/p_after_bucket:cursor\?\.sort_bucket/);
+ assert.match(loader,/attachImages\(supabase,eligible\.filter\(item=>item\._austaHomeType==="dealer"\),"dealer"\)/);
  assert.match(html,/item\._austaHomeType === "dealer" \? "dealer" : "cars"/);
- assert.match(html,/item\._austaHomeType !== "dealer" && item\.listing_type !== "sale"/);
+});
+
+test('V4.21 web home ordering exactly matches mobile server bucket, timestamp, source and descending id',()=>{
+ const start=html.indexOf('function sortHomeListings(items){'),end=html.indexOf('function updateHomeControls(){',start);
+ const sort=Function('homePromotionType','dateValue',html.slice(start,end)+';return sortHomeListings')(()=>'standard',value=>Date.parse(value)||0);
+ const row=(id,bucket,time,source='vehicle')=>({id,_feedBucket:bucket,_feedAt:time,_feedSource:source});
+ const input=[row('a',3,'2026-12-06'),row('b',1,'2026-12-01'),row('c',0,'2026-12-01'),row('d',3,'2026-12-06'),row('e',3,'2026-12-05')];
+ assert.deepEqual(sort(input).map(x=>x.id),['c','b','d','a','e']);
 });

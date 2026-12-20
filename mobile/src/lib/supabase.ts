@@ -20,6 +20,10 @@ export function validSupabaseRuntime(url: string, key: string, appEnv = process.
     if (claims.role !== 'anon' || !Number.isFinite(claims.exp) || Number(claims.exp) * 1000 <= Date.now()) return false;
     if (appEnv.toLowerCase() === 'test') return url === TEST_SUPABASE_URL && claims.ref === 'xnhxneziasqthkhhntkv';
     if (claims.ref === 'xnhxneziasqthkhhntkv') return false;
+    if (parsed.hostname === 'a-usta.supabase.co') {
+      return (url === 'https://a-usta.supabase.co' || url === 'https://a-usta.supabase.co/')
+        && claims.ref === 'yafpnqcoyvoclmxdlxxc';
+    }
     return true;
   } catch {
     return false;

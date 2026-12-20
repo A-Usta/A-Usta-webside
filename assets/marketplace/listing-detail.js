@@ -10,6 +10,33 @@ const sources=Object.freeze({
 const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 let hooks=null,client=null,subscription=null,authKey,authEpoch=0,revision=0,installation=0,active=null,linkSeen=null;
 const stale=()=>Object.assign(new Error('Detail context changed'),{stale:true});
+// A new-tab listing route must never momentarily show the Home feed.
+// Keep private rows behind the existing fresh actor/parent authorization.
+let pendingTimer=null;
+function routePending(){
+ const params=new URL(location.href).searchParams;
+ return params.get('austa_detail')==='1'&&Boolean(params.get('listing'));
+}
+function clearPending(){
+ clearTimeout(pendingTimer);pendingTimer=null;
+ document.documentElement?.classList.remove('austa-detail-pending');
+ document.getElementById('austaDetailLoading')?.remove();
+}
+function showPending(){
+ if(!routePending()||!document.documentElement||!document.body||document.getElementById('austaDetailLoading'))return;
+ document.documentElement.classList.add('austa-detail-pending');
+ const panel=document.createElement('section');panel.id='austaDetailLoading';panel.setAttribute('aria-label','Elan yüklənir');
+ const title=document.createElement('strong');title.textContent='A-USTA';
+ const status=document.createElement('div');status.setAttribute('role','status');status.textContent='Elan açılır.';
+ const retry=document.createElement('button');retry.type='button';retry.textContent='Yenidən cəhd et';retry.hidden=true;retry.onclick=()=>location.reload();
+ panel.append(title,status,retry);document.body.append(panel);
+ pendingTimer=setTimeout(()=>{
+  if(!panel.isConnected)return;
+  // Invalidate an outstanding slow read; a retry must start fresh.
+  revision++;active=null;linkSeen=location.href;clearTimeout(linkTimer);
+  panel.classList?.add('austa-v435-load-error');title.textContent='Elan yüklənmədi';status.textContent='Bağlantı gecikir. Yenidən cəhd edin.';retry.hidden=false;
+ },25000);
+}
 function reference(id,source='vehicle'){
  if(!own(sources,source)||typeof id!=='string'||!id.trim()||id.length>128)throw new Error('Unavailable');
  return {id,source,config:sources[source]};
@@ -21,20 +48,23 @@ function dismiss(){
 }
 function close(event){
  event?.preventDefault?.();event?.stopPropagation?.();event?.stopImmediatePropagation?.();
- const focus=active?.focus;revision++;active=null;dismiss();
+ const standalone=routePending();const focus=active?.focus;revision++;active=null;dismiss();clearPending();
  if(document.body)document.body.style.overflow='';
- try{const url=new URL(location.href);url.searchParams.delete('listing');url.searchParams.delete('source');if(url.hash.startsWith('#listing='))url.hash='';history.replaceState(null,'',url.pathname+url.search+url.hash);}catch{}
+ try{const url=new URL(location.href);url.searchParams.delete('listing');url.searchParams.delete('source');url.searchParams.delete('austa_detail');if(url.hash.startsWith('#listing='))url.hash='';history.replaceState(null,'',url.pathname+url.search+url.hash);}catch{}
  if(focus?.isConnected)focus.focus?.({preventScroll:true});
+ if(standalone)window.AUSTA_V151_MARKETPLACE?.loadMore?.();
 }
 function bind(){
  const next=window.AUSTA_SUPABASE;if(client===next)return;
- subscription?.unsubscribe?.();client=next;authKey=undefined;authEpoch++;close();
+ const wasBound=Boolean(client);subscription?.unsubscribe?.();client=next;authKey=undefined;authEpoch++;if(wasBound)close();
  const observed=client;
  subscription=client?.auth?.onAuthStateChange?.((_event,session)=>{
   if(client!==observed||window.AUSTA_SUPABASE!==observed)return;
   const nextKey=key(session);
   // Initial delivery establishes identity; later changes invalidate in-flight reads.
-  if(authKey!==nextKey&&!(_event==='INITIAL_SESSION'&&authKey===undefined)){authEpoch++;close();}
+  // The first auth callback establishes the tab's session; it must not erase a
+  // listing route before the detail hooks have consumed its query parameters.
+  if(authKey!==nextKey&&authKey!==undefined){authEpoch++;close();}
   authKey=nextKey;
  })?.data?.subscription;
 }
@@ -87,10 +117,19 @@ async function read(c){
  return {...data,category:type,__austa_table:c.config.table,__austa_source:c.source,_austaSupabase:true};
 }
 function mount(c,page){
- check(c);c.page=null;dismiss();check(c);document.body.appendChild(page);c.page=page;active=c;
- page.setAttribute('role','dialog');page.setAttribute('aria-modal','true');page.setAttribute('aria-label','Elan məlumatları');page.tabIndex=-1;
- page.addEventListener('keydown',event=>{if(event.key==='Escape')close(event);});
- document.body.style.overflow='hidden';page.focus?.({preventScroll:true});
+ check(c);c.page=null;dismiss();check(c);
+ const standalone=new URL(location.href).searchParams.get('austa_detail')==='1';
+ if(standalone)page.classList.add('austa-v426-fullpage');
+ document.body.appendChild(page);c.page=page;active=c;clearPending();
+ page.setAttribute('aria-label',standalone?'Elan detal səhifəsi':'Elan məlumatları');page.tabIndex=-1;
+ if(standalone){
+  page.addEventListener('keydown',event=>{if(event.key==='Escape'&&!page.querySelector('.austa-v425-gallery-open'))close(event);});
+ }else{
+  page.setAttribute('role','dialog');page.setAttribute('aria-modal','true');
+  page.addEventListener('keydown',event=>{if(event.key==='Escape')close(event);});
+  document.body.style.overflow='hidden';
+ }
+ page.focus?.({preventScroll:true});
  try{history.replaceState(null,'',url(c.id,c.source));linkSeen=location.href;}catch{}
 }
 function unavailable(c){
@@ -106,8 +145,11 @@ async function open(id,source='vehicle',expected){
  try{
   if(!ref.config||!hooks)throw new Error('Unavailable');
   let row=await read(c);if(!row)return unavailable(c);
-  row=await hooks.hydrate(row);check(c);
-  if(row.seller_profile_id&&window.AUSTA_SELLER_IDENTITY?.resolveFresh){await window.AUSTA_SELLER_IDENTITY.resolveFresh(row.seller_profile_id);check(c);}
+  // These two independent authorized reads overlap. Keep the final fresh
+  // parent and actor checks AFTER both finish, never render stale/private rows.
+  const identity=row.seller_profile_id&&window.AUSTA_SELLER_IDENTITY?.resolveFresh
+   ? window.AUSTA_SELLER_IDENTITY.resolveFresh(row.seller_profile_id):Promise.resolve();
+  [row]=await Promise.all([hooks.hydrate(row),identity]);check(c);
   const fresh=await read(c);if(!fresh)return unavailable(c);
   // An attachment/subtype change during hydration requires a new explicit open.
   if(fresh.seller_profile_id!==row.seller_profile_id||fresh[c.config.field]!==row[c.config.field])return unavailable(c);
@@ -119,6 +161,13 @@ async function open(id,source='vehicle',expected){
 async function lookup(id,source='vehicle'){
  bind();const c=context(reference(id,source)),row=await read(c);await actor(c);check(c);
  return row?{source:c.config.table,canonicalSource:c.source,listing:row}:null;
+}
+// Read-only presentation data for the exact already mounted, authorized page.
+ // Never use this for a new open, a promotion, or a lifecycle action.
+function presentation(page,id,source){
+ const c=active;
+ if(!c||!c.item||c.page!==page||c.id!==id||c.source!==source||!current(c))return null;
+ return {listing:{...c.item}};
 }
 function url(id,source='vehicle'){
  reference(id,source);const value=new URL(location.href);value.searchParams.set('listing',id);value.searchParams.set('source',source);value.hash='';return value.href;
@@ -133,14 +182,18 @@ async function promote(id,source,type){
  if(!['boost','vip','premium'].includes(type))return;
  try{const found=await lookup(id,source);if(found)await window.AUSTA_PROMOTION_V157?.open(management(found.listing),type);}catch{}
 }
+let linkWaits=0,linkTimer=null;
 function openLink(){
- if(!hooks||linkSeen===location.href)return;
- const value=new URL(location.href),fragment=new URLSearchParams(value.hash.replace(/^#/,''));
+ const href=location.href;if(linkSeen===href)return;
+ const value=new URL(href),fragment=new URLSearchParams(value.hash.replace(/^#/,''));
  const id=value.searchParams.get('listing')||fragment.get('listing');if(!id)return;
- linkSeen=location.href;return open(id,value.searchParams.get('source')||fragment.get('source')||'vehicle');
+ showPending();
+ if(!hooks||!window.AUSTA_SUPABASE){if(linkWaits++<(routePending()?250:80)){clearTimeout(linkTimer);linkTimer=setTimeout(openLink,100);}return;}
+ linkWaits=0;linkSeen=href;return open(id,value.searchParams.get('source')||fragment.get('source')||'vehicle');
 }
-function install(value){hooks=value;installation++;}
-window.AUSTA_LISTING_DETAIL=Object.freeze({install,open,lookup,close,url,share,promote,openLink});
+function install(value){hooks=value;installation++;if(new URL(location.href).searchParams.has('listing'))setTimeout(openLink,0);}
+window.AUSTA_LISTING_DETAIL=Object.freeze({install,open,lookup,presentation,close,url,share,promote,openLink});
+showPending();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',openLink,{once:true});else setTimeout(openLink,0);
 window.addEventListener('hashchange',openLink);
 })();

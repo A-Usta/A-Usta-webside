@@ -8,7 +8,8 @@ test('V4.3.4 unifies promotion icons, salon badges and compact service plans', (
   assert.match(source, /function PromotionIcon/);
   assert.match(source, /PromotionIcon type="premium"/);
   assert.match(source, /Premium tacı/);
-  assert.match(source, /\}>Avtosalon<\/Text>/);
+  assert.match(source, /statusBadges\.map\(badge=>\s*<Text key=\{badge\.key\} accessibilityLabel=\{badge\.label\} style=\{\[styles\.statusBadge/);
+  assert.match(source, /label:'Avtosalon'/);
   assert.match(source, /flexDirection:'row',gap:7,marginTop:12/);
   assert.doesNotMatch(source, /name="award"/);
 });

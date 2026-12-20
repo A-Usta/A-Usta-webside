@@ -74,12 +74,13 @@ test('listing detail provides paged full-screen media and truthful A-USTA listin
   assert.match(screen, /item\.barter_available===true/);
   assert.match(screen, /Sifarişlə/);
   assert.match(screen, /Videonu paylaş/);
-  assert.match(screen, /Elanı yadda saxla/);
+  assert.match(screen, /Seçilmişlərdə saxla/);
 });
 
 test('mobile detail page uses real price history, masks VIN and offers seller contact and safety actions', () => {
   const screen = read('src/components/MarketplaceScreens.tsx');
-  assert.match(screen, /austa_get_listing_price_history/);
+  assert.match(screen, /listing\/price-history/);
+  assert.match(read('src/app/listing/price-history.tsx'), /austa_get_listing_price_history/);
   assert.match(screen, /!\['equipment','vin','service_category'\]\.includes\(key\)/);
   assert.match(screen, /VIN/);
   assert.match(screen, /const summary=category==='cars'/);
@@ -161,10 +162,10 @@ test('video feed reads only attached video rows that resolve to active public li
   assert.match(core, /\.eq\('media_type','video'\)/);
   assert.match(core, /from\('austa_public_listing_feed'\)/);
   assert.match(core, /feedPayload\(raw\)/);
-  assert.match(core, /createSignedUrl\(row\.storage_path,3600\)/);
+  assert.match(core, /signListingMedia\(client,source,media\.filter/);
   assert.match(core, /\.range\(offset,offset\+79\)/);
   assert.match(core, /for\(let page=0;page<16&&found\.size<perSourceTarget;page\+\+\)/);
-  assert.match(core, /Promise\.all\(media\.filter/);
+  assert.match(core, /media\.filter\(\(row:Record<string,any>\)=>parents\.has\(String\(row\.listing_id\)\)\)/);
   assert.match(screen, /listHomeVideos\(sb\)/);
   assert.match(screen, /A-USTA mobil elan/);
 });

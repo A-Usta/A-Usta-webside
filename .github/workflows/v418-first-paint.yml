@@ -1,0 +1,50 @@
+name: V4.18 first paint and legacy UI Chromium
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'assets/homepage/**'
+      - 'assets/marketplace/listing-experience.js'
+      - 'assets/marketplace/listing-fullscreen.css'
+      - 'assets/vehicle/brand-catalog.js'
+      - 'tests/v418-first-paint.browser.test.cjs'
+      - '.github/workflows/v418-first-paint.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-first-paint:
+    name: Chromium filmstrip, modal and responsive checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.2
+      - name: Install pinned Playwright Chromium
+        run: |
+          npm ci --prefix tests --ignore-scripts --no-audit --no-fund
+          npm run browser:install --prefix tests
+      - name: Capture first paint and exercise the listing form
+        env:
+          AUSTA_V418_ARTIFACT_DIR: ${{ runner.temp }}/austa-v418-first-paint
+        run: node --test --test-reporter=tap tests/v418-first-paint.browser.test.cjs
+      - name: Upload Chromium screenshots and trace
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v418-first-paint-chromium-evidence
+          path: ${{ runner.temp }}/austa-v418-first-paint
+          if-no-files-found: ignore
+          retention-days: 14

@@ -17,7 +17,7 @@ function fixture({type='rent',stored=null}={}){
    if(this.op==='insert')state.row={id:'listing',rental_type:null,...plain(this.payload)};
    else if(this.op==='update'){
     assert.ok(this.filters.some(([op,k,v])=>op==='eq'&&k==='owner_id'&&v==='owner'));
-    assert.ok(this.filters.some(([op,k,v])=>op==='eq'&&k==='id'&&v==='listing'));
+    assert.ok(this.filters.some(([op,k,v])=>op==='eq'&&k==='id'&&v===state.row.id));
     assert.ok(this.filters.every(([,k,v])=>state.row[k]===v));Object.assign(state.row,plain(this.payload));
    }
    let rows=this.op==='read'?[state.row].filter(row=>this.filters.every(([op,k,v])=>op==='eq'?row[k]===v:row[k]!=null&&String(row[k]).includes(v.replace(/^%|%$/g,'')))):[state.row];
@@ -31,7 +31,7 @@ function fixture({type='rent',stored=null}={}){
  }};
  const status={style:{},textContent:''},button={disabled:false,textContent:''},container={innerHTML:'',querySelectorAll(){return state.nodes},querySelector(){return null}};
  const document={readyState:'loading',addEventListener(){},querySelectorAll(){return state.nodes},getElementById(id){return id==='austaV153CCategory'?{value:type}:id==='austaV153CFields'?container:id==='austaV153CStatus'?status:id==='austaV153CSave'?button:null}};
- const window={AUSTA_SUPABASE:sb,addEventListener(name,fn){(state.listeners[name]||= []).push(fn)},dispatchEvent(e){state.events.push(e);for(const fn of state.listeners[e.type]||[])fn(e)},AUSTA_MARKETPLACE_CARD_DATA:{salePayload:()=>({}),mount(){},read:()=>({}),remember(){}},AUSTA_VEHICLE_SELECTOR:{mount(){}}};
+ let publishAttempt=0;const window={AUSTA_SUPABASE:sb,crypto:{randomUUID:()=>`00000000-0000-4000-8000-${String(++publishAttempt).padStart(12,'0')}`},addEventListener(name,fn){(state.listeners[name]||= []).push(fn)},dispatchEvent(e){state.events.push(e);for(const fn of state.listeners[e.type]||[])fn(e)},AUSTA_MARKETPLACE_CARD_DATA:{salePayload:()=>({}),mount(){},read:()=>({}),remember(){}},AUSTA_VEHICLE_SELECTOR:{mount(){}}};
  const c=vm.createContext({window,document,console:{log(){},warn(){},error(){}},CustomEvent:class{constructor(type,init){this.type=type;this.detail=init?.detail}},setTimeout(fn){state.timers.push(fn)},clearTimeout(){}});
  for(const f of ['assets/vehicle/catalog.js','assets/vehicle/technical.js','assets/vehicle/vin.js','assets/marketplace/listing-publish.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),c);
  vm.runInContext(block('austa-v153b-all-real-listing-router'),c);
@@ -46,7 +46,7 @@ function fixture({type='rent',stored=null}={}){
  return {state,window,api:window.AUSTA_V153,form:window.__form,status,container,
   input:extra=>window.__form.buildRouterInput(type,formData(extra)),
   create:extra=>window.AUSTA_V153.saveListing(type,window.__form.buildRouterInput(type,formData(extra))),
-  update:input=>window.AUSTA_V153.updateListing(type,'listing',input),
+  update:input=>window.AUSTA_V153.updateListing(type,state.row.id,input),
   query:filters=>window.__fetch(type,1,filters),
   specs:item=>plain(c.carSpecs(item||state.row))};
 }

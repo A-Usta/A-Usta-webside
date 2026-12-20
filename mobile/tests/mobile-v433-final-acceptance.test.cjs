@@ -60,13 +60,13 @@ test('promotion intents use server-owned pricing, idempotency and pending-only c
 test('video discovery pages beyond inactive recent uploads and returns freshly signed media URLs', () => {
   assert.match(marketplace, /for\(let page=0;page<16&&found\.size<perSourceTarget;page\+\+\)/);
   assert.match(marketplace, /\.range\(offset,offset\+79\)/);
-  assert.match(marketplace, /createSignedUrl\(row\.storage_path,3600\)/);
+  assert.match(marketplace, /signListingMedia\(client,source,media\.filter/);
   assert.match(marketplace, /from\('austa_public_listing_feed'\)/);
   assert.match(marketplace, /eq\('source',source\.source\)/);
   assert.match(read('src/components/VideoFeedScreen.tsx'), /stopAfterFirstFrame\?\(\)=>player\.pause\(\)/);
   assert.match(read('src/components/VideoFeedScreen.tsx'), /active=\{viewerOpen&&index===selectedIndex&&muteReady\}/);
   assert.match(screen, /function VideoPoster\(\{url,style\}:\{url\?:string/);
-  assert.match(marketplace, /createSignedUrl\((?:item|row)\.poster_path,3600\)/);
+  assert.match(marketplace, /createSignedUrl\(item\.poster_path,3600\)/);
   assert.doesNotMatch(screen, /generateThumbnailsAsync\(\[0\.2\]/);
 });
 

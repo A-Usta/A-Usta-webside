@@ -1,6 +1,8 @@
+# V4.9 branch pushes run the same protected full regression suite.
 name: A-USTA Full Regression CI
 
 on:
+  workflow_dispatch:
   pull_request:
     # PR #319 and other staged PRs can target a feature branch. The previous
     # main-only filter silently skipped all checks for those PRs.
@@ -8,7 +10,7 @@ on:
     # PR #319 targets a feature branch whose base does not carry this workflow.
     # Running on pushes to the PR head branch gives the same checks without
     # modifying the base branch or another pull request.
-    branches: [main, feat/v41-mobile-marketplace-tools]
+    branches: [main, feat/v41-mobile-marketplace-tools, feat/v49-final-web-sync]
 
 permissions:
   contents: read
@@ -99,6 +101,11 @@ jobs:
             # Fetching is read-only; no base ref is updated.
             git fetch --no-tags origin main
             authority="$(git rev-parse FETCH_HEAD)"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            head="$EVENT_SHA"
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+            base="$(git merge-base "$authority" "$head")"
           else
             echo "Unsupported event: $EVENT_NAME" >&2
             exit 1
@@ -130,6 +137,10 @@ jobs:
       - name: Typecheck backend
         working-directory: backend/a-usta56
         run: npm run typecheck
+
+      - name: WhatsApp support API regression tests
+        working-directory: backend/a-usta56
+        run: npm run test:whatsapp-support
 
       - name: Test authenticated Google Places proxy contract
         working-directory: backend/a-usta56
@@ -209,6 +220,11 @@ jobs:
             # Fetching is read-only; no base ref is updated.
             git fetch --no-tags origin main
             authority="$(git rev-parse FETCH_HEAD)"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            head="$EVENT_SHA"
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+            base="$(git merge-base "$authority" "$head")"
           else
             echo "Unsupported event: $EVENT_NAME" >&2
             exit 1
@@ -218,12 +234,12 @@ jobs:
           done
           [[ "$(git rev-parse HEAD)" == "$head" ]]
           git cat-file -e "$authority^{commit}"
-          git update-ref refs/remotes/origin/main "$authority"
           if [[ "$base" == "0000000000000000000000000000000000000000" ]]; then
             base="$(git hash-object -t tree /dev/null)"
           else
             git cat-file -e "$base^{commit}"
           fi
+          git update-ref refs/remotes/origin/main "$authority"
           git diff --check "$base" "$head"
 
       - name: Install DB test dependencies
@@ -282,6 +298,11 @@ jobs:
             # Fetching is read-only; no base ref is updated.
             git fetch --no-tags origin main
             authority="$(git rev-parse FETCH_HEAD)"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            head="$EVENT_SHA"
+            git fetch --no-tags origin main
+            authority="$(git rev-parse FETCH_HEAD)"
+            base="$(git merge-base "$authority" "$head")"
           else
             echo "Unsupported event: $EVENT_NAME" >&2
             exit 1
@@ -322,6 +343,13 @@ jobs:
       - name: Complete frontend including real Chromium and P2.A
         env:
           V36_SCREENSHOTS: ${{ runner.temp }}/austa-v36-screenshots
+          AUSTA_V494_SCREENSHOTS: ${{ runner.temp }}/austa-v494-screenshots
+          AUSTA_V498_SCREENSHOTS: ${{ runner.temp }}/austa-v498-service-cards
+          AUSTA_V411_SCREENSHOTS: ${{ runner.temp }}/austa-v411-listing-card-screenshots
+          AUSTA_V412_SCREENSHOTS: ${{ runner.temp }}/austa-v412-listing-media-screenshots
+          V414_SCREENSHOTS: ${{ runner.temp }}/austa-v414-listing-forms
+          AUSTA_V415_SCREENSHOTS: ${{ runner.temp }}/austa-v415-account-footer
+          AUSTA_V4253_SCREENSHOTS: ${{ runner.temp }}/austa-v4253-footer
         run: |
           set -euo pipefail
           npm test --prefix tests | tee "$RUNNER_TEMP/frontend-regression.tap"
@@ -332,6 +360,69 @@ jobs:
         with:
           name: v36-listing-detail-and-equipment-screenshots
           path: ${{ runner.temp }}/austa-v36-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.9.4 homepage visual screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v494-homepage-visual-screenshots
+          path: ${{ runner.temp }}/austa-v494-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.9.8 real homepage service-card screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v498-real-homepage-service-card-screenshots
+          path: ${{ runner.temp }}/austa-v498-service-cards/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.11 listing card badge screenshot
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v411-listing-card-badge-screenshot
+          path: ${{ runner.temp }}/austa-v411-listing-card-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.12 listing media screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v412-listing-media-screenshots
+          path: ${{ runner.temp }}/austa-v412-listing-media-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.14 all-category form screenshots and audit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v414-all-category-listing-forms
+          path: ${{ runner.temp }}/austa-v414-listing-forms/*
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.15 account and footer responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v415-account-footer-responsive
+          path: ${{ runner.temp }}/austa-v415-account-footer/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload V4.25.3 footer before and responsive screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v4253-footer-before-and-responsive
+          path: ${{ runner.temp }}/austa-v4253-footer/*.png
           if-no-files-found: ignore
           retention-days: 7
 
@@ -384,3 +475,13 @@ jobs:
           if ($PSVersionTable.PSVersion.Major -lt 7) { throw "Expected PowerShell 7+; found $($PSVersionTable.PSVersion)" }
           Write-Host "PowerShell runtime: $($PSVersionTable.PSVersion)"
           & .\backend\a-usta56\tools\v453-final-e2e.ps1 -SelfTest
+      - name: Run V4.22.3 secure TEST runner self-test with PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\backend\a-usta56\tools\v4222-test-runner.ps1 -SelfTest
+      - name: Run V4.22.3 secure TEST runner self-test with PowerShell 7
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\backend\a-usta56\tools\v4222-test-runner.ps1 -SelfTest

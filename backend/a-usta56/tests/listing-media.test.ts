@@ -237,10 +237,14 @@ test("frontend direct media consumers and owner detail adapter remain present", 
   assert.ok(html.includes("async function hydrateSupabaseListingMedia(item)"));
   const detail = readFileSync(new URL("../../../assets/marketplace/listing-detail.js", import.meta.url), "utf8");
   assert.ok(html.includes("install({hydrate:hydrateSupabaseListingMedia,render:renderResolvedListing"));
-  assert.ok(detail.includes("row=await hooks.hydrate(row);check(c);"));
+  assert.match(detail, /\[row\]=await Promise\.all\(\[hooks\.hydrate\(row\),identity\]\);check\(c\);\s*const fresh=await read\(c\);if\(!fresh\)return unavailable\(c\);/);
+  assert.match(detail, /fresh\.seller_profile_id!==row\.seller_profile_id\|\|fresh\[c\.config\.field\]!==row\[c\.config\.field\]/);
+  assert.match(detail, /await actor\(c\);check\(c\);\s*const item=/);
   assert.ok(html.includes(".createSignedUrl(row.storage_path,3600)"));
   assert.ok(html.includes("hydrateVehicleCardMedia: listings => attachImages(window.AUSTA_SUPABASE, listings)"));
-  assert.ok(seller.includes("await api.hydrateVehicleCardMedia(eligible)"));
+  assert.match(seller, /await hydrateCards\(eligible\);/);
+  assert.match(seller, /api\?\.hydrateVehicleCardMedia\?\.\(rows\.filter\(r=>r\._source==='vehicle'\)\)/);
+  assert.match(seller, /const eligible=consumed\.filter\(row=>row\?\.id&&row\.status==='active'&&row\.payload\?\.seller_profile_id===state\.id/);
   assert.ok(html.includes('media_type","video"') || html.includes('"media_type",\n          "video"'));
 });
 

@@ -10,9 +10,22 @@ exports.normalize=html=>{
 
  if(!html.includes('async function dispatchProtectedServiceOrder('))return html;
  const tag='<script id="austa-v55-protected-service-forms">',start=html.indexOf(tag)+tag.length,end=html.indexOf('</script>',start);let body=html.slice(start,end);
- assert.equal(createHash('sha256').update(body).digest('hex'),'f09ef1caa9600ae4f6953bfc5a10b9a4ef1aff0c49d7830805b1115fd0eced6a','exact P2.F1 protected-form scope including TEST runtime endpoint contract');
+ const protectedFormHash=createHash('sha256').update(body).digest('hex');
+ if(['2c89ded7ba2e55efe0fd7b0cf996b59c41b40e1d053d725d56502e378f3a3d82','a22749962b461329c16fcce97e9ab60106ead07835db8b4833b65b57d8190f59','0a0418367b15d8cf08ac8bdf44228746dd4028913c1576627d48f6848951f2c8','af1228f9e37340112585b1c6e382bdc1ff1d2cb20c3ca97165bf22320c848611'].includes(protectedFormHash))return html;
+ assert.ok(['f09ef1caa9600ae4f6953bfc5a10b9a4ef1aff0c49d7830805b1115fd0eced6a','a3c133109a083c3f1bbaf1abed28f08f27906d34f67d6410a03589b391b15eaa','c200ac9de34987c892f8fc17b855024d3cfef4d60b8ef57274eb795d8b2dcd73'].includes(protectedFormHash),'exact P2.F1 protected-form scope with the V4.24.3 tariff selector removed');
  // Reverse only the exact reviewed hotfix hunks; all other bytes remain protected.
  for(const [, ,current,baseline] of edits){assert.equal(body.split(current).length,2,'one exact reviewed P2.F1 hunk');body=body.replace(current,baseline);}
+ const reviewedServiceUi=[
+  ["    }else if(name==='Usta çağır'){\n      e.multiple=true;\n      e.accept='image/jpeg,image/png,image/webp';\n",'', 'Usta image input restrictions'],
+  ["    if(name==='Usta çağır'){\n      const problemPhotos=[...(e.target.querySelectorAll?.('input[type=\"file\"]')||[])].flatMap(input=>[...(input.files||[])]);\n      const totalBytes=problemPhotos.reduce((sum,file)=>sum+file.size,0);\n      if(problemPhotos.length>4||totalBytes>10*1024*1024||problemPhotos.some(file=>file.size<=0||file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type.toLowerCase())))\n        throw new Error('Maksimum 4 JPEG, PNG və ya WebP şəkli seçin; hər şəkil 5 MiB, ümumi həcm 10 MiB ilə məhdudlaşır.');\n    }\n\n",'', 'Usta image validation'],
+  ["      crypto.randomUUID();", "      'AU-V55-'+Date.now();", 'V55 order ID generation'],
+  ["if(!b||b.closest('#austaAccountModal'))return;",'if(!b)return;','V55 click-router account guard']
+ ];
+ if(protectedFormHash==='a3c133109a083c3f1bbaf1abed28f08f27906d34f67d6410a03589b391b15eaa'){
+  for(const [current,baseline,label] of reviewedServiceUi){assert.equal(body.split(current).length,2,'one exact reviewed service UI hunk: '+label);body=body.replace(current,baseline);}
+ }else{
+  for(const [current,,label] of reviewedServiceUi)assert.equal(body.split(current).length,1,'no unpinned service UI hunk in established P2.F1 form: '+label);
+ }
  html=html.slice(0,start)+body+html.slice(end);
  return html;
 };

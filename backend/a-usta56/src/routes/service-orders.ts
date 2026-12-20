@@ -3,6 +3,8 @@ import { managedUpload } from "../authority/upload-reservations.js";
 import { installAdmission, admitResource, admissionPolicy } from "../diagnostics/admission.js";
 import { logDiagnostic } from "../diagnostics/foundation.js";
 import { serviceNumber, validateServiceOrderRequest } from "../validation/service-orders.js";
+import { readActiveApprovedTariff, verifiedProviderListing } from "./provider-service-tariffs.js";
+import { calculateTariffEstimate, type ProviderTariff } from "../services/provider-service-pricing.js";
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { supabase } from "../config/supabase.js";
@@ -146,6 +148,9 @@ type CreateServiceOrderBody = {
   form_version?: unknown;
   answers?: unknown;
   evidence_files?: unknown;
+  provider_listing_id?: unknown;
+  pricing_service_code?: unknown;
+  pricing_quantity?: unknown;
 };
 
 type AssignmentBody = {
@@ -158,6 +163,26 @@ type CompleteAssignmentBody = {
   final_price?: unknown;
   price_status?: unknown;
 };
+
+type ServiceWorkReportBody = {
+  parts_replaced?: unknown;
+  work_performed?: unknown;
+};
+
+function validateServiceWorkReport(body: ServiceWorkReportBody) {
+  if (!Array.isArray(body.parts_replaced) || body.parts_replaced.length > 50) return null;
+  const parts: string[] = [];
+  for (const value of body.parts_replaced) {
+    if (typeof value !== "string") return null;
+    const part = value.trim();
+    if (!part || part.length > 120) return null;
+    if (!parts.includes(part)) parts.push(part);
+  }
+  if (typeof body.work_performed !== "string") return null;
+  const workPerformed = body.work_performed.trim();
+  if (workPerformed.length < 3 || workPerformed.length > 4000) return null;
+  return { parts_replaced: parts, work_performed: workPerformed };
+}
 
 function isNonEmptyString(
   value: unknown,
@@ -310,6 +335,21 @@ function getEvidenceRecords(
       );
     },
   );
+}
+
+async function attachEvidenceUrls<T extends { evidence_files?: unknown }>(order: T) {
+  const records = getEvidenceRecords(order.evidence_files);
+  if (!records.length) return order;
+  const { data, error } = await supabase.storage.from("service-evidence")
+    .createSignedUrls(records.map((record) => record.path), 60 * 60);
+  if (error || !data) throw error ?? new Error("Evidence signing returned no data");
+  return {
+    ...order,
+    evidence_files: records.map((record, index) => ({
+      ...record,
+      signed_url: data[index]?.signedUrl ?? null,
+    })),
+  };
 }
 
 function hasAssignmentEvidence(
@@ -712,8 +752,16 @@ export async function serviceOrderRoutes(
           };
         });
 
+      let ordersWithEvidence: typeof enrichedOrders;
+      try {
+        ordersWithEvidence = await Promise.all(enrichedOrders.map((order) => attachEvidenceUrls(order)));
+      } catch (e) {
+        logDiagnostic(request, "database_or_rpc", e);
+        return sendServerError(reply, "Service order evidence could not be authorized");
+      }
+
       return reply.send({
-        orders: enrichedOrders,
+        orders: ordersWithEvidence,
       });
     },
   );
@@ -801,7 +849,7 @@ export async function serviceOrderRoutes(
         return sendBadRequest(reply, "payment_method must be card or cash");
       }
 
-      const priceStatus: PriceStatus =
+      const requestedPriceStatus: PriceStatus =
         body.price_status === undefined ||
         body.price_status === null ||
         body.price_status === ""
@@ -810,7 +858,7 @@ export async function serviceOrderRoutes(
 
       if (
         !isAllowed(
-          priceStatus,
+          requestedPriceStatus,
           allowedPriceStatuses,
         )
       ) {
@@ -818,6 +866,27 @@ export async function serviceOrderRoutes(
           reply,
           "price_status must be unknown, estimated, confirmed, or final",
         );
+      }
+
+      // Approved tariff snapshots are calculated by the server. Legacy
+      // tow/cargo estimates may be retained as estimates but never confirmed
+      // from client-supplied price/status fields.
+      const pricingSelectionProvided = body.provider_listing_id !== undefined || body.pricing_service_code !== undefined || body.pricing_quantity !== undefined;
+      let tariffSnapshot: { id: string; service_code: string; pricing_model: string; unit_code: string | null; currency: string; quantity: number | null; minimum_minor: number; maximum_minor: number; calculated_at: string } | null = null;
+      let tariffSelectionVerified = false;
+      if (pricingSelectionProvided) {
+        if (typeof body.provider_listing_id !== "string" || typeof body.pricing_service_code !== "string" || body.pricing_service_code !== serviceCategory || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.provider_listing_id)) {
+          return sendBadRequest(reply, "Təsdiqli tarif seçimi üçün təminatçı və sifariş kateqoriyası uyğun göstərilməlidir.");
+        }
+        const listing = await verifiedProviderListing(body.provider_listing_id);
+        if (!listing) return sendBadRequest(reply, "Yalnız aktiv və təsdiqlənmiş təminatçı üçün qiymət hesablana bilər.");
+        const { data: tariff, error: tariffError } = await readActiveApprovedTariff(body.provider_listing_id, serviceCategory);
+        if (tariffError) return reply.code(503).send({ error: "Service Unavailable", message: "Təsdiqlənmiş tarif yoxlanıla bilmədi." });
+        if (!tariff) return reply.code(409).send({ error: "Conflict", message: "Bu sifariş üçün təsdiqlənmiş və qüvvədə olan tarif yoxdur; təminatçının təklifini gözləyin." });
+        tariffSelectionVerified = true;
+        const estimate = calculateTariffEstimate(tariff as ProviderTariff, body.pricing_quantity);
+        if (tariff.pricing_model !== "quote" && !estimate) return sendBadRequest(reply, "Tarif modeli üçün uyğun miqdar daxil edilməlidir.");
+        if (estimate) tariffSnapshot = { id: tariff.id, service_code: tariff.service_code, pricing_model: tariff.pricing_model, unit_code: estimate.unit_code, currency: tariff.currency, quantity: estimate.quantity, minimum_minor: estimate.minimum_minor, maximum_minor: estimate.maximum_minor, calculated_at: new Date().toISOString() };
       }
 
       const clientOrderId =
@@ -901,15 +970,38 @@ if (evidenceFiles === null) {
       const longitude =
         optionalNumber(body.longitude);
 
-      const estimatedPriceMin =
+      const requestedEstimatedPriceMin =
         optionalNumber(
           body.estimated_price_min,
         );
 
-      const estimatedPriceMax =
+      const requestedEstimatedPriceMax =
         optionalNumber(
           body.estimated_price_max,
         );
+
+      const hasRequestedEstimate = requestedEstimatedPriceMin !== null || requestedEstimatedPriceMax !== null;
+      const estimatedPriceMin = tariffSnapshot
+        ? tariffSnapshot.minimum_minor / 100
+        : tariffSelectionVerified || serviceCategory === "mechanic_service"
+          ? null
+          : requestedEstimatedPriceMin;
+      const estimatedPriceMax = tariffSnapshot
+        ? tariffSnapshot.maximum_minor / 100
+        : tariffSelectionVerified || serviceCategory === "mechanic_service"
+          ? null
+          : requestedEstimatedPriceMax;
+      // Preserve the legacy tow/cargo estimate fields while preventing a caller
+      // from promoting a payload value to a confirmed/final server price.
+      const priceStatus: PriceStatus = tariffSnapshot
+        ? "estimated"
+        : serviceCategory === "mechanic_service" || tariffSelectionVerified
+          ? "unknown"
+          : hasRequestedEstimate
+            ? "estimated"
+            : requestedPriceStatus === "confirmed" || requestedPriceStatus === "final"
+              ? "unknown"
+              : requestedPriceStatus;
 
       const numericFields: Array<
         [string, unknown]
@@ -1001,18 +1093,6 @@ if (evidenceFiles === null) {
         );
       }
 
-      if (
-        (priceStatus === "confirmed" ||
-          priceStatus === "final") &&
-        estimatedPriceMin === null &&
-        estimatedPriceMax === null
-      ) {
-        return sendBadRequest(
-          reply,
-          "A price estimate is required when price_status is confirmed or final",
-        );
-      }
-
       const { data, error } =
         await supabase
           .from("service_orders")
@@ -1030,6 +1110,14 @@ if (evidenceFiles === null) {
 
   evidence_files:
     evidenceFiles ?? [],
+
+  pricing_tariff_id: tariffSnapshot?.id ?? null,
+  pricing_service_code: tariffSnapshot?.service_code ?? null,
+  pricing_model: tariffSnapshot?.pricing_model ?? null,
+  pricing_quantity: tariffSnapshot?.quantity ?? null,
+  pricing_unit_code: tariffSnapshot?.unit_code ?? null,
+  pricing_currency: tariffSnapshot?.currency ?? null,
+  pricing_calculated_at: tariffSnapshot?.calculated_at ?? null,
 
   vehicle_id:
     optionalString(
@@ -2635,6 +2723,10 @@ app.patch(
       );
     }
 
+    if (order.price_status === "offered") {
+      return sendConflict(reply, "A provider price is already awaiting the customer's decision");
+    }
+
     const { data: updatedOrder, error: updateError } = await supabase.rpc(
       "austa_p2c_price_transition", {
         p_order_id: order.id, p_assignment_id: assignment.id, p_actor_id: providerUserId,
@@ -2906,8 +2998,19 @@ app.patch(
           }),
         );
 
+      let assignmentsWithEvidence: typeof enrichedAssignments;
+      try {
+        assignmentsWithEvidence = await Promise.all(enrichedAssignments.map(async (assignment) => ({
+          ...assignment,
+          order: assignment.order ? await attachEvidenceUrls(assignment.order) : null,
+        })));
+      } catch (e) {
+        logDiagnostic(request, "database_or_rpc", e);
+        return sendServerError(reply, "Service order evidence could not be authorized");
+      }
+
       return reply.send({
-        assignments: enrichedAssignments,
+        assignments: assignmentsWithEvidence,
       });
     },
   );
@@ -3384,6 +3487,52 @@ app.patch(
 );
   /*
    * ==========================================================
+   * PATCH /service-order-assignments/:assignmentId/work-report
+   * Provider's persistent, participant-visible repair report.
+   * ==========================================================
+   */
+  app.patch(
+    "/service-order-assignments/:assignmentId/work-report",
+    {
+      preValidation: validateServiceOrderRequest,
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const providerUserId = getAuthenticatedUserId(request);
+      const params = request.params as { assignmentId?: string };
+      if (!isNonEmptyString(params.assignmentId)) return sendBadRequest(reply, "assignmentId is required");
+      const report = validateServiceWorkReport((request.body ?? {}) as ServiceWorkReportBody);
+      if (!report) return sendBadRequest(reply, "parts_replaced must contain up to 50 names and work_performed must contain 3–4000 characters");
+
+      const { data: assignment, error: assignmentError } = await supabase
+        .from("service_order_assignments").select("*").eq("id", params.assignmentId).single();
+      if (assignmentError || !assignment) return sendNotFound(reply, "Service order assignment not found");
+      if (assignment.provider_id !== providerUserId) return sendForbidden(reply, "You are not allowed to update this work report");
+      const eligibleRole = await requireProviderEligibility(request, reply, providerUserId);
+      if (!eligibleRole) return;
+      if (assignment.status !== "in_progress") return sendConflict(reply, "Work report can only be saved while the service is in progress");
+      if (!admitResource(app, request, reply, "lifecycle", assignment.id)) return;
+
+      const { data: order, error: orderError } = await supabase
+        .from("service_orders").select("*").eq("id", assignment.order_id).single();
+      if (orderError || !order) return sendNotFound(reply, "Service order not found");
+      if (order.status !== "in_progress" || order.service_category !== "mechanic_service")
+        return sendConflict(reply, "Repair report requires an in-progress mechanic service order");
+
+      const workReport = { ...report, updated_at: new Date().toISOString(), assignment_id: assignment.id };
+      const { data: updatedOrder, error: updateError } = await supabase
+        .from("service_orders").update({ work_report: workReport }).eq("id", order.id)
+        .eq("status", "in_progress").select("*").single();
+      if (updateError || !updatedOrder) {
+        logDiagnostic(request, "database_or_rpc", updateError);
+        return sendServerError(reply, "Repair report could not be saved");
+      }
+      return reply.send({ message: "Repair report saved", order: updatedOrder, work_report: workReport });
+    },
+  );
+
+  /*
+   * ==========================================================
    * PATCH /service-order-assignments/:assignmentId/complete
    * Provider işi tamamlayır.
    * ==========================================================
@@ -3501,6 +3650,14 @@ app.patch(
         );
       }
 
+      if (order.service_category === "mechanic_service" &&
+        (!order.work_report || order.work_report.assignment_id !== assignment.id ||
+          !Array.isArray(order.work_report.parts_replaced) ||
+          typeof order.work_report.work_performed !== "string" ||
+          order.work_report.work_performed.trim().length < 3)) {
+        return sendConflict(reply, "Save the replaced parts and completed work report before completing this mechanic service");
+      }
+
       if (
         !hasAssignmentEvidence(
           order.evidence_files,
@@ -3539,6 +3696,11 @@ app.patch(
             "final_price must be a valid non-negative number",
           );
         }
+      }
+
+      if (order.price_status === "confirmed" && finalPrice !== null &&
+        finalPrice !== Number(order.final_price)) {
+        return sendConflict(reply, "The confirmed price cannot change at completion without a new customer-approved offer");
       }
 
      const priceStatus: PriceStatus =
@@ -3584,6 +3746,8 @@ app.patch(
         p_order_id: order.id, p_assignment_id: assignment.id, p_actor_id: providerUserId,
         p_action: "complete", p_final_price: finalPrice, p_price_status: priceStatus,
       });
+      if (transition.error?.code === "23514" && transition.error.message === "Enter the actual vehicle odometer reading before completing service")
+        return sendConflict(reply, "Servisi tamamlamazdan əvvəl müştəri avtomobilin real cari yürüşünü (km) daxil etməlidir.");
       if (transition.error || !transition.data?.order || !transition.data?.assignment)
         return rpcFailure(reply, transition.error, "Service order could not be completed");
       const { order: completedOrder, assignment: completedAssignment } = transition.data;

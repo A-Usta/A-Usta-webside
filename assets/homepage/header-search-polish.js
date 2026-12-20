@@ -26,6 +26,7 @@ function mount(){
   menu.append(button);
  }
  const entries=[...document.querySelectorAll('#austaV107ListingCategories [data-austa-v107-category]')].map(original=>header.querySelector('[data-v351-category="'+original.dataset.austaV107Category+'"]')).filter(Boolean);
+ document.getElementById('austaV107ListingCategories')?.remove();
  const categoryOrder=['cars','dealer','service','rent'],categoryRank=new Map(categoryOrder.map((key,index)=>[key,index]));entries.sort((a,b)=>(categoryRank.get(a.dataset.v351Category)??categoryOrder.length)-(categoryRank.get(b.dataset.v351Category)??categoryOrder.length));
  let frame=0;
  function arrange(){const place=document.getElementById('locationPicker'),support=header.querySelector('.v351-support'),tools=header.querySelector('.v351-tools');if(place){const parent=innerWidth<=650?support:tools;if(place.parentNode!==parent){if(parent===tools)parent.prepend(place);else parent.append(place);}}if(!nav)return;const focused=document.activeElement;more.open=false;primary.hidden=false;for(const b of entries)primary.append(b);more.hidden=false;more.querySelector('summary').textContent=innerWidth<=720?'Kateqoriyalar':'Digər kateqoriyalar';const prioritized=entries.filter(b=>!['water','bus'].includes(b.dataset.v351Category)),waterAndBus=entries.filter(b=>['water','bus'].includes(b.dataset.v351Category));const available=nav.clientWidth,gap=parseFloat(getComputedStyle(primary).gap)||0;const widths=prioritized.map(b=>b.getBoundingClientRect().width);let count=0,total=0;const reserved=more.getBoundingClientRect().width+10;if(innerWidth>720){for(const width of widths){const next=total+width+(count?gap:0);if(next>available-reserved)break;total=next;count++;}}prioritized.forEach((b,i)=>(i<count?primary:menu).append(b));waterAndBus.forEach(b=>menu.append(b));primary.hidden=count===0;more.hidden=count===entries.length;more.querySelector('summary').textContent=count?'Digər kateqoriyalar':'Kateqoriyalar';if(entries.includes(focused)&&menu.contains(focused))more.querySelector('summary').focus({preventScroll:true});}
@@ -53,11 +54,15 @@ function mount(){
  const adObserver=new MutationObserver(ads);for(const host of document.querySelectorAll('.v351-ad-host'))adObserver.observe(host,{subtree:true,childList:true});ads();
  const box=document.getElementById('austaHomeSearch'),form=box?.querySelector('form');
  if(form&&!form.querySelector('.v352-advanced')){
-  const details=el('details','v352-advanced'),summary=el('summary','','Daha çox filtr'),grid=el('div','v352-filter-grid');details.append(summary,grid);form.querySelector('.v34-search-grid').after(details);
+  const details=el('details','v352-advanced'),summary=el('summary','','Əlavə texniki filtrlər'),grid=el('div','v352-filter-grid');details.append(summary,grid);details.hidden=true;
+  const quickGrid=form.querySelector('.v34-search-grid'),actions=form.querySelector('.v34-search-actions');
+  // Keep one More filters control in the action row; the older technical fields share its open/closed state.
+  quickGrid.after(actions,details);
+  const more=actions.querySelector('.v494-more-filters');more?.addEventListener('click',()=>{details.hidden=!details.hidden;details.open=!details.hidden;});
   const technical=key=>window.AUSTA_VEHICLE_TECHNICAL?.fields.find(f=>f[0]===key)?.[3]||[];
   const fields=[['district','Rayon'],['fuel_type','Yanacaq növü',technical('fuel_type')],['transmission','Sürətlər qutusu',technical('transmission')],['engine_volume','Mühərrik həcmi (L)','range'],['mileage','Yürüş (km)','integer'],['color','Rəng']];
   for(const [key,title,kind]of fields){const group=el('div','v352-filter');if(kind==='range'||kind==='integer'){const fieldset=el('fieldset');fieldset.append(el('legend','',title));for(const [side,label]of [['min','Minimum'],['max','Maksimum']]){const wrap=el('label','',label),input=el('input');input.setAttribute('aria-label',title+' '+label);input.type='number';input.name=key+'_'+side;input.min='0';input.step=kind==='integer'?'1':'any';input.placeholder=label;wrap.append(input);fieldset.append(wrap);}group.append(fieldset);}else{const label=el('label','',title),input=el(Array.isArray(kind)?'select':'input');input.name=key;if(Array.isArray(kind)){input.append(new Option('Hamısı',''));for(const value of kind){const [v,t]=Array.isArray(value)?value:[value,value];input.append(new Option(t,v));}}else{input.type='text';input.maxLength=150;input.placeholder=title;}label.append(input);group.append(label);}grid.append(group);}
-  form.addEventListener('reset',()=>{details.open=false;});form.querySelector('.v34-search-actions p').textContent='Marka, büdcə və texniki göstəricilərlə axtarın';
+  form.addEventListener('reset',()=>{details.open=false;details.hidden=true;});form.querySelector('.v34-search-actions p')?.remove();
  }
  function listingEntry(){const overlay=document.getElementById('austaV153COverlay'),select=overlay?.querySelector('#austaV153CCategory');if(!select||select.disabled)return;const dealers=[...select.querySelectorAll('option[value="dealer"]')];for(const duplicate of dealers.slice(1))duplicate.remove();if(overlay.dataset.v352)return;overlay.dataset.v352='1';const note=el('p','v352-listing-help','Elanınıza uyğun kateqoriyanı seçin. Seçiminizə aid mövcud forma aşağıda açılacaq.');note.id='v352ListingHelp';select.before(note);select.setAttribute('aria-describedby',note.id);}
  const observer=new MutationObserver(()=>{bindAvatar();listingEntry();});observer.observe(document.body,{childList:true,subtree:true});listingEntry();
@@ -65,4 +70,68 @@ function mount(){
  window.addEventListener('pageshow',event=>{if(event.persisted){if(nav)navObserver.observe(nav);for(const host of document.querySelectorAll('.v351-ad-host'))adObserver.observe(host,{subtree:true,childList:true});observer.observe(document.body,{childList:true,subtree:true});bindAvatar();queue();}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+})();
+
+/* V4.21: one global search, using the current service routes and public listing RPC. */
+(function(){
+'use strict';
+const norm=value=>String(value||'').normalize('NFKC').toLocaleLowerCase('az-AZ').replace(/[ə]/g,'e').replace(/[ı]/g,'i').replace(/[ö]/g,'o').replace(/[ü]/g,'u').replace(/[ş]/g,'s').replace(/[ç]/g,'c').replace(/[ğ]/g,'g').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+let generation=0;
+function openVehicleSearch(brand,model){
+ const form=document.getElementById('austaHomeSearch');
+ const brandField=form?.querySelector('[name="brand"]'),modelField=form?.querySelector('[name="model"]');
+ if(!form||!brandField){window.AUSTA_V151_MARKETPLACE?.openCategory('cars');return;}
+ const choose=(field,value)=>{if(!field||!value)return false;const option=[...field.options].find(item=>norm(item.value)===norm(value)||norm(item.textContent)===norm(value));if(!option)return false;field.value=option.value;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));return true;};
+ if(!choose(brandField,brand)){window.AUSTA_V151_MARKETPLACE?.openCategory('cars');return;}
+ if(model&&!choose(modelField,model)){window.AUSTA_V151_MARKETPLACE?.openCategory('cars');return;}
+ form.scrollIntoView({behavior:'smooth',block:'center'});form.requestSubmit?.();
+}
+function run(remote){
+ const input=document.getElementById('globalSearch'),panel=document.getElementById('austaSearchPanel');
+ if(!input||!panel)return;
+ const query=input.value.trim(),key=norm(query),revision=++generation;panel.replaceChildren();
+ if(!key){panel.classList.remove('open');return;}
+ panel.classList.add('open');
+ const add=(title,subtitle,action)=>{const button=document.createElement('button'),small=document.createElement('small');button.type='button';button.className='austa-search-result';button.textContent=title;small.textContent=subtitle;button.append(small);button.onclick=()=>{++generation;panel.classList.remove('open');action();};panel.append(button);};
+ const services=[
+  ['Usta çağır','usta mexanik servis təmir',()=>document.getElementById('v34MechanicEntry')?.click()],
+  ['Evakuator','evakuator daşıma',()=>document.querySelector('#austaTopUrgentV24 [data-v22-top-title*="Evakuator"]')?.click()],
+  ['Yükdaşıma','yük daşıma logistika',()=>document.querySelector('#austaTopUrgentV24 [data-v22-top-title*="Yük"]')?.click()],
+  ['Yaxın xidmətlər','yaxın məntəqələr xəritə stansiyalar şirkətlər',()=>document.getElementById('austaMapEntry')?.click()],
+  ['Elektrik doldurma','elektrik şarj stansiya rezervasiya ev',()=>document.querySelector('#austaTopUrgentV24 [data-austa-charging-open]')?.click()],
+  ['Avtomobilinizdəki problemi axtarın','diaqnostika problem carcarekiosk',()=>document.querySelector('.austa-carcarekiosk-link')?.click()]
+ ];
+ const protectedApi=window.AUSTA_V55_PROTECTED,legacyApi=window.AUSTA_V54;
+ for(const name of new Set([...(protectedApi?.categories||[]),...(legacyApi?.categories||[])])){
+  if(services.some(([label])=>norm(label)===norm(name)))continue;
+  services.push([name,name,()=>protectedApi?.categories.includes(name)?protectedApi.openProtected(name):legacyApi?.openService(name)]);
+ }
+ for(const [title,aliases,action] of services.filter(([title,aliases])=>norm(title+' '+aliases).includes(key)))add(title,'Xidmət',action);
+ for(const button of document.querySelectorAll('[data-v351-category]'))if(norm(button.textContent).includes(key))add(button.textContent.trim(),'Elan kateqoriyası',()=>window.AUSTA_V151_MARKETPLACE?.openCategory(button.dataset.v351Category));
+ const catalog=window.AUSTA_VEHICLE_CATALOG;
+ if(catalog){
+  const matches=[];
+  for(const brand of catalog.brands||[]){
+   if(norm(brand).includes(key))matches.push({brand,model:''});
+   for(const model of catalog.models?.[brand]||[])if(norm(model).includes(key))matches.push({brand,model});
+  }
+  for(const match of matches.slice(0,8))add(match.model?`${match.brand} ${match.model}`:match.brand,match.model?'Avtomobil markası və modeli':'Avtomobil markası',()=>openVehicleSearch(match.brand,match.model));
+ }
+ if(!remote){if(!panel.children.length){const hint=document.createElement('div');hint.className='austa-search-result';hint.setAttribute('role','status');hint.textContent='Nəticələri görmək üçün Enter düyməsini basın.';panel.append(hint);}return;}
+ const status=document.createElement('div');status.className='austa-search-result';status.setAttribute('role','status');status.textContent='Elanlar axtarılır…';panel.append(status);
+ (async()=>{try{
+  const client=window.AUSTA_SUPABASE;if(!client?.rpc)throw Error('Bağlantı yoxdur');
+  const {data,error}=await client.rpc('austa_public_listing_page',{p_category:null,p_after_bucket:null,p_after_at:null,p_after_source:null,p_after_id:null,p_page_size:20,p_search:query,p_filters:{},p_price_field:'price',p_price_bounds:{},p_promotions_only:false});
+  if(revision!==generation)return;if(error)throw error;status.remove();
+  for(const row of (data||[]).slice(0,20)){const item=row.payload||{},title=item.title||item.dealer_name||item.name||[item.brand,item.model,item.year].filter(Boolean).join(' ')||'Elan',kind=['service_provider','service_provider_listings','auto_dealer','auto_dealer_listings'].includes(row.source)||['service','usta','dealer','leasing','insurance','sober_driver'].includes(row.category)?'Xidmət və ya şirkət':'Elan';add(title,kind,()=>window.AUSTA_LISTING_DETAIL?.open(row.id,row.source,row.category));}
+  if(!panel.children.length){status.textContent='Nəticə tapılmadı.';panel.append(status);}
+ }catch{if(revision===generation)status.textContent='Elan axtarışı hazırda əlçatan deyil. Yenidən cəhd edin.';}})();
+}
+function intercept(event){
+ const input=document.getElementById('globalSearch');
+ if((event.type==='click'&&event.target.closest?.('#globalSearchBtn'))||(event.type==='keydown'&&event.target===input&&event.key==='Enter')||(event.type==='input'&&event.target===input)||(event.type==='focus'&&event.target===input)){
+  event.preventDefault();event.stopImmediatePropagation();run(event.type==='click'||event.type==='keydown');
+ }else if(event.type==='click'&&!event.target.closest?.('.austa-header-search')){++generation;document.getElementById('austaSearchPanel')?.classList.remove('open');}
+}
+for(const name of ['click','keydown','input','focus'])window.addEventListener(name,intercept,true);
 })();

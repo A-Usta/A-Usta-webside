@@ -48,6 +48,21 @@ test('charging TEST-only admin, expiry and trial guards are additive and scoped'
   assert.match(policyConsolidation,/charging_reservation_customer_or_operator_read/);
 });
 
+test('charging WEB station edits use owner-checked audited RPCs without broad table grants',()=>{
+  const migration=read('supabase/migrations/20261203113154_v410_charging_station_management.sql');
+  assert.match(migration,/create or replace function public\.update_charging_station\(\s*p_station_id uuid,\s*p_station jsonb\s*\)/i);
+  assert.match(migration,/create or replace function public\.save_charging_connector\(/i);
+  assert.match(migration,/v_uid uuid := auth\.uid\(\)/i);
+  assert.match(migration,/c\.owner_id=v_uid/i);
+  assert.match(migration,/p_station - array\['station_name','city','district','address','latitude','longitude','max_power_kw','price_per_kwh','contact_phone','temporarily_closed'\]/i);
+  assert.match(migration,/insert into public\.charging_audit_log/i);
+  assert.match(migration,/revoke all on function public\.update_charging_station\(uuid,jsonb\) from public,anon,authenticated/i);
+  assert.match(migration,/grant execute on function public\.update_charging_station\(uuid,jsonb\) to authenticated/i);
+  assert.match(migration,/revoke all on function public\.save_charging_connector\([\s\S]*from public,anon,authenticated/i);
+  assert.match(migration,/grant execute on function public\.save_charging_connector\([\s\S]*to authenticated/i);
+  assert.doesNotMatch(migration,/grant\s+(?:insert|update|delete|all)\s+on\s+public\.charging_(?:stations|devices|connectors)/i);
+});
+
 test('website charging CTA is an isolated add-on with no secrets or payment fields',()=>{
   const html=read('index.html'),js=read('assets/charging/charging.js');
   assert.match(html,/<link rel="stylesheet" href="assets\/charging\/charging\.css">/);
@@ -61,6 +76,11 @@ test('website charging CTA is an isolated add-on with no secrets or payment fiel
   assert.match(js,/createSignedUrls\(publicPaths,3600\)/);
   assert.match(js,/charging-company-documents'\)\.createSignedUrls\(logoPaths,3600\)/);
   assert.match(js,/update_charging_company_profile/);
+  assert.match(js,/update_charging_station/);
+  assert.match(js,/save_charging_connector/);
+  assert.match(js,/data-ac-filter/);
+  assert.match(js,/function renderDirectoryMap\(/);
+  assert.doesNotMatch(js,/value="40\.4093"|value="49\.8671"|value="22"/);
   assert.match(js,/name="logo" type="file" accept="image\/jpeg,image\/png"/);
   assert.match(js,/data-ac-form="station-edit"/);
   assert.match(js,/data-ac-form="plan"/);
