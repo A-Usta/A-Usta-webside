@@ -63,7 +63,7 @@ export function ProfessionalCabinet({client,owner,onOrders,onWallet,onNotificati
    {row?.updated_at&&<Text style={s.help}>Yenilənib: {new Date(row.updated_at).toLocaleString('az-AZ')}</Text>}
    {row?.rejection_reason&&<Text style={s.error}>İmtina səbəbi: {row.rejection_reason}</Text>}
    {row?.kyc_status==='pending'&&<Text style={s.help}>{row.auto_check_status==='passed'?'Texniki yoxlama keçib. Yekun təsdiq gözlənilir.':row.auto_check_reason||'Müraciət yoxlanılır.'}</Text>}
-   <Button label="Statusu yenilə" disabled={busy} onPress={()=>void refresh()}/>
+   {loaded&&profile?.is_active!==true&&<Text style={s.help}>Hesab aktiv deyil. Dəstəyə müraciət edin.</Text>}{loaded&&profile?.is_active===true&&!['customer','mechanic','tow','cargo'].includes(profile.role)&&<Text style={s.help}>{profile.role==='admin'?'Admin hesabının səlahiyyətləri qorunur. Peşəkar qeydiyyat üçün ayrıca şəxsi hesabla daxil olun.':'Mövcud hesab rolu qeydiyyata uyğun deyil. Şəxsi hesabla daxil olun və ya dəstəyə müraciət edin.'}</Text>}<Button label="Statusu yenilə" disabled={busy} onPress={()=>void refresh()}/>
    {loaded&&eligible(profile,row)&&row&&isRole(row.requested_role)?<><Button label="Gələn sifarişlər" primary disabled={busy} onPress={()=>onOrders(SERVICE_ROLES[row.requested_role as Role].key)}/><Button label="Balans və qazanc" onPress={onWallet}/><Button label="Bildirişlər" onPress={onNotifications}/></>:row?.kyc_status==='approved'?<Text style={s.help}>Aktiv xidmət rolu təsdiqlənməlidir. Dəstəyə müraciət edin.</Text>:null}
   </View>
   {loaded&&profile?.is_active===true&&['customer','mechanic','tow','cargo'].includes(profile.role)&&canSubmit(row)&&<View style={s.card}>

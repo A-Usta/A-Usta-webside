@@ -9,7 +9,7 @@ test('professional cabinet: explicit service type, secure upload, pending and ap
   await page.goto('https://provider.test');
   await page.evaluate(()=>{
    const id='11111111-1111-4111-8111-111111111111';let user={id},row=null,profile={id,role:'customer',is_active:true,full_name:'Synthetic applicant',phone:'+994500000001',region:'Bakı'},calls=[],stored=[],listeners=new Set();
-   window.fixture={calls,stored,approve(){profile.role=row.requested_role;row.kyc_status='approved';},reject(){row.kyc_status='rejected';row.rejection_reason='Şəkli yeniləyin';},logout(){user=null;listeners.forEach(fn=>fn('SIGNED_OUT',null));}};
+   window.fixture={calls,stored,setRole(role,active=true){profile.role=role;profile.is_active=active;},approve(){profile.role=row.requested_role;row.kyc_status='approved';},reject(){row.kyc_status='rejected';row.rejection_reason='Şəkli yeniləyin';},logout(){user=null;listeners.forEach(fn=>fn('SIGNED_OUT',null));}};
    window.AUSTA_V39_SYNC_ROLE=r=>calls.push(['role',r]);
    document.querySelector('[data-page=orders]').onclick=()=>calls.push(['orders']);
    window.AUSTA_SUPABASE={auth:{getUser:async()=>({data:{user}}),onAuthStateChange:fn=>{listeners.add(fn);return {data:{subscription:{unsubscribe:()=>listeners.delete(fn)}}};}},from(table){const q={select(){return q;},eq(k,v){if(v!==id)throw Error('Owner mismatch');return q;},maybeSingle:async()=>({data:table==='profiles'?profile:row})};return q;},storage:{from(bucket){assertBucket(bucket);return {upload:async(p,file,opts)=>{stored.push({path:p,mime:opts.contentType,upsert:opts.upsert});return {data:{path:p}};}};}},rpc:async(name,p)=>{calls.push([name,p]);row={requested_role:p.p_role,kyc_status:'pending',auto_check_status:'passed',id_document_path:p.p_document_path,experience:p.p_experience,sector:p.p_sector,region:p.p_region,address:p.p_address};return {data:{status:'passed'}};}};
@@ -17,7 +17,17 @@ test('professional cabinet: explicit service type, secure upload, pending and ap
   });
   await page.addScriptTag({content:read('assets/account/provider-cabinet.js')});
   await page.evaluate(()=>window.AUSTA_PROVIDER_CABINET.mount(document.getElementById('host'),window.AUSTA_SUPABASE));
-  const select=page.locator('select[name=role]');await select.selectOption('tow');
+  const select=page.locator('select[name=role]');
+  await select.waitFor();
+  for(const role of ['admin','shop']){
+   await page.evaluate(role=>fixture.setRole(role),role);await page.getByRole('button',{name:'Statusu yenilə'}).click();
+   await page.getByRole('button',{name:'Hesabı dəyişmək üçün profilə keç'}).waitFor();
+   assert.equal(await select.count(),0);assert.equal(await page.evaluate(()=>fixture.calls.length),0);
+  }
+  await page.evaluate(()=>fixture.setRole('customer',false));await page.getByRole('button',{name:'Statusu yenilə'}).click();
+  await page.getByText('Hesab aktiv deyil. Qeydiyyat üçün dəstəyə müraciət edin.').waitFor();assert.equal(await select.count(),0);
+  await page.evaluate(()=>fixture.setRole('customer'));await page.getByRole('button',{name:'Statusu yenilə'}).click();await select.waitFor();
+  assert.deepEqual(await select.locator('option').evaluateAll(ns=>ns.map(n=>n.value)),['','mechanic','tow','cargo']);await select.selectOption('tow');
   await page.getByText('Evakuator növü və imkanları',{exact:true}).waitFor();
   await page.locator('[name=fin]').fill('S123456');await page.locator('[name=experience]').fill('5 il');await page.locator('[name=sector]').fill('Platforma');await page.locator('[name=address]').fill('Synthetic address');
   await page.locator('[name=document]').setInputFiles({name:'test.jpg',mimeType:'image/jpeg',buffer:Buffer.from([0,1,2])});
