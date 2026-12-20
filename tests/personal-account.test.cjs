@@ -21,7 +21,7 @@ test('Account dashboard keeps four primary tabs and all existing modules in the 
  assert.match(source,/const accountCategories=\[\['cars','Avtomobillər'\],[\s\S]*?\['sober_driver','Ayıq sürücü'\]\]/);assert.match(source,/accountCategoryNav\.append\(button\)/);assert.match(source,/window\.AUSTA_V151_MARKETPLACE\?\.openCategory\?\.\(key\)/);assert.match(source,/previousHelpLabel/);
  assert.match(source,/if\(window\.AUSTA_SELLER_MESSAGING\?\.mountInbox\)window\.AUSTA_SELLER_MESSAGING\.mountInbox\(host\)/);const messageHandler=source.split('function bindMessages(root){')[1].split('\nfunction notificationsPage')[0];assert.doesNotMatch(messageHandler,/openInboxDialog/);
  assert.doesNotMatch(api.dashboard(),/pa-dashboard-grid|example@mail|DEMO|BMW/);
- const navigation=api.sidebar();for(const label of ['Şəxsi kabinet','Elanlarım','Profilim','Kartlarım','Digər bölmələr','Usta çağır, evakuator, yükdaşıma və digər xidmətlər','Sığorta və sənədlər','Elektrik şarj rezervasiyaları','İcarə rezervasiyaları','Usta qeydiyyatı və kabineti','Biznes profili və satıcı təsdiqi'])assert(navigation.includes(label),label);
+ const navigation=api.sidebar();for(const label of ['Şəxsi kabinet','Elanlarım','Profilim','Kartlarım','Digər bölmələr','Usta çağır, evakuator, yükdaşıma və digər xidmətlər','Sığorta və sənədlər','Elektrik şarj rezervasiyaları','İcarə rezervasiyaları','Peşəkar xidmət kabineti · Usta, evakuator, yükdaşıma','Biznes profili və satıcı təsdiqi'])assert(navigation.includes(label),label);
  assert.match(navigation,/data-page=\"home\"[^>]*aria-current=\"page\"/);assert.match(navigation,/data-page=\"cards\"/);assert.match(navigation,/data-page=\"cards\"><svg[\s\S]*?<span>Kartlarım<\/span>/);
  assert.match(source,/function cardsPage\(\)/);assert.match(source,/saved_payment_tokens'\)\.select\('id,provider,brand,last4,exp_month,exp_year,created_at'\)/);assert.doesNotMatch(source,/select\(['\"]\*['\"]\).*saved_payment_tokens/);
  assert.match(source,/from\('charging_reservations'\)\.select\('id,customer_id,station_id,starts_at,ends_at,status,customer_note,created_at'\)/);assert.match(source,/manage_charging_reservation/);assert.match(source,/window\.AUSTA_RENTAL_ACCOUNT=Object\.freeze\(\{page,bind\}\)/);assert.match(source,/austa_rental_create_booking/);assert.match(source,/austa_rental_get_or_create_inspection/);assert.match(source,/austa_rental_register_evidence/);assert.match(source,/austa_rental_signoff/);assert.match(source,/rental-evidence/);
@@ -83,8 +83,7 @@ test('index outside approved V39 controller and new asset references is byte-ide
 test('Seller Verification only changes Account mount target and exposes mount lifecycle',()=>{
  const seller=fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8');
  assert.match(seller,/querySelector\('#austaV39Main \[data-pa-business-host\]'\)/);
- const before=seller.replace("const main=document.querySelector('#austaV39Main [data-pa-business-host]');if(!main)return;","const main=document.getElementById('austaV39Main');if(!main)return;").replace('Object.freeze({open,close,refresh,mountAccount})','Object.freeze({open,close,refresh})');
- assert.equal(createHash('sha256').update(before).digest('hex'),'fd3334381befbfe068400969ebe16c3ad1fee4faa607b20e75f8205a8fe59109');
+ require('./helpers/personal-account-baseline.cjs').assertSellerMount(seller);
 });
 test('historical compatibility rejects unknown Account edits and preserves unrelated mutations',()=>{
  const normalize=require('./helpers/personal-account-baseline.cjs').normalize;

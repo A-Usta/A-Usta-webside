@@ -96,7 +96,7 @@ test('PDF service attachments use the private backend contract and native previe
 
 test('messages and business profile use the existing participant and seller RPC contracts', () => {
   assert.match(account, /\(drawer\)\/\(tabs\)\/messages/);
-  assert.match(account, /get_my_seller_profiles/);
+  assert.match(account, /austa_get_my_business_cabinets/);
   assert.match(messaging, /austa_list_listing_conversations/);
   assert.match(messaging, /austa_get_listing_messages/);
   assert.match(messaging, /austa_mark_listing_messages_read/);

@@ -242,7 +242,9 @@ test("frontend direct media consumers and owner detail adapter remain present", 
   assert.match(detail, /await actor\(c\);check\(c\);\s*const item=/);
   assert.ok(html.includes(".createSignedUrl(row.storage_path,3600)"));
   assert.ok(html.includes("hydrateVehicleCardMedia: listings => attachImages(window.AUSTA_SUPABASE, listings)"));
-  assert.ok(seller.includes("await api.hydrateVehicleCardMedia(eligible)"));
+  assert.match(seller, /await hydrateCards\(eligible\);/);
+  assert.match(seller, /api\?\.hydrateVehicleCardMedia\?\.\(rows\.filter\(r=>r\._source==='vehicle'\)\)/);
+  assert.match(seller, /const eligible=consumed\.filter\(row=>row\?\.id&&row\.status==='active'&&row\.payload\?\.seller_profile_id===state\.id/);
   assert.ok(html.includes('media_type","video"') || html.includes('"media_type",\n          "video"'));
 });
 

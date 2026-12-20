@@ -117,3 +117,22 @@ test('owner-only raw listing read and exact media references preserve public car
  assert.equal((await read('select count(*)::int n from public.marketplace_listings'))[0].n,1);
  }finally{await db.close();}
 });
+
+test('V4.38 dealer category includes the same verified canonical sale ID once, but Home cars and legacy dealer streams stay unchanged',async()=>{
+ const db=await fixture();try{
+ await db.exec(sql);
+ await db.exec("create table seller_profiles(id uuid primary key,display_name text,business_type text,status text,verification_status text);alter table seller_profiles enable row level security;create policy public_verified on seller_profiles for select to anon,authenticated using(status='active' and verification_status='verified');grant select(id,display_name,business_type,status,verification_status) on seller_profiles to anon,authenticated;");
+ const seller='00000000-0000-0000-0000-000000000099';
+ await db.query("insert into seller_profiles values($1,'Synthetic dealer','dealer','active','verified')",[seller]);
+ await db.query("update vehicle_listings set seller_profile_id=$1,description=$2 where id=$3",[seller,'Fixture\n\nA-USTA xüsusiyyətləri (v1):\nSatış növü: Sifarişlə',ids.vehicle]);
+ await db.exec(fs.readFileSync(path.join(dir,'20261219121000_v438_dealer_category_feed.sql'),'utf8'));
+ await db.exec('set role anon');
+ const listed=(await db.query("select id,source,category from austa_public_dealer_listing_page(p_category=>'dealer')")).rows;
+ assert.equal(listed.length,2);assert.deepEqual(listed.find(r=>r.id===ids.vehicle),{id:ids.vehicle,source:'vehicle',category:'cars'});
+ assert.deepEqual((await db.query("select id from austa_public_dealer_listing_page(p_category=>'dealer',p_filters=>'{\"order_type\":\"order\"}')")).rows,[{id:ids.vehicle}]);
+ assert.deepEqual((await db.query("select id from austa_public_listing_page(p_category=>'cars')")).rows,[{id:ids.vehicle}]);
+ assert.deepEqual((await db.query("select id from austa_public_listing_page(p_category=>'dealer')")).rows,[{id:ids.dealer}]);
+ await db.exec('reset role');await db.query("update seller_profiles set verification_status='pending' where id=$1",[seller]);await db.exec('set role anon');
+ assert.deepEqual((await db.query("select id from austa_public_dealer_listing_page(p_category=>'dealer')")).rows,[{id:ids.dealer}]);
+ }finally{await db.close();}
+});

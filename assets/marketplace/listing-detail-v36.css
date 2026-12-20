@@ -782,3 +782,13 @@ html.austa-detail-pending body>:not(#austaDetailLoading):not(#austa-runtime-env)
 #austaFinalListingPage dialog.austa-v4265-tariffs li b{color:#2469c4;white-space:nowrap}
 #austaFinalListingPage dialog.austa-v4265-tariffs button{background:#2469c4!important;color:white!important;border:0!important;border-radius:7px!important;padding:10px 20px!important}
 @media(max-width:650px){#austaDetailLoading:not(.austa-v435-load-error)::before{height:65vh;background:linear-gradient(#e8ecf0,#e8ecf0) top/100% 60% no-repeat,linear-gradient(#fff,#fff) bottom/100% 34% no-repeat}}
+
+/* V4.38 A-USTA business profile details and related canonical listings */
+#austaFinalListingPage .austa-v438-company{display:grid;gap:10px;padding:12px 0;border-top:1px solid #e0e7e3;color:#264237}
+#austaFinalListingPage .austa-v438-company-head{display:flex;align-items:center;gap:12px;font-size:17px}
+#austaFinalListingPage .austa-v438-company-head img{width:54px;height:54px;object-fit:contain;border-radius:9px;background:white}
+#austaFinalListingPage .austa-v438-company p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55}
+#austaFinalListingPage .austa-v438-company-link{border:1px solid #176244;background:#e9f3ee;color:#176244;border-radius:8px;padding:12px;font-weight:700;cursor:pointer}
+#austaFinalListingPage .austa-v438-company-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#austaFinalListingPage .austa-v438-company-other{margin-top:24px}
+@media(max-width:900px){#austaFinalListingPage .austa-v438-company-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}

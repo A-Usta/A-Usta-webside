@@ -248,3 +248,17 @@ for(const failed of [false,true])test(`race current Personal callback remains va
  requests[0].resolve({data:failed?null:[f.profile()],error:failed?new Error('network'):null});await initial;await flushSeller();
  assert.equal(root.box.select.value,'');const token=f.intent.capture(root);await f.save('cars',token);assert.equal(requests.length,1);assert.equal(f.state.tables.vehicle_listings[0].seller_profile_id,null);
 });
+
+test('V4.38 cabinet opens the canonical vehicle form with the precise owned seller selected',async()=>{
+ const f=fixture();f.state.profiles=[f.profile('dealer')];const root=f.root();let mounted;
+ f.window.AUSTA_V153C={open(type){assert.equal(type,'cars');mounted=f.intent.mount(root,type);}};
+ f.intent.openBusiness('cars','profile-dealer',f.state.owner);await mounted;
+ const token=f.intent.capture(root);await f.save('cars',token);
+ assert.equal(f.state.tables.vehicle_listings[0].seller_profile_id,'profile-dealer');
+});
+test('V4.38 unavailable cabinet choice blocks save instead of creating a personal listing',async()=>{
+ const f=fixture();const root=f.root();let mounted;
+ f.window.AUSTA_V153C={open(type){mounted=f.intent.mount(root,type);}};
+ f.intent.openBusiness('cars','missing-seller',f.state.owner);await mounted;
+ assert.throws(()=>f.intent.capture(root));noWrite(f);
+});

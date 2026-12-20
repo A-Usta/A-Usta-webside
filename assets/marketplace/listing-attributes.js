@@ -6,7 +6,7 @@ const marker='\n\nA-USTA xüsusiyyətləri (v1):\n';
 const yn=['Bəli','Xeyr'];
 const vehicle=[['engine_cc','Mühərrik həcmi (sm³)','number'],['power','Mühərrik gücü (a.g.)','number'],['fuel','Yanacaq növü','select',['Benzin','Dizel','Elektrik','Hibrid','Qaz']],['gearbox','Sürətlər qutusu','select',['Mexaniki','Avtomat','Variator','Robot']],['drive','Ötürücü','select',['Arxa','Ön','Tam']],['color','Rəng','text'],['seats','Yerlərin sayı','number'],['damage','Vəziyyəti','select',['Vuruğu yoxdur','Zədəlidir','Bərpa olunub']],['paint','Rənglənib','select',yn],['market','Hansı bazar üçün yığılıb','text']];
 const catalog={
- cars:[['history','Servis tarixçəsi mövcuddur','select',yn],['inspection','Texniki baxışın bitmə tarixi','date'],['owners','Əvvəlki sahiblərin sayı','number']],
+ cars:[['order_type','Satış növü','select',['Hazır avtomobil','Sifarişlə']],['history','Servis tarixçəsi mövcuddur','select',yn],['inspection','Texniki baxışın bitmə tarixi','date'],['owners','Əvvəlki sahiblərin sayı','number']],
  rent:[['min_days','Minimum icarə müddəti (gün)','number'],['min_age','Minimum sürücü yaşı','number'],['daily_limit','Günlük yürüş limiti (km)','number'],['insurance','Sığorta daxildir','select',yn],['delivery','Ünvana çatdırılma','select',yn]],
  moto:[...vehicle,['cooling','Soyutma sistemi','select',['Hava','Maye','Yağ']],['stroke','Mühərrik tipi','select',['2 takt','4 takt','Elektrik']]],
  parts:[['manufacturer','Hissə istehsalçısı','text'],['part_code','İstehsalçı kodu','text'],['origin','İstehsal ölkəsi','text'],['warranty','Zəmanət müddəti','text'],['delivery','Çatdırılma mövcuddur','select',yn]],

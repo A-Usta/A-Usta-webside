@@ -9,6 +9,7 @@ const screen = read('src/components/MarketplaceScreens.tsx');
 const marketplace = read('src/lib/marketplace.ts');
 const poster = read('src/lib/listing-video-poster.ts');
 const account = read('src/components/AccountScreens.tsx');
+const business = read('src/components/BusinessCabinet.tsx');
 const avatarMigration = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261125193000_v436_seller_public_avatar.sql'), 'utf8');
 const posterMigration = fs.readFileSync(path.resolve(root, '../supabase/migrations/20261125190000_v436_video_posters.sql'), 'utf8');
 
@@ -40,8 +41,10 @@ test('opt-in seller avatar uses a separate owner-RLS mapping and approved public
   assert.match(avatarMigration, /CREATE POLICY seller_avatar_owner_insert/);
   assert.match(avatarMigration, /CREATE POLICY seller_avatar_owner_delete/);
   assert.doesNotMatch(avatarMigration, /ALTER TABLE public\.profiles|CREATE POLICY[^;]* ON public\.profiles/i);
-  assert.match(account, /Avatar seç və ictimai paylaşmağa razı ol/);
-  assert.match(account, /İctimai avatar razılığını ləğv et/);
+  assert.match(business, /Loqo seç və ictimai paylaşmağa razı ol/);
+  assert.match(business, /İctimai loqo razılığını ləğv et/);
+  assert.match(business, /onLogo\(selected,!avatars\[selected.id\]\)/);
+  assert.match(account, /onLogo=\{toggleSellerAvatar\}/);
   assert.match(account, /public_consent:true/);
   assert.match(account, /public_consent:false/);
   assert.match(screen, /austa_get_public_seller_avatar/);

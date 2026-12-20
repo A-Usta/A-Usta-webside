@@ -32,9 +32,12 @@ for(const [name,fn] of [['Home','fetchListings'],['legacy video feed','loadSupab
 test('public seller actual query excludes draft and preserves explicit seller/sale scope',async()=>{
  const source=fs.readFileSync(path.join(root,'assets/marketplace/seller-page.js'),'utf8');
  const query=source.slice(source.indexOf('let query=sb.from'),source.indexOf('if(typeof query.abortSignal'));
- const sb=client(rows),c=vm.createContext({sb,fields:'*',state:{id:'seller',listingType:'sale',offset:0},BATCH_SIZE:40});
+ const feed=rows.map(row=>({...row,category:'cars','payload->>seller_profile_id':row.seller_profile_id,payload:{seller_profile_id:row.seller_profile_id}}));
+ feed.push({...feed[1],id:'another-seller','payload->>seller_profile_id':'another'}, {...feed[1],id:'rent-category',category:'rent'});
+ const ops=[],sb=client(feed,ops),c=vm.createContext({sb,fields:'*',state:{id:'seller',listingType:'sale',offset:0},BATCH_SIZE:40});
  const result=await vm.runInContext('(async()=>{'+query+'return (await query).data;})()',c);
  assert.deepEqual(result.map(row=>row.id),['active']);
+ assert.equal(ops[0].table,'austa_public_listing_feed');assert.ok(ops[0].filters.some(([k,v])=>k==='status'&&v==='active'));
 });
 for(const listing_type of ['sale','rent'])for(const mode of ['direct','cached']){
  test(`${listing_type} ${mode} public detail refuses draft before rendering/media`,async()=>{
