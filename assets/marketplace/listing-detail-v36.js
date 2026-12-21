@@ -548,10 +548,10 @@ async function installBusinessPanel(page,item,c){
  const count=document.createElement('p');count.hidden=true;company.append(count);
  add('İş saatları: ',profile.working_hours);add('Ünvan: ',profile.address);
  if(profile.created_at&&!Number.isNaN(Date.parse(profile.created_at)))add('A-USTA-da ',new Date(profile.created_at).toLocaleDateString('az-AZ',{month:'2-digit',year:'numeric'})+' tarixindən');
- const salon=profile.sector==='dealer'||profile.business_type==='dealer';
- const link=actionButton(salon?'Salona keç':'Biznes profilinə keç',{'class':'austa-v438-company-link'});link.addEventListener('click',()=>{if(c.valid()){window.AUSTA_LISTING_DETAIL.close();void window.AUSTA_SELLER_PAGE?.open(id,'all');}});company.append(link);
+ const salon=profile.sector==='dealer'||(!profile.sector&&profile.business_type==='dealer'),store=profile.business_type==='store';
+ const link=actionButton(salon?'Salona keç':store?'Mağazaya keç':'Biznes profilinə keç',{'class':'austa-v438-company-link'});link.addEventListener('click',()=>{if(c.valid()){window.AUSTA_LISTING_DETAIL.close();void window.AUSTA_SELLER_PAGE?.open(id,'all');}});company.append(link);
  void (async()=>{const a=await sb.rpc('austa_get_public_seller_avatar',{p_seller_profile_id:id});if(!a.data?.[0]?.avatar_path)return;const signed=await sb.storage.from('seller-profile-avatars').createSignedUrl(a.data[0].avatar_path,600);if(c.valid()&&signed.data?.signedUrl){logo.src=signed.data.signedUrl;logo.hidden=false;}})().catch(()=>{});
- const section=document.createElement('section');section.className='austa-v438-company-other';const h=document.createElement('h3');h.textContent=salon?'Salonun digər elanları':'Şirkətin digər elanları';section.append(h);
+ const section=document.createElement('section');section.className='austa-v438-company-other';const h=document.createElement('h3');h.textContent=salon?'Salonun digər elanları':store?'Mağazanın digər elanları':'Şirkətin digər elanları';section.append(h);
  const state=document.createElement('p');state.textContent='Elanlar yüklənir…';state.setAttribute('role','status');section.append(state);
  const similar=main.querySelector('.austa-final-similar');if(similar)similar.replaceWith(section);else main.append(section);
  try{
@@ -562,7 +562,7 @@ async function installBusinessPanel(page,item,c){
   if(!rows.length){state.textContent='Başqa aktiv elan yoxdur.';return;}
   try{await window.AUSTA_SELLER_PAGE?.hydrateCards(rows);}catch{}
   if(!c.valid())return;
-  const grid=document.createElement('div');grid.className='austa-v438-company-grid';grid.innerHTML=rows.map(row=>window.AUSTA_LISTING_CARDS.render(row._category,row)).join('');state.replaceWith(grid);
+  const grid=document.createElement('div');grid.className='austa-v438-company-grid';grid.innerHTML=rows.map(row=>window.AUSTA_LISTING_CARDS.render(row._category,row,{promotion:row.promotion_type})).join('');state.replaceWith(grid);
  }catch{if(c.valid())state.textContent='Digər elanlar hazırda yüklənmədi.';}
 }
 async function enhance(page){

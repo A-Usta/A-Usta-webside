@@ -10,6 +10,7 @@ const condition=text('condition','Yeni / İşlənmiş');
 const price=range('price','Qiymət (AZN)');
 const year=range('year','Buraxılış ili',true);
 const detail=(key,label)=>text(key,label,'details->>'+key);
+const motoTypes=['Motosiklet','Moped','Skuter','Trisikl','Qar motosikleti','Kvadrosikl'];
 const common=[...brand,year,price,condition,...location];
 const technical=(key,label)=>{const field=window.AUSTA_VEHICLE_TECHNICAL?.fields.find(f=>f[0]===key);return field?.[2]==='select'?choice(key,label||field[1],field[3].map(v=>Array.isArray(v)?v:[v,v])):text(key,field?.[1]||key);};
 const vehicleBrand=[choice('brand','Marka',()=>window.AUSTA_VEHICLE_CATALOG.brands.map(b=>[b,b])),text('model','Model')];
@@ -19,9 +20,9 @@ const definitions={
  cars:{title:'Avtomobil axtar',fields:[...vehicleBrand,year,price,range('mileage','Yürüş (km)',true),range('engine_volume','Mühərrik həcmi (L)'),range('horsepower','Mühərrik gücü (a.g.)',true),technical('fuel_type','Yanacaq növü'),technical('transmission'),technical('drivetrain'),text('body_type','Ban növü'),text('color','Rəng'),technical('vehicle_condition','Avtomobilin vəziyyəti'),technical('market','Bazar'),choice('credit_available','Kredit',yesNo),choice('barter_available','Barter',yesNo),...location]},
  dealer:{title:'Avtosalon elanları',fields:[text('dealer_name','Avtosalon'),choice('order_type','Satış növü',[['sale','Satışdadır'],['order','Sifarişlə']],'details->>order_type'),text('brands','Marka'),text('region','Şəhər'),text('district','Rayon'),choice('vehicle_condition','Avtomobilin vəziyyəti',[['new','Yeni'],['used','Sürülmüş']]),choice('credit_available','Kredit',yesNo),choice('barter_available','Barter',yesNo),choice('delivery_available','Çatdırılma',yesNo)]},
  rent:{title:'İcarə avtomobili axtar',fields:[...vehicleBrand,year,range('daily_price','Günlük qiymət (AZN)'),text('rental_type','İcarə növü'),technical('fuel_type','Yanacaq növü'),technical('transmission'),text('body_type','Ban növü'),...location]},
- parts:{title:'Ehtiyat hissəsi axtar',fields:[text('title','Hissənin adı'),text('brand','Avtomobil markası'),text('model','Avtomobil modeli'),detail('oem','OEM / hissə kodu'),condition,price,...location]},
+ parts:{title:'Ehtiyat hissələri və aksesuarlar',fields:[choice('catalog_scope','Məhsul bölməsi',[['parts','Ehtiyat hissələri'],['accessories','Aksesuarlar']]),text('title','Məhsulun adı'),text('brand','Avtomobil markası'),text('model','Avtomobil modeli'),detail('oem','OEM / hissə kodu'),detail('part_category','Hissə kateqoriyası'),detail('accessory_type','Aksessuar növü'),condition,price,...location]},
  accessories:{title:'Avtomobil aksessuarı axtar',fields:[text('title','Aksessuarın adı'),text('brand','Avtomobil markası'),text('model','Avtomobil modeli'),condition,price,...location]},
- moto:{title:'Moto nəqliyyat axtar',fields:[detail('moto_type','Növ'),...common]},
+ moto:{title:'Moto nəqliyyat axtar',fields:[choice('moto_type','Növ',motoTypes.map(v=>[v,v]),'details->>moto_type'),...common]},
  special:{title:'Xüsusi texnika axtar',fields:[detail('special_type','Texnika növü'),...brand,year,detail('sale_rent','Satış / İcarə'),price,condition,...location]},
  bus:{title:'Avtobus axtar',fields:[...brand,year,detail('sale_rent','Satış / İcarə'),price,condition,...location]},
  water:{title:'Su nəqliyyatı axtar',fields:[detail('water_type','Nəqliyyat növü'),...brand,year,detail('engine','Mühərrik'),price,condition,...location]},
@@ -115,6 +116,13 @@ function mount(page,type,filters,onApply){
  state.filters={...filters};state.onApply=onApply;
  if(!home){const title=page.querySelector('#austaV151CategoryTitle');if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}
  state.chips.innerHTML=chipsHtml(def,filters);
+ if(!home){
+  let tabs=page.querySelector('.v447-category-tabs');
+  if(!tabs){tabs=document.createElement('div');tabs.className='v447-category-tabs';state.chips.before(tabs);}
+  const choices=type==='moto'?[['','Hamısı'],...motoTypes.map(v=>[v,v])]:type==='parts'?[['','Hamısı'],['parts','Ehtiyat hissələri'],['accessories','Aksesuarlar']]:[];
+  const key=type==='moto'?'moto_type':'catalog_scope';tabs.hidden=!choices.length;tabs.replaceChildren();
+  for(const [value,label] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String((filters[key]||'')===value));b.onclick=()=>{const next={...state.filters};if(value)next[key]=value;else delete next[key];state.onApply(next);};tabs.append(b);}
+ }
  if(!home)try{window.AUSTA_CATEGORY_CAMPAIGNS?.mount(page,{onAction:()=>window.AUSTA_V151_MARKETPLACE.openCategory('cars')});}catch(error){console.warn('A-USTA category campaign:',error?.message);}
  state.panel.hidden=!def;state.toggle.hidden=!def;state.layout.classList.toggle('acf-with-filters',Boolean(def));state.count.textContent='Elanlar yüklənir…';
  if(!def)return;

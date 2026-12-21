@@ -28,13 +28,16 @@ test('V3.4 protects Account, service contracts, canonical catalog, count API and
   const accountBaseline=require('./helpers/account-polish-baseline.cjs');
   let comparable=p==='assets/marketplace/category-campaigns.js'?require('./helpers/homepage-baseline.cjs').normalizeCampaigns(current):p==='assets/account/my-vehicles.js'?accountBaseline.normalizeV473Vehicles(current):p==='assets/account/personal-account.js'||p==='assets/account/personal-account.css'?accountBaseline.normalizeAsset(p.split('/').pop(),current):current;
   if(p==='assets/marketplace/category-filters.js'){
-   const dealerStart=current.indexOf("\n dealer:{title:'Avtosalon elanları'");
-   const rentStart=current.indexOf("\n rent:{",dealerStart);
+   // Validate the exact V4.47 revision before independently checking the historical V4.9/V3.7 deltas.
+   assert(h.isReviewedFile(p),'V4.47 category filters must match their exact reviewed hash');
+   const beforeV447=cp.execFileSync('git',['show','39ff8d1bc796b58ed782eb607c73567b04bc4f11:'+p],{cwd:root,encoding:'utf8'});
+   const dealerStart=beforeV447.indexOf("\n dealer:{title:'Avtosalon elanları'");
+   const rentStart=beforeV447.indexOf("\n rent:{",dealerStart);
    assert(dealerStart>0&&rentStart>dealerStart,'V4.9 dealer filter delta boundary');
-   const dealerDelta=current.slice(dealerStart,rentStart);
+   const dealerDelta=beforeV447.slice(dealerStart,rentStart);
    const expectedDealer="\n dealer:{title:'Avtosalon elanları',fields:[text('dealer_name','Avtosalon'),choice('order_type','Satış növü',[['sale','Satışdadır'],['order','Sifarişlə']],'details->>order_type'),text('brands','Marka'),text('region','Şəhər'),text('district','Rayon'),choice('vehicle_condition','Avtomobilin vəziyyəti',[['new','Yeni'],['used','Sürülmüş']]),choice('credit_available','Kredit',yesNo),choice('barter_available','Barter',yesNo),choice('delivery_available','Çatdırılma',yesNo)]},";
    assert.equal(dealerDelta,expectedDealer,'V4.9 dealer filter delta is exact');
-   const withoutV49Dealer=current.slice(0,dealerStart)+current.slice(rentStart);
+   const withoutV49Dealer=beforeV447.slice(0,dealerStart)+beforeV447.slice(rentStart);
    const start=withoutV49Dealer.indexOf("\n leasing:{title:'Lizinq şirkəti axtar'");
    const baselineTail=original.indexOf('\n};\nconst typeOf=');
    assert(start>0&&baselineTail>0,'V3.7 category filter extension boundary');

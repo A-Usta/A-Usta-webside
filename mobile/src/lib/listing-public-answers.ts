@@ -62,6 +62,10 @@ const catalog: Record<string,PublicQuestion[]> = {
     ]
   ],
   "moto": [
+    ["order_type","Satış növü","select",["Hazır avtomobil","Sifarişlə"]],
+    ["credit","Kredit mümkündür","select",["Bəli","Xeyr"]],
+    ["barter","Barter mümkündür","select",["Bəli","Xeyr"]],
+    ["vin_present","VIN-kod mövcuddur","select",["Bəli","Xeyr"]],
     [
       "engine_cc",
       "Mühərrik həcmi (sm³)",

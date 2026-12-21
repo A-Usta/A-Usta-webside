@@ -97,9 +97,9 @@ test('each category filter is passed to the canonical server feed before paginat
     const field = CATEGORY_FILTERS[category.key][0];
     const calls = [];
     const client = { rpc: async(name,args) => { calls.push([name,args]); return {data:[],error:null}; } };
-    const value = field.kind === 'number' ? '100' : 'test';
+    const value = field.key === 'catalog_scope' ? 'accessories' : field.key === 'moto_type' ? 'Moped' : field.kind === 'number' ? '100' : 'test';
     await listCategory(client,category,{filters:{[field.key]:value}});
-    assert.equal(calls[0][0],category.key==='dealer'?'austa_public_dealer_listing_page':'austa_public_listing_page',category.key+' uses one feed RPC');
+    assert.equal(calls[0][0],category.key==='dealer'?'austa_public_dealer_listing_page':category.key==='parts'?'austa_public_parts_listing_page':'austa_public_listing_page',category.key+' uses one feed RPC');
     assert.equal(calls[0][1].p_category,category.key);
     assert.equal(calls[0][1].p_filters[field.key],value,category.key+' filter reaches the server');
     assert.equal(calls[0][1].p_page_size,20);
@@ -365,4 +365,13 @@ test('category cursor requests only the next page with the exact returned keyset
  assert.equal(calls.length,2);assert.equal(calls[0].p_after_id,null);
  assert.equal(calls[1].p_after_id,'id-39');assert.equal(calls[1].p_after_source,'vehicle');
  assert.equal(calls[1].p_after_bucket,3);assert.equal(calls[1].p_after_at,'2026-12-16T10:00:00Z');
+});
+
+test('combined catalog preserves actual accessory source and exact scope',async()=>{
+ const calls=[];
+ const client={rpc:async(name,args)=>{calls.push([name,args]);return {data:[{source:'marketplace',category:'accessories',id:'a1',sort_bucket:3,sort_at:'2026-12-21T00:00:00Z',payload:{id:'a1',title:'Aksesuar'}}],error:null};}};
+ const result=await listPublicFeedPage(client,'parts',{filters:{catalog_scope:'accessories'}});
+ assert.equal(calls[0][0],'austa_public_parts_listing_page');
+ assert.equal(calls[0][1].p_filters.catalog_scope,'accessories');
+ assert.equal(result.items[0]._category,'accessories');
 });

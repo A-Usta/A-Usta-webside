@@ -24,6 +24,7 @@ function transpileModule(file, customRequire) {
 }
 
 let routeKey = 'cars';
+let routeView;
 let homeFocused = true;
 let viewportWidth = 390;
 const currency = { getCurrencySnapshot: () => ({ currency: 'AZN', rates: null }) };
@@ -44,7 +45,7 @@ const View = props => {
 };
 const themedNative = {
   ActivityIndicator: RNW.ActivityIndicator, FlatList: RNW.FlatList, Image: RNW.Image, KeyboardAvoidingView: View, Modal: RNW.Modal,
-  Pressable: RNW.Pressable, RefreshControl: RNW.RefreshControl, ScrollView: View, Text: RNW.Text,
+  Pressable: RNW.Pressable, RefreshControl: RNW.RefreshControl, ScrollView: props => props.horizontal ? React.createElement(RNW.ScrollView, props) : React.createElement(View, props), Text: RNW.Text,
   TextInput: RNW.TextInput, View, Feather: () => null, MaterialCommunityIcons: () => null,
 };
 
@@ -55,7 +56,7 @@ const dependencies = {
   '../lib/themed-native': themedNative,
   '../lib/vin': actualVin,
   '../lib/listing-public-answers': actualPublicAnswers,
-  'expo-router': { useFocusEffect: callback => React.useEffect(callback, [callback]), useIsFocused: () => homeFocused, useLocalSearchParams: () => ({ key: routeKey, title: categoryIndex.get(routeKey)?.title }), useRouter: () => ({ push() {}, back() {} }) },
+  'expo-router': { useFocusEffect: callback => React.useEffect(callback, [callback]), useIsFocused: () => homeFocused, useLocalSearchParams: () => ({ key: routeKey, view: routeView, title: categoryIndex.get(routeKey)?.title }), useRouter: () => ({ push() {}, back() {} }) },
   'expo-image': { Image: RNW.Image },
   'expo-image-picker': {},
   'expo-clipboard': { setStringAsync: async () => {}, getStringAsync: async () => '' },
@@ -86,10 +87,28 @@ function renderCategoryScreens() {
   assert.equal(categories.length, 17, 'the live mobile category catalog is the audited source');
   return categories.map(category => {
     routeKey = category.key;
+    routeView = category.key === 'dealer' ? 'listings' : undefined;
     const html = ReactDOMServer.renderToString(React.createElement(categoryRoute.default));
     return { category, html };
   });
 }
+
+function renderSalonDirectory() {
+  routeKey = 'dealer';
+  routeView = undefined;
+  return ReactDOMServer.renderToString(React.createElement(categoryRoute.default));
+}
+
+test('default dealer route displays the salon directory separately from dealer listing filters', () => {
+  const html = renderSalonDirectory();
+  assert.match(html, /Avtosalonlar/);
+  assert.match(html, /Bütün salon elanları/);
+  assert.match(html, /Salonun adı/);
+  assert.match(html, /Avtomobil markası/);
+  assert.match(html, /Yalnız rəsmi/);
+  assert.equal((html.match(/data-filter-panel="true"/g) || []).length, 0);
+  assert.equal((html.match(/aria-label="[^"]*filtrlərini aç[^"]*"/gi) || []).length, 0);
+});
 
 test('runtime category component trees render one filter panel and trigger for each of 17 categories', () => {
   const originalWidth=viewportWidth;
@@ -111,6 +130,7 @@ test('inactive marketplace home hides its filter when a category route is on top
   homeFocused = false;
   const inactiveHome = ReactDOMServer.renderToString(React.createElement(screenModule.MarketplaceHomeScreen));
   routeKey = 'parts';
+  routeView = undefined;
   const category = ReactDOMServer.renderToString(React.createElement(categoryRoute.default));
   assert.equal((inactiveHome + category).match(/data-filter-panel="true"/g)?.length || 0, 1, 'stacked home and active category show exactly one filter panel');
   homeFocused = true;
@@ -136,6 +156,11 @@ test('rendered category screens fit 320, 360, 390 and 412 dp without horizontal 
         assert.equal(state.triggers, 1, `${category.key} must expose one working filter trigger at ${width}dp`);
         assert.ok(state.documentWidth <= state.viewportWidth, `${category.key} overflows horizontally at ${width}dp`);
       }
+      await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"/><style>html,body{margin:0;width:100%;min-height:100%;}*{box-sizing:border-box}</style>${renderSalonDirectory()}`);
+      assert.equal(await page.getByText('Avtosalonlar', { exact: true }).count(), 1);
+      assert.equal(await page.getByText('Bütün salon elanları', { exact: true }).count(), 1);
+      assert.equal(await page.locator('[data-filter-panel="true"]').count(), 0);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `salon directory overflows at ${width}dp`);
     }
   } finally {
     await browser.close();

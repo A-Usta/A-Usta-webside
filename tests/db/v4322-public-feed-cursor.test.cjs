@@ -42,7 +42,10 @@ test('feed page uses seek pagination, a total order, bounded page sizes and sear
 });
 
 test('web and mobile category readers call the same cursor RPC',()=>{
-  assert.match(mobile,/rpc\('austa_public_listing_page'/);
+  assert.match(mobile,/rpc\(category==='parts'\?'austa_public_parts_listing_page':'austa_public_listing_page'/);
+  const catalog=fs.readFileSync(path.resolve(__dirname,'../../assets/marketplace/seller-page.js'),'utf8');
+  assert.match(catalog,/rpc\(type==='dealer'\?'austa_public_dealer_listing_page':'austa_public_parts_listing_page'/);
+  assert.match(catalog,/p_after_bucket:c\?\.sort_bucket/);
   assert.match(mobile,/p_after_bucket:cursor\?\.sort_bucket/);
   assert.match(web,/rpc\('austa_public_listing_page'/);
   assert.match(web,/p_after_bucket:cursor\?\.sort_bucket/);

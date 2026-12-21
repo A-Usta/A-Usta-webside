@@ -33,7 +33,7 @@ test('V3.9 service categories appear once in the retained top navigation and rou
     const page=await browser.newPage({viewport:{width:1536,height:1000}});
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>document.querySelectorAll('#austaMainHeader .v351-category-nav [data-v351-category]').length===17&&!document.getElementById('austaV107ListingCategories'));
+    await page.waitForFunction(()=>document.querySelectorAll('#austaMainHeader .v351-category-nav [data-v351-category]').length===16&&!document.getElementById('austaV107ListingCategories'));
     assert.equal(await page.locator('#austaMainHeader .v351-category-nav [data-v351-category="dealer"]').count(),1,'Avtosalon remains a single category');
 
     for(const [key,label,image] of newCategories){
@@ -59,7 +59,7 @@ test('V3.9 service categories appear once in the retained top navigation and rou
 
     for(const width of [1920,1536,1366,900,390]){
       await page.setViewportSize({width,height:1000});
-      assert.equal(await page.locator('#austaMainHeader .v351-category-nav [data-v351-category]').count(),17,`all 17 categories remain at ${width}px`);
+      assert.equal(await page.locator('#austaMainHeader .v351-category-nav [data-v351-category]').count(),16,`all 16 combined categories remain at ${width}px`);
       assert.equal(await page.locator('#austaV107ListingCategories,.austa-v107-category').count(),0,`no repeated category block remains at ${width}px`);
       if(process.env.V39_SCREENSHOTS){
         fs.mkdirSync(process.env.V39_SCREENSHOTS,{recursive:true});
