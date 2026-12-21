@@ -282,6 +282,15 @@ window.addEventListener('click',event=>{
  link.append(title,number);
  button.replaceWith(link);
 },true);
+async function installRentalBooking(page,item,c,result){
+ if(c.source!=='vehicle'||item.listing_type!=='rent'||item.status!=='active'||result?.isOwner)return;
+ const actor=await window.AUSTA_SUPABASE?.auth?.getSession?.();if(!c.valid()||actor?.data?.session?.user?.id===item.owner_id)return;
+ const side=page.querySelector('.austa-final-side-card');if(!side||side.querySelector('[data-rental-booking]'))return;
+ const button=actionButton('Sifariş et',{'class':'austa-v39-btn primary','data-rental-booking':''});
+ button.style.cssText='width:100%;margin-top:10px;background:#d92d20;color:white;padding:13px;border:0;border-radius:8px;font-weight:700;cursor:pointer';
+ button.onclick=()=>{const url=new URL(location.pathname,location.origin);url.searchParams.set('rental_listing',c.id);url.hash='account';location.assign(url.href);};
+ const contact=side.querySelector('.austa-v4265-contact-content')||side;const promotion=contact.querySelector('.austa-v36-promotion-card');if(promotion)promotion.before(button);else contact.append(button);
+}
 function installSellerChat(page,item,c){
  const side=page.querySelector('.austa-final-side-card'),db=window.AUSTA_SUPABASE;
  const messages=[...page.querySelectorAll('.austa-final-message')];
@@ -559,7 +568,7 @@ async function installBusinessPanel(page,item,c){
 async function enhance(page){
  if(activePages.has(page))return;const c=context(page);if(!c)return;activePages.add(page);
  const result=typeof api.presentation==='function'?api.presentation(page,c.id,c.source):await api.lookup(c.id,c.source);if(!c.valid())return;if(!result?.listing)return;const item=result.listing;
- if(new URL(location.href).searchParams.get('austa_detail')==='1')page.classList.add('austa-v425-independent');installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);window.AUSTA_LISTING_ATTRIBUTES?.present(page,item);productOnlySpecs(page,item,c);polishExistingVin(page);await installContactAndPromotions(page,item,c);if(!c.valid())return;installSellerChat(page,item,c);void installBusinessPanel(page,item,c).catch(()=>{});installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
+ if(new URL(location.href).searchParams.get('austa_detail')==='1')page.classList.add('austa-v425-independent');installTitleActions(page,c,item);const metadata=installMetadata(page,c);removeLegacyMetadata(page);compactSpecs(page,item);window.AUSTA_LISTING_ATTRIBUTES?.present(page,item);productOnlySpecs(page,item,c);polishExistingVin(page);await installContactAndPromotions(page,item,c);if(!c.valid())return;installSellerChat(page,item,c);void installRentalBooking(page,item,c,result).catch(()=>{});void installBusinessPanel(page,item,c).catch(()=>{});installFullscreen(page,c);if(metadata)void loadMetadata(page,c,item);
 }
 // Run promotion interception before any legacy document-capture router.
 window.addEventListener('click',event=>{
