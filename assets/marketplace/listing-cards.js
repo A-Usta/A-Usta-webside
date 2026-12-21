@@ -89,11 +89,12 @@ function content(type,item){
   return {title,price,business,summary:[...new Set(summary.map(text).filter(Boolean))]};
 }
 function attributes(type,item){
-  if(type!=='dealer'&&(type!=='cars'||item.listing_type!=='sale'))return '';
+  if(type!=='moto'&&type!=='dealer'&&(type!=='cars'||item.listing_type!=='sale'))return '';
+  const moto=type==='moto'?window.AUSTA_LISTING_ATTRIBUTES?.parse('moto',item.description).answers||{}:{};
   const icon=(kind,label,svg)=>`<span class="austa-card-attribute ${kind}" title="${label}" aria-label="${label}" role="img">${svg}</span>`;
   const barter='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.5-3L3 8m0 0V3m0 5h5M4 12a6 6 0 0 0 10.5 3L17 12m0 0v5m0-5h-5"/></svg>';
   const credit='<svg viewBox="0 0 20 20" aria-hidden="true"><text x="10" y="15" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" font-weight="800" fill="currentColor">%</text></svg>';
-  return `<div class="austa-card-attributes">${item.credit_available===true||type==='dealer'&&item.details?.credit_available===true?icon('credit','Kredit mümkündür',credit):''}${item.barter_available===true||type==='dealer'&&item.details?.barter_available===true?icon('barter','Barter mümkündür',barter):''}</div>`;
+  return `<div class="austa-card-attributes">${item.credit_available===true||moto.credit==='Bəli'||type==='dealer'&&item.details?.credit_available===true?icon('credit','Kredit mümkündür',credit):''}${item.barter_available===true||moto.barter==='Bəli'||type==='dealer'&&item.details?.barter_available===true?icon('barter','Barter mümkündür',barter):''}</div>`;
 }
 function promotion(item,candidate){
   // A caller may request a promotion slot, but the listing remains authoritative.
@@ -129,12 +130,13 @@ function sellerHtml(profile,label,type){
   return `<button type="button" class="austa-card-seller-label austa-card-seller-link" data-austa-seller-page="${esc(profile.id)}" data-austa-seller-listing-type="${type==='rent'?'rent':type==='cars'?'sale':'all'}" aria-label="${esc((text(profile.display_name)||label)+' — Biznes profilinə bax')}">${esc(label)}</button>`;
 }
 function render(typeValue,item,options={}){
-  const type=typeValue==='mechanic'?'usta':typeValue==='dealer'&&item._source==='vehicle'&&item.listing_type==='sale'?'cars':typeValue,c=content(type,item),home=options.home===true,id=text(item.id);
+  const type=typeValue==='parts'&&item._category==='accessories'?'accessories':typeValue==='mechanic'?'usta':typeValue==='dealer'&&item._source==='vehicle'&&item.listing_type==='sale'?'cars':typeValue,c=content(type,item),home=options.home===true,id=text(item.id);
   const klass=home?'austa-v151-card':'austa-v154-card',mediaClass=home?'austa-v151-media':'austa-v154-media';
   const connection=home?`data-austa-v151-listing-id="${esc(id)}" data-austa-v151-listing-type="${esc(type)}"`:`data-austa-v154-id="${esc(id)}" data-austa-v154-type="${esc(type)}"`;
   const image=text(item._austaV151Image),sellerId=text(item.seller_profile_id),sale=type==='cars'&&item.listing_type==='sale',rental=type==='rent'&&item.listing_type==='rent';
-  const vin=Boolean(sale&&(item.vin_available===true||window.AUSTA_VEHICLE_VIN?.valid(item.vin)));
-  const orderByRequest=(type==='dealer'||sale)&&(item.details?.order_type==='order'||item.details?.order_type==='Sifarişlə'||item.order_type==='order'||item.order_by_request===true||window.AUSTA_LISTING_ATTRIBUTES?.parse('cars',item.description).answers.order_type==='Sifarişlə');
+  const motoAnswers=type==='moto'?window.AUSTA_LISTING_ATTRIBUTES?.parse('moto',item.description).answers||{}:{};
+  const vin=Boolean(motoAnswers.vin_present==='Bəli'||sale&&(item.vin_available===true||window.AUSTA_VEHICLE_VIN?.valid(item.vin)));
+  const orderByRequest=motoAnswers.order_type==='Sifarişlə'||(type==='dealer'||sale)&&(item.details?.order_type==='order'||item.details?.order_type==='Sifarişlə'||item.order_type==='order'||item.order_by_request===true||window.AUSTA_LISTING_ATTRIBUTES?.parse('cars',item.description).answers.order_type==='Sifarişlə');
   const badges=statusBadges(type,item,sellerId,orderByRequest,undefined,vin);
   const price=c.price?`<div class="austa-card-price">${esc(c.price)}</div>`:'';
   const source=window.AUSTA_MARKETPLACE_CARD_DATA.source?.(type);

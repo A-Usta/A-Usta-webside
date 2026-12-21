@@ -68,3 +68,10 @@
  #austaV151Marketplace .acf-panel{grid-column:1;grid-row:1}
  #austaV151Marketplace .acf-results{grid-column:2;grid-row:1}
 }
+
+.v447-category-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.v447-category-tabs[hidden],.v447-category-dropdown[hidden]{display:none!important}
+.v447-category-tabs button{font:inherit;padding:8px 14px;background:#fff;border:1px solid #d8e3dc;border-radius:8px;cursor:pointer;color:#203c2d}
+.v447-category-tabs button[aria-pressed=true]{background:#176244;color:#fff;border-color:#176244}
+.v447-category-dropdown{position:fixed;z-index:99999;background:white;border:1px solid #d8e3dc;border-radius:0 0 12px 12px;box-shadow:0 10px 24px #172e2340;padding:8px;min-width:210px;max-width:min(320px,calc(100vw - 16px));overflow-y:auto}
+.v447-category-dropdown button{display:block;width:100%;text-align:left;background:white;border:0;border-radius:7px;color:#203c2d;padding:11px 14px;font:inherit;cursor:pointer}.v447-category-dropdown button:hover,.v447-category-dropdown button:focus-visible{background:#edf4ef;color:#176244}

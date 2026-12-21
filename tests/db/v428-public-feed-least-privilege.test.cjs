@@ -136,3 +136,38 @@ test('V4.38 dealer category includes the same verified canonical sale ID once, b
  assert.deepEqual((await db.query("select id from austa_public_dealer_listing_page(p_category=>'dealer')")).rows,[{id:ids.dealer}]);
  }finally{await db.close();}
 });
+
+test('V4.47 unified parts, exact moto type, verified salon directory and retained privacy',async()=>{
+ const db=await fixture();
+ try {
+  await db.exec(sql);
+  await db.exec(`create table seller_profiles(id uuid primary key,display_name text,business_type text,status text,verification_status text,official_status text,created_at timestamptz default now());
+    alter table seller_profiles enable row level security;
+    create policy public_verified on seller_profiles for select to anon,authenticated using(status='active' and verification_status='verified');
+    grant select(id,business_type,status,verification_status) on seller_profiles to anon,authenticated;
+    create table business_cabinet_settings(seller_profile_id uuid,sector text constraint business_cabinet_settings_sector_check check(sector in ('dealer','rent','moto','service','leasing','insurance','sober_driver')),public_consent boolean,description text,address text,working_hours text);
+    alter table business_cabinet_settings enable row level security;
+    create function austa_business_sector_type(p_sector text) returns text language sql as $$select p_sector$$;
+    create function austa_get_public_business_cabinet(p_seller_profile_id uuid) returns table(id uuid,display_name text,business_type text,sector text,official_status text,created_at timestamptz,description text,address text,working_hours text) language sql stable security definer set search_path='' as $$select s.id,s.display_name,s.business_type,b.sector,s.official_status,s.created_at,case when b.public_consent then b.description end,case when b.public_consent then b.address end,case when b.public_consent then b.working_hours end from public.seller_profiles s join public.business_cabinet_settings b on b.seller_profile_id=s.id where s.id=p_seller_profile_id and s.status='active' and s.verification_status='verified'$$;`);
+  await db.exec(fs.readFileSync(path.join(dir,'20261221130000_v447_marketplace_directory.sql'),'utf8'));
+  const a='00000000-0000-0000-0000-000000000021',b='00000000-0000-0000-0000-000000000022',m1='00000000-0000-0000-0000-000000000023',m2='00000000-0000-0000-0000-000000000024';
+  for(const [id,cat,details,promo] of [[a,'accessories',{accessory_type:'GPS naviqatorlar',email:'private'},'premium'],[b,'parts',{part_category:'Motor'},null],[m1,'moto',{moto_type:'Motosiklet'},null],[m2,'moto',{moto_type:'Qar motosikleti'},null]]){
+   await db.query("insert into marketplace_listings(id,owner_id,status,category,title,details,created_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until) values($1,$2,'active',$3,'Synthetic',$4,now(),now(),now()+interval '1 day',$5,now()-interval '1 hour',now()+interval '1 day')",[id,owner,cat,JSON.stringify(details),promo]);
+  }
+  for(const [id,sector,status,verification,consent] of [[a,'dealer','active','verified',true],[b,'dealer','pending','pending',true],[m1,'rent','active','verified',true],[m2,'dealer','active','verified',false]]){
+   await db.query("insert into seller_profiles(id,display_name,business_type,status,verification_status,official_status) values($1,'Synthetic','dealer',$2,$3,'none')",[id,status,verification]);
+   await db.query("insert into business_cabinet_settings values($1,$2,$3,'Public description','Private unless consented','09:00')",[id,sector,consent]);
+  }
+  await db.exec('set role anon');
+  const salons=(await db.query("select * from austa_public_salon_directory()")).rows;
+  assert.deepEqual(salons.map(x=>x.id),[a,m2]);assert.equal(salons[0].address,'Private unless consented');assert.equal(salons[1].address,null);assert(!Object.hasOwn(salons[0],'owner_id'));
+  const all=(await db.query("select category,id,sort_bucket,payload from austa_public_parts_listing_page(p_page_size=>1)")).rows;
+  assert.equal(all[0].id,a);assert.equal(all[0].sort_bucket,0);assert.equal(all[0].payload.details.email,undefined);
+  assert.equal((await db.query("select count(*)::int n from austa_public_parts_listing_page(p_filters=>'{\"catalog_scope\":\"accessories\",\"accessory_type\":\"GPS naviqatorlar\"}')")).rows[0].n,1);
+  assert.equal((await db.query("select count(*)::int n from austa_public_parts_listing_page(p_filters=>'{\"catalog_scope\":\"parts\"}')")).rows[0].n,2);
+  assert.deepEqual((await db.query("select id from austa_public_listing_page(p_category=>'moto',p_filters=>'{\"moto_type\":\"Motosiklet\"}')")).rows,[{id:m1}]);
+  await assert.rejects(db.query('select * from business_cabinet_settings'),{code:'42501'});
+  await db.exec('reset role');
+  assert.equal((await db.query("select austa_business_sector_type('store') as t")).rows[0].t,'store');
+ }finally{await db.close();}
+});

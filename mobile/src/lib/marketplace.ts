@@ -40,7 +40,7 @@ export const CATEGORY_FILTERS:Record<CategoryKey,CategoryFilter[]>={
   dealer:[f('dealer_name','Avtosalon'),f('brands','Marka','brands'),f('region','Şəhər')],
   service:[f('specialty','Xidmət növü','specialty'),f('region','Şəhər'),f('services','Xidmət')],
   rent:[f('brand','Marka'),f('model','Model'),f('daily_price','Günlük qiymət min.','daily_price','number'),{...f('daily_price_max','Günlük qiymət maks.','daily_price','number'),operator:'lte'},f('rental_type','İcarə müddəti','details->>rental_type'),f('region','Şəhər')],
-  parts:[f('title','Hissə növü','title'),f('brand','Marka'),f('model','Model'),f('price','Qiymət min.','price','number'),f('oem','OEM / kod','details->>oem')],
+  parts:[f('catalog_scope','Məhsul bölməsi'),f('accessory_type','Aksessuar növü','details->>accessory_type'),f('part_category','Hissə kateqoriyası','details->>part_category'),f('title','Hissə növü','title'),f('brand','Marka'),f('model','Model'),f('price','Qiymət min.','price','number'),f('oem','OEM / kod','details->>oem')],
   accessories:[f('title','Aksessuar növü','title'),f('brand','Marka'),f('model','Model'),f('price','Qiymət min.','price','number')],
   moto:[f('moto_type','Nəqliyyat növü','details->>moto_type'),f('brand','Marka'),f('model','Model'),f('year','İl','year','number'),f('price','Qiymət min.','price','number')],
   special:[f('special_type','Texnika növü','details->>special_type'),f('brand','Marka'),f('model','Model'),f('year','İl','year','number'),f('price','Qiymət min.','price','number')],
@@ -174,10 +174,10 @@ export async function listPublicFeedPage(client:SupabaseClient,category:Category
     p_category:category,p_after_bucket:cursor?.sort_bucket??null,p_after_at:cursor?.sort_at??null,p_after_source:cursor?.source??null,p_after_id:cursor?.id??null,
     p_page_size:pageSize,p_search:options.search||null,p_filters:serverFilters,p_price_field:category==='rent'?'daily_price':'price',p_price_bounds:category?priceBounds(config!,options):{},p_promotions_only:Boolean(options.promotionsOnly)
   };
-  const {data,error}=category==='dealer'?await client.rpc('austa_public_dealer_listing_page',rpcArgs):await client.rpc('austa_public_listing_page',rpcArgs);
+  const {data,error}=category==='dealer'?await client.rpc('austa_public_dealer_listing_page',rpcArgs):await client.rpc(category==='parts'?'austa_public_parts_listing_page':'austa_public_listing_page',rpcArgs);
   if(error)throw error;
   const raw=Array.isArray(data)?data as Record<string,any>[]:[];
-  const hasMore=raw.length>pageSize,items=cachedPublicSellerIdentity(raw.slice(0,pageSize).map(row=>feedPayload(row,category==='dealer'?undefined:category||undefined)));
+  const hasMore=raw.length>pageSize,items=cachedPublicSellerIdentity(raw.slice(0,pageSize).map(row=>feedPayload(row,category==='dealer'||category==='parts'?undefined:category||undefined)));
   const last=raw.slice(0,pageSize).at(-1);
   return {items,nextCursor:hasMore&&last?{sort_bucket:last.sort_bucket,sort_at:last.sort_at,source:last.source,id:last.id}:null,hasMore};
 }

@@ -8,7 +8,7 @@ const vehicle=[['engine_cc','Mühərrik həcmi (sm³)','number'],['power','Müh�
 const catalog={
  cars:[['order_type','Satış növü','select',['Hazır avtomobil','Sifarişlə']],['history','Servis tarixçəsi mövcuddur','select',yn],['inspection','Texniki baxışın bitmə tarixi','date'],['owners','Əvvəlki sahiblərin sayı','number']],
  rent:[['min_days','Minimum icarə müddəti (gün)','number'],['min_age','Minimum sürücü yaşı','number'],['daily_limit','Günlük yürüş limiti (km)','number'],['insurance','Sığorta daxildir','select',yn],['delivery','Ünvana çatdırılma','select',yn]],
- moto:[...vehicle,['cooling','Soyutma sistemi','select',['Hava','Maye','Yağ']],['stroke','Mühərrik tipi','select',['2 takt','4 takt','Elektrik']]],
+ moto:[['order_type','Satış növü','select',['Hazır avtomobil','Sifarişlə']],['credit','Kredit mümkündür','select',yn],['barter','Barter mümkündür','select',yn],['vin_present','VIN-kod mövcuddur','select',yn],...vehicle,['cooling','Soyutma sistemi','select',['Hava','Maye','Yağ']],['stroke','Mühərrik tipi','select',['2 takt','4 takt','Elektrik']]],
  parts:[['manufacturer','Hissə istehsalçısı','text'],['part_code','İstehsalçı kodu','text'],['origin','İstehsal ölkəsi','text'],['warranty','Zəmanət müddəti','text'],['delivery','Çatdırılma mövcuddur','select',yn]],
  accessories:[['manufacturer','İstehsalçı','text'],['material','Material','text'],['color','Rəng','text'],['compatibility','Uyğun avtomobillər','text'],['warranty','Zəmanət müddəti','text']],
  special:[['engine_cc','Mühərrik həcmi (sm³)','number'],['power','Mühərrik gücü (a.g.)','number'],['fuel','Yanacaq növü','select',['Dizel','Benzin','Elektrik']],['capacity','Yükgötürmə qabiliyyəti (kq)','number'],['reach','İş hündürlüyü (m)','number']],
@@ -36,6 +36,7 @@ function parse(type,value){
 function valid(f,value){return typeof value==='string'&&value.length>0&&value.length<=180&&!/[\r\n\x00-\x1f]/.test(value)&&(f[2]!=='number'||(/^\d+(?:[.,]\d+)?$/.test(value)&&Number.isFinite(Number(value.replace(',','.')))&&Number(value.replace(',','.'))<=1000000000))&&(f[2]!=='date'||/^\d{4}-\d{2}-\d{2}$/.test(value))&&(f[2]!=='select'||f[3].includes(value));}
 function prepare(type,data){
  const result={...data},field=['dealer','service','usta'].includes(type)?'about':'description';
+ if(type==='accessories'&&Object.hasOwn(data,'accessory_type'))result.details={...(data.details||{}),accessory_type:String(data.accessory_type||'')};
  const previous=parse(type,data[field]);const rows=[];
  for(const f of catalog[type]||[]){const raw=data[key(f[0])];if(raw===undefined)continue;const value=String(raw??'').trim();if(!value)continue;if(!valid(f,value))throw Error(f[1]+': düzgün cavab daxil edin.');rows.push(f[1]+': '+value);}
  // Untouched legacy callers keep the original text. Explicit form answers replace
@@ -43,9 +44,11 @@ function prepare(type,data){
  if((catalog[type]||[]).some(f=>Object.hasOwn(data,key(f[0]))))result[field]=previous.text+(rows.length?marker+rows.join('\n'):'');
  return result;
 }
-function hydrate(type,item){const field=['dealer','service','usta'].includes(type)?'about':'description',parsed=parse(type,['leasing','insurance','sober_driver'].includes(type)?item?.about:item?.[field]),out={};for(const f of catalog[type]||[])out[key(f[0])]=parsed.answers[f[0]]||'';out[field]=parsed.text;return out;}
+function hydrate(type,item){const field=['dealer','service','usta'].includes(type)?'about':'description',parsed=parse(type,['leasing','insurance','sober_driver'].includes(type)?item?.about:item?.[field]),out={};for(const f of catalog[type]||[])out[key(f[0])]=parsed.answers[f[0]]||'';out[field]=parsed.text;if(type==='accessories')out.accessory_type=item?.details?.accessory_type||'';return out;}
 function install(){
  const registry=window.AUSTA_V153C?.categories;if(!registry)return;
+ const accessories=registry.accessories?.fields;if(accessories&&!accessories.some(f=>f[0]==='accessory_type'))accessories.splice(3,0,['accessory_type','Aksessuar növü','select',['Aksesuarlar','Audio və video texnika','Avtokosmetika və avtokimya','GPS naviqatorlar','Siqnalizasiyalar','Videoqeydiyyatçılar','Şinlər, disklər və təkərlər','Digər']]);
+ const moto=registry.moto?.fields.find(f=>f[0]==='moto_type');if(moto)moto[3]=['Motosiklet','Moped','Skuter','Trisikl','Qar motosikleti','Kvadrosikl'];
  for(const [type,fields]of Object.entries(catalog)){const schema=registry[type];if(!schema?.fields)continue;for(const f of fields)if(!schema.fields.some(x=>x[0]===key(f[0]))){const at=schema.fields.findIndex(x=>['price','daily_price','description','about'].includes(x[0]));schema.fields.splice(at<0?schema.fields.length:at,0,[key(f[0]),f[1],f[2],...(f[3]?[Array.from(f[3])]:[])]);}for(const f of schema.fields){if(f[0]==='region_address')f[1]='Şəhər / ünvan';if(f[0]==='description'&&/^Əlavə məlumat/.test(f[1]))f[1]='Təsvir';}}
 }
 // Headings use only category-relevant public fields. Model numbers never imply
