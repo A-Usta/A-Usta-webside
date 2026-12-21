@@ -72,7 +72,7 @@ test('V4.19.1 removes the duplicate category block while preserving the top 17 a
   return url.startsWith(origin+'/')?route.continue():route.abort();
  });
  await page.goto(origin+'/?v419=first-paint',{waitUntil:'load',timeout:90000});
- await page.waitForFunction(()=>document.querySelectorAll('#austaMainHeader .v351-category-nav [data-v351-category]').length===17&&!document.getElementById('austaV107ListingCategories'),undefined,{timeout:15000});
+ await page.waitForFunction(()=>document.querySelectorAll('#austaMainHeader .v351-category-nav [data-v351-category]').length===16&&!document.getElementById('austaV107ListingCategories'),undefined,{timeout:15000});
  await page.waitForTimeout(100);
  const first=await page.evaluate(()=>{
   const fcp=window.__v419Fcp,frame=window.__v419Frames.find(item=>fcp!==null&&item.time>=fcp);
@@ -80,17 +80,18 @@ test('V4.19.1 removes the duplicate category block while preserving the top 17 a
   return {fcp,frame,navVisible:!!nav&&!!nav.getClientRects().length,duplicatePanels:document.querySelectorAll('#austaV107ListingCategories').length,categoryCards:document.querySelectorAll('.austa-v107-category').length,scrollWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
  });
  assert(first.fcp!==null,'Chromium reports first contentful paint');assert(first.frame,'filmstrip has a frame at first contentful paint');
- assert.equal(first.frame.categories,17,'all 17 original categories remain in the top navigation at first paint');assert.equal(first.frame.visible,true,'the top category navigation is visible at first paint');assert.equal(first.frame.legacy,false,'no legacy listing form appears in the first painted frame');assert.equal(first.frame.homeMode,'true','first painted frame uses the current homepage');
+ assert.equal(first.frame.categories,16,'16 combined categories remain in the top navigation at first paint');assert.equal(first.frame.visible,true,'the top category navigation is visible at first paint');assert.equal(first.frame.legacy,false,'no legacy listing form appears in the first painted frame');assert.equal(first.frame.homeMode,'true','first painted frame uses the current homepage');
  assert.equal(first.duplicatePanels,0,'the repeated lower category panel is removed from the DOM');assert.equal(first.categoryCards,0,'the removed panel leaves no category cards or reserved space');
  await page.screenshot({path:path.join(artifactDir,'first-painted-homepage.png'),fullPage:true,animations:'disabled'});
- const keys=['cars','dealer','rent','parts','accessories','moto','special','bus','water','caravan','trailer','plate','service','mechanic','leasing','insurance','sober_driver'];
+ const keys=['cars','dealer','rent','parts','moto','special','bus','water','caravan','trailer','plate','service','mechanic','leasing','insurance','sober_driver'];
  const categories=page.locator('#austaMainHeader .v351-category-nav [data-v351-category]');
- assert.equal(await categories.count(),17,'the top category navigation retains all 17 categories');assert.deepEqual((await categories.evaluateAll(nodes=>nodes.map(node=>node.dataset.v351Category))).sort(),[...keys].sort(),'the original 17 category keys remain available in the top navigation');
+ assert.equal(await categories.count(),16,'the top category navigation retains 16 combined categories');assert.deepEqual((await categories.evaluateAll(nodes=>nodes.map(node=>node.dataset.v351Category))).sort(),[...keys].sort(),'the combined category keys remain available in the top navigation');
  assert.equal(await page.locator('#austaV107ListingCategories').count(),0,'the duplicate lower category panel is removed');assert.equal(await page.locator('.austa-v107-category,.austa-v107-category-head').count(),0,'no duplicate category cards, images or heading remain');assert.match(await page.locator('#austaSectorShowcases').innerText(),/Sizin üçün videolar/,'the videos section is preserved');
  const serviceCards=page.locator('#austaTopUrgentV24[data-map-cards="six"]>*');assert.equal(await serviceCards.count(),6,'all six service cards are preserved');
  assert.equal(await page.locator('#austaV169DBrandCatalog .austa-v169d-brand').count(),213,'all 213 vehicle brands remain');
  await page.evaluate(()=>{
   window.__v419CategoryClicks=[];
+  window.AUSTA_SELLER_PAGE={...window.AUSTA_SELLER_PAGE,openDirectory:()=>window.__v419CategoryClicks.push('directory')};
   window.AUSTA_MARKET_V106={category:key=>window.__v419CategoryClicks.push(key)};
   window.AUSTA_V151_MARKETPLACE.openCategory=key=>window.__v419CategoryClicks.push(key);
   window.AUSTA_V153.fetchCategory=async(type)=>{window.__v419CategoryClicks.push(type);return {items:[],total:0};};
@@ -101,7 +102,7 @@ test('V4.19.1 removes the duplicate category block while preserving the top 17 a
   if(!(await category.isVisible()))await page.locator('#austaMainHeader .v351-more>summary').click();
   await category.click();
   const dispatch=await page.evaluate(()=>window.__v419CategoryClicks);
-  const expected=key==='mechanic'?'usta':key;
+  const expected=key==='mechanic'?'usta':key==='dealer'?'directory':key;
   assert(dispatch.includes(expected),'category '+key+' calls its existing marketplace route: '+JSON.stringify(dispatch));
  }
 

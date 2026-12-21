@@ -26,7 +26,7 @@ function mount(){
   menu.append(button);
  }
  const entries=[...document.querySelectorAll('#austaV107ListingCategories [data-austa-v107-category]')].map(original=>header.querySelector('[data-v351-category="'+original.dataset.austaV107Category+'"]')).filter(Boolean);
- for(const [key] of serviceCategories){const b=header.querySelector('[data-v351-category=+key+]');if(b&&!entries.includes(b))entries.push(b);}
+ for(const [key] of serviceCategories){const b=header.querySelector('[data-v351-category="'+key+'"]');if(b&&!entries.includes(b))entries.push(b);}
  document.getElementById('austaV107ListingCategories')?.remove();
  const accessoryButton=entries.find(b=>b.dataset.v351Category==='accessories');
  if(accessoryButton){entries.splice(entries.indexOf(accessoryButton),1);accessoryButton.remove();}
