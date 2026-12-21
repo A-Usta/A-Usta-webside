@@ -103,6 +103,9 @@ test('default dealer route displays the salon directory separately from dealer l
   const html = renderSalonDirectory();
   assert.match(html, /Avtosalonlar/);
   assert.match(html, /Bütün salon elanları/);
+  assert.match(html, /Salonun adı/);
+  assert.match(html, /Avtomobil markası/);
+  assert.match(html, /Yalnız rəsmi/);
   assert.equal((html.match(/data-filter-panel="true"/g) || []).length, 0);
   assert.equal((html.match(/aria-label="[^"]*filtrlərini aç[^"]*"/gi) || []).length, 0);
 });

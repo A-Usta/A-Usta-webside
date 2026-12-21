@@ -26,6 +26,7 @@ test('business cabinet resumes an owned pending application, recovers a duplicat
   const create=p.locator('[data-bc-create]');
   await create.locator('[name=sector]').selectOption('dealer');await create.locator('[name=name]').fill('Duplicate name');await create.getByRole('button').click();
   await p.getByRole('heading',{name:'Synthetic dealer'}).waitFor();
+  assert.equal(await p.getByRole('button',{name:'Banneri yüklə və ictimai paylaş'}).count(),1);
   await p.getByText('Bəzi elanlar yüklənmədi. Kabinet açıqdır; yenidən yoxlayın.').waitFor();
   assert.equal(await p.locator('[data-bc=create-listing]').count(),0);
   assert.equal(await p.getByText('Elan yoxdur',{exact:true}).count(),0);
