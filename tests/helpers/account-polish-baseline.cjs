@@ -197,6 +197,8 @@ const v427AccountCategoryEdits=Object.freeze([[" if(!header.querySelector('.v351
 const normalizeAccountAssetBeforeV4241=exports.normalizeAsset;
 exports.normalizeAsset=(name,source)=>{
  if(name==='personal-account.js'){
+  // V4.45: remove the duplicate cabinet branding and shortcut.
+  if(createHash('sha256').update(source).digest('hex')==='d8e1ef0a1e00868ccd7b725143e0c4d97048e620fdc67175ab738ed9b5c2801e')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   // V4.44: exact reviewed original wordmark replacement.
   if(createHash('sha256').update(source).digest('hex')==='ca12af7ce8391091be6723dda631ab555d4ab51e4d9d503f191400305fab3976')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   // V4.42: exact reviewed separated registration and order availability controller.

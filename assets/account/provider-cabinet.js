@@ -47,8 +47,16 @@ function mount(host,client){
    const auth=await client.auth.getUser();if(!current())return;if(auth.error||!auth.data.user){host.replaceChildren(node('p','Peşəkar qeydiyyat üçün əvvəlcə A-USTA hesabınıza daxil olun.'),button('Hesaba giriş',()=>document.querySelector('#austaV39Nav [data-page="profile"]')?.click(),true));return;}
    actor=auth.data.user.id;
    const [p,k,a]=await Promise.all([client.from('profiles').select('id,full_name,phone,region,role,is_active').eq('id',actor).maybeSingle(),client.from('provider_profiles').select('requested_role,kyc_status,auto_check_status,auto_check_reason,rejection_reason,id_document_path,experience,sector,region,address,updated_at').eq('user_id',actor).maybeSingle(),client.rpc('austa_get_my_provider_application_v3')]);
-   await guard();if(p.error||k.error||a.error||!p.data)throw Error('Profil məlumatları yüklənmədi.');profile=p.data;row=k.data;application=a.data;render();
-  }catch{if(current()){host.replaceChildren(node('p','Peşəkar hesab məlumatları yüklənmədi.'),button('Yenidən yoxla',()=>void load()));}}
+   await guard();if(p.error||k.error||a.error||!p.data)throw p.error||k.error||a.error||Error('Profil məlumatları yüklənmədi.');profile=p.data;row=k.data;application=a.data;render();
+  }catch(e){if(current()){
+   profile=null;row=null;application=null;
+   // A failed status read is not an empty application. Never open the upload
+   // form or fall back to an older RPC until status has been verified.
+   const picker=node('div',null,'austa-provider-choices');picker.setAttribute('aria-label','Xidmət növləri');
+   for(const [role,info] of Object.entries(registrationChoices)){const b=button(null,()=>{});b.dataset.providerChoice=role;b.setAttribute('aria-label',info[0]);b.disabled=true;b.append(node('strong',info[0]),node('small',info[1]));picker.append(b);}
+   const status=node('p',cabinetError(e,'Peşəkar qeydiyyat statusu yoxlanılmadı. Yenidən cəhd edin.'));status.setAttribute('role','alert');
+   host.replaceChildren(picker,status,button('Yenidən yoxla',()=>void load(),true));
+  }}
  }
  function render(){
   host.replaceChildren();const card=node('article',null,'austa-v39-card full');
