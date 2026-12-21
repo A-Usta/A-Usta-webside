@@ -47,6 +47,7 @@ test('V3.9 service categories appear once in the retained top navigation and rou
     await page.locator('#austaMainHeader .v351-category-nav [data-v351-category="dealer"]').evaluate(el=>{
       if(window.AUSTA_MARKET_V106)window.AUSTA_MARKET_V106.category=()=>{};
       window.__v39CategoryCalls=[];
+      window.AUSTA_SELLER_PAGE={...window.AUSTA_SELLER_PAGE,openDirectory:key=>window.__v39CategoryCalls.push(['directory',key])};
       window.AUSTA_V151_MARKETPLACE={openCategory:(...args)=>window.__v39CategoryCalls.push(args)};
     });
     for(const [key] of newCategories){
@@ -54,7 +55,7 @@ test('V3.9 service categories appear once in the retained top navigation and rou
       if(!(await category.isVisible()))await page.locator('#austaMainHeader .v351-more>summary').click();
       await category.click();
       const calls=await page.evaluate(()=>window.__v39CategoryCalls.splice(0));
-      assert.deepEqual(calls,[[key]],`${key} opens the matching listing category`);
+      assert.deepEqual(calls,['leasing','insurance'].includes(key)?[['directory',key]]:[[key]],`${key} opens the matching listing category`);
     }
 
     for(const width of [1920,1536,1366,900,390]){

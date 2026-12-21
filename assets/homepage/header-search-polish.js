@@ -37,15 +37,31 @@ function mount(){
  function delayedClose(){clearTimeout(timer);timer=setTimeout(hideDropdown,180);}
  function showDropdown(button){
   clearTimeout(timer);anchor?.setAttribute('aria-expanded','false');anchor=button;const key=button.dataset.v351Category;
-  const items=key==='parts'?[
+  const items=[
    ['Hamısı','parts',{}],['Ehtiyat hissələri','parts',{catalog_scope:'parts'}],['Aksesuarlar','parts',{catalog_scope:'accessories'}],
-   ...['Audio və video texnika','Avtokosmetika və avtokimya','GPS naviqatorlar','Siqnalizasiyalar','Videoqeydiyyatçılar','Şinlər, disklər və təkərlər','Digər'].map(v=>[v,'parts',{catalog_scope:'accessories',accessory_type:v}]),['Qeydiyyat nişanları','plate',{}]
-  ]:key==='moto'?[['Hamısı','moto',{}],...['Motosiklet','Moped','Skuter','Trisikl','Qar motosikleti','Kvadrosikl'].map(v=>[v,'moto',{moto_type:v}])]:key==='dealer'?[['Salonlar',null,{}],['Bütün salon elanları','dealer',{}],['Sifarişlə','dealer',{order_type:'order'}]]:key==='cars'?[['Bütün elanlar',key,{}],['Kreditlə',key,{credit_available:'true'}],['Barter',key,{barter_available:'true'}]]:key==='rent'?[['Bütün icarələr',key,{}],['Günlük icarə',key,{rental_type:'daily'}],['Saatlıq icarə',key,{rental_type:'hourly'}]]:[['Bütün elanlar',key,{}]];
+   ...['Audio və video texnika','Avtokosmetika və avtokimya','GPS naviqatorlar','Siqnalizasiyalar','Videoqeydiyyatçılar','Şinlər, disklər və təkərlər','Digər'].map(v=>[v,'parts',{catalog_scope:'accessories',accessory_type:v}])
+  ];
   dropdown.replaceChildren();for(const [label,target,filters] of items){const item=el('button','',label);item.type='button';item.onclick=()=>{if(target)go(target,filters);else{hideDropdown();more.open=false;void window.AUSTA_SELLER_PAGE?.openDirectory();}};dropdown.append(item);}
-  dropdown.hidden=false;button.setAttribute('aria-expanded','true');const r=button.getBoundingClientRect();dropdown.style.left=Math.max(8,Math.min(r.left,innerWidth-dropdown.offsetWidth-8))+'px';dropdown.style.top=Math.min(r.bottom,innerHeight-80)+'px';dropdown.style.maxHeight=Math.max(80,innerHeight-r.bottom-8)+'px';
+  dropdown.hidden=false;button.setAttribute('aria-expanded','true');const r=button.getBoundingClientRect();dropdown.style.left=Math.max(8,Math.min(r.left,innerWidth-dropdown.offsetWidth-8))+'px';dropdown.style.top=Math.min(r.bottom,innerHeight-80)+'px';dropdown.style.top=Math.max(8,Math.min(r.bottom,innerHeight-dropdown.offsetHeight-8))+'px';
  }
  dropdown.addEventListener('pointerenter',()=>clearTimeout(timer));dropdown.addEventListener('pointerleave',delayedClose);
- for(const b of entries){b.setAttribute('aria-haspopup','true');b.setAttribute('aria-expanded','false');b.addEventListener('pointerenter',()=>{if(matchMedia('(hover:hover)').matches)showDropdown(b);});b.addEventListener('pointerleave',delayedClose);b.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();showDropdown(b);dropdown.querySelector('button')?.focus();}});b.addEventListener('click',e=>{if(b.dataset.v351Category==='parts'||b.dataset.v351Category==='dealer'){e.preventDefault();e.stopImmediatePropagation();if(b.dataset.v351Category==='dealer'){hideDropdown();more.open=false;void window.AUSTA_SELLER_PAGE?.openDirectory();}else if(matchMedia('(hover:hover)').matches)go('parts');else showDropdown(b);}},true);}
+ const directoryCategories=new Set(['dealer','service','leasing','insurance']);
+ for(const b of entries){
+  const key=b.dataset.v351Category;
+  if(key==='parts'){
+   b.setAttribute('aria-haspopup','true');b.setAttribute('aria-expanded','false');
+   b.addEventListener('pointerenter',()=>{if(matchMedia('(hover:hover)').matches)showDropdown(b);});
+   b.addEventListener('pointerleave',delayedClose);
+   b.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();showDropdown(b);dropdown.querySelector('button')?.focus();}});
+  }else b.addEventListener('pointerenter',hideDropdown);
+  b.addEventListener('click',e=>{
+   if(key==='parts'||directoryCategories.has(key)){
+    e.preventDefault();e.stopImmediatePropagation();
+    if(directoryCategories.has(key)){hideDropdown();more.open=false;void window.AUSTA_SELLER_PAGE?.openDirectory(key);}
+    else if(matchMedia('(hover:hover)').matches)go('parts');else showDropdown(b);
+   }
+  },true);
+ }
  more.querySelector('summary')?.addEventListener('click',e=>{if(matchMedia('(hover:hover)').matches){e.preventDefault();more.open=true;}});
  more.addEventListener('pointerenter',()=>{if(matchMedia('(hover:hover)').matches)more.open=true;});
  more.addEventListener('pointerleave',()=>{if(matchMedia('(hover:hover)').matches&&!dropdown.matches(':hover'))setTimeout(()=>{if(!more.matches(':hover')&&dropdown.hidden)more.open=false;},250);});

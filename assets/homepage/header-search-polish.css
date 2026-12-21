@@ -24,3 +24,5 @@
 
 @media(max-width:650px){#austaMainHeader[data-v352] .v351-support{width:100%;justify-content:flex-start}#austaMainHeader[data-v352] .v351-support #locationPicker{margin-left:auto}#austaMainHeader[data-v352] .v351-tools{flex-basis:100%}}
 @media(max-width:650px){#austaMainHeader[data-v352] .v351-support #locationPicker{position:static!important}#austaMainHeader[data-v352] #locationMenu{left:14px!important;right:auto!important;top:100%!important}}
+
+#austaMainHeader[data-v352] .v351-category-menu{top:100%;overflow:visible;max-height:none}

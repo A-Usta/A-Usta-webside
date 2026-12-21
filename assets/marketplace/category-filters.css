@@ -73,5 +73,23 @@
 .v447-category-tabs[hidden],.v447-category-dropdown[hidden]{display:none!important}
 .v447-category-tabs button{font:inherit;padding:8px 14px;background:#fff;border:1px solid #d8e3dc;border-radius:8px;cursor:pointer;color:#203c2d}
 .v447-category-tabs button[aria-pressed=true]{background:#176244;color:#fff;border-color:#176244}
-.v447-category-dropdown{position:fixed;z-index:99999;background:white;border:1px solid #d8e3dc;border-radius:0 0 12px 12px;box-shadow:0 10px 24px #172e2340;padding:8px;min-width:210px;max-width:min(320px,calc(100vw - 16px));overflow-y:auto}
+.v447-category-dropdown{position:fixed;z-index:99999;background:white;border:1px solid #d8e3dc;border-radius:0 0 12px 12px;box-shadow:0 10px 24px #172e2340;padding:8px;min-width:210px;max-width:min(320px,calc(100vw - 16px));overflow:visible}
 .v447-category-dropdown button{display:block;width:100%;text-align:left;background:white;border:0;border-radius:7px;color:#203c2d;padding:11px 14px;font:inherit;cursor:pointer}.v447-category-dropdown button:hover,.v447-category-dropdown button:focus-visible{background:#edf4ef;color:#176244}
+
+ /* V4.48 — compact desktop Moto toolbar, no duplicate side selector. */
+ #austaV151CategoryPage[data-v448-category=moto] .acf-layout.acf-with-filters{grid-template-columns:minmax(0,1fr);gap:14px}
+ #austaV151CategoryPage[data-v448-category=moto] .acf-panel>form{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));align-items:end;gap:10px 14px}
+ #austaV151CategoryPage[data-v448-category=moto] .acf-panel>form>label{margin:0;align-self:end}
+ #austaV151CategoryPage[data-v448-category=moto] .acf-panel .acf-actions{flex-direction:row;flex-wrap:wrap;margin:0;grid-column:1/-1}
+ #austaV151CategoryPage[data-v448-category=moto] .acf-panel fieldset{margin:0;grid-column:span 2}
+ .v447-category-tabs[data-moto] button{display:flex;align-items:center;gap:8px;border-radius:20px;padding:10px 14px}
+ .v448-moto-icon{width:26px;height:20px;display:inline-grid;place-items:center;font-size:20px;line-height:1}
+ .v448-moto-count{font-variant-numeric:tabular-nums}
+ .v447-category-dropdown{padding:5px;max-width:min(360px,calc(100vw - 16px))}
+ .v447-category-dropdown button{padding:9px 13px}
+ @media(max-height:600px) and (min-width:560px){.v447-category-dropdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:420px;max-width:calc(100vw - 16px)}}
+ @media(max-width:760px){#austaV151CategoryPage[data-v448-category=moto] .acf-panel>form{grid-template-columns:repeat(2,minmax(0,1fr))}.v447-category-tabs[data-moto] button{font-size:13px;padding:8px 12px}}
+
+.v448-moto-field{min-width:0;display:grid;gap:6px}.v448-moto-field fieldset{margin:0!important}.v448-moto-range{grid-column:span 2}
+
+#austaV151CategoryPage[data-v448-category=moto] .acf-chips:empty{display:none}

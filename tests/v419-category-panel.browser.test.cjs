@@ -91,7 +91,7 @@ test('V4.19.1 removes the duplicate category block while preserving the top 17 a
  assert.equal(await page.locator('#austaV169DBrandCatalog .austa-v169d-brand').count(),213,'all 213 vehicle brands remain');
  await page.evaluate(()=>{
   window.__v419CategoryClicks=[];
-  window.AUSTA_SELLER_PAGE={...window.AUSTA_SELLER_PAGE,openDirectory:()=>window.__v419CategoryClicks.push('directory')};
+  window.AUSTA_SELLER_PAGE={...window.AUSTA_SELLER_PAGE,openDirectory:key=>window.__v419CategoryClicks.push('directory:'+key)};
   window.AUSTA_MARKET_V106={category:key=>window.__v419CategoryClicks.push(key)};
   window.AUSTA_V151_MARKETPLACE.openCategory=key=>window.__v419CategoryClicks.push(key);
   window.AUSTA_V153.fetchCategory=async(type)=>{window.__v419CategoryClicks.push(type);return {items:[],total:0};};
@@ -102,7 +102,7 @@ test('V4.19.1 removes the duplicate category block while preserving the top 17 a
   if(!(await category.isVisible()))await page.locator('#austaMainHeader .v351-more>summary').click();
   await category.click();
   const dispatch=await page.evaluate(()=>window.__v419CategoryClicks);
-  const expected=key==='mechanic'?'usta':key==='dealer'?'directory':key;
+  const expected=key==='mechanic'?'usta':['dealer','service','leasing','insurance'].includes(key)?'directory:'+key:key;
   assert(dispatch.includes(expected),'category '+key+' calls its existing marketplace route: '+JSON.stringify(dispatch));
  }
 

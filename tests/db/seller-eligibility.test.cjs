@@ -196,7 +196,12 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  const approvedTest='backend/a-usta56/tests/listing-media.test.ts';
  // E.2A remains byte-pinned; V4.33 changes exactly one source-preservation
  // assertion into three assertions for overlapping media and final rechecks.
- const currentMediaTest=fs.readFileSync(path.join(root,approvedTest),'utf8');
+ const v448MediaTest=fs.readFileSync(path.join(root,approvedTest),'utf8');
+ assert.equal(createHash('sha256').update(v448MediaTest).digest('hex'),"08fb67fb7ffddd0a708fe00240f0dc166bf9d436fb997dd2a16d93597694a796",'exact V4.48 seller identity/media contract');
+ // Restore exactly the V4.48 parallel seller hydration assertion before checking all historical pins.
+ const v448MediaAssertion="  assert.match(seller, /await Promise\\.all\\(\\[hydrateCards\\(eligible\\),window\\.AUSTA_SELLER_IDENTITY\\?\\.hydrate\\?\\.\\(eligible\\)\\]\\);\\s*if\\(!active\\(state\\)\\|\\|controller\\.signal\\.aborted\\)return;/);";
+ assert.equal(v448MediaTest.split(v448MediaAssertion).length,2,'exact single V4.48 seller media-test delta');
+ const currentMediaTest=v448MediaTest.replace(v448MediaAssertion,"  assert.match(seller, /await hydrateCards\\(eligible\\);/);");
  assert.equal(createHash('sha256').update(currentMediaTest).digest('hex'),'186f4f58514a6fa1ee3c94ecb2175cdbe97c4aedcde59ba58e4136ea4c5c72aa','exact V4.38 authorized seller media contract');
  // Restore only the exact V4.38 public-feed adapter assertion delta to verify V4.33 and E.2A.
  const v438MediaAssertion="  assert.match(seller, /await hydrateCards\\(eligible\\);/);\n  assert.match(seller, /api\\?\\.hydrateVehicleCardMedia\\?\\.\\(rows\\.filter\\(r=>r\\._source==='vehicle'\\)\\)/);\n  assert.match(seller, /const eligible=consumed\\.filter\\(row=>row\\?\\.id&&row\\.status==='active'&&row\\.payload\\?\\.seller_profile_id===state\\.id/);";
