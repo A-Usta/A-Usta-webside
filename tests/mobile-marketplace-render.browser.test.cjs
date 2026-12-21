@@ -87,14 +87,14 @@ function renderCategoryScreens() {
   assert.equal(categories.length, 17, 'the live mobile category catalog is the audited source');
   return categories.map(category => {
     routeKey = category.key;
-    routeView = category.key === 'dealer' ? 'listings' : undefined;
+    routeView = ['dealer','service','leasing','insurance'].includes(category.key) ? 'listings' : undefined;
     const html = ReactDOMServer.renderToString(React.createElement(categoryRoute.default));
     return { category, html };
   });
 }
 
-function renderSalonDirectory() {
-  routeKey = 'dealer';
+function renderSalonDirectory(sector = 'dealer') {
+  routeKey = sector;
   routeView = undefined;
   return ReactDOMServer.renderToString(React.createElement(categoryRoute.default));
 }
@@ -108,6 +108,18 @@ test('default dealer route displays the salon directory separately from dealer l
   assert.match(html, /Yalnız rəsmi/);
   assert.equal((html.match(/data-filter-panel="true"/g) || []).length, 0);
   assert.equal((html.match(/aria-label="[^"]*filtrlərini aç[^"]*"/gi) || []).length, 0);
+});
+
+test('default company routes show sector-specific directories, not listing filters', () => {
+  for (const [sector,title] of [['service','Avtoservislər'],['leasing','Lizinq şirkətləri'],['insurance','Sığorta şirkətləri']]) {
+    const html=renderSalonDirectory(sector);
+    assert.ok(html.includes(title),sector);
+    assert.match(html,/Bütün elanlar/);
+    assert.match(html,/Şirkətin adı/);
+    assert.match(html,/Yalnız rəsmi/);
+    assert.doesNotMatch(html,/Avtomobil markası|Axtarışa uyğun avtosalon/);
+    assert.equal((html.match(/data-filter-panel="true"/g)||[]).length,0);
+  }
 });
 
 test('runtime category component trees render one filter panel and trigger for each of 17 categories', () => {
@@ -161,6 +173,13 @@ test('rendered category screens fit 320, 360, 390 and 412 dp without horizontal 
       assert.equal(await page.getByText('Bütün salon elanları', { exact: true }).count(), 1);
       assert.equal(await page.locator('[data-filter-panel="true"]').count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `salon directory overflows at ${width}dp`);
+      for (const [sector,title] of [['service','Avtoservislər'],['leasing','Lizinq şirkətləri'],['insurance','Sığorta şirkətləri']]) {
+        await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"/><style>html,body{margin:0;width:100%;min-height:100%;}*{box-sizing:border-box}</style>${renderSalonDirectory(sector)}`);
+        assert.equal(await page.getByText(title,{exact:true}).count(),1);
+        assert.equal(await page.getByText('Bütün elanlar',{exact:true}).count(),1);
+        assert.equal(await page.locator('[data-filter-panel="true"]').count(),0);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),`${sector} directory overflows at ${width}dp`);
+      }
     }
   } finally {
     await browser.close();
