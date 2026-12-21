@@ -39,3 +39,13 @@ test('business cabinet resumes an owned pending application, recovers a duplicat
   assert.equal(await p.locator('[data-bc=create-listing]').count(),0);
  }finally{await browser.close();}
 });
+
+test('account route does not hide the real seller verification dialog',async()=>{
+ const browser=await chromium.launch({args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+ try {const page=await browser.newPage();
+ await page.setContent('<body class="austa-account-page"><main id="austaAccountModal" class="open"></main><section id="austaSellerVerification" role="dialog"><button>Yüklə</button></section></body>');
+ await page.addStyleTag({content:fs.readFileSync(path.resolve(__dirname,'../assets/account/account-page-v415.css'),'utf8')});
+ assert.equal(await page.locator('#austaSellerVerification').isVisible(),true);
+ await page.getByRole('button',{name:'Yüklə'}).click();
+ }finally{await browser.close();}
+});

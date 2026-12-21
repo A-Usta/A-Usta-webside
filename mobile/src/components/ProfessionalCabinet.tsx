@@ -1,7 +1,7 @@
 import {cabinetError} from '../lib/cabinet-errors';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState,StyleSheet} from 'react-native';
-import {View,Text,TextInput,Pressable,Feather} from '../lib/themed-native';
+import {View,Text,TextInput,Pressable} from '../lib/themed-native';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import * as DocumentPicker from 'expo-document-picker';
 import {File} from 'expo-file-system';
@@ -20,9 +20,9 @@ const REGISTRATION_CHOICES={mechanic:{title:'Usta kimi qeydiyyatdan keç',subtit
 type Role=keyof typeof SERVICE_ROLES;
 const SERVICE_TYPES={mechanic:'mechanic_mobile',tow:'tow',cargo:'cargo'} as const;
 const isRole=(v:unknown):v is Role=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(SERVICE_ROLES,v);
-const statuses:Record<string,string>={pending:'Yoxlanılır',approved:'Təsdiqlənib',rejected:'İmtina edilib'};
 type Profile={role:string;is_active:boolean;full_name:string|null;phone:string|null;region:string|null};
 type Kyc={requested_role:string;kyc_status:string;auto_check_status:string;auto_check_reason?:string;rejection_reason?:string;id_document_path?:string;experience?:string;sector?:string;region?:string;address?:string;updated_at?:string};
+type Application={id:string;requested_role:Role;status:'pending'|'approved'|'rejected';reason?:string};
 type Form={role:Role|'';name:string;phone:string;fin:string;experience:string;sector:string;region:string;address:string};
 const blank:Form={role:'',name:'',phone:'',fin:'',experience:'',sector:'',region:'',address:''};
 const fields=['name','phone','fin','experience','sector','region','address'] as const;
@@ -30,58 +30,58 @@ const eligible=(p:Profile|null,r:Kyc|null)=>p?.is_active===true&&r?.kyc_status==
 const canSubmit=(r:Kyc|null)=>!r||r.kyc_status==='rejected'||(r.kyc_status==='pending'&&(!r.id_document_path||r.auto_check_status==='failed'));
 function Button({label,onPress,disabled=false,primary=false}:{label:string;onPress:()=>void;disabled?:boolean;primary?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button,primary&&s.primary,disabled&&{opacity:.45}]}><Text style={[s.buttonText,primary&&{color:'#fff'}]}>{label}</Text></Pressable>;}
 export function ProfessionalCabinet({client,owner,refreshKey}:{client:SupabaseClient;owner:string;refreshKey:boolean}){
- const [profile,setProfile]=useState<Profile|null>(null),[row,setRow]=useState<Kyc|null>(null),[loaded,setLoaded]=useState(false),[form,setForm]=useState<Form>(blank),[file,setFile]=useState<DocumentPicker.DocumentPickerAsset|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [profile,setProfile]=useState<Profile|null>(null),[row,setRow]=useState<Kyc|null>(null),[application,setApplication]=useState<Application|null>(null),[loaded,setLoaded]=useState(false),[form,setForm]=useState<Form>(blank),[file,setFile]=useState<DocumentPicker.DocumentPickerAsset|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [registrationFix,setRegistrationFix]=useState<{latitude:number;longitude:number}|null>(null),[extra,setExtra]=useState({voen:'',about:'',vehicle_make:'',vehicle_model:'',vehicle_plate:'',vehicle_year:''});
+ const [vehicleDoc,setVehicleDoc]=useState<DocumentPicker.DocumentPickerAsset|null>(null),[vehiclePhoto,setVehiclePhoto]=useState<DocumentPicker.DocumentPickerAsset|null>(null);
  const live=useRef(true),lock=useRef(false),generation=useRef(0);
  const guard=useCallback(async(epoch:number)=>{const result=await client.auth.getUser();if(!live.current||epoch!==generation.current||result.error||result.data.user?.id!==owner)throw Error('Hesab dəyişib. Bölməni yenidən açın.');},[client,owner]);
  const reload=useCallback(async(epoch:number)=>{
   await guard(epoch);
-  const [p,k]=await Promise.all([client.from('profiles').select('role,is_active,full_name,phone,region').eq('id',owner).maybeSingle(),client.from('provider_profiles').select('requested_role,kyc_status,auto_check_status,auto_check_reason,rejection_reason,id_document_path,experience,sector,region,address,updated_at').eq('user_id',owner).maybeSingle()]);
-  await guard(epoch);if(p.error||k.error||!p.data)throw Error('Peşəkar hesab məlumatları yüklənmədi.');
-  const result=k.data as Kyc|null;setProfile(p.data);setRow(result);setLoaded(true);setForm({...blank,role:isRole(result?.requested_role)?result.requested_role:'',name:p.data.full_name||'',phone:p.data.phone||'',region:result?.region||p.data.region||'',experience:result?.experience||'',sector:result?.sector||'',address:result?.address||''});setFile(null);
+  const [p,k,a]=await Promise.all([client.from('profiles').select('role,is_active,full_name,phone,region').eq('id',owner).maybeSingle(),client.from('provider_profiles').select('requested_role,kyc_status,auto_check_status,auto_check_reason,rejection_reason,id_document_path,experience,sector,region,address,updated_at').eq('user_id',owner).maybeSingle(),client.rpc('austa_get_my_provider_application_v3')]);
+  await guard(epoch);if(p.error||k.error||a.error||!p.data)throw Error('Peşəkar hesab məlumatları yüklənmədi.');
+  const result=k.data as Kyc|null;setProfile(p.data);setRow(result);setApplication(a.data as Application|null);setLoaded(true);setForm({...blank,role:'',name:p.data.full_name||'',phone:p.data.phone||'',region:result?.region||p.data.region||'',experience:result?.experience||'',sector:result?.sector||'',address:result?.address||''});setFile(null);setVehicleDoc(null);setVehiclePhoto(null);
  },[client,owner,guard]);
  const refresh=useCallback(async()=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');setNotice('');const epoch=generation.current;try{await reload(epoch);}catch(e){if(live.current&&epoch===generation.current){setLoaded(false);setError(cabinetError(e,'Məlumatlar yüklənmədi.'));}}finally{if(live.current&&epoch===generation.current){lock.current=false;setBusy(false);}}},[reload]);
- useEffect(()=>{live.current=true;const auth=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&session?.user.id!==owner)){generation.current++;setLoaded(false);setRegistrationFix(null);setProfile(null);setRow(null);setForm(blank);setFile(null);setError('Hesab dəyişdi. Bölməni yenidən açın.');setBusy(false);lock.current=false;}}).data.subscription;void refresh();return()=>{live.current=false;generation.current++;lock.current=false;auth.unsubscribe();};},[client,owner,refresh]);
+ useEffect(()=>{live.current=true;const auth=client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&session?.user.id!==owner)){generation.current++;setLoaded(false);setRegistrationFix(null);setProfile(null);setRow(null);setApplication(null);setForm(blank);setFile(null);setVehicleDoc(null);setVehiclePhoto(null);setError('Hesab dəyişdi. Bölməni yenidən açın.');setBusy(false);lock.current=false;}}).data.subscription;void refresh();return()=>{live.current=false;generation.current++;lock.current=false;auth.unsubscribe();};},[client,owner,refresh]);
  useEffect(()=>{if(refreshKey)void refresh();},[refreshKey,refresh]);
- const choose=async()=>{const epoch=generation.current;try{const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],copyToCacheDirectory:true,multiple:false});if(live.current&&epoch===generation.current&&!result.canceled)setFile(result.assets[0]);}catch{if(live.current)setError('Şəkil seçilə bilmədi.');}};
+ const choose=async(setAsset:(asset:DocumentPicker.DocumentPickerAsset)=>void)=>{const epoch=generation.current;try{const result=await DocumentPicker.getDocumentAsync({type:['image/jpeg','image/png','image/webp'],copyToCacheDirectory:true,multiple:false});if(live.current&&epoch===generation.current&&!result.canceled)setAsset(result.assets[0]);}catch{if(live.current)setError('Şəkil seçilə bilmədi.');}};
  const submit=async()=>{
-  if(lock.current)return;
+  if(lock.current||application?.status==='pending'||(eligible(profile,row)&&form.role===row?.requested_role)||(!eligible(profile,row)&&!canSubmit(row)))return;
   const phone=normalizeAzerbaijaniPhone(form.phone),fin=form.fin.trim().toUpperCase();
-  if(!registrationFix||!extra.about.trim()||(extra.voen&&!/^\d{10}$/.test(extra.voen))||(['tow','cargo'].includes(form.role)&&(!extra.vehicle_make.trim()||!extra.vehicle_model.trim()||!extra.vehicle_plate.trim()||!/^\d{4}$/.test(extra.vehicle_year)||Number(extra.vehicle_year)<1900||Number(extra.vehicle_year)>2100))||!isRole(form.role)||!phone||!/^[A-Z0-9]{7}$/.test(fin)||fields.filter(k=>!['phone','fin'].includes(k)).some(k=>!form[k].trim()||form[k].trim().length>200)||!file){setError('Xidmət növünü, bütün məlumatları, ilkin lokasiyanı və şəxsiyyət şəklini düzgün daxil edin.');return;}
+  if(!registrationFix||!extra.about.trim()||(extra.voen&&!/^\d{10}$/.test(extra.voen))||(['tow','cargo'].includes(form.role)&&(!extra.vehicle_make.trim()||!extra.vehicle_model.trim()||!extra.vehicle_plate.trim()||!/^\d{4}$/.test(extra.vehicle_year)||Number(extra.vehicle_year)<1900||Number(extra.vehicle_year)>2100))||!isRole(form.role)||!phone||!/^[A-Z0-9]{7}$/.test(fin)||fields.filter(k=>!['phone','fin'].includes(k)).some(k=>!form[k].trim()||form[k].trim().length>200)||!file||(['tow','cargo'].includes(form.role)&&(!vehicleDoc||!vehiclePhoto))){setError('Xidmət növünü, bütün məlumatları, ilkin lokasiyanı və şəxsiyyət şəklini düzgün daxil edin.');return;}
   lock.current=true;setBusy(true);setError('');setNotice('');const epoch=generation.current;
   try{
-   const mime=(file.mimeType||'').toLowerCase();if(!['image/jpeg','image/png','image/webp'].includes(mime))throw Error('JPEG, PNG və WebP şəkli seçin.');
-   await guard(epoch);const source=new File(file.uri);if(!source.size||source.size>10*1024*1024)throw Error('Şəkil maksimum 10 MB olmalıdır.');
-   const response=await fetch(file.uri);if(!response.ok)throw Error('Şəkil oxunmadı.');const blob=await response.blob();await validateAttachmentBlob(mime,blob,file.size);const bytes=await blob.arrayBuffer();
-   await guard(epoch);const path=owner+'/'+Crypto.randomUUID()+'.'+attachmentExtension(mime);
-   const upload=await client.storage.from('austa-kyc').upload(path,bytes,{contentType:mime,upsert:false});if(upload.error)throw Error('Şəxsiyyət sənədi yüklənmədi.');
-   await guard(epoch);const result=await client.rpc('austa_submit_my_service_provider_v2',{p_role:form.role,p_name:form.name.trim(),p_phone:phone,p_fin:fin,p_experience:form.experience.trim(),p_sector:form.sector.trim(),p_region:form.region.trim(),p_address:form.address.trim(),p_document_path:path,p_details:{...extra,vehicle_year:extra.vehicle_year?Number(extra.vehicle_year):null,...registrationFix}});
+   const uploadFile=async(asset:DocumentPicker.DocumentPickerAsset)=>{const mime=(asset.mimeType||'').toLowerCase();if(!['image/jpeg','image/png','image/webp'].includes(mime))throw Error('JPEG, PNG və WebP şəkli seçin.');await guard(epoch);const source=new File(asset.uri);if(!source.size||source.size>10*1024*1024)throw Error('Şəkil maksimum 10 MB olmalıdır.');const response=await fetch(asset.uri);if(!response.ok)throw Error('Şəkil oxunmadı.');const blob=await response.blob();await validateAttachmentBlob(mime,blob,asset.size);const bytes=await blob.arrayBuffer();await guard(epoch);const path=owner+'/'+Crypto.randomUUID()+'.'+attachmentExtension(mime);const upload=await client.storage.from('austa-kyc').upload(path,bytes,{contentType:mime,upsert:false});if(upload.error)throw Error('Şəxsiyyət sənədi yüklənmədi.');return path;};
+   const path=await uploadFile(file);
+   const evidence=vehicleDoc&&vehiclePhoto&&['tow','cargo'].includes(form.role)?{vehicle_document_path:await uploadFile(vehicleDoc),vehicle_photo_path:await uploadFile(vehiclePhoto)}:{};
+   await guard(epoch);const result=await client.rpc('austa_submit_my_service_provider_v3',{p_role:form.role,p_name:form.name.trim(),p_phone:phone,p_fin:fin,p_experience:form.experience.trim(),p_sector:form.sector.trim(),p_region:form.region.trim(),p_address:form.address.trim(),p_document_path:path,p_details:{...extra,vehicle_year:extra.vehicle_year?Number(extra.vehicle_year):null,...registrationFix,...evidence}});
    if(result.error)throw result.error;await reload(epoch);setNotice('Müraciət göndərildi. Yekun təsdiq statusunu izləyə bilərsiniz.');
   }catch(e){if(live.current&&epoch===generation.current)setError(cabinetError(e,'Müraciət göndərilmədi. Statusu yeniləyib təkrar yoxlayın.'));}
   finally{if(live.current&&epoch===generation.current){lock.current=false;setBusy(false);}}
  };
  const captureRegistrationLocation=async()=>{const epoch=generation.current;try{await guard(epoch);const perm=await Location.requestForegroundPermissionsAsync();if(perm.status!=='granted')throw Error('permission');const fix=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});await guard(epoch);setRegistrationFix({latitude:fix.coords.latitude,longitude:fix.coords.longitude});setNotice('İlkin lokasiya qeyd edildi.');}catch{if(live.current){setRegistrationFix(null);setError('Lokasiya alınmadı. GPS icazəsini yoxlayın.');}}};
  const names:Record<typeof fields[number],string>={name:'Ad və soyad',phone:'Telefon (+994)',fin:'FIN kodu',experience:'İş təcrübəsi',sector:form.role?SERVICE_ROLES[form.role].sector:'Xidmət istiqaməti',region:'Şəhər / rayon',address:'İş ünvanı'};
- const canRegister=loaded&&profile?.is_active===true&&['customer','mechanic','tow','cargo'].includes(profile.role)&&canSubmit(row);
+ const canRegister=loaded&&profile?.is_active===true&&['customer','mechanic','tow','cargo'].includes(profile.role);
+ const approved=eligible(profile,row),blocked=application?.status==='pending'||(!approved&&!canSubmit(row));
+ const showForm=canRegister&&isRole(form.role)&&!blocked&&!(approved&&row?.requested_role===form.role);
  return <View style={{gap:12}}>
-  {loaded&&(Object.keys(REGISTRATION_CHOICES) as Role[]).map(role=><Pressable key={role} accessibilityRole="button" accessibilityLabel={REGISTRATION_CHOICES[role].title} accessibilityState={{selected:form.role===role,disabled:!canRegister||busy}} disabled={!canRegister||busy} onPress={()=>{if(form.role!==role){setForm(v=>({...v,role,sector:''}));setExtra(v=>({...v,vehicle_make:'',vehicle_model:'',vehicle_plate:'',vehicle_year:''}));}}} style={[s.card,canRegister&&form.role===role&&s.selected,!canRegister&&{opacity:.7}]}><Text style={s.title}>{REGISTRATION_CHOICES[role].title}</Text><Text style={s.help}>{REGISTRATION_CHOICES[role].subtitle}</Text></Pressable>)}
-  <View style={s.card}><View style={s.head}><Feather name="briefcase" size={24} color="#176244"/><Text style={s.title}>{row&&isRole(row.requested_role)?SERVICE_ROLES[row.requested_role].title:'Peşəkar qeydiyyat'}</Text></View>
-   <Text style={s.status}>{!loaded?'Məlumatlar yoxlanılır…':row?statuses[row.kyc_status]||'Status əlçatan deyil':'Qeydiyyat aparılmayıb'}</Text>
-   {row?.updated_at&&<Text style={s.help}>Yenilənib: {new Date(row.updated_at).toLocaleString('az-AZ')}</Text>}
-   {row?.rejection_reason&&<Text style={s.error}>İmtina səbəbi: {row.rejection_reason}</Text>}
-   {row?.kyc_status==='pending'&&<Text style={s.help}>{row.auto_check_status==='passed'?'Texniki yoxlama keçib. Yekun təsdiq gözlənilir.':row.auto_check_reason||'Müraciət yoxlanılır.'}</Text>}
-   {loaded&&profile?.is_active!==true&&<Text style={s.help}>Hesab aktiv deyil. Dəstəyə müraciət edin.</Text>}{loaded&&profile?.is_active===true&&!['customer','mechanic','tow','cargo'].includes(profile.role)&&<Text style={s.help}>{profile.role==='admin'?'Admin hesabının səlahiyyətləri qorunur. Peşəkar qeydiyyat üçün ayrıca şəxsi hesabla daxil olun.':'Mövcud hesab rolu qeydiyyata uyğun deyil. Şəxsi hesabla daxil olun və ya dəstəyə müraciət edin.'}</Text>}<Button label="Statusu yenilə" disabled={busy} onPress={()=>void refresh()}/>
-   {loaded&&eligible(profile,row)&&row&&isRole(row.requested_role)?<Text style={s.help}>Qeydiyyat tamamlanıb. Online / Offline statusunu Sifarişlərim bölməsindən idarə edin.</Text>:row?.kyc_status==='approved'?<Text style={s.help}>Aktiv xidmət rolu təsdiqlənməlidir. Dəstəyə müraciət edin.</Text>:null}
-  </View>
-  {loaded&&row?.kyc_status==='approved'&&<Text style={s.help}>Təsdiqlənmiş xidmət növünüz dəyişdirilmir. Digər xidmətlər üçün dəstəyə müraciət edin.</Text>}
-  {canRegister&&isRole(form.role)&&<View style={s.card}>
+  {loaded&&(Object.keys(REGISTRATION_CHOICES) as Role[]).map(role=><Pressable key={role} accessibilityRole="button" accessibilityLabel={REGISTRATION_CHOICES[role].title} accessibilityState={{selected:form.role===role,disabled:!canRegister||busy}} disabled={!canRegister||busy} onPress={()=>{if(form.role!==role){setForm(v=>({...v,role,sector:''}));setExtra(v=>({...v,vehicle_make:'',vehicle_model:'',vehicle_plate:'',vehicle_year:''}));setVehicleDoc(null);setVehiclePhoto(null);}}} style={[s.card,canRegister&&form.role===role&&s.selected,!canRegister&&{opacity:.7}]}><Text style={s.title}>{REGISTRATION_CHOICES[role].title}</Text><Text style={s.help}>{REGISTRATION_CHOICES[role].subtitle}</Text>{approved&&row?.requested_role===role&&<Text style={s.status}>Təsdiqlənib · aktiv xidmət</Text>}{application?.requested_role===role&&application.status!=='approved'&&<Text style={s.help}>{application.status==='pending'?'Rəsmi yoxlama gözlənilir':'İmtina edilib'}</Text>}</Pressable>)}
+  <Button label="Statusu yenilə" disabled={busy} onPress={()=>void refresh()}/>
+  {loaded&&!canRegister&&<Text style={s.help}>Bu hesab peşəkar qeydiyyat üçün aktiv və uyğun olmalıdır.</Text>}
+  {isRole(form.role)&&approved&&row?.requested_role===form.role&&<Text style={s.status}>Bu xidmət üzrə qeydiyyatınız təsdiqlənib.</Text>}
+  {isRole(form.role)&&blocked&&!(approved&&row?.requested_role===form.role)&&<Text style={s.help}>Rəsmi sənəd yoxlaması gözlənilir. Cari xidmət rolunuz dəyişməyib.</Text>}
+  {isRole(form.role)&&application?.requested_role===form.role&&application.status==='rejected'&&<Text style={s.error}>İmtina səbəbi: {application.reason}</Text>}
+  {isRole(form.role)&&row?.requested_role===form.role&&row.kyc_status==='rejected'&&<Text style={s.error}>İmtina səbəbi: {row.rejection_reason}</Text>}
+  {showForm&&isRole(form.role)&&<View style={s.card}>
+   {approved&&<Text style={s.help}>Yeni xidmət təsdiqləndikdən sonra əvvəlki xidmət rolunuz əvəz ediləcək.</Text>}
    <Text style={s.title}>{REGISTRATION_CHOICES[form.role].title}</Text>
    {fields.map(k=><View key={k} style={{gap:5}}><Text style={s.help}>{names[k]}</Text><TextInput editable={!busy} style={s.input} value={form[k]} onChangeText={v=>setForm(old=>({...old,[k]:v}))} maxLength={k==='fin'?7:k==='phone'?20:200} autoCapitalize={k==='fin'?'characters':'sentences'} keyboardType={k==='phone'?'phone-pad':'default'}/></View>)}
    {(['voen','about',...(['tow','cargo'].includes(form.role)?['vehicle_make','vehicle_model','vehicle_plate','vehicle_year']:[])] as (keyof typeof extra)[]).map(k=><View key={k} style={{gap:5}}><Text style={s.help}>{{voen:'VÖEN (varsa)',about:'Özünüz haqqında',vehicle_make:'Avtomobilin markası',vehicle_model:'Model',vehicle_plate:'Dövlət qeydiyyat nişanı',vehicle_year:'Buraxılış ili'}[k]}</Text><TextInput editable={!busy} value={extra[k]} onChangeText={v=>setExtra(old=>({...old,[k]:v}))} style={s.input} maxLength={k==='voen'?10:k==='about'?500:k==='vehicle_year'?4:60} keyboardType={k==='voen'||k==='vehicle_year'?'number-pad':'default'}/></View>)}
    <Button label={registrationFix?'Lokasiya qeyd edilib · yenilə':'Cari lokasiyanı qeyd et'} disabled={busy} onPress={()=>void captureRegistrationLocation()}/>
    <Text style={s.help}>İlkin GPS koordinatları yalnız qeydiyyat və yoxlama üçün saxlanılır.</Text>
-   <Button label={file?'Şəkil seçilib · dəyiş':'Şəxsiyyət vəsiqəsinin şəklini seç'} disabled={busy} onPress={()=>void choose()}/>
+   <Button label={file?'Şəkil seçilib · dəyiş':'Şəxsiyyət vəsiqəsinin şəklini seç'} disabled={busy} onPress={()=>void choose(setFile)}/>
    <Text style={s.help}>Yalnız KYC yoxlaması üçün, ictimai profildə göstərilmir. JPEG, PNG, WebP; maksimum 10 MB.</Text>
+   {['tow','cargo'].includes(form.role)&&<><Button label={vehicleDoc?'Qeydiyyat şəhadətnaməsi seçilib · dəyiş':'Avtomobilin qeydiyyat şəhadətnaməsini seç'} disabled={busy} onPress={()=>void choose(setVehicleDoc)}/><Button label={vehiclePhoto?'Avtomobil şəkli seçilib · dəyiş':'Avtomobilin şəklini seç'} disabled={busy} onPress={()=>void choose(setVehiclePhoto)}/></>}
    <Button label={busy?'Göndərilir…':'Müraciəti göndər'} primary disabled={busy} onPress={()=>void submit()}/>
   </View>}
   {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}

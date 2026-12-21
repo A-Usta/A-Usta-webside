@@ -192,3 +192,41 @@ test('V4.43 business logo ownership works without reopening private seller owner
  await assert.rejects(user(A,()=>query('SELECT owner_id FROM seller_profiles')),{code:'42501'});
  await assert.rejects(user(null,()=>query('SELECT * FROM seller_profile_public_avatars'),'anon'),{code:'42501'});
 });
+
+test('V4.44 role change remains pending, guards private documents, and changes role only on trusted evidence',async()=>{
+ // Synthetic dispatch and JWT fixtures; no live account or registry calls.
+ await db.exec("CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.role',true),'') $$; CREATE TABLE public.provider_services(provider_id uuid,is_active boolean); CREATE TABLE public.service_order_assignments(provider_id uuid,status text);");
+ await db.exec(read('supabase/migrations/20261221010000_v444_verified_provider_applications.sql'));
+ const id='44444444-4444-4444-8444-444444444444',paths=[1,2,3].map(i=>id+'/44444444-4444-4444-8444-44444444444'+i+'.jpg');
+ for(const doc of paths)await query("INSERT INTO storage.objects(bucket_id,name,metadata) VALUES('austa-kyc',$1,jsonb_build_object('size',4096,'mimetype','image/jpeg'))",[doc]);
+ const details={voen:'1234567890',about:'Synthetic',latitude:40,longitude:49,vehicle_make:'Fixture',vehicle_model:'Test',vehicle_plate:'00XX000',vehicle_year:2020,vehicle_document_path:paths[1],vehicle_photo_path:paths[2]};
+ const submit=d=>user(id,()=>query("SELECT austa_submit_my_service_provider_v3('tow','Synthetic applicant','+994500000001','A123456','4 il','Synthetic sector','Bakı','Synthetic address',$1,$2::jsonb) AS result",[paths[0],JSON.stringify(d)]));
+ await assert.rejects(submit({...details,vehicle_photo_path:paths[1]}),{code:'22023'});
+ await assert.rejects(submit({...details,vehicle_document_path:B+'/44444444-4444-4444-8444-444444444444.jpg'}),{code:'22023'});
+ const app=(await submit(details)).rows[0].result;
+ assert.equal(app.status,'pending');
+ assert.equal((await query('SELECT role FROM profiles WHERE id=$1',[id])).rows[0].role,'mechanic');
+ assert.equal((await query('SELECT kyc_status FROM provider_profiles WHERE user_id=$1',[id])).rows[0].kyc_status,'approved');
+ assert.equal((await user(B,()=>query('SELECT austa_get_my_provider_application_v3() AS result'))).rows[0].result,null);
+ await assert.rejects(user(id,()=>query('SELECT * FROM private.austa_provider_applications_v444')),{code:'42501'});
+ await assert.rejects(user(id,()=>query('SELECT austa_get_provider_verification_evidence_v3($1)',[app.id])),{code:'42501'});
+ await assert.rejects(user(id,()=>query("SELECT austa_record_provider_verification_v3($1,true,true,'fake',NULL)",[app.id])),{code:'42501'});
+ await assert.rejects(submit(details),{code:'40001'});
+ const decide=async(id,identity,vehicle,reason)=>{await query("SELECT set_config('request.jwt.claim.role','service_role',false)");try{return await user(null,()=>query("SELECT austa_record_provider_verification_v3($1,$2,$3,'synthetic official test only',$4) AS result",[id,identity,vehicle,reason]),'service_role');}finally{await query("SELECT set_config('request.jwt.claim.role','',false)");}};
+ await decide(app.id,false,false,'Sənəd uyğun deyil');
+ assert.equal((await user(id,()=>query('SELECT austa_get_my_provider_application_v3() AS result'))).rows[0].result.reason,'Sənəd uyğun deyil');
+ assert.equal((await query('SELECT role FROM profiles WHERE id=$1',[id])).rows[0].role,'mechanic');
+ const next=(await submit(details)).rows[0].result.id;
+ await query("INSERT INTO provider_services VALUES($1,true)",[id]);
+ await assert.rejects(decide(next,true,true,null),{code:'40001'});
+ await query("UPDATE provider_services SET is_active=false WHERE provider_id=$1",[id]);
+ await query("INSERT INTO service_order_assignments VALUES($1,'accepted')",[id]);
+ await assert.rejects(decide(next,true,true,null),{code:'40001'});
+ await query("UPDATE service_order_assignments SET status='completed' WHERE provider_id=$1",[id]);
+ await decide(next,true,true,null);
+ assert.equal((await query('SELECT role FROM profiles WHERE id=$1',[id])).rows[0].role,'tow');
+ assert.equal((await query('SELECT requested_role FROM provider_profiles WHERE user_id=$1',[id])).rows[0].requested_role,'tow');
+ assert.equal((await query('SELECT status FROM service_order_assignments WHERE provider_id=$1',[id])).rows[0].status,'completed');
+ await assert.rejects(decide(next,true,true,null),{code:'40001'});
+ assert.equal((await query("SELECT count(*)::int n FROM austa_private.user_notifications WHERE owner_id=$1 AND event_key LIKE 'provider-v444:%'",[id])).rows[0].n,2);
+});
