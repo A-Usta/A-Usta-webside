@@ -205,5 +205,34 @@ test('V4.47 unified parts, exact moto type, verified salon directory and retaine
   await assert.rejects(db.query('select * from business_cabinet_settings'),{code:'42501'});
   await db.exec('reset role');
   assert.equal((await db.query("select austa_business_sector_type('store') as t")).rows[0].t,'store');
+  await db.exec(fs.readFileSync(path.join(dir,'20261221150000_v448_business_vitrines.sql'),'utf8'));
+  await db.query('insert into cabinet_fixture_owner values ($1,$2)',[m1,owner]);
+  const sectorFixtures=['service','leasing','insurance','store','moto','sober_driver'];
+  for(let i=0;i<sectorFixtures.length;i++){
+   const id='00000000-0000-0000-0000-00000000010'+i, sector=sectorFixtures[i];
+   await db.query("insert into seller_profiles(id,display_name,business_type,status,verification_status,official_status) values($1,$2,$3,'active','verified','none')",[id,'Synthetic '+sector,sector]);
+   await db.query("insert into business_cabinet_settings values($1,$2,true,'Public description','Public address','09:00')",[id,sector]);
+   await db.query('insert into cabinet_fixture_owner values ($1,$2)',[id,owner]);
+  }
+  await db.exec('set role anon');
+  for(let i=0;i<sectorFixtures.length;i++){
+   const id='00000000-0000-0000-0000-00000000010'+i;
+   const rows=(await db.query('select * from austa_public_business_directory_v448($1)',[sectorFixtures[i]])).rows;
+   assert.deepEqual(rows.map(x=>x.id),[id]);assert.equal(Number(rows[0].listing_count),0);assert(!Object.hasOwn(rows[0],'owner_id'));
+  }
+  assert.deepEqual((await db.query("select id from austa_public_business_directory_v448('invalid')")).rows,[]);
+  assert.deepEqual((await db.query("select id from austa_public_business_directory_v448('dealer')")).rows,[{id:a},{id:m2}]);
+  await db.exec('reset role;set role authenticated');
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+  await db.query('insert into seller_profile_public_banners values($1,$2,true)',[m1,m1+'/banner.jpg']);
+  await db.query("insert into storage.objects(bucket_id,name) values('seller-profile-banners',$1)",[m1+'/banner.jpg']);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  assert.equal((await db.query("update seller_profile_public_banners set public_consent=false where seller_profile_id=$1 returning *",[m1])).rows.length,0);
+  await assert.rejects(db.query("insert into storage.objects(bucket_id,name) values('seller-profile-banners',$1)",[m1+'/unauthorized.jpg']),{code:'42501'});
+  await db.exec('reset role;set role anon');
+  assert.deepEqual((await db.query('select seller_profile_id from seller_profile_public_banners')).rows,[{seller_profile_id:m1}]);
+  assert.deepEqual((await db.query("select name from storage.objects where bucket_id='seller-profile-banners'")).rows,[{name:m1+'/banner.jpg'}]);
+  await db.exec('reset role');
+
  }finally{await db.close();}
 });

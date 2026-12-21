@@ -89,6 +89,17 @@ function chipsHtml(def,filters){
   return `<button type="button" data-acf-chip="${esc(field.key)}" aria-label="${esc(field.label)} filtrini sil">${esc(field.label)}: ${esc(value)} <span aria-hidden="true">×</span></button>`;
  }).join('')+(Object.keys(filters).length?'<button type="button" data-acf-reset>Filtrləri təmizlə</button>':'');
 }
+// Original compact vehicle pictograms; canvas avoids remote icon dependencies.
+function motoIcon(value){
+ const c=document.createElement('canvas');c.width=52;c.height=34;c.className='v448-moto-icon';c.setAttribute('aria-hidden','true');
+ const g=c.getContext('2d');if(!g)return c;g.scale(2,2);g.strokeStyle='#577267';g.fillStyle='#577267';g.lineWidth=1.5;g.lineCap='round';g.lineJoin='round';
+ const line=(...pts)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();};
+ const wheel=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();};
+ if(value==='Qar motosikleti'){line([2,13],[13,13],[17,9],[23,9],[25,12]);line([2,13],[4,9],[9,9],[12,5],[17,5],[19,8]);line([2,15],[13,15]);line([19,15],[25,15]);line([19,15],[17,9]);}
+ else if(value==='Kvadrosikl'||value==='Trisikl'){wheel(5,12,3.6);wheel(21,12,3.6);if(value==='Trisikl')wheel(8,9,2.5);else{wheel(9,9,2.5);wheel(18,9,2.5);}line([5,8],[9,6],[15,6],[19,8],[23,8]);line([8,12],[18,12]);line([16,6],[18,3],[21,3]);}
+ else {wheel(5,12,3.8);wheel(21,12,3.8);if(value==='Motosiklet'){line([5,12],[10,6],[15,11],[5,12]);line([10,6],[7,5],[13,5]);line([15,11],[18,5],[21,12]);line([18,5],[16,3],[20,3]);}else{line([5,12],[8,7],[10,11],[16,11],[18,5],[21,12]);line([7,7],[11,7]);line([18,5],[18,3],[21,3]);if(value==='Skuter')line([8,7],[7,5],[11,5]);}}
+ return c;
+}
 function mount(page,type,filters,onApply){
  const home=page.id==='austaV151Marketplace',prefix=home?'austaHomeFilter-':'austaFilter-';
  const def=schema(type);let state=states.get(page);
@@ -105,7 +116,7 @@ function mount(page,type,filters,onApply){
   const breadcrumb=document.createElement('nav');breadcrumb.className='acf-breadcrumb';breadcrumb.setAttribute('aria-label','Səhifə yolu');if(!home)header.before(breadcrumb);
   const chips=document.createElement('div');chips.className='acf-chips';chips.setAttribute('aria-label','Tətbiq edilmiş filtrlər');layout.before(chips);
   state={panel,toggle,count,layout,breadcrumb,chips};
-  chips.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;const next={...state.filters};if(button.hasAttribute('data-acf-reset'))state.onApply({});else if(button.dataset.acfChip){delete next[button.dataset.acfChip];delete next[button.dataset.acfChip+'_min'];delete next[button.dataset.acfChip+'_max'];if(button.dataset.acfChip==='brand')delete next.model;state.onApply(next);}});
+  chips.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;const next={...state.filters};if(button.hasAttribute('data-acf-reset'))state.onApply(state.type==='moto'&&state.filters.moto_type?{moto_type:state.filters.moto_type}:{});else if(button.dataset.acfChip){delete next[button.dataset.acfChip];delete next[button.dataset.acfChip+'_min'];delete next[button.dataset.acfChip+'_max'];if(button.dataset.acfChip==='brand')delete next.model;state.onApply(next);}});
   results.addEventListener('click',event=>{if(event.target.closest('[data-acf-empty-clear]'))state.onApply({});if(event.target.closest('[data-acf-retry]'))state.onApply(state.filters);});
   const homeButton=document.createElement('button');homeButton.type='button';homeButton.textContent='Ana səhifə';homeButton.addEventListener('click',()=>page.querySelector('#austaV151CategoryBack').click());breadcrumb.append(homeButton,document.createTextNode(' / '));
   const crumb=document.createElement('span');crumb.setAttribute('aria-current','page');breadcrumb.append(crumb);state.crumb=crumb;states.set(page,state);
@@ -113,27 +124,27 @@ function mount(page,type,filters,onApply){
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'){page.classList.remove('acf-filters-open');toggle.setAttribute('aria-expanded','false');toggle.focus();}});
  }
  if(state.type!==type){page.classList.remove('acf-filters-open');state.toggle.setAttribute('aria-expanded','false');}state.type=type;
- state.filters={...filters};state.onApply=onApply;
+ state.filters={...filters};state.onApply=onApply;page.dataset.v448Category=type;
  if(!home){const title=page.querySelector('#austaV151CategoryTitle');if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}
- state.chips.innerHTML=chipsHtml(def,filters);
+ const visibleFilters={...filters};if(type==='moto')delete visibleFilters.moto_type;state.chips.innerHTML=chipsHtml(def,visibleFilters);
  if(!home){
   let tabs=page.querySelector('.v447-category-tabs');
   if(!tabs){tabs=document.createElement('div');tabs.className='v447-category-tabs';state.chips.before(tabs);}
   const choices=type==='moto'?[['','Hamısı'],...motoTypes.map(v=>[v,v])]:type==='parts'?[['','Hamısı'],['parts','Ehtiyat hissələri'],['accessories','Aksesuarlar']]:[];
-  const key=type==='moto'?'moto_type':'catalog_scope';tabs.hidden=!choices.length;tabs.replaceChildren();
-  for(const [value,label] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String((filters[key]||'')===value));b.onclick=()=>{const next={...state.filters};if(value)next[key]=value;else delete next[key];state.onApply(next);};tabs.append(b);}
+  const key=type==='moto'?'moto_type':'catalog_scope';tabs.hidden=!choices.length;tabs.replaceChildren();tabs.toggleAttribute('data-moto',type==='moto');if(type==='moto')page.querySelector('.austa-v151-category-header').before(tabs);else state.chips.before(tabs);
+  for(const [value,label] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;if(type==='moto'){if(value)b.prepend(motoIcon(value));const count=document.createElement('span');count.className='v448-moto-count';b.append(count);const client=window.AUSTA_SUPABASE;if(client?.from)void Promise.resolve().then(async()=>{let q=client.from('austa_public_listing_feed').select('id',{count:'exact',head:true}).eq('category','moto').eq('status','active');if(value)q=q.ilike('payload->details->>moto_type',value);const r=await q;if(b.isConnected&&!r.error&&typeof r.count==='number')count.textContent='('+r.count+')';}).catch(()=>{});}b.setAttribute('aria-pressed',String((filters[key]||'')===value));b.onclick=()=>{const next={...state.filters};if(value)next[key]=value;else delete next[key];state.onApply(next);};tabs.append(b);}
  }
  if(!home)try{window.AUSTA_CATEGORY_CAMPAIGNS?.mount(page,{onAction:()=>window.AUSTA_V151_MARKETPLACE.openCategory('cars')});}catch(error){console.warn('A-USTA category campaign:',error?.message);}
  state.panel.hidden=!def;state.toggle.hidden=!def;state.layout.classList.toggle('acf-with-filters',Boolean(def));state.count.textContent='Elanlar yüklənir…';
  if(!def)return;
  state.toggle.textContent='Filtrlər · '+Object.keys(filters).length;
- state.panel.innerHTML=`<form>${def.fields.map(f=>fieldHtml(f,filters,prefix)).join('')}<datalist id="${homeModelList(prefix)}"></datalist><p class="acf-error" role="alert"></p><div class="acf-actions"><button type="submit">Tətbiq et</button><button type="button" data-acf-clear>Filtrləri təmizlə</button></div></form>`;
+ state.panel.innerHTML=`<form>${def.fields.filter(f=>type!=='moto'||f.key!=='moto_type').map(f=>type==='moto'?'<div class="v448-moto-field '+(f.kind==='range'?'v448-moto-range':'')+'">'+fieldHtml(f,filters,prefix)+'</div>':fieldHtml(f,filters,prefix)).join('')}<datalist id="${homeModelList(prefix)}"></datalist><p class="acf-error" role="alert"></p><div class="acf-actions"><button type="submit">Tətbiq et</button><button type="button" data-acf-clear>Filtrləri təmizlə</button></div></form>`;
  const form=state.panel.querySelector('form');
  const models=()=>{const brand=form.elements.namedItem('brand')?.value;form.querySelector('datalist').innerHTML=(window.AUSTA_VEHICLE_CATALOG?.models[brand]||[]).map(model=>`<option value="${esc(model)}"></option>`).join('');};models();
  form.elements.namedItem('brand')?.addEventListener('change',()=>{const model=form.elements.namedItem('model');if(model)model.value='';models();});
  const navigate=next=>{page.classList.remove('acf-filters-open');state.toggle.setAttribute('aria-expanded','false');state.toggle.focus({preventScroll:true});onApply(next);};
- form.addEventListener('submit',event=>{event.preventDefault();try{navigate(normalize(type,Object.fromEntries(new FormData(form))));}catch(error){form.querySelector('.acf-error').textContent=error.message;}});
- form.querySelector('[data-acf-clear]').addEventListener('click',()=>navigate({}));
+ form.addEventListener('submit',event=>{event.preventDefault();try{navigate(normalize(type,{...(type==='moto'&&state.filters.moto_type?{moto_type:state.filters.moto_type}:{}),...Object.fromEntries(new FormData(form))}));}catch(error){form.querySelector('.acf-error').textContent=error.message;}});
+ form.querySelector('[data-acf-clear]').addEventListener('click',()=>navigate(type==='moto'&&state.filters.moto_type?{moto_type:state.filters.moto_type}:{}));
 }
 function result(page,total){const state=states.get(page);if(state){state.count.textContent=Number(total)+' elan';const title=page.querySelector('#austaV151CategoryTitle');if(title){if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}}}
 function error(page){const state=states.get(page);if(state)state.count.textContent='Elanları yükləmək mümkün olmadı.';}

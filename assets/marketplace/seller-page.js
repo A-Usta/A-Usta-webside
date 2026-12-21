@@ -2,6 +2,8 @@
 (function(){
 'use strict';
 const BATCH_SIZE=40;
+const directoryLabels={dealer:'Avtosalonlar',service:'Avtoservislər',leasing:'Lizinq şirkətləri',insurance:'Sığorta şirkətləri',store:'Mağazalar',rent:'Rent a Car şirkətləri'};
+const bannerSectors=['dealer','service','leasing','insurance','store','rent','moto','sober_driver'];
 const fields='id,listing_type,status,seller_profile_id,brand,model,year,mileage,engine,engine_volume,horsepower,fuel_type,price,region,district,barter_available,credit_available,promotion_type,promotion_started_at,promotion_until,published_at,created_at';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let current=null,session=0;
@@ -43,6 +45,7 @@ async function loadBatch(state){
       .eq('payload->>seller_profile_id',state.id).eq('status','active')
       .order('sort_bucket',{ascending:true}).order('sort_at',{ascending:false}).order('source',{ascending:true}).order('id',{ascending:false})
       .range(state.offset,state.offset+BATCH_SIZE);
+    if(state.search)query=query.ilike('payload->>title','%'+state.search.replace(/[\\%_]/g,'\\$&')+'%');
     if(state.listingType!=='all')query=query.eq('category',state.listingType==='rent'?'rent':'cars');
     if(typeof query.abortSignal==='function')query=query.abortSignal(controller.signal);
     const {data,error,count}=await query;
@@ -52,7 +55,7 @@ async function loadBatch(state){
     const consumed=data.slice(0,BATCH_SIZE);
     const eligible=consumed.filter(row=>row?.id&&row.status==='active'&&row.payload?.seller_profile_id===state.id&&!state.seen.has(row.source+':'+row.id))
       .map(row=>({...row.payload,id:row.id,status:row.status,created_at:row.created_at,published_at:row.published_at,updated_at:row.updated_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,_category:row.category,_source:row.source}));
-    await hydrateCards(eligible);
+    await Promise.all([hydrateCards(eligible),window.AUSTA_SELLER_IDENTITY?.hydrate?.(eligible)]);
     if(!active(state)||controller.signal.aborted)return;
     const markup=eligible.map(item=>window.AUSTA_LISTING_CARDS.render(item._category,item,{promotion:item.promotion_type})).join('');
     if(state.offset===0){
@@ -90,10 +93,16 @@ async function resolve(state){
     const companyLabel=labels[info.sector]||(state.listingType==='rent'?'Rent a Car':api.label?.(profile))||'Biznes';
     state.header.innerHTML=`<div class="v447-seller-hero" data-v447-hero hidden><img alt=""><button type="button" data-prev aria-label="Əvvəlki şəkil">‹</button><button type="button" data-next aria-label="Sonrakı şəkil">›</button><output></output></div><div class="v447-seller-identity"><div style="display:flex;align-items:center;gap:16px"><img data-bc-avatar hidden alt="Şirkət loqosu" style="width:80px;height:80px;object-fit:contain;border-radius:12px"><div><h1 id="austaSellerPageTitle">${esc(profile.display_name||companyLabel)}</h1><div class="austa-seller-page-meta"><span>${esc(companyLabel)}</span>${api.isOfficial(profile)===true?'<span class="austa-seller-page-official">Rəsmi</span>':''}<span data-bc-count></span></div></div></div><button type="button" class="v447-call" data-v447-call hidden>Nömrəni göstər</button></div>${info.description?'<p>'+esc(info.description)+'</p>':''}${info.address?'<p>'+esc(info.address)+'</p>':''}${info.working_hours?'<p>İş saatları: '+esc(info.working_hours)+'</p>':''}${info.created_at?'<p>A-USTA-da '+esc(new Date(info.created_at).toLocaleDateString('az-AZ',{month:'2-digit',year:'numeric'}))+' tarixindən</p>':''}`;
     void (async()=>{const sb=window.AUSTA_SUPABASE,r=await sb.rpc('austa_get_public_seller_avatar',{p_seller_profile_id:state.id});if(!r.data?.[0]?.avatar_path)return;const signed=await sb.storage.from('seller-profile-avatars').createSignedUrl(r.data[0].avatar_path,600);if(active(state)&&signed.data?.signedUrl){const img=state.header.querySelector('[data-bc-avatar]');img.src=signed.data.signedUrl;img.hidden=false;}})().catch(()=>{});
-    if(info.sector==='dealer'){
+    if(bannerSectors.includes(info.sector)){
       try{const sb=window.AUSTA_SUPABASE,banner=await sb.from('seller_profile_public_banners').select('storage_path').eq('seller_profile_id',state.id).eq('public_consent',true).maybeSingle();
-        if(banner.data?.storage_path){const signed=await sb.storage.from('seller-profile-banners').createSignedUrl(banner.data.storage_path,120);if(active(state)&&signed.data?.signedUrl){const hero=state.header.querySelector('[data-v447-hero]');state.customBanner=true;hero.hidden=false;hero.querySelector('img').src=signed.data.signedUrl;hero.querySelector('img').alt='Avtosalonun banneri';hero.querySelectorAll('button,output').forEach(el=>el.hidden=true);}}
+        if(banner.data?.storage_path){const signed=await sb.storage.from('seller-profile-banners').createSignedUrl(banner.data.storage_path,120);if(active(state)&&signed.data?.signedUrl){const hero=state.header.querySelector('[data-v447-hero]');state.customBanner=true;hero.hidden=false;hero.querySelector('img').src=signed.data.signedUrl;hero.querySelector('img').alt=info.sector==='dealer'?'Avtosalonun banneri':'Biznesin banneri';hero.querySelectorAll('button,output').forEach(el=>el.hidden=true);}}
       }catch{/* Existing listing gallery remains available. */}
+    }
+    if(info.sector==='store'){
+      const form=document.createElement('form');form.className='v448-seller-search';
+      form.innerHTML='<label>Elanlarda axtarış <input name="search" type="search" maxlength="120" placeholder="Məhsulun / elanın adı"></label><button type="submit">Axtar</button>';
+      form.onsubmit=e=>{e.preventDefault();if(state.loading)return;state.search=form.elements.search.value.trim();state.grid.replaceChildren();state.seen.clear();state.offset=0;state.hasMore=true;void loadBatch(state);};
+      state.header.append(form);
     }
     await loadBatch(state);
   }catch(error){if(active(state)){console.warn('A-USTA seller page:',error?.message);status(state,'Biznes məlumatı yüklənmədi. Yenidən cəhd edin.',true);}}
@@ -165,24 +174,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 let directory=null;
 function closeDirectory(){if(!directory)return;const d=directory;directory=null;d.root.remove();document.body.style.overflow=d.overflow;d.focus?.focus({preventScroll:true});}
-async function openDirectory(){
+async function openDirectory(sector='dealer'){
+ if(!Object.hasOwn(directoryLabels,sector))return;
  close();closeDirectory();
  const root=document.createElement('section');root.id='austaBusinessDirectory';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','v447-directory-title');root.tabIndex=-1;
  root.innerHTML='<div class="v447-directory-inner"><button type="button" data-close>← Geri</button><div class="v447-directory-header"><div><h1 id="v447-directory-title">Avtosalonlar</h1><p>A-USTA-da təsdiqlənmiş avtomobil satış mərkəzləri</p></div><button type="button" data-listings>Bütün salon elanları</button></div><form class="v447-directory-filter"><label>Salonun adı<input name="name" maxlength="120" placeholder="Adla axtar"></label><label>Avtomobil markası<input name="brand" maxlength="80" placeholder="Məsələn, BMW"></label><label class="v447-official-filter"><input type="checkbox" name="official"> Yalnız rəsmi</label><button type="submit">Axtar</button></form><div class="v447-directory-grid"></div><p role="status"></p><button type="button" data-more hidden>Daha çox salon</button></div>';
+ if(sector!=='dealer'){root.querySelector('h1').textContent=directoryLabels[sector];root.querySelector('.v447-directory-header p').remove();root.querySelector('[data-listings]').textContent='Bütün elanlar';root.querySelector('label').firstChild.textContent='Şirkətin adı';root.querySelector('[name=brand]').closest('label').hidden=true;}
  const state={root,overflow:document.body.style.overflow,focus:document.activeElement,cursor:null,busy:false,filters:{p_name:null,p_brand:null,p_official_only:false}};directory=state;
  const status=root.querySelector('[role=status]'),grid=root.querySelector('.v447-directory-grid'),more=root.querySelector('[data-more]'),form=root.querySelector('form'),search=form.querySelector('button');
- const load=async()=>{if(directory!==state||state.busy)return;state.busy=true;more.disabled=true;search.disabled=true;status.textContent='Salonlar yüklənir…';
-  try{const sb=window.AUSTA_SUPABASE,r=await sb.rpc('austa_public_salon_directory_v2',{p_after_id:state.cursor,p_page_size:24,...state.filters});if(r.error)throw r.error;if(directory!==state)return;const rows=(r.data||[]).slice(0,24);
-   for(const row of rows){const card=document.createElement('article');card.className='v447-directory-card';card.innerHTML=`<button type="button" class="v447-directory-open"><span class="v447-directory-mark">${esc(String(row.display_name||'').slice(0,2).toUpperCase())}</span><span class="v447-directory-info"><strong>${esc(row.display_name)}</strong><small>${row.official_status==='approved'?'Rəsmi nümayəndə':'Təsdiqlənmiş avtosalon'} · ${esc(row.listing_count)} aktiv elan</small>${row.description?'<span>'+esc(row.description)+'</span>':''}${row.address?'<span>'+esc(row.address)+'</span>':''}${row.working_hours?'<span>'+esc(row.working_hours)+'</span>':''}</span><span aria-hidden="true">›</span></button>`;card.querySelector('button').onclick=()=>{closeDirectory();void open(row.id,'all');};
+ const load=async()=>{if(directory!==state||state.busy)return;state.busy=true;more.disabled=true;search.disabled=true;status.textContent=directoryLabels[sector]+' yüklənir…';
+  try{const sb=window.AUSTA_SUPABASE,r=await sb.rpc(sector==='dealer'?'austa_public_salon_directory_v2':'austa_public_business_directory_v448',{p_after_id:state.cursor,p_page_size:24,...state.filters,...(sector==='dealer'?{}:{p_sector:sector})});if(r.error)throw r.error;if(directory!==state)return;const rows=(r.data||[]).slice(0,24);
+   for(const row of rows){const card=document.createElement('article');card.className='v447-directory-card';card.innerHTML=`<button type="button" class="v447-directory-open"><span class="v447-directory-mark">${esc(String(row.display_name||'').slice(0,2).toUpperCase())}</span><span class="v447-directory-info"><strong>${esc(row.display_name)}</strong><small>${row.official_status==='approved'?'Rəsmi nümayəndə':sector==='dealer'?'Təsdiqlənmiş avtosalon':'Təsdiqlənmiş biznes'} · ${esc(row.listing_count)} aktiv elan</small>${row.description?'<span>'+esc(row.description)+'</span>':''}${row.address?'<span>'+esc(row.address)+'</span>':''}${row.working_hours?'<span>'+esc(row.working_hours)+'</span>':''}</span><span aria-hidden="true">›</span></button>`;card.querySelector('button').onclick=()=>{closeDirectory();void open(row.id,'all');};
     const phone=String(row.public_phone||'');if(/^\+?[\d ()-]{7,24}$/.test(phone)){const call=document.createElement('button');call.type='button';call.className='v447-call';call.textContent='Nömrəni göstər';call.onclick=()=>{call.textContent=phone;call.onclick=()=>{location.href='tel:'+phone.replace(/[^+\d]/g,'');};};card.append(call);}grid.append(card);
     void (async()=>{const a=await sb.rpc('austa_get_public_seller_avatar',{p_seller_profile_id:row.id});if(a.data?.[0]?.avatar_path){const signed=await sb.storage.from('seller-profile-avatars').createSignedUrl(a.data[0].avatar_path,600);if(card.isConnected&&signed.data?.signedUrl){const img=document.createElement('img');img.src=signed.data.signedUrl;img.alt='';card.querySelector('.v447-directory-mark').replaceChildren(img);}}})().catch(()=>{});
    }
-   if(rows.length)state.cursor=rows.at(-1).id;more.hidden=(r.data||[]).length<=24;more.textContent='Daha çox salon';status.textContent=grid.children.length?'':'Axtarışa uyğun avtosalon tapılmadı.';
-  }catch{if(directory===state){status.textContent='Salonlar yüklənmədi. Yenidən cəhd edin.';more.hidden=false;more.textContent='Yenidən yoxla';}}
+   if(rows.length)state.cursor=rows.at(-1).id;more.hidden=(r.data||[]).length<=24;more.textContent='Daha çox göstər';status.textContent=grid.children.length?'':'Axtarışa uyğun biznes tapılmadı.';
+  }catch{if(directory===state){status.textContent='Bizneslər yüklənmədi. Yenidən cəhd edin.';more.hidden=false;more.textContent='Yenidən yoxla';}}
   finally{state.busy=false;more.disabled=false;search.disabled=false;}
  };
  form.onsubmit=event=>{event.preventDefault();if(state.busy)return;state.filters={p_name:form.elements.name.value.trim()||null,p_brand:form.elements.brand.value.trim()||null,p_official_only:form.elements.official.checked};state.cursor=null;grid.replaceChildren();void load();};
- root.querySelector('[data-close]').onclick=closeDirectory;root.querySelector('[data-listings]').onclick=()=>{closeDirectory();window.AUSTA_V151_MARKETPLACE?.openCategory('dealer');};more.onclick=()=>void load();
+ root.querySelector('[data-close]').onclick=closeDirectory;root.querySelector('[data-listings]').onclick=()=>{closeDirectory();window.AUSTA_V151_MARKETPLACE?.openCategory(sector==='store'?'parts':sector);};more.onclick=()=>void load();
  root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeDirectory();}if(e.key==='Tab'){const buttons=[...root.querySelectorAll('button:not([disabled]),input:not([disabled])')].filter(b=>b.getClientRects().length);if(e.shiftKey&&(document.activeElement===buttons[0]||document.activeElement===root)){e.preventDefault();buttons.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===buttons.at(-1)){e.preventDefault();buttons[0]?.focus();}}});
  document.body.append(root);document.body.style.overflow='hidden';root.focus({preventScroll:true});await load();
 }
