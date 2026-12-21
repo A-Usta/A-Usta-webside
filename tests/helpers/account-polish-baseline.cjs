@@ -197,6 +197,8 @@ const v427AccountCategoryEdits=Object.freeze([[" if(!header.querySelector('.v351
 const normalizeAccountAssetBeforeV4241=exports.normalizeAsset;
 exports.normalizeAsset=(name,source)=>{
  if(name==='personal-account.js'){
+  // V4.44: exact reviewed original wordmark replacement.
+  if(createHash('sha256').update(source).digest('hex')==='ca12af7ce8391091be6723dda631ab555d4ab51e4d9d503f191400305fab3976')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   // V4.42: exact reviewed separated registration and order availability controller.
   if(createHash('sha256').update(source).digest('hex')==='25a78c534b9abac5900063e0bc5a2b7a9b7f53907ebf8da51ed1cac32ad9363e')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   // V4.40: exact reviewed professional registration and order-notification Account controller.
