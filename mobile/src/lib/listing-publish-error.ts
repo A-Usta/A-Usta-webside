@@ -1,4 +1,4 @@
-type PublishPhase = 'draft' | 'update' | 'media-list' | 'media-read' | 'media-upload' | 'media-link' | 'activation';
+type PublishPhase = 'draft' | 'update' | 'media-list' | 'media-read' | 'media-upload' | 'media-verify' | 'media-link' | 'activation';
 type DatabaseFailure = { code?: unknown; message?: unknown; details?: unknown; constraint?: unknown; status?: unknown };
 
 /** Maps explicit database constraint names back to the corresponding form control. */
@@ -23,6 +23,7 @@ const phaseText: Record<PublishPhase, string> = {
   'media-list': 'Elanın media siyahısı oxunmadı.',
   'media-read': 'Media telefon yaddaşından oxunmadı.',
   'media-upload': 'Media serverə yüklənmədi.',
+  'media-verify': 'Elan dərc olunmadı: şəkil serverdə təsdiqlənmədi.',
   'media-link': 'Media elanla əlaqələndirilmədi.',
   activation: 'Elan aktivləşdirilmədi. Qaralamanız saxlanılıb; düzəlişdən sonra yenidən dərc edin.',
 };

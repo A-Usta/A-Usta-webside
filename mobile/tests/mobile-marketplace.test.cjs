@@ -163,8 +163,8 @@ test('mobile vehicle brand/model choices match the canonical repository catalog'
   assert.equal(JSON.stringify(mobile.brands), JSON.stringify(canonical.brands));
   assert.equal(JSON.stringify(mobile.popular), JSON.stringify(canonical.popular));
   assert.equal(JSON.stringify(mobile.models), JSON.stringify(canonical.models));
-  assert.match(appSource, /CatalogPicker title="Marka seçin"/);
-  assert.match(appSource, /CatalogPicker title="Model seçin"/);
+  assert.match(appSource, /ListingInlinePicker searchable title="Marka seçin"/);
+  assert.match(appSource, /ListingInlinePicker key=\{values.brand\} searchable title="Model seçin"/);
 });
 
 test('active Premium/VIP/boost promotions sort separately and expired promotions fall back', () => {
@@ -374,4 +374,41 @@ test('combined catalog preserves actual accessory source and exact scope',async(
  assert.equal(calls[0][0],'austa_public_parts_listing_page');
  assert.equal(calls[0][1].p_filters.catalog_scope,'accessories');
  assert.equal(result.items[0]._category,'accessories');
+});
+
+test('new listings progressively reveal the original category questions, keeping preview and editing', () => {
+  assert.match(appSource,/questionFields=fields\.filter/);
+  assert.match(appSource,/questionFields\.filter\(\(\[field\]\)=>visibleQuestion\(field\)\)/);
+  assert.match(appSource,/questionKeys=\[\.\.\.questionFields/);
+  assert.match(appSource,/publicQuestions\(key\)\.map/);
+  assert.match(appSource,/questionKeys\[index\]===field\?index\+1:index/);
+  assert.match(appSource,/questionsComplete=Boolean\(draftId\)\|\|revealAll/);
+  assert.match(appSource,/formStep===2&&/);
+});
+
+test('every active category keeps every original question reachable in the progressive flow', () => {
+  function load(file) {
+    const mod={exports:{}};
+    vm.runInNewContext(ts.transpile(read(file),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),{exports:mod.exports,module:mod,require:name=>JSON.parse(read(name.replace('../','src/')))});
+    return mod.exports;
+  }
+  const fieldCode=appSource.slice(appSource.indexOf(' const commonFields:'),appSource.indexOf(' const questionsComplete='));
+  const required=appSource.match(/const required:Record<string,string\[\]>=\{[^;]+;/)[0];
+  const helpers={...load('src/lib/listing-public-answers.ts'),...load('src/lib/listing-equipment.ts')};
+  const js=ts.transpile(required+fieldCode+';result={fields,questionKeys,visibleQuestion,required};',{target:ts.ScriptTarget.ES2022});
+  for(const category of CATEGORIES) {
+    const scope={category,key:category.key,draftId:'',revealAll:false,questionIndex:0,result:null,...helpers};
+    vm.createContext(scope);vm.runInContext(js,scope);
+    const {fields,questionKeys,visibleQuestion,required}=scope.result;
+    assert.ok(questionKeys.length>0,category.key);
+    assert.equal(new Set(questionKeys).size,questionKeys.length,category.key);
+    for(const [field] of fields)assert.ok(questionKeys.includes(field),category.key+': '+field);
+    for(const field of required[category.key])assert.ok(questionKeys.includes(field),category.key+': required '+field);
+    for(let step=0;step<questionKeys.length;step++){
+      scope.questionIndex=step;
+      assert.deepEqual(Array.from(questionKeys.filter(visibleQuestion)),Array.from(questionKeys.slice(0,step+1)),category.key);
+    }
+    scope.draftId='existing';
+    assert.equal(questionKeys.filter(visibleQuestion).length,questionKeys.length);
+  }
 });

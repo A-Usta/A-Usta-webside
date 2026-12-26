@@ -1,4 +1,5 @@
 import { File, Paths } from 'expo-file-system';
+import { Image as ExpoImage } from 'expo-image';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { withListingTimeout } from './listing-request';
@@ -80,6 +81,29 @@ function hasValidMediaSignature(bytes: Uint8Array, mimeType: string): boolean {
   return false;
 }
 
+/** Read back the exact authenticated Storage object; never verify merely a local preview. */
+async function verifyStoredImage(client: SupabaseClient, bucket: string, path: string, descriptor: ListingMediaDescriptor, expected: Uint8Array) {
+  const cached = new File(Paths.cache, `austa-verify-${Date.now()}-${Math.random().toString(36).slice(2)}.${descriptor.extension}`);
+  let reason = 'Şəkil Supabase yaddaşından yenidən oxuna bilmədi. İnterneti yoxlayıb təkrar cəhd edin.';
+  const cleanup = async () => { try { if (cached.exists) await cached.delete(); } catch { /* cache cleanup only */ } };
+  try {
+    const signed = await withListingTimeout(client.storage.from(bucket).createSignedUrl(path, 120), 20_000);
+    if (signed.error || !signed.data?.signedUrl) throw new Error('storage read denied');
+    const file = await withListingTimeout(File.downloadFileAsync(signed.data.signedUrl, cached), 60_000, cleanup);
+    if (!file.exists) throw new Error('storage object missing');
+    reason = 'Serverdə saxlanmış şəklin ölçüsü və ya məzmunu seçdiyiniz faylla uyğun gəlmir. Şəkli yenidən seçin.';
+    if (file.size !== expected.length) throw new Error('storage image size mismatch');
+    const actual = await withListingTimeout(file.bytes(), 20_000);
+    if (actual.length !== expected.length || !hasValidMediaSignature(actual, descriptor.mimeType) || actual.some((byte,i)=>byte!==expected[i])) throw new Error('storage image bytes mismatch');
+    reason = 'Serverdə saxlanmış şəkil açıla bilmir və ya zədələnib. Başqa şəkil seçin.';
+    const decoded = await withListingTimeout(ExpoImage.loadAsync(file.uri,{maxWidth:1024,maxHeight:1024}), 30_000, image=>image.release());
+    try { if (!(decoded.width>0 && decoded.height>0)) throw new Error('invalid decoded dimensions'); }
+    finally { decoded.release(); }
+  } catch {
+    throw Object.assign(new Error('Elan dərc olunmadı. '+reason), {code:'PUBLISH_IMAGE_INVALID'});
+  } finally { await cleanup(); }
+}
+
 /** Upload byte data directly. React Native fetch(URI).blob() is unreliable for Android content:// camera assets. */
 export async function uploadListingMedia(
   client: SupabaseClient,
@@ -104,6 +128,10 @@ export async function uploadListingMedia(
     if (result.data?.path && !result.error) await client.storage.from(bucket).remove([path]);
   });
   if (error) throw error;
-  if (!data?.path) throw new Error('Media serverdə saxlandığı təsdiqlənmədi. Təkrar cəhd edin.');
+  if (data?.path !== path) throw new Error('Media serverdə saxlandığı təsdiqlənmədi. Təkrar cəhd edin.');
+  if (descriptor.mediaType === 'image') {
+    onProgress?.('Şəkil serverdə yoxlanılır…');
+    await verifyStoredImage(client,bucket,path,descriptor,bytes);
+  }
   return descriptor;
 }
