@@ -16,8 +16,10 @@ const reviewedV436Scripts=Object.freeze({
   'austa-real-provider-service-flow':'2794e43edcc5b033c40799559bda4f9914056d15e9f2dd9c7bcef497ee615f57',
   'austa-real-customer-service-orders':'0eba8b572a463d4be738a8d25f9e1203a5a6853f00d164ce74d7da2497efa567'
 });
+const reviewedV450Scripts=Object.freeze({'austa-v55-protected-service-forms':'59f472bbbad6ae4c2e223baf067f56da81e57d2550adff2939ac58cd8bc31eda'});
 const isReviewedScript=(scriptId,hash,expected)=>hash===expected||
-  (Object.hasOwn(reviewedV436Scripts,scriptId)&&hash===reviewedV436Scripts[scriptId]);
+  (Object.hasOwn(reviewedV436Scripts,scriptId)&&hash===reviewedV436Scripts[scriptId])||
+  (Object.hasOwn(reviewedV450Scripts,scriptId)&&hash===reviewedV450Scripts[scriptId]);
 exports.normalizeReviewedServiceUi=source=>{
   const baseline=cp.execFileSync('git',['show',`${predecessor}:index.html`],{cwd:root,encoding:'utf8',maxBuffer:6e6});
   for(const [scriptId,expected] of Object.entries(reviewedScripts)){

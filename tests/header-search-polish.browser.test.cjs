@@ -63,8 +63,27 @@ test('V4.48 Moto type counts use public active rows and type is not duplicated i
   assert.equal(await p.locator('#austaCategoryFilters [name=moto_type]').count(),0);
   assert.equal(await p.locator('.acf-chips').textContent(),'');
   assert.equal(await p.locator('.v447-category-tabs canvas').count(),6);
+  const [panel,results]=await Promise.all([p.locator('.acf-panel').boundingBox(),p.locator('.acf-results').boundingBox()]);
+  assert.ok(panel.x+panel.width<=results.x,'Moto sidebar is left of results');
+  assert.ok(await p.locator('[name=model]').evaluate(e=>e.getBoundingClientRect().top>document.querySelector('[name=brand]').getBoundingClientRect().bottom),'Moto filters are vertically stacked');
   await p.getByRole('button',{name:'Skuter (0)'}).click();
   assert.deepEqual(await p.evaluate(()=>applied.at(-1)),{moto_type:'Skuter'});
   assert.equal(await p.evaluate(()=>countQueries.every(q=>q.table==='austa_public_listing_feed'&&q.options.count==='exact'&&q.filters.some(([k,v])=>k==='status'&&v==='active'))),true);
+ }finally{await b.close();}
+});
+
+test('V4.50 parts scope stays in tabs but not duplicated in filter controls',async()=>{
+ const b=await chromium.launch();try{
+  const p=await b.newPage();
+  await p.setContent('<main id="austaV151CategoryPage"><button id="austaV151CategoryBack">Geri</button><header class="austa-v151-category-header"><h1 id="austaV151CategoryTitle">Hissələr</h1></header><div id="austaV151CategoryGrid"><button data-acf-empty-clear>Filtrləri təmizlə</button></div><div id="austaV151Pagination"></div></main>');
+  await p.addStyleTag({content:read('assets/marketplace/category-filters.css')});
+  await p.addScriptTag({content:read('assets/marketplace/category-filters.js')});
+  await p.evaluate(()=>{window.applied=[];AUSTA_CATEGORY_FILTERS.mount(document.querySelector('main'),'parts',{catalog_scope:'accessories'},f=>applied.push(f));});
+  assert.equal(await p.locator('[name=catalog_scope]').count(),0);
+  assert.equal(await p.locator('[data-acf-reset],[data-acf-clear]').count(),0);
+  assert.equal(await p.locator('[data-acf-empty-clear]').isVisible(),false);
+  await p.locator('[name=title]').fill('Far');
+  await p.locator('.acf-actions [type=submit]').click();
+  assert.deepEqual(await p.evaluate(()=>applied.at(-1)),{catalog_scope:'accessories',title:'Far'});
  }finally{await b.close();}
 });

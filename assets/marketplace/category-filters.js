@@ -79,7 +79,7 @@ function fieldHtml(field,filters,prefix){
  if(field.kind==='choice')return `<label for="${id}">${esc(field.label)}</label><select id="${id}" name="${field.key}"><option value="">Hamısı</option>${values(field).map(([value,label])=>`<option value="${esc(value)}" ${String(filters[field.key])===String(value)?'selected':''}>${esc(label)}</option>`).join('')}</select>`;
  return `<label for="${id}">${esc(field.label)}</label><input id="${id}" name="${field.key}" type="text" maxlength="150" value="${esc(filters[field.key])}" ${field.key==='model'?'list="'+homeModelList(prefix)+'"':''}>`;
 }
-function chipsHtml(def,filters){
+function chipsHtml(def,filters,allowReset=true){
  if(!def)return '';
  return def.fields.map(field=>{
   const keys=field.kind==='range'?[field.key+'_min',field.key+'_max']:[field.key];
@@ -87,7 +87,7 @@ function chipsHtml(def,filters){
   let value=field.kind==='range'?(filters[keys[0]]??'…')+'–'+(filters[keys[1]]??'…'):filters[field.key];
   if(field.kind==='choice')value=values(field).find(([key])=>String(key)===String(value))?.[1]||value;
   return `<button type="button" data-acf-chip="${esc(field.key)}" aria-label="${esc(field.label)} filtrini sil">${esc(field.label)}: ${esc(value)} <span aria-hidden="true">×</span></button>`;
- }).join('')+(Object.keys(filters).length?'<button type="button" data-acf-reset>Filtrləri təmizlə</button>':'');
+ }).join('')+(allowReset&&Object.keys(filters).length?'<button type="button" data-acf-reset>Filtrləri təmizlə</button>':'');
 }
 // Original compact vehicle pictograms; canvas avoids remote icon dependencies.
 function motoIcon(value){
@@ -126,7 +126,7 @@ function mount(page,type,filters,onApply){
  if(state.type!==type){page.classList.remove('acf-filters-open');state.toggle.setAttribute('aria-expanded','false');}state.type=type;
  state.filters={...filters};state.onApply=onApply;page.dataset.v448Category=type;
  if(!home){const title=page.querySelector('#austaV151CategoryTitle');if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}
- const visibleFilters={...filters};if(type==='moto')delete visibleFilters.moto_type;state.chips.innerHTML=chipsHtml(def,visibleFilters);
+ const visibleFilters={...filters};if(type==='moto')delete visibleFilters.moto_type;if(type==='parts')delete visibleFilters.catalog_scope;state.chips.innerHTML=chipsHtml(def,visibleFilters,type!=='parts');
  if(!home){
   let tabs=page.querySelector('.v447-category-tabs');
   if(!tabs){tabs=document.createElement('div');tabs.className='v447-category-tabs';state.chips.before(tabs);}
@@ -138,13 +138,13 @@ function mount(page,type,filters,onApply){
  state.panel.hidden=!def;state.toggle.hidden=!def;state.layout.classList.toggle('acf-with-filters',Boolean(def));state.count.textContent='Elanlar yüklənir…';
  if(!def)return;
  state.toggle.textContent='Filtrlər · '+Object.keys(filters).length;
- state.panel.innerHTML=`<form>${def.fields.filter(f=>type!=='moto'||f.key!=='moto_type').map(f=>type==='moto'?'<div class="v448-moto-field '+(f.kind==='range'?'v448-moto-range':'')+'">'+fieldHtml(f,filters,prefix)+'</div>':fieldHtml(f,filters,prefix)).join('')}<datalist id="${homeModelList(prefix)}"></datalist><p class="acf-error" role="alert"></p><div class="acf-actions"><button type="submit">Tətbiq et</button><button type="button" data-acf-clear>Filtrləri təmizlə</button></div></form>`;
+ state.panel.innerHTML=`<form>${def.fields.filter(f=>!(type==='moto'&&f.key==='moto_type')&&!(type==='parts'&&f.key==='catalog_scope')).map(f=>type==='moto'?'<div class="v448-moto-field '+(f.kind==='range'?'v448-moto-range':'')+'">'+fieldHtml(f,filters,prefix)+'</div>':fieldHtml(f,filters,prefix)).join('')}<datalist id="${homeModelList(prefix)}"></datalist><p class="acf-error" role="alert"></p><div class="acf-actions"><button type="submit">Tətbiq et</button>${type==='parts'?'':'<button type="button" data-acf-clear>Filtrləri təmizlə</button>'}</div></form>`;
  const form=state.panel.querySelector('form');
  const models=()=>{const brand=form.elements.namedItem('brand')?.value;form.querySelector('datalist').innerHTML=(window.AUSTA_VEHICLE_CATALOG?.models[brand]||[]).map(model=>`<option value="${esc(model)}"></option>`).join('');};models();
  form.elements.namedItem('brand')?.addEventListener('change',()=>{const model=form.elements.namedItem('model');if(model)model.value='';models();});
  const navigate=next=>{page.classList.remove('acf-filters-open');state.toggle.setAttribute('aria-expanded','false');state.toggle.focus({preventScroll:true});onApply(next);};
- form.addEventListener('submit',event=>{event.preventDefault();try{navigate(normalize(type,{...(type==='moto'&&state.filters.moto_type?{moto_type:state.filters.moto_type}:{}),...Object.fromEntries(new FormData(form))}));}catch(error){form.querySelector('.acf-error').textContent=error.message;}});
- form.querySelector('[data-acf-clear]').addEventListener('click',()=>navigate(type==='moto'&&state.filters.moto_type?{moto_type:state.filters.moto_type}:{}));
+ form.addEventListener('submit',event=>{event.preventDefault();try{navigate(normalize(type,{...(type==='moto'&&state.filters.moto_type?{moto_type:state.filters.moto_type}:type==='parts'&&state.filters.catalog_scope?{catalog_scope:state.filters.catalog_scope}:{}),...Object.fromEntries(new FormData(form))}));}catch(error){form.querySelector('.acf-error').textContent=error.message;}});
+ form.querySelector('[data-acf-clear]')?.addEventListener('click',()=>navigate(type==='moto'&&state.filters.moto_type?{moto_type:state.filters.moto_type}:{}));
 }
 function result(page,total){const state=states.get(page);if(state){state.count.textContent=Number(total)+' elan';const title=page.querySelector('#austaV151CategoryTitle');if(title){if(title.textContent!=='PREMİUM ELANLAR')state.crumb.textContent=title.textContent;title.textContent='PREMİUM ELANLAR';}}}
 function error(page){const state=states.get(page);if(state)state.count.textContent='Elanları yükləmək mümkün olmadı.';}

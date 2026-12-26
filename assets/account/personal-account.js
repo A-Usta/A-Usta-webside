@@ -274,8 +274,18 @@ async function bind(root){
  const historyFields='id,customer_id,owner_id,listing_id,vehicle_name,pickup_at,return_at,pickup_address,return_address,daily_price,total_price,deposit_amount,currency,status,customer_note,owner_note,created_at';
  const assertSession=async()=>{const a=await client.auth.getUser();if(a.error||a.data?.user?.id!==actor.id)throw {code:'42501'};};
  const rpc=async(name,args)=>{await assertSession();return checked(client.rpc(name,args));};
- let loadSeq=0;
- async function render(){
+ let loadSeq=0,dirty=false,refreshing=false,writing=0,lastSnapshot=null;
+ // Do not discard an unfinished reservation or inspection during a remote update.
+ host.addEventListener('input',()=>{dirty=true;});host.addEventListener('change',()=>{dirty=true;});
+ const snapshotFields='id,status,updated_at,rental_inspections(id,stage,rental_signoffs(id,accepted,signed_at),rental_evidence(id),rental_damage_reports(id))';
+ const stable=v=>Array.isArray(v)?v.map(stable).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
+ async function snapshot(){
+  await assertSession();
+  const rows=await checked(client.from('rental_bookings').select(snapshotFields).or(`customer_id.eq.${actor.id},owner_id.eq.${actor.id}`).order('created_at',{ascending:false}).limit(100));
+  if(focusBooking&&!rows.some(x=>x.id===focusBooking)){const focused=await checked(client.from('rental_bookings').select(snapshotFields).eq('id',focusBooking).maybeSingle());if(focused)rows.push(focused);}
+  return JSON.stringify(stable(rows));
+ }
+ async function render(background=false){
   const sequence=++loadSeq;
   const [listings,history,focused]=await Promise.all([
    checked(client.from('rental_listings').select(selectFields).eq('status','active').order('daily_price').limit(100)).catch(()=>null),
@@ -283,9 +293,10 @@ async function bind(root){
    focusBooking?checked(client.from('rental_bookings').select(historyFields).eq('id',focusBooking).maybeSingle()):Promise.resolve(null)
   ]);
   const selectedListing=focusListing?await checked(client.from('rental_listings').select(selectFields).eq('listing_id',focusListing).eq('status','active').maybeSingle()).catch(()=>null):null;
-  if(sequence!==loadSeq||!host.isConnected)return;
+  if(sequence!==loadSeq||!host.isConnected||(background&&(dirty||writing)))return false;
+  dirty=false;
   const bookings=focused?[focused,...(history||[]).filter(x=>x.id!==focused.id)]:history||[];
-  host.replaceChildren(actionButton('Yenilə',()=>safeRender(),true));
+  host.replaceChildren(actionButton('Yenilə',()=>{if(!dirty||confirm('Saxlanmamış məlumatlar silinə bilər. Yeniləyək?'))void safeRender();},true));const syncNote=textNode('p','');syncNote.setAttribute('role','status');syncNote.dataset.rentalSyncNote='';host.append(syncNote);
   const form=document.createElement('form');form.className='austa-v39-card full';form.append(textNode('h3','Avtomobil icarəsi üçün müraciət'));
   const listingLabel=textNode('label','Avtomobil');listingLabel.className='austa-v39-rental-field';const listingSelect=document.createElement('select');listingSelect.required=true;const initial=textNode('option','Avtomobil seçin');initial.value='';listingSelect.append(initial);
   const candidates=focusListing?(selectedListing?[selectedListing]:[]):listings||[];
@@ -295,10 +306,10 @@ async function bind(root){
   const pickup=field('Götürülmə vaxtı','datetime-local','pickup'),ret=field('Qaytarılma vaxtı','datetime-local','return'),pickupAddress=field('Götürülmə ünvanı','text','pickup_address'),returnAddress=field('Qaytarılma ünvanı','text','return_address'),note=field('Qeyd','text','customer_note',false);
   form.append(pickup.label,ret.label,pickupAddress.label,returnAddress.label,note.label);
   const submit=textNode('button','Rezervasiya göndər');submit.type='submit';submit.className='austa-v39-btn primary';submit.disabled=Boolean(focusListing&&!listingSelect.value);const result=textNode('p','');result.setAttribute('role','status');form.append(submit,result);
-  form.onsubmit=async event=>{event.preventDefault();submit.disabled=true;try{const from=new Date(pickup.input.value),to=new Date(ret.input.value);if(!listingSelect.value||!Number.isFinite(+from)||!Number.isFinite(+to)||to<=from||from<=new Date()){result.textContent='Avtomobili və gələcək götürülmə/qaytarılma vaxtlarını yoxlayın.';return;}
+  form.onsubmit=async event=>{event.preventDefault();submit.disabled=true;writing++;try{const from=new Date(pickup.input.value),to=new Date(ret.input.value);if(!listingSelect.value||!Number.isFinite(+from)||!Number.isFinite(+to)||to<=from||from<=new Date()){result.textContent='Avtomobili və gələcək götürülmə/qaytarılma vaxtlarını yoxlayın.';return;}
    const saved=await rpc('austa_rental_create_booking',{p_listing_id:listingSelect.value,p_pickup_at:from.toISOString(),p_return_at:to.toISOString(),p_pickup_address:pickupAddress.input.value.trim(),p_return_address:returnAddress.input.value.trim(),p_customer_note:note.input.value.trim()});
    focusBooking=saved?.id||saved?.[0]?.id||null;focusListing=null;const url=new URL(location.href);url.searchParams.delete('rental_listing');if(focusBooking)url.searchParams.set('rental_booking',focusBooking);historyReplace(url);await render();
-  }catch(e){result.textContent=rentalError(e);}finally{submit.disabled=false;}};
+  }catch(e){result.textContent=rentalError(e);}finally{submit.disabled=false;writing--;}};
   host.append(form);
   if(!bookings.length){host.append(textNode('p','Rezervasiya tarixçəsi boşdur.'));return;}
   const list=document.createElement('div');list.className='austa-v39-list';host.append(list);
@@ -307,7 +318,7 @@ async function bind(root){
    const card=document.createElement('article');card.className='austa-v39-listing';const owner=b.owner_id===actor.id;card.append(textNode('h3',`${b.vehicle_name||'Avtomobil'} · ${labels[b.status]||b.status}`),textNode('p',owner?'Gələn rezervasiya':'Rezervasiyam'),textNode('p',`${new Date(b.pickup_at).toLocaleString('az-AZ')} — ${new Date(b.return_at).toLocaleString('az-AZ')}`),textNode('p',`Gündəlik ${b.daily_price} ${b.currency||''} · Cəmi ${b.total_price} ${b.currency||''} · Depozit ${b.deposit_amount||0} ${b.currency||''}`),textNode('p',`Götürülmə: ${b.pickup_address} · Qaytarılma: ${b.return_address}`));
    if(b.customer_note)card.append(textNode('p','Müştəri qeydi: '+b.customer_note));if(b.owner_note)card.append(textNode('p','Sahibin qeydi: '+b.owner_note));
    const actions=document.createElement('div');actions.className='austa-v39-actions';card.append(actions);list.append(card);
-   const act=async(action)=>{if(!confirm(action==='confirm'?'Rezervasiyanı təsdiqləyirsiniz?':'Rezervasiyanı ləğv edirsiniz?'))return;try{await rpc('austa_rental_booking_action',{p_booking_id:b.id,p_action:action,p_owner_note:''});await render();}catch(e){alert(rentalError(e));}};
+   const act=async(action)=>{if(!confirm(action==='confirm'?'Rezervasiyanı təsdiqləyirsiniz?':'Rezervasiyanı ləğv edirsiniz?'))return;writing++;try{await rpc('austa_rental_booking_action',{p_booking_id:b.id,p_action:action,p_owner_note:''});await render();}catch(e){alert(rentalError(e));}finally{writing--;}};
    if(owner&&b.status==='pending')actions.append(actionButton('Təsdiqlə',()=>act('confirm')),actionButton('İmtina et',()=>act('decline'),true));
    if(['pending','confirmed'].includes(b.status))actions.append(actionButton('Ləğv et',()=>act('cancel'),true));
    const current=b.status==='confirmed'?'pickup':b.status==='active'?'return':null;
@@ -336,22 +347,35 @@ async function bind(root){
      const fields=requiredPhotos.filter(k=>!evidence.some(x=>x.view_label===k)).map(key=>{const f=field(photoLabels[key]+' şəkli','file',key);f.input.multiple=false;f.input.setAttribute('capture','environment');capture.append(f.label);return {key,...f};});
      const damage=field('Zədə təsviri (istəyə görə)','text','damage',false),damagePhoto=field('Zədənin şəkli (istəyə görə)','file','damage_photo',false);damagePhoto.input.multiple=false;damagePhoto.input.setAttribute('capture','environment');const newDamage=document.createElement('label'),newCheck=document.createElement('input');newCheck.type='checkbox';newDamage.append(newCheck,document.createTextNode(' Yeni zədədir'));capture.append(damage.label,damagePhoto.label,newDamage);
      const send=textNode('button','Yoxlamanı və şəkilləri saxla');send.type='submit';send.className='austa-v39-btn primary';const progress=textNode('p','');progress.setAttribute('role','status');capture.append(send,progress);panel.append(capture);
-     capture.onsubmit=async event=>{event.preventDefault();send.disabled=true;try{
+     capture.onsubmit=async event=>{event.preventDefault();send.disabled=true;writing++;try{
       const data=inspection||await rpc('austa_rental_get_or_create_inspection',{p_booking_id:b.id,p_stage:stage,p_mileage_km:Number(mileage.input.value),p_fuel_level_percent:Number(fuel.input.value),p_notes:notes.input.value.trim()});const id=data?.id||data?.[0]?.id;if(!id)throw Error();
       for(const f of fields){const file=f.input.files?.[0];if(!file||file.size>10485760||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error();const path=`${b.id}/${id}/${actor.id}/${crypto.randomUUID()}-${f.key}`;await assertSession();await checked(client.storage.from('rental-evidence').upload(path,file,{upsert:false,contentType:file.type}));await rpc('austa_rental_register_evidence',{p_booking_id:b.id,p_inspection_id:id,p_storage_path:path,p_view_label:f.key,p_description:''});}
       if(damage.input.value.trim()){const file=damagePhoto.input.files?.[0];if(file){if(file.size>10485760||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error();const path=`${b.id}/${id}/${actor.id}/${crypto.randomUUID()}-damage`;await assertSession();await checked(client.storage.from('rental-evidence').upload(path,file,{upsert:false,contentType:file.type}));await rpc('austa_rental_register_evidence',{p_booking_id:b.id,p_inspection_id:id,p_storage_path:path,p_view_label:'damage',p_description:damage.input.value.trim()});}await rpc('austa_rental_add_damage',{p_booking_id:b.id,p_inspection_id:id,p_view_label:'other',p_description:damage.input.value.trim(),p_is_new_damage:newCheck.checked});}
       await render();
-     }catch(e){progress.textContent=rentalError(e)+' Saxlanmış şəkilləri görmək üçün Yenilə düyməsinə basın.';}finally{send.disabled=false;}};
+     }catch(e){progress.textContent=rentalError(e)+' Saxlanmış şəkilləri görmək üçün Yenilə düyməsinə basın.';}finally{send.disabled=false;writing--;}};
     }
     if(!complete){panel.append(textNode('p',owner?'Bütün beş şəkil yüklənəndən sonra təsdiq mümkün olacaq.':'Avtomobil sahibinin təhvil-təslim şəkilləri gözlənilir.'));continue;}
-    const signAction=async accepted=>{const comment=accepted?'':prompt('Razı olmama səbəbi:');if(comment===null||(!accepted&&!comment.trim()))return;try{await rpc('austa_rental_signoff',{p_inspection_id:inspection.id,p_accepted:accepted,p_comment:comment});await render();}catch(e){alert(rentalError(e));}};
+    const signAction=async accepted=>{const comment=accepted?'':prompt('Razı olmama səbəbi:');if(comment===null||(!accepted&&!comment.trim()))return;writing++;try{await rpc('austa_rental_signoff',{p_inspection_id:inspection.id,p_accepted:accepted,p_comment:comment});await render();}catch(e){alert(rentalError(e));}finally{writing--;}};
     panel.append(actionButton('Yoxlamanı təsdiqlə',()=>signAction(true)),actionButton('Razı deyiləm',()=>signAction(false),true));
    }
   }
  }
  function historyReplace(url){window.history.replaceState(window.history.state,'',url.href);}
  async function safeRender(){try{await render();}catch(e){message(host,rentalError(e),true);host.append(actionButton('Yenidən yoxla',()=>safeRender(),true));}}
+ try{lastSnapshot=await snapshot();}catch{}
  await safeRender();
+ const timer=setInterval(async()=>{
+  if(!host.isConnected){clearInterval(timer);return;}
+  if(document.hidden||refreshing||writing)return;
+  refreshing=true;
+  try{
+   const next=await snapshot();
+   if(next!==lastSnapshot&&!writing&&host.isConnected){
+    if(dirty){const note=host.querySelector('[data-rental-sync-note]');if(note)note.textContent='Rezervasiya yenilənib. Daxil etdiyiniz məlumatı saxlayın, sonra Yenilə düyməsinə basın.';}
+    else if(await render(true)!==false)lastSnapshot=next;
+   }
+  }catch{/* Keep the last readable reservation and allow manual refresh. */}finally{refreshing=false;}
+ },15000);
 }
 window.AUSTA_RENTAL_ACCOUNT=Object.freeze({page,bind});
 })();
