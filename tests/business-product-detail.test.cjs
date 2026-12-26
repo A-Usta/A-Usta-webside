@@ -29,9 +29,10 @@ function setup(profile, rows=[], error=null){
  seller.append(name);side.append(price,seller,message);main.append(title,gallery,similar);page.append(main,side);
  const query={select(){return this},eq(key,val){filters.push([key,val]);return this},order(){return this},limit(){return Promise.resolve({data:rows,error,count:rows.length})}};
  const filters=[],rendered=[],opened=[];
- const context={window:{AUSTA_SUPABASE:{rpc:async(name)=>name==='austa_get_public_business_cabinet'?{data:profile?[profile]:[]}:{data:[]},from:()=>query},AUSTA_LISTING_CARDS:{content:()=>({title:'Məhsul'}),render:(_,row)=>{rendered.push(row.id);return row.id}},AUSTA_SELLER_PAGE:{hydrateCards:async()=>{},open:(...args)=>opened.push(args)},AUSTA_LISTING_DETAIL:{close:()=>{}}},document:{createElement:tag=>new El(tag)},actionButton:(title,attrs)=>new El('button',attrs.class,title)};
+ const context={window:{AUSTA_SUPABASE:{auth:{getSession:async()=>({data:{session:{user:{id:'customer'}}}})},rpc:async(name)=>name==='austa_get_public_business_cabinet'?{data:profile?[profile]:[]}:{data:[]},from:()=>query},AUSTA_LISTING_CARDS:{content:()=>({title:'Məhsul'}),render:(_,row)=>{rendered.push(row.id);return row.id}},AUSTA_SELLER_PAGE:{hydrateCards:async()=>{},open:(...args)=>opened.push(args)},AUSTA_LISTING_DETAIL:{close:()=>{}}},document:{createElement:tag=>new El(tag)},actionButton:(title,attrs)=>{const b=new El('button',attrs.class,title);for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);return b;}};
+ const rental=vm.runInNewContext(js.slice(js.indexOf('async function installRentalBooking('),js.indexOf('function installSellerChat('))+';installRentalBooking',context);
  const methods=vm.runInNewContext(js.slice(js.indexOf('const businessCategories='),js.indexOf('async function enhance(page)'))+';({productOnlySpecs,installBusinessPanel})',context);
- return {page,main,side,title,message,filters,rendered,opened,...methods,c:{source:'vehicle',valid:()=>true}};
+ return {page,main,side,title,message,filters,rendered,opened,...methods,installRentalBooking:rental,c:{source:'vehicle',valid:()=>true}};
 }
 function spec(root,label,value){const section=new El('section','austa-final-info-section'),grid=new El('div','austa-v36-spec-table'),row=new El('div','austa-v36-spec-row'),cell=new El('dl','austa-v36-spec');cell.append(new El('dt','',label),new El('dd','',value));row.append(cell);grid.append(row);section.append(grid);root.append(section);return cell;}
 test('business offers retain product specifications but remove company dossiers; ordinary offers stay unchanged',()=>{
@@ -64,4 +65,19 @@ test('mobile contract separates product facts and verified seller listings',()=>
  assert.match(mobile,/companyDetailKeys=new Set\(\['company_name','legal_name','tax_id'/);
  assert.match(mobile,/row\.status==='active'&&row\.seller_profile_id===found\.seller_profile_id/);
  assert.match(mobile,/Salonun digər elanları/);assert.match(mobile,/!isBusinessProfile&&<><Section title="Oxşar elanlar"/);
+});
+
+test('V4.50 rental booking follows message, and company link and related offers stay rental-only',async()=>{
+ const row=(id,category,seller_profile_id='seller')=>({id,source:'vehicle',category,status:'active',payload:{seller_profile_id}});
+ const f=setup({id:'seller',display_name:'A-USTA rental',business_type:'dealer',sector:'rent'},[row('current','rent'),row('next','rent'),row('sale','cars'),row('foreign','rent','other')]);
+ const item={id:'current',seller_profile_id:'seller',owner_id:'owner',listing_type:'rent',status:'active'};
+ await f.installRentalBooking(f.page,item,f.c,{isOwner:false});
+ const booking=f.side.querySelector('[data-rental-booking]');
+ assert.ok(booking);assert.equal(f.side.children[f.side.children.indexOf(f.message)+1],booking);
+ await f.installBusinessPanel(f.page,item,f.c);
+ const company=f.side.querySelector('.austa-v438-company');
+ assert.equal(f.side.children[f.side.children.indexOf(booking)+1],company);
+ assert.equal(company.querySelector('button').textContent,'İcarə şirkətinə keç');
+ assert.deepEqual(f.filters,[['payload->>seller_profile_id','seller'],['status','active'],['category','rent']]);
+ assert.deepEqual(f.rendered,['next']);company.querySelector('button').click();assert.deepEqual(f.opened,[['seller','rent']]);
 });

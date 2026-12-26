@@ -32,7 +32,7 @@ test('V4.1 keeps the website advertisement untouched and removes the mobile TOP 
   assert.match(marketplace, /Sizin üçün videolar/);
 });
 
-test('all category filters collapse, retain values, and expose apply/reset', () => {
+test('category filters collapse, retain values, and expose apply/reset except parts', () => {
   assert.match(marketplace, /accessibilityState=\{\{expanded:filtersOpen\}\}/);
   assert.match(marketplace, /setFiltersOpen\(value=>!value\)/);
   assert.match(marketplace, /setFiltersOpen\(false\);setLoading\(true\);/);
@@ -43,7 +43,10 @@ test('all category filters collapse, retain values, and expose apply/reset', () 
   assert.match(marketplace, /setDraftByCategory/);
   assert.match(marketplace, /setAppliedByCategory\(current=>\(\{\.\.\.current,\[category\.key\]:\{\}\}\)\)/);
   assert.match(marketplace, /category\.source==='vehicle'&&field\.key==='brand'\?\{model:''\}/);
-  assert.match(marketplace, /contentContainerStyle=\{\{paddingTop:56\+insets\.top,paddingBottom:160\}\}/);
+  assert.match(marketplace, /contentContainerStyle=\{\{paddingTop:56\+insets\.top,paddingBottom:item\._category==='rent'\?220:160\}\}/);
+  assert.match(marketplace, /category\.key!=='parts'&&<Pressable onPress=\{\(\)=>\{updateFilterDraft\(\{\}\)/);
+  assert.match(marketplace, /!\(category\.key==='parts'&&field\.key==='catalog_scope'\)/);
+  assert.match(marketplace, /style=\{category\.key==='moto'\?\{gap:8\}:styles\.row\}/);
   assert.match(marketplace, /half:\{flex:1,minWidth:120\}/);
 });
 test('client auth uses secure storage and contains no privileged credential', () => {

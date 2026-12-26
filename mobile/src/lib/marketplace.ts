@@ -446,10 +446,10 @@ export async function readOwnedVehicleVin(client:SupabaseClient,id:string):Promi
 }
 
 /** Public, verified seller profile listings only; respects each category's existing read policy. */
-export async function listSellerProfileListings(client: SupabaseClient, sellerProfileId: string): Promise<Listing[]> {
-  const results = await Promise.all(CATEGORIES.map(async category => {
+export async function listSellerProfileListings(client: SupabaseClient, sellerProfileId: string, scope?: CategoryKey): Promise<Listing[]> {
+  const results = await Promise.all(CATEGORIES.filter(category=>!scope||category.key===scope).map(async category => {
     const { data, error } = await client.from('austa_public_listing_feed').select('*').eq('category',category.key)
-      .eq('payload->>seller_profile_id', sellerProfileId).order('sort_bucket',{ascending:true})
+      .eq('payload->>seller_profile_id', sellerProfileId).eq('status','active').order('sort_bucket',{ascending:true})
       .order('sort_at',{ascending:false}).order('source',{ascending:true}).order('id',{ascending:false}).limit(12);
     if (error) return [] as Listing[];
     return Promise.all((data||[]).map((row:Record<string,any>)=>attachMedia(client,category,feedPayload(row,category.key))));

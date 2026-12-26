@@ -28,6 +28,11 @@ function normalizeHistoricalServicePage(source){
     assert.equal(source.split(reviewedOrdersGuard).length,2,'one exact V4.22 account-orders routing guard');
     source=source.replace(reviewedOrdersGuard,'');
   }
+  const listingGuard="if(b.closest('#austaV153COverlay'))return;";
+  if(source.includes(listingGuard)){
+    assert.equal(source.split(listingGuard).length,2,'one exact V4.50 listing form routing guard');
+    source=source.replace(listingGuard,'');
+  }
   const clickStart=source.indexOf('function protectedClick(e)'),clickEnd=source.indexOf("\nwindow.addEventListener('click',protectedClick",clickStart);
   const clickBlock=source.slice(clickStart,clickEnd);
   assert.ok(clickStart>=0&&clickEnd>clickStart,'normalized protected click handler');
@@ -95,4 +100,13 @@ test('historical normalization allows exact hotfix only; removed dispatch is det
   const base=cp.execFileSync('git',['show','b36badbc5e4535975915bd0450435aa4fdb4b3d4:index.html'],{cwd:root,encoding:'utf8',maxBuffer:6e6});
   assert.equal(normalizeHistoricalServicePage(html),require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(base));
   assert.throws(()=>normalize(html.replace('const dispatchOutcome=await dispatchProtectedServiceOrder(backendResult.order.id);',"const dispatchOutcome='none';")),/exact P2.F1 protected-form scope/);
+});
+
+test('V4.50 repair condition stays in listing form while genuine service dispatch works',()=>{
+ const start=html.indexOf('function protectedClick(e)'),end=html.indexOf("\nwindow.addEventListener('click',protectedClick",start);
+ const calls=[];const sandbox={N:x=>String(x).toLowerCase(),route:x=>/təmir|usta çağır/i.test(x)?'repair':null,openProtected:name=>calls.push(name)};
+ vm.runInNewContext(html.slice(start,end),sandbox);
+ const click=(inside,text)=>{const b={closest:selector=>inside&&selector==='#austaV153COverlay'?b:null,matches:()=>false,textContent:text,dataset:{}};let prevented=false,stopped=false;sandbox.protectedClick({target:{closest:()=>b},preventDefault(){prevented=true;},stopImmediatePropagation(){stopped=true;}});return {prevented,stopped};};
+ assert.deepEqual(click(true,'Təmir olunub'),{prevented:false,stopped:false});assert.deepEqual(calls,[]);
+ assert.deepEqual(click(false,'Usta çağır'),{prevented:true,stopped:true});assert.deepEqual(calls,['repair']);
 });

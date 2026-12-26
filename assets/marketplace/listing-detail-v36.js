@@ -289,7 +289,7 @@ async function installRentalBooking(page,item,c,result){
  const button=actionButton('Sifariş et',{'class':'austa-v39-btn primary','data-rental-booking':''});
  button.style.cssText='width:100%;margin-top:10px;background:#d92d20;color:white;padding:13px;border:0;border-radius:8px;font-weight:700;cursor:pointer';
  button.onclick=()=>{const url=new URL(location.pathname,location.origin);url.searchParams.set('rental_listing',c.id);url.hash='account';location.assign(url.href);};
- const contact=side.querySelector('.austa-v4265-contact-content')||side;const promotion=contact.querySelector('.austa-v36-promotion-card');if(promotion)promotion.before(button);else contact.append(button);
+ const contact=side.querySelector('.austa-v4265-contact-content')||side;const promotion=contact.querySelector('.austa-v36-promotion-card'),message=contact.querySelector('.austa-final-message');if(message)message.after(button);else if(promotion)promotion.before(button);else contact.append(button);
 }
 function installSellerChat(page,item,c){
  const side=page.querySelector('.austa-final-side-card'),db=window.AUSTA_SUPABASE;
@@ -301,7 +301,7 @@ function installSellerChat(page,item,c){
    const buttons=[...page.querySelectorAll('.austa-final-message')];
    buttons.slice(1).forEach(node=>node.remove());
    const message=buttons[0],promotions=page.querySelector('.austa-v4265-promotions'),contact=side?.querySelector('.austa-v4265-contact-content');
-   if(message&&promotions&&contact){if(!contact.contains(message))contact.append(message);if(message.nextElementSibling!==promotions)message.after(promotions);}
+   if(message&&promotions&&contact){if(!contact.contains(message))contact.append(message);const rental=contact.querySelector('[data-rental-booking]');if(rental){if(message.nextElementSibling!==rental)message.after(rental);const company=contact.querySelector('.austa-v438-company');if(company&&rental.nextElementSibling!==company)rental.after(company);const tail=company||rental;if(tail.nextElementSibling!==promotions)tail.after(promotions);}else if(message.nextElementSibling!==promotions)message.after(promotions);}
   };
   dedupe();
   if(side&&!side.dataset.v426MessageDedup){
@@ -542,23 +542,23 @@ async function installBusinessPanel(page,item,c){
  const header=document.createElement('div');header.className='austa-v438-company-head';header.append(logo,title);
  const anchor=side.querySelector('.austa-v4264-seller')||name;
  if(anchor){anchor.after(header);anchor.hidden=true;anchor.style.display='none';}else side.prepend(header);
- const contact=side.querySelector('.austa-final-message')||side.querySelector('[data-austa-phone]')||header;contact.after(company);
+ const contact=side.querySelector('[data-rental-booking]')||side.querySelector('.austa-final-message')||side.querySelector('[data-austa-phone]')||header;contact.after(company);
  const add=(label,value)=>{if(value){const p=document.createElement('p');p.textContent=label+value;company.append(p);}};
  add('',profile.description);
  const count=document.createElement('p');count.hidden=true;company.append(count);
  add('İş saatları: ',profile.working_hours);add('Ünvan: ',profile.address);
  if(profile.created_at&&!Number.isNaN(Date.parse(profile.created_at)))add('A-USTA-da ',new Date(profile.created_at).toLocaleDateString('az-AZ',{month:'2-digit',year:'numeric'})+' tarixindən');
  const salon=profile.sector==='dealer'||(!profile.sector&&profile.business_type==='dealer'),store=profile.sector==='store'||(!profile.sector&&profile.business_type==='store'&&['parts','accessories'].includes(item._category||item.category)),rent=profile.sector==='rent'||(c.source==='vehicle'&&item.listing_type==='rent');
- const link=actionButton(salon?'Salona keç':store?'Mağazaya keç':rent?'İcarə şirkətinə keç':'Şirkətə keç',{'class':'austa-v438-company-link'});link.addEventListener('click',()=>{if(c.valid()){window.AUSTA_LISTING_DETAIL.close();void window.AUSTA_SELLER_PAGE?.open(id,'all');}});company.append(link);
+ const link=actionButton(rent?'İcarə şirkətinə keç':salon?'Salona keç':store?'Mağazaya keç':'Şirkətə keç',{'class':'austa-v438-company-link'});link.addEventListener('click',()=>{if(c.valid()){window.AUSTA_LISTING_DETAIL.close();void window.AUSTA_SELLER_PAGE?.open(id,rent?'rent':'all');}});company.append(link);
  void (async()=>{const a=await sb.rpc('austa_get_public_seller_avatar',{p_seller_profile_id:id});if(!a.data?.[0]?.avatar_path)return;const signed=await sb.storage.from('seller-profile-avatars').createSignedUrl(a.data[0].avatar_path,600);if(c.valid()&&signed.data?.signedUrl){logo.src=signed.data.signedUrl;logo.hidden=false;}})().catch(()=>{});
- const section=document.createElement('section');section.className='austa-v438-company-other';const h=document.createElement('h3');h.textContent=salon?'Salonun digər elanları':store?'Mağazanın digər elanları':'Şirkətin digər elanları';section.append(h);
+ const section=document.createElement('section');section.className='austa-v438-company-other';const h=document.createElement('h3');h.textContent=rent?'Şirkətin digər icarə avtomobilləri':salon?'Salonun digər elanları':store?'Mağazanın digər elanları':'Şirkətin digər elanları';section.append(h);
  const state=document.createElement('p');state.textContent='Elanlar yüklənir…';state.setAttribute('role','status');section.append(state);
  const similar=main.querySelector('.austa-final-similar');if(similar)similar.replaceWith(section);else main.append(section);
  try{
-  const r=await sb.from('austa_public_listing_feed').select('*',{count:'exact'}).eq('payload->>seller_profile_id',id).eq('status','active').order('sort_bucket',{ascending:true}).order('sort_at',{ascending:false}).order('source',{ascending:true}).order('id',{ascending:false}).limit(5);
+  let query=sb.from('austa_public_listing_feed').select('*',{count:'exact'}).eq('payload->>seller_profile_id',id).eq('status','active');if(rent)query=query.eq('category','rent');const r=await query.order('sort_bucket',{ascending:true}).order('sort_at',{ascending:false}).order('source',{ascending:true}).order('id',{ascending:false}).limit(5);
   if(!c.valid())return;if(r.error)throw r.error;
   if(typeof r.count==='number'){count.textContent=r.count+' aktiv elan';count.hidden=false;}
-  const rows=(r.data||[]).filter(row=>row.payload?.seller_profile_id===id&&row.status==='active'&&!(row.id===item.id&&row.source===c.source)).slice(0,4).map(row=>({...row.payload,id:row.id,status:row.status,created_at:row.created_at,published_at:row.published_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,_category:row.category,_source:row.source}));
+  const rows=(r.data||[]).filter(row=>row.payload?.seller_profile_id===id&&row.status==='active'&&(!rent||row.category==='rent')&&!(row.id===item.id&&row.source===c.source)).slice(0,4).map(row=>({...row.payload,id:row.id,status:row.status,created_at:row.created_at,published_at:row.published_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,_category:row.category,_source:row.source}));
   if(!rows.length){state.textContent='Başqa aktiv elan yoxdur.';return;}
   try{await window.AUSTA_SELLER_PAGE?.hydrateCards(rows);}catch{}
   if(!c.valid())return;
