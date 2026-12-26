@@ -161,7 +161,7 @@ function sync(){
  s.nav=node('nav',undefined,'v354-steps');s.nav.setAttribute('aria-label','Elan məlumatları');fields.before(s.nav);
  s.heading=node('h3',undefined,'v354-section-title');fields.before(s.heading);
  s.back=button('← Kateqoriyalar',()=>{s.picker=true;paint(s);s.grid.querySelector('[role=button]')?.focus();},'v354-back');s.intro.before(s.back);
- fields.addEventListener('input',()=>{s.dirty=true;});fields.addEventListener('change',()=>{s.dirty=true;});
+ fields.addEventListener('input',event=>{s.dirty=true;invalidateAnswered(s,event);});fields.addEventListener('change',()=>{s.dirty=true;});
  fields.addEventListener('change',event=>advanceAnswered(s,event));
  s.controls=node('div',undefined,'v354-step-controls');s.prev=button('← Əvvəlki',()=>move(s,-1));s.next=button('Davam et →',()=>move(s,1),'v354-primary');s.controls.append(s.prev,s.next);fields.after(s.controls);
  select.addEventListener('change',()=>{s.picker=false;s.step='basic';s.completedQuestions=new WeakSet();queueMicrotask(()=>{decorate(s);paint(s);});});
@@ -232,20 +232,29 @@ function canAdvance(s,q){
  const mandatory=(required[s.select.value]||[]).includes(input.dataset.v153cKey);
  return (!mandatory||Boolean(String(input.value).trim()))&&(!input.value||input.validity.valid);
 }
-function advanceQuestion(s,q){
+function advanceQuestion(s,q,scroll=true){
  if(s.select.disabled||s.picker||!q||q.dataset.v449Question!=='current')return;
  if(!canAdvance(s,q)){const field=q.querySelector('[data-v153c-key]');field?.setAttribute('aria-invalid','true');field?.focus();return;}
  s.completedQuestions.add(q);paint(s);
  const next=s.fields.querySelector('[data-v449-question="current"]');
- if(next&&!next.contains(document.activeElement))next.scrollIntoView?.({block:'nearest'});
+ if(scroll&&next&&!next.contains(document.activeElement))next.scrollIntoView?.({block:'nearest'});
+}
+function invalidateAnswered(s,event){
+ const field=event.target,q=field.closest?.('[data-v449-question]');
+ if(s.select.disabled||s.picker||!q||!s.completedQuestions?.has(q)||!field.matches('[data-v153c-key]'))return;
+ if(!canAdvance(s,q)){s.completedQuestions.delete(q);paint(s);}
 }
 function advanceAnswered(s,event){
  const field=event.target,q=field.closest?.('[data-v449-question]');
- if(!q||s.select.disabled||!field.matches('[data-v153c-key]')||['file','checkbox','radio'].includes(field.type))return;
+ if(!q||s.picker||s.select.disabled||!field.matches('[data-v153c-key]')||['file','checkbox','radio'].includes(field.type))return;
+ // A native text/number change can fire during pointerdown on Back, Reset,
+ // Close or Continue. Advancing and scrolling at blur steals that click.
+ // Typed answers use Continue; explicit list/catalog choices still advance.
+ if(event.isTrusted&&field.tagName!=='SELECT')return;
  if(!String(field.value).trim()&&(required[s.select.value]||[]).includes(field.dataset.v153cKey)){
   s.completedQuestions?.delete(q);paint(s);return;
  }
- if(String(field.value).trim())advanceQuestion(s,q);
+ if(String(field.value).trim())advanceQuestion(s,q,false);
 }
 function inlineChoices(s,q,state,all){
  const field=q.querySelector('[data-v153c-key]');
