@@ -50,9 +50,11 @@ function mount(container){
     closeActive(false);
     if(kind==='model' && !brand.value){open('brand',trigger);return;}
     const selectedBrand=catalog.resolveBrand(brand.value) || brand.value;
-    const root=element('div','austa-v169-overlay');
+    const question=trigger.closest('[data-v449-question]');
+    const inline=Boolean(question&&container.closest('#austaV153COverlay')?.querySelector('#austaV153CCategory')?.disabled===false);
+    const root=element('div','austa-v169-overlay'+(inline?' v449-inline-selector':''));
     const dialog=element('div','austa-v169-dialog');
-    dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','austaV169Title');
+    dialog.setAttribute('role','dialog');if(!inline)dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','austaV169Title');
     const head=element('div','austa-v169-head');
     const title=element('h2','',kind==='brand' ? 'Marka seçin' : selectedBrand+' — Model seçin');title.id='austaV169Title';
     const close=element('button','austa-v169-close','×');close.type='button';close.setAttribute('aria-label','Seçim panelini bağla');
@@ -60,11 +62,11 @@ function mount(container){
     const search=element('input','austa-v169-search');search.type='search';search.placeholder='Axtarış';search.setAttribute('aria-label',kind==='brand'?'Marka axtarışı':'Model axtarışı');
     const status=element('div','austa-v169-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const list=element('div','austa-v169-results');
-    dialog.append(head,search,status,list);root.append(dialog);document.body.append(root);
+    dialog.append(head,search,status,list);root.append(dialog);(inline?question:document.body).append(root);
     let closed=false;
-    const oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
+    const oldOverflow=document.body.style.overflow;if(!inline)document.body.style.overflow='hidden';
     function dismiss(restore=true){
-      if(closed)return;closed=true;root.remove();document.body.style.overflow=oldOverflow;
+      if(closed)return;closed=true;root.remove();if(!inline)document.body.style.overflow=oldOverflow;
       trigger.setAttribute('aria-expanded','false');
       if(restore && trigger.isConnected)trigger.focus();
       if(closeActive===dismiss)closeActive=()=>{};
@@ -114,7 +116,7 @@ function mount(container){
         buttons[next]?.focus();
       }
       if(event.key==='Enter' && document.activeElement===search){event.preventDefault();buttons[0]?.click();}
-      if(event.key==='Tab'){
+      if(event.key==='Tab'&&!inline){
         const focusable=[close,search,...buttons];const first=focusable[0],last=focusable.at(-1);
         if(event.shiftKey && document.activeElement===first){event.preventDefault();last.focus();}
         else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus();}

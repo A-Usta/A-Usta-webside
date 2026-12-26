@@ -190,3 +190,26 @@ body:has(#austaV153COverlay[data-v354]) #austaV153CFields .austa-v169-trigger:fo
   #austaV153COverlay[data-v354] .austa-v153c-body{padding:14px!important}
   #austaV153COverlay[data-v354] .v354-categories{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* V4.49 — A-USTA progressive questions, without replacing the actual form. */
+#austaV153COverlay[data-v354] #austaV153CFields > [data-v449-question="future"],
+#austaV153COverlay[data-v354] .v449-continue[hidden]{display:none!important}
+#austaV153COverlay[data-v354] #austaV153CFields > [data-v449-question="current"]{
+  border-color:#176244!important;border-left:4px solid #176244!important;
+  border-radius:8px!important;background:#f7faf8!important;padding:16px!important
+}
+#austaV153COverlay[data-v354] #austaV153CFields > [data-v449-question="done"]{border-radius:8px!important}
+#austaV153COverlay[data-v354] .v449-continue{
+  align-self:flex-end;min-height:40px;padding:9px 18px;margin-top:8px;
+  border:1px solid #176244;border-radius:8px;background:#176244;color:white;font-weight:700;cursor:pointer
+}
+#austaV153COverlay[data-v354] .v449-continue:hover:not(:disabled){background:#14523a!important;color:#fff!important}
+#austaV153COverlay[data-v354] .austa-v153c-actions[hidden],
+#austaV153COverlay[data-v354] .austa-v153c-note[hidden]{display:none!important}
+#austaV153COverlay[data-v354] .v449-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px;margin-top:10px;max-height:260px;overflow:auto}
+#austaV153COverlay[data-v354] .v449-choices[hidden]{display:none!important}
+#austaV153COverlay[data-v354] .v449-choice{min-height:40px;border:1px solid #d6e2db;border-radius:7px;background:white;color:#173a2d;cursor:pointer;padding:8px}
+#austaV153COverlay[data-v354] .v449-choice[aria-pressed=true]{background:#176244;color:white;border-color:#176244}
+#austaV153COverlay[data-v354] .austa-v169-overlay.v449-inline-selector{position:static!important;inset:auto!important;display:block!important;padding:0!important;background:transparent!important;z-index:auto!important;width:100%!important;height:auto!important}
+#austaV153COverlay[data-v354] .v449-inline-selector .austa-v169-dialog{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;box-shadow:none!important;border:1px solid #d6e2db!important;border-radius:8px!important}
+#austaV153COverlay[data-v354] .v449-inline-selector .austa-v169-results{max-height:320px;overflow:auto}

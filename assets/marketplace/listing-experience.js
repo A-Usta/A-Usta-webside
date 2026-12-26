@@ -76,7 +76,7 @@ function protectErrorStatus(status){const value=status.textContent||'';if(!value
 function focusInvalidField(s){const field=[...s.fields.querySelectorAll('input,select,textarea')].find(input=>!input.disabled&&(input.getAttribute('aria-invalid')==='true'||!input.checkValidity()));if(!field)return;field.setAttribute('aria-invalid','true');field.focus({preventScroll:true});field.scrollIntoView?.({block:'center'}); }
 function cleanup(s){s.observer.disconnect();s.statusObserver?.disconnect();s.selectObserver?.disconnect();s.previewObserver?.disconnect();document.removeEventListener('keydown',s.keys,true);document.removeEventListener('change',s.fileChange,true);s.mediaBox?.removeEventListener('dragover',s.dragOver);s.mediaBox?.removeEventListener('dragleave',s.dragLeave);s.mediaBox?.removeEventListener('drop',s.dropFiles);s.confirmBox?.remove();if(window.alert===s.alertProxy)window.alert=s.originalAlert;for(const [n,inert]of s.background)if(n.isConnected)n.inert=inert;document.body.style.overflow=s.overflow;if(!topLayer())s.focus?.focus?.();}
 function applyCategory(s,option){if(option.value==='dealer')option=[...s.select.options].find(o=>o.value==='cars')||option;const changing=s.select.value!==option.value;s.confirmBox?.remove();s.confirmBox=null;s.picker=false;s.step='basic';if(changing)s.dirty=false;if(changing){s.select.value=option.value;s.select.dispatchEvent(new Event('change',{bubbles:true}));}decorate(s);paint(s);s.heading.focus();}
-function resetNewListing(s){if(s.select.disabled)return;if(!window.confirm('Yeni elan formasındakı daxil edilmiş məlumatlar silinəcək. Davam edilsin?'))return;for(const field of s.fields.querySelectorAll('input,select,textarea')){if(field.type==='file'){s.setFiles?.(field,[]);continue;}if(field.type==='checkbox'||field.type==='radio')field.checked=field.defaultChecked;else if(field.tagName==='SELECT'){field.selectedIndex=[...field.options].findIndex(option=>option.defaultSelected);if(field.selectedIndex<0)field.selectedIndex=0;}else field.value=field.defaultValue;field.removeAttribute('aria-invalid');const hint=field.parentElement?.querySelector('.v354-field-error');if(hint){hint.hidden=true;hint.textContent='';}field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));}s.dirty=false;s.step='basic';s.picker=true;s.confirmBox?.remove();s.confirmBox=null;const status=s.overlay.querySelector('#austaV153CStatus');status.replaceChildren();status.classList.remove('error');status.setAttribute('role','status');status.setAttribute('aria-live','polite');delete s.overlay.dataset.v354Error;paint(s);s.grid.querySelector('[role=button]')?.focus();}
+function resetNewListing(s){if(s.select.disabled)return;if(!window.confirm('Yeni elan formasındakı daxil edilmiş məlumatlar silinəcək. Davam edilsin?'))return;for(const field of s.fields.querySelectorAll('input,select,textarea')){if(field.type==='file'){s.setFiles?.(field,[]);continue;}if(field.type==='checkbox'||field.type==='radio')field.checked=field.defaultChecked;else if(field.tagName==='SELECT'){field.selectedIndex=[...field.options].findIndex(option=>option.defaultSelected);if(field.selectedIndex<0)field.selectedIndex=0;}else field.value=field.defaultValue;field.removeAttribute('aria-invalid');const hint=field.parentElement?.querySelector('.v354-field-error');if(hint){hint.hidden=true;hint.textContent='';}field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));}s.dirty=false;s.completedQuestions=new WeakSet();s.step='basic';s.picker=true;s.confirmBox?.remove();s.confirmBox=null;const status=s.overlay.querySelector('#austaV153CStatus');status.replaceChildren();status.classList.remove('error');status.setAttribute('role','status');status.setAttribute('aria-live','polite');delete s.overlay.dataset.v354Error;paint(s);s.grid.querySelector('[role=button]')?.focus();}
 function confirmCategoryReset(s,option){
  s.confirmBox?.remove();const box=node('section');box.className='v354-category-confirm';box.setAttribute('role','alertdialog');box.setAttribute('aria-label','Kateqoriyanı dəyişmək');
  box.append(node('strong','Formadakı məlumatlar silinə bilər.'));box.append(node('p','Kateqoriyanı dəyişdikdə hazırkı formanın daxil edilmiş məlumatları sıfırlanacaq. Davam edilsin?'));
@@ -162,8 +162,9 @@ function sync(){
  s.heading=node('h3',undefined,'v354-section-title');fields.before(s.heading);
  s.back=button('← Kateqoriyalar',()=>{s.picker=true;paint(s);s.grid.querySelector('[role=button]')?.focus();},'v354-back');s.intro.before(s.back);
  fields.addEventListener('input',()=>{s.dirty=true;});fields.addEventListener('change',()=>{s.dirty=true;});
+ fields.addEventListener('change',event=>advanceAnswered(s,event));
  s.controls=node('div',undefined,'v354-step-controls');s.prev=button('← Əvvəlki',()=>move(s,-1));s.next=button('Davam et →',()=>move(s,1),'v354-primary');s.controls.append(s.prev,s.next);fields.after(s.controls);
- select.addEventListener('change',()=>{s.picker=false;s.step='basic';queueMicrotask(()=>{decorate(s);paint(s);});});
+ select.addEventListener('change',()=>{s.picker=false;s.step='basic';s.completedQuestions=new WeakSet();queueMicrotask(()=>{decorate(s);paint(s);});});
  s.selectObserver=new MutationObserver(()=>{if(select.disabled){s.picker=false;paint(s);}});s.selectObserver.observe(select,{attributes:true,attributeFilter:['disabled']});
  s.observer=new MutationObserver(()=>{decorate(s);});s.observer.observe(fields,{childList:true,subtree:true});
  const status=overlay.querySelector('#austaV153CStatus');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
@@ -210,7 +211,77 @@ function decorate(s){
    const check=()=>{const missing=mandatory&&!input.value.trim();const invalid=missing||Boolean(input.value&&!input.validity.valid);hint.textContent=missing?'Bu sahəni doldurun.':invalid?'Dəyəri yoxlayın.':'';hint.hidden=!invalid;input.setAttribute('aria-invalid',String(invalid));};
    input.addEventListener('blur',check);input.addEventListener('input',()=>{if(input.getAttribute('aria-invalid')==='true')check();});}
  }
- if(changed)paint(s);renderSectionHeadings(s);
+ if(changed){arrangeQuestions(s);renderSectionHeadings(s);paint(s);}
+ else if(s.completedQuestions)progressive(s);
+}
+// V4.49 keeps the original question nodes and payload controller. Only visibility
+// and order change, so previous answers, category options and edit hydration survive.
+function orderedQuestions(s){
+ const rows=[...s.fields.children].filter(q=>q.dataset.v354Group&&!q.hasAttribute('data-v354-section-title'));
+ const order={basic:0,technical:1,media:2,description:3,price:4,contact:5};
+ return rows.sort((a,b)=>(order[a.dataset.v354Group]??6)-(order[b.dataset.v354Group]??6));
+}
+function arrangeQuestions(s){
+ if(s.select.disabled)return;
+ const rows=orderedQuestions(s),now=[...s.fields.children].filter(q=>rows.includes(q));
+ if(rows.some((q,i)=>q!==now[i])){s.fields.querySelectorAll(':scope > [data-v354-section-title]').forEach(t=>t.remove());s.sectionSignature=null;rows.forEach(q=>s.fields.append(q));}
+}
+function canAdvance(s,q){
+ const input=q.querySelector('[data-v153c-key]');
+ if(!input||input.disabled)return true;
+ const mandatory=(required[s.select.value]||[]).includes(input.dataset.v153cKey);
+ return (!mandatory||Boolean(String(input.value).trim()))&&(!input.value||input.validity.valid);
+}
+function advanceQuestion(s,q){
+ if(s.select.disabled||s.picker||!q||q.dataset.v449Question!=='current')return;
+ if(!canAdvance(s,q)){const field=q.querySelector('[data-v153c-key]');field?.setAttribute('aria-invalid','true');field?.focus();return;}
+ s.completedQuestions.add(q);paint(s);
+ const next=s.fields.querySelector('[data-v449-question="current"]');
+ if(next&&!next.contains(document.activeElement))next.scrollIntoView?.({block:'nearest'});
+}
+function advanceAnswered(s,event){
+ const field=event.target,q=field.closest?.('[data-v449-question]');
+ if(!q||s.select.disabled||!field.matches('[data-v153c-key]')||['file','checkbox','radio'].includes(field.type))return;
+ if(!String(field.value).trim()&&(required[s.select.value]||[]).includes(field.dataset.v153cKey)){
+  s.completedQuestions?.delete(q);paint(s);return;
+ }
+ if(String(field.value).trim())advanceQuestion(s,q);
+}
+function inlineChoices(s,q,state,all){
+ const field=q.querySelector('[data-v153c-key]');
+ const options=field?.tagName==='SELECT'?[...field.options]:field?.list?[...field.list.options]:[];
+ let panel=q.querySelector(':scope > .v449-choices');
+ if(!options.length||all||state!=='current'){if(panel)panel.hidden=true;return;}
+ const values=options.filter(o=>o.value&&!o.disabled&&!o.hidden).map(o=>[o.value,o.textContent.trim()||o.value]);
+ const signature=JSON.stringify(values);
+ if(!panel){panel=node('div',undefined,'v449-choices');panel.setAttribute('role','group');q.insertBefore(panel,q.querySelector(':scope > .v449-continue'));}
+ if(panel.dataset.signature!==signature){
+  panel.dataset.signature=signature;panel.replaceChildren();
+  for(const [value,label] of values){const choice=button(label,()=>{field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));},'v449-choice');choice.dataset.value=value;panel.append(choice);}
+ }
+ for(const choice of panel.children)choice.setAttribute('aria-pressed',String(choice.dataset.value===field.value));
+ panel.hidden=false;
+}
+function progressive(s){
+ s.completedQuestions??=new WeakSet();
+ const questions=orderedQuestions(s).filter(q=>!q.hidden);
+ const all=s.select.disabled||s.overlay.dataset.v354Error==='true';
+ let future=false;
+ for(const q of questions){
+  const done=s.completedQuestions.has(q),state=all?'done':future?'future':done?'done':'current';
+  q.dataset.v449Question=state;
+  if(state==='current')future=true;
+  let next=q.querySelector(':scope > .v449-continue');
+  if(!next){next=button('Davam et',()=>advanceQuestion(s,q),'v449-continue');q.append(next);}
+  inlineChoices(s,q,state,all);
+  next.hidden=all||state!=='current';
+ }
+ // Section headings only appear when at least one question in that group is visible.
+ for(const title of s.fields.querySelectorAll(':scope > [data-v354-section-title]')){
+  const next=title.nextElementSibling;title.dataset.v449Question=next?.dataset.v449Question==='future'?'future':'done';
+ }
+ const actions=s.body.querySelector('.austa-v153c-actions'),note=s.body.querySelector('.austa-v153c-note');
+ actions.hidden=s.picker||(!all&&future);note.hidden=actions.hidden;
 }
 function renderSectionHeadings(s){
  const fields=[...s.fields.children].filter(child=>!child.hasAttribute('data-v354-section-title')&&child.dataset.v354Group),signature=fields.map(child=>child.dataset.v354Group).join('|');
@@ -232,9 +303,9 @@ function paint(s){
  const actions=s.body.querySelector('.austa-v153c-actions'),note=s.body.querySelector('.austa-v153c-note');actions.hidden=s.picker;note.hidden=s.picker;
  s.overlay.querySelector('#austaV153CStatus').hidden=s.picker;
   s.heading.textContent='Bütün məlumatlar';
- const h=s.modal.querySelector('h2');h.textContent='Yeni elan';
+ const h=s.modal.querySelector('h2');h.textContent=s.picker?'Yeni elan':(categoryLabels[s.select.value]||'Yeni elan');
   s.nav.replaceChildren();s.nav.hidden=true;s.heading.hidden=true;s.controls.hidden=true;
-  for(const child of s.fields.children)child.hidden=false;
+  progressive(s);
   s.step='all';
 }
 new MutationObserver(queue).observe(document.body,{childList:true});queue();

@@ -8,6 +8,41 @@ const stagingBySource=Object.freeze({vehicle_listings:'draft',marketplace_listin
 const failure=code=>Object.assign(new Error(code==='PUBLISH_FAILED'
   ? 'Elan yerləşdirilmədi. Məlumatlar saxlanılıb; yenidən cəhd edə bilərsiniz.'
   : 'Elan yerləşdirilmədi. Əvvəlki əməliyyatın təmizlənməsi təsdiqlənmədi; təkrar elan yaradılmadı. Yenidən cəhd edin və ya dəstəyə müraciət edin.'),{code});
+const imageFailure=(index,reason)=>Object.assign(new Error(`Elan dərc olunmadı. ${index+1}-ci şəkil: ${reason} Şəkli yenidən seçib cəhd edin.`),{code:'PUBLISH_IMAGE_INVALID'});
+async function decodeImage(blob){
+  if(typeof window.createImageBitmap==='function'){
+    const bitmap=await window.createImageBitmap(blob);
+    try{return bitmap.width>0&&bitmap.height>0;}finally{bitmap.close();}
+  }
+  const url=window.URL.createObjectURL(blob);
+  try{
+    const image=new window.Image();image.src=url;await image.decode();
+    return image.naturalWidth>0&&image.naturalHeight>0;
+  }finally{window.URL.revokeObjectURL(url);}
+}
+// Read back the actual private Supabase Storage bytes before making the row public.
+// This verifies transport and image decodability, not the subject or provenance.
+async function verifyImages(a){
+  const images=a.files.images||[];
+  for(let i=0;i<images.length;i++){
+    const original=images[i],entry=a.objects[i];
+    if(!entry?.path?.startsWith(`${a.user.id}/${a.listing.id}/`))throw imageFailure(i,'yükləmə təsdiqlənmədi.');
+    let stored;
+    try{
+      const response=await a.client.storage.from(a.config.bucket).download(entry.path);
+      if(response.error||!response.data)throw new Error();
+      stored=response.data;
+    }catch{throw imageFailure(i,'Supabase yaddaşından oxunmadı.');}
+    if(stored.size!==original.size||!stored.size)throw imageFailure(i,'fayl tam yüklənməyib.');
+    if(!/^image\//i.test(stored.type)||stored.type.toLowerCase()!==original.type.toLowerCase())throw imageFailure(i,'fayl formatı uyğun deyil.');
+    try{
+      const source=new Uint8Array(await original.arrayBuffer()),actual=new Uint8Array(await stored.arrayBuffer());
+      if(source.length!==actual.length||!source.every((byte,j)=>byte===actual[j]))throw new Error();
+    }catch{throw imageFailure(i,'yüklənmiş fayl seçilmiş şəkillə uyğun gəlmir.');}
+    try{if(!await decodeImage(stored))throw new Error();}
+    catch{throw imageFailure(i,'şəkil zədələnib və ya oxuna bilmir.');}
+  }
+}
 async function cleanup(a){
   if(!a.listing){
     if(!a.insertStarted)return true;
@@ -116,6 +151,7 @@ function run(options){
       }
       a.listing=listing;
       await options.upload(a);
+      await verifyImages(a);
       a.activationStarted=true;
       const {data,error}=await a.client.from(a.config.parentTable)
         .update({status:'active'}).eq('id',listing.id).eq('owner_id',a.user.id)
@@ -127,6 +163,7 @@ function run(options){
       // response is ambiguous: block a new create rather than assume rollback.
       if(!a.listing&&/^(22|23|42)[0-9A-Z]{3}$/.test(String(error?.code||'')))a.insertStarted=false;
       if(!await cleanup(a)){pending=a;throw failure('PUBLISH_CLEANUP_PENDING');}
+      if(error?.code==='PUBLISH_IMAGE_INVALID')throw error;
       throw failure('PUBLISH_FAILED');
     }
     completed={owner:a.user.id,result};
