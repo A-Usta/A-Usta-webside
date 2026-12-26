@@ -16,7 +16,7 @@ const managed=['owner_id','status','promotion_type','promotion_started_at','prom
 function setup(type='cars'){
  const f=publishFixture();
  for(const file of ['assets/vehicle/technical.js','assets/vehicle/vin.js','assets/marketplace/card-data.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),f.context);
- f.files.images=[{name:'photo.jpg',type:'image/jpeg',size:128}];f.files.videos=type==='plate'?[]:[{name:'clip.mp4',type:'video/mp4',size:256}];
+ f.files.images=[{name:'photo.jpg',type:'image/jpeg',size:128,arrayBuffer:async()=>new Uint8Array(128).fill(42).buffer}];f.files.videos=type==='plate'?[]:[{name:'clip.mp4',type:'video/mp4',size:256}];
  const stored={id:'existing',owner_id:'owner-1',status:'active',listing_type:type==='rent'?'rent':'sale',...valid,mileage:123,deposit:150,rental_type:type==='rent'?'Aylıq':null,vin:'1HGCM82633A004352',rating:4.8,reviews_count:57,has_video:false,details:{legacy:{keep:[1,2]}}};
  return Object.assign(f,{stored,async createValid(patch={}){return f.create(type,{...valid,...patch});},async edit(patch={}){if(!f.state.tables[tableFor(type)].length)f.state.tables[tableFor(type)].push({...stored});return f.api.updateListing(type,'existing',patch);}});
 }
@@ -227,7 +227,7 @@ test('P1.3A preserves source configuration, Vehicle video helper and P0.3 coordi
  assert.equal(normalizedPublish(html),normalizedPublish(main));
  const file='assets/marketplace/listing-publish.js';
  const source=fs.readFileSync(path.join(root,file),'utf8'),projection=".eq('status',a.stagingStatus).select('id,status').single()";
- assert.equal(require('node:crypto').createHash('sha256').update(source).digest('hex'),'5dfb33122d9cecf942c02a8fecf11bb15d4553f2914ec661a9052e2c43363b1a','exact reviewed V4.23 idempotent publish coordinator');
+ assert.equal(require('node:crypto').createHash('sha256').update(source).digest('hex'),'8af83f6a251093a7029004b9f35d06ce00e7122056072a5a060d5ee38563b900','exact reviewed V4.23 idempotent publish coordinator');
  assert.equal(source.split(projection).length,2,'single exact V4.6.1 response projection');
  assert.equal(source.split(projection).length,2,'branch has exactly one activation projection');assert.match(source,/cryptographically assigned ID and authenticated owner/);assert.match(source,/.eq\('id',a\.listingId\)\.eq\('owner_id',owner\)\.maybeSingle\(\)/,'ambiguous insert reconciliation stays attempt- and owner-scoped');
 });

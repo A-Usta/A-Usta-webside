@@ -182,7 +182,7 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tests/provider-service-tariffs.test.ts'))).digest('hex'),'3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb','exact V4.24.3 provider tariff route test');
  for(const [file,sha] of v474NotificationFiles)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha,'exact V4.7.4 notification artifact: '+file);
  // V4.6.1 exact, reviewed vehicle return projection; full file SHA keeps the scope narrow.
- assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'assets/marketplace/listing-publish.js'))).digest('hex'),'5dfb33122d9cecf942c02a8fecf11bb15d4553f2914ec661a9052e2c43363b1a','V4.23 exact idempotent listing attempt coordinator');
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'assets/marketplace/listing-publish.js'))).digest('hex'),'8af83f6a251093a7029004b9f35d06ce00e7122056072a5a060d5ee38563b900','V4.23 exact idempotent listing attempt coordinator');
  // Exact approved Phase 1 mounting delta; all other Seller bytes remain fingerprinted.
  require('../helpers/personal-account-baseline.cjs').assertSellerMount(fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8'));
  protectedPaths.splice(protectedPaths.indexOf('assets/marketplace/seller-verification.js'),1);

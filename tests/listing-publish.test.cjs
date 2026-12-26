@@ -6,9 +6,9 @@ const block=id=>html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>
 const ids={router:'austa-v153b-all-real-listing-router',media:'austa-v153d-14-category-media-js',form:'austa-v153c-real-listing-form-js'};
 const maps={cars:['vehicle_listings','listing_media','listing-media'],rent:['vehicle_listings','listing_media','listing-media'],parts:['marketplace_listings','marketplace_listing_media','marketplace-media'],service:['service_provider_listings','service_provider_media','provider-media'],usta:['service_provider_listings','service_provider_media','provider-media'],leasing:['service_provider_listings','service_provider_media','provider-media'],insurance:['service_provider_listings','service_provider_media','provider-media'],sober_driver:['service_provider_listings','service_provider_media','provider-media'],dealer:['auto_dealer_listings','auto_dealer_media','auto-dealer-media']};
 const input={title:'Listing',name:'Name',specialty:'Repair',brand:'BMW',model:'X5',year:2022,price:10,phone:'test',region:'Bakı',address:'Address',dealer_name:'Dealer'};
-const photo=name=>({name,type:'image/jpeg',size:128}),video=name=>({name,type:'video/mp4',size:256});
+const photo=name=>({name,type:'image/jpeg',size:128,arrayBuffer:async()=>new Uint8Array(128).fill(42).buffer}),video=name=>({name,type:'video/mp4',size:256});
 function fixture(){
- const state={tables:{},objects:new Set(),events:[],ops:[],failures:[],owner:'owner-1',uploads:0,insertions:0,alerts:[],timers:[],removed:0};
+ const state={tables:{},objects:new Set(),blobs:new Map(),events:[],ops:[],failures:[],owner:'owner-1',uploads:0,insertions:0,alerts:[],timers:[],removed:0};
  Object.values(maps).flatMap(x=>x.slice(0,2)).forEach(t=>state.tables[t]=[]);
  const files={images:[],videos:[]};
  const status={style:{},textContent:''},button={disabled:false,textContent:''};
@@ -43,16 +43,22 @@ function fixture(){
  }
  const sb={auth:{getUser:async()=>({data:{user:{id:state.owner}},error:null}),getSession:async()=>({data:{session:{user:{id:state.owner}}},error:null})},
   from:t=>new Q(t),storage:{from(bucket){return {
-   async upload(p){
+   async upload(p,file){
     const op={table:bucket,op:'upload',path:p,n:++state.uploads};state.ops.push(op);
     if(gate)await gate;
     const rule=fail(op);if(rule)return {data:null,error:new Error('upload failed')};
-    state.objects.add(bucket+':'+p);return {data:{path:p},error:null};
+    state.objects.add(bucket+':'+p);state.blobs.set(bucket+':'+p,file);return {data:{path:p},error:null};
+   },
+   async download(p){
+    const op={table:bucket,op:'download',path:p};state.ops.push(op);
+    const rule=fail(op);if(rule)return {data:null,error:new Error('private storage path')};
+    const file=state.blobs.get(bucket+':'+p);
+    return {data:state.transformImage?state.transformImage(file):file,error:null};
    },
    async remove(paths){
     const op={table:bucket,op:'remove',paths};state.ops.push(op);const rule=fail(op);
     if(rule)return {data:null,error:new Error('remove failed')};
-    paths.forEach(p=>state.objects.delete(bucket+':'+p));return {data:paths.map(name=>({name})),error:null};
+    paths.forEach(p=>{state.objects.delete(bucket+':'+p);state.blobs.delete(bucket+':'+p);});return {data:paths.map(name=>({name})),error:null};
    }
   };}}};
  const document={readyState:'loading',addEventListener(){},getElementById(id){
@@ -65,7 +71,7 @@ function fixture(){
   if(selector==='#austaV153CFields [data-v153c-key]')return Object.entries(input).map(([key,value])=>({dataset:{v153cKey:key},value}));
   return [];
  }};
- const window={AUSTA_SUPABASE:sb,crypto:{randomUUID:()=>`object-${++serial}`},
+ const window={createImageBitmap:async()=>{if(state.badDecode)throw new Error('invalid image');return {width:100,height:100,close(){}};},AUSTA_SUPABASE:sb,crypto:{randomUUID:()=>`object-${++serial}`},
   dispatchEvent(event){state.events.push(event);},AUSTA_V153C:{open(){},edit:async()=>{}},
   AUSTA_VEHICLE_TECHNICAL:{fields:[],rentFields:[],payload:()=>({}),pruneUpdate(){}},
   AUSTA_MARKETPLACE_CARD_DATA:{saleFields:[],salePayload:()=>({})},AUSTA_VEHICLE_VIN:{fields:[],payload:()=>({})}};
@@ -119,6 +125,7 @@ for(const type of Object.keys(maps)){
   if(['cars','rent','parts'].includes(type))assert.equal(f.listings()[0].has_video,true);
   const active=f.state.ops.findIndex(o=>o.row?.status==='active');
   assert.ok(active>f.state.ops.map(o=>o.op).lastIndexOf('upload'));
+  assert.equal(f.state.ops.filter(o=>o.op==='download').length,2);assert.ok(active>f.state.ops.map(o=>o.op).lastIndexOf('download'));
  });
  test(`${type}: later upload failure compensates only new work`,async()=>{
   const f=fixture();f.files.images=[photo('a.jpg'),photo('b.jpg')];f.failure(o=>o.op==='upload'&&o.n===2);
@@ -466,3 +473,15 @@ for(const type of ['leasing','insurance','sober_driver']){
   assert.equal(row.details.service_category,type);
  });
 }
+
+for(const [kind,setup,message] of [
+ ['unreadable',f=>f.failure(o=>o.op==='download'),/Supabase yaddaşından oxunmadı/],
+ ['truncated',f=>f.state.transformImage=file=>({...file,size:12}),/tam yüklənməyib/],
+ ['wrong MIME',f=>f.state.transformImage=file=>({...file,type:'text/plain'}),/formatı uyğun deyil/],
+ ['changed bytes',f=>f.state.transformImage=file=>({...file,arrayBuffer:async()=>new Uint8Array(128).fill(1).buffer}),/uyğun gəlmir/],
+ ['undecodable',f=>f.state.badDecode=true,/zədələnib/]
+])test('V4.49 '+kind+' image is rejected with a safe reason and never published',async()=>{
+ const f=fixture();f.files.images=[photo('a.jpg')];setup(f);
+ await assert.rejects(f.create(),e=>e.code==='PUBLISH_IMAGE_INVALID'&&message.test(e.message)&&/1-ci şəkil/.test(e.message));
+ assert.equal(f.state.ops.some(o=>o.row?.status==='active'),false);clean(f);
+});
