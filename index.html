@@ -12957,6 +12957,7 @@ async function austaV157Open(item, initialPackageType = 'boost') {
         if (!row || row.status !== 'pending' || row.currency !== 'AZN' || Number(row.amount_minor) !== Math.round(plan.price * 100)) {
           throw new Error('Server tarifi və ya ödəniş statusu təsdiqlənmədi.');
         }
+        if(window.AUSTA_ENVIRONMENT?.mode?.()==='test'){await window.AUSTA_ENVIRONMENT.kapitalTestCheckout(client,'promotion',row.intent_id,null,Number(row.amount_minor));return;}
         alert(pack.name + ' — ' + plan.label + '\n' + austaV157Money(plan.price) +
           '\n\nÖdəniş provayderi qoşulmayıb. Sorğu ödəniş hazırlığı kimi saxlanılıb; pul tutulmadı və paket aktivləşdirilmədi.');
       } catch (error) {

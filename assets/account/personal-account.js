@@ -31,6 +31,16 @@ async function bindWallet(root){
   const stats=document.createElement('div');stats.className='austa-v39-grid pa-wallet-summary';
   [['Balans',row.balance_minor],['Rezerv',row.reserved_minor],['Qazanc',row.earnings_minor],['Komissiya',row.commission_minor]].forEach(([label,value])=>{const card=document.createElement('article');card.className='austa-v39-card';const h=document.createElement('h4'),p=document.createElement('p');h.textContent=label;p.textContent=money(value);card.append(h,p);stats.append(card);});host.append(stats);
   const actions=document.createElement('section');actions.className='pa-payment-status';actions.setAttribute('aria-labelledby','paPaymentStatusHeading');actions.innerHTML='<h3 id="paPaymentStatusHeading">Balans artırma</h3><p>Balans artırma üçün ödəniş provayderi qoşulmayıb. Bu səhifə kart nömrəsi və CVV toplamır.</p>';host.append(actions);
+  if(window.AUSTA_ENVIRONMENT?.mode?.()==='test'){
+    actions.replaceChildren();
+    const label=document.createElement('label'),amount=document.createElement('input'),button=document.createElement('button'),notice=document.createElement('p');
+    label.textContent='TEST məbləği (AZN)';amount.type='text';amount.inputMode='decimal';amount.value='1.00';label.append(amount);
+    button.type='button';button.className='austa-v39-btn primary';button.textContent='Kapital Bank TEST ödənişi';
+    notice.textContent='Yalnız TEST kartı. Real balans artmır.';notice.setAttribute('role','status');actions.append(label,button,notice);
+    let requestId='',previousMinor=0;
+    button.onclick=async()=>{if(button.disabled)return;const raw=amount.value.trim().replace(',','.');const minor=/^\d{1,7}(\.\d{1,2})?$/.test(raw)?Math.round(Number(raw)*100):0;if(minor<100||minor>100000000){notice.textContent='1 AZN-dən başlayan düzgün TEST məbləği daxil edin.';return;}if(!requestId||previousMinor!==minor){requestId=crypto.randomUUID();previousMinor=minor;}button.disabled=true;try{await window.AUSTA_ENVIRONMENT.kapitalTestCheckout(client,'wallet',requestId,minor,minor);}catch{notice.textContent='TEST bank ödənişi açılmadı. Yenidən yoxlayın.';}finally{button.disabled=false;}};
+  }
+
   const historyHeading=document.createElement('h3');historyHeading.className='pa-history-heading';historyHeading.textContent='Əməliyyat tarixçəsi';host.append(historyHeading);
   const ledger=Array.isArray(row.ledger)?row.ledger:[],tabs=[['all','Bütün əməliyyatlar'],['personal','Şəxsi balans'],['payments','Ödənişlər'],['packages','Paketlər və yerləşdirmələr'],['promotion','VIP və Premium']];
   const tabbar=document.createElement('div');tabbar.className='pa-transaction-tabs';tabbar.setAttribute('role','tablist');tabbar.setAttribute('aria-label','Əməliyyat növü');const results=document.createElement('div');results.className='pa-transaction-results';
