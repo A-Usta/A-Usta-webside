@@ -98,4 +98,5 @@ test('mobile rental link follows booking, uses exact verified seller and filters
  assert.match(mobile,/sellerProfile\.id===item\.seller_profile_id/);
  assert.match(mobile,/key==='deposit'\)return Number\.isFinite\(Number\(value\)\)&&Number\(value\)>0/);
  assert.match(mobile,/setAvatarUrl\(''\);setBannerUrl\(''\);setItems\(\[\]\)/);
+ assert.match(mobile,/queueMicrotask\(\(\)=>\{if\(active\)void load\(\);\}\);\s*return\(\)=>\{active=false;sequenceRef\.current\+\+;\};/);
 });
