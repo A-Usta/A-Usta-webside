@@ -16,7 +16,7 @@ export async function kapitalTestPaymentRoutes(app:FastifyInstance) {
   if(!config)return reply.code(503).send({message:'Bank TEST ödənişi aktiv deyil.'});
   const actor=(request as AuthenticatedRequest).user?.id;
   const body=request.body as {kind?:string;subject_id?:string;wallet_minor?:number;expected_minor?:number}|null;
-  if(!actor||!body||!['promotion','wallet','charging'].includes(body.kind||'')||typeof body.subject_id!=='string'||!UUID.test(body.subject_id)||
+  if(!actor||!body||!['promotion','wallet','charging','service','ad','charging_session'].includes(body.kind||'')||typeof body.subject_id!=='string'||!UUID.test(body.subject_id)||
      (!Number.isSafeInteger(body.expected_minor)||Number(body.expected_minor)<1||Number(body.expected_minor)>100000000)||
      (body.kind==='wallet'&&(!Number.isSafeInteger(body.wallet_minor)||Number(body.wallet_minor)<100||Number(body.wallet_minor)>100000000)))return reply.code(400).send({message:'Ödəniş sorğusu düzgün deyil.'});
   try{
@@ -32,6 +32,31 @@ export async function kapitalTestPaymentRoutes(app:FastifyInstance) {
    if(await rpc('austa_kapital_test_attach',{p_id:r.id,p_actor:actor,p_bank_id:order.id,p_url:order.checkoutUrl})!==true)throw new Error('Order attach failed');
    return {id:r.id,amount_minor:r.amount_minor,state:'pending',checkout_url:order.checkoutUrl,test:true};
   }catch{return reply.code(503).send({message:'TEST ödəniş sorğusu açılmadı. Pul tutulduğunu və ya xidmətin aktivləşdiyini təsdiqləmirik.'});}
+ });
+ // Additional payable subjects are read from private server-owned records.
+ app.get('/payments/kapital/test-subjects',{preHandler:requireAuth},async(request,reply)=>{
+  reply.header('cache-control','no-store');
+  if(!kapitalTestConfig(process.env))return reply.code(503).send({message:'Bank TEST ödənişi aktiv deyil.'});
+  try{return await rpc('austa_kapital_test_subjects',{p_actor:(request as AuthenticatedRequest).user.id});}
+  catch{return reply.code(503).send({message:'Ödəniş siyahısı açıla bilmədi.'});}
+ });
+ app.post('/payments/kapital/test-ad-request',{preHandler:requireAuth},async(request,reply)=>{
+  reply.header('cache-control','no-store');
+  if(!kapitalTestConfig(process.env))return reply.code(503).send({message:'Bank TEST ödənişi aktiv deyil.'});
+  const b=request.body as {request_id?:string;placement?:string;days?:number;description?:string}|null;
+  if(!b||typeof b.request_id!=='string'||!UUID.test(b.request_id)||!['top','left','right'].includes(b.placement||'')||!Number.isSafeInteger(b.days)||Number(b.days)<1||Number(b.days)>90||typeof b.description!=='string'||b.description.trim().length<3||b.description.trim().length>1000)
+   return reply.code(400).send({message:'Reklam müraciətinin məlumatları düzgün deyil.'});
+  try{return {id:await rpc('austa_kapital_test_ad_request',{p_actor:(request as AuthenticatedRequest).user.id,p_request:b.request_id,p_placement:b.placement,p_days:b.days,p_description:b.description}),test:true};}
+  catch{return reply.code(409).send({message:'Reklam müraciəti qeydə alınmadı.'});}
+ });
+ app.post('/payments/kapital/test-quote',{preHandler:requireAuth},async(request,reply)=>{
+  reply.header('cache-control','no-store');
+  if(!kapitalTestConfig(process.env))return reply.code(503).send({message:'Bank TEST ödənişi aktiv deyil.'});
+  const b=request.body as {kind?:string;subject_id?:string;amount_minor?:number;reference?:string}|null;
+  if(!b||!['ad','charging_session'].includes(b.kind||'')||typeof b.subject_id!=='string'||!UUID.test(b.subject_id)||!Number.isSafeInteger(b.amount_minor)||Number(b.amount_minor)<1||Number(b.amount_minor)>100000000||typeof b.reference!=='string'||b.reference.trim().length<3||b.reference.trim().length>160)
+   return reply.code(400).send({message:'Təsdiqlənmiş məbləğ və sənəd istinadı tələb olunur.'});
+  try{return {id:await rpc('austa_kapital_test_quote',{p_actor:(request as AuthenticatedRequest).user.id,p_kind:b.kind,p_subject:b.subject_id,p_minor:b.amount_minor,p_reference:b.reference}),test:true};}
+  catch{return reply.code(409).send({message:'Qiymət təsdiqlənmədi. Admin icazəsini, mövcud sorğunu və sənədi yoxlayın.'});}
  });
  async function reconcile(id:string,actor:string|null,bankId:string|null) {
   const config=kapitalTestConfig(process.env);

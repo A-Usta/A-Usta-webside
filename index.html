@@ -25367,6 +25367,14 @@ function openService(raw) {
     g.appendChild(l);
   });
 
+  // TEST card choice is independent of the protected category questions.
+  const paymentChoice=document.createElement('select');
+  if(window.AUSTA_ENVIRONMENT?.mode?.()==='test'){
+    const label=document.createElement('label');label.textContent='Ödəniş üsulu (TEST)';
+    paymentChoice.innerHTML='<option value="cash">Nağd</option><option value="card">Bank kartı (TEST)</option>';
+    label.appendChild(paymentChoice);g.appendChild(label);
+  }
+
   const close = () => o.remove();
 
   c.querySelector(
@@ -25570,6 +25578,9 @@ if (
             body: JSON.stringify({
               service_category:
                 serviceCategory,
+
+              payment_method:
+                paymentChoice.value==='card'?'card':'cash',
 
               service_description:
                 serviceDescription,
@@ -26003,7 +26014,13 @@ function openProtected(name){const qs=FORMS[name];if(!qs)return;closeAll();const
       e.accept='image/*,video/*';
     }
   }
-}e.name='q'+i;l.appendChild(e);g.appendChild(l)});const close=()=>o.remove();o.querySelector('[data-x]').onclick=close;o.querySelector('[data-close]').onclick=close;let submitting=false;let creationAttempted=false;const submitButton=o.querySelector('button[type="submit"]');
+}e.name='q'+i;l.appendChild(e);g.appendChild(l)});
+if(name==='Usta çağır'&&window.AUSTA_ENVIRONMENT?.mode?.()==='test'){
+ const label=document.createElement('label');label.className='austa-v55-field';label.textContent='Ödəniş üsulu (TEST)';
+ const select=document.createElement('select');select.name='austaPaymentMethod';select.innerHTML='<option value="cash">Nağd</option><option value="card">Bank kartı (TEST)</option>';
+ label.appendChild(select);g.appendChild(label);
+}
+const close=()=>o.remove();o.querySelector('[data-x]').onclick=close;o.querySelector('[data-close]').onclick=close;let submitting=false;let creationAttempted=false;const submitButton=o.querySelector('button[type="submit"]');
 o.querySelector('form').onsubmit=async e=>{
   e.preventDefault();
   if(submitting || creationAttempted)return;
@@ -26244,6 +26261,9 @@ if (
 
     service_category:
       'mechanic_service',
+
+    payment_method:
+      window.AUSTA_ENVIRONMENT?.mode?.()==='test' && fd.get('austaPaymentMethod')==='card'?'card':'cash',
 
     service_description:
       order.service,
@@ -28933,6 +28953,7 @@ const estimateText =
               finalPrice
             )} AZN
           </div>
+          ${window.AUSTA_ENVIRONMENT?.mode?.()==='test' && order.status==='completed' && order.payment_method==='card' && Number(finalPrice)>0 ? `<button type="button" class="austa-provider-action primary" data-austa-customer-price-action="bank-test" data-order-id="${escapeHtml(order.id)}">Kapital Bank TEST ödənişi</button>` : ''}
 
         </div>
       `;
@@ -29186,7 +29207,11 @@ const estimateText =
 
       try {
 
-       if (
+       if (action === "bank-test") {
+          await window.AUSTA_ENVIRONMENT.kapitalTestPaySubject(window.AUSTA_SUPABASE,'service',orderId);
+          button.disabled=false;
+          return;
+        } else if (
           action === "approve"
         ) {
 

@@ -22,11 +22,13 @@ function walletPage(){return simplePage('Balans və ödənişlər','Yalnız serv
 async function bindWallet(root){
  const host=root.querySelector('[data-pa-host="wallet"]');if(!host)return;
  if(!client?.auth){feedback(host,'Balansa baxmaq üçün hesabınıza daxil olun.',true);return;}
+ let verified=false;
  try{
   const auth=await client.auth.getUser();if(auth.error||!auth.data.user)throw auth.error||new Error('Sessiya təsdiqlənmədi.');
+  verified=true;
   const result=await client.rpc('austa_get_my_wallet_statement');if(result.error)throw result.error;
   const row=Array.isArray(result.data)?result.data[0]:result.data;host.replaceChildren();
-  if(!row){feedback(host,'Bu hesab üçün balans məlumatı tapılmadı.');return;}
+  if(!row){feedback(host,'Bu hesab üçün balans məlumatı tapılmadı.');window.AUSTA_ENVIRONMENT?.mountKapitalTestSubjects?.(client,host);return;}
   const currency=String(row.currency||'AZN'),money=value=>Number.isSafeInteger(Number(value))?`${(Number(value)/100).toFixed(2)} ${currency}`:'Məlumat yoxdur';
   const stats=document.createElement('div');stats.className='austa-v39-grid pa-wallet-summary';
   [['Balans',row.balance_minor],['Rezerv',row.reserved_minor],['Qazanc',row.earnings_minor],['Komissiya',row.commission_minor]].forEach(([label,value])=>{const card=document.createElement('article');card.className='austa-v39-card';const h=document.createElement('h4'),p=document.createElement('p');h.textContent=label;p.textContent=money(value);card.append(h,p);stats.append(card);});host.append(stats);
@@ -41,13 +43,14 @@ async function bindWallet(root){
     button.onclick=async()=>{if(button.disabled)return;const raw=amount.value.trim().replace(',','.');const minor=/^\d{1,7}(\.\d{1,2})?$/.test(raw)?Math.round(Number(raw)*100):0;if(minor<100||minor>100000000){notice.textContent='1 AZN-dən başlayan düzgün TEST məbləği daxil edin.';return;}if(!requestId||previousMinor!==minor){requestId=crypto.randomUUID();previousMinor=minor;}button.disabled=true;try{await window.AUSTA_ENVIRONMENT.kapitalTestCheckout(client,'wallet',requestId,minor,minor);}catch{notice.textContent='TEST bank ödənişi açılmadı. Yenidən yoxlayın.';}finally{button.disabled=false;}};
   }
 
+  window.AUSTA_ENVIRONMENT?.mountKapitalTestSubjects?.(client,host);
   const historyHeading=document.createElement('h3');historyHeading.className='pa-history-heading';historyHeading.textContent='Əməliyyat tarixçəsi';host.append(historyHeading);
   const ledger=Array.isArray(row.ledger)?row.ledger:[],tabs=[['all','Bütün əməliyyatlar'],['personal','Şəxsi balans'],['payments','Ödənişlər'],['packages','Paketlər və yerləşdirmələr'],['promotion','VIP və Premium']];
   const tabbar=document.createElement('div');tabbar.className='pa-transaction-tabs';tabbar.setAttribute('role','tablist');tabbar.setAttribute('aria-label','Əməliyyat növü');const results=document.createElement('div');results.className='pa-transaction-results';
   const typeGroup={personal:/^(topup_|payout_)/,payments:/^(commission_|refund$)/,packages:/^(listing|package)/,promotion:/^(vip|premium|promotion)/};
   const render=key=>{results.replaceChildren();const shown=ledger.filter(item=>key==='all'||typeGroup[key]?.test(String(item.entry_type||'')));if(!shown.length){const empty=document.createElement('p');empty.className='austa-v39-empty';empty.textContent='Bu bölmə üzrə əməliyyat tarixçəsi yoxdur.';results.append(empty);return;}const list=document.createElement('div');list.className='austa-v39-list';shown.forEach(item=>{const article=document.createElement('article');article.className='austa-v39-listing';const title=document.createElement('strong'),amount=document.createElement('span'),date=document.createElement('small');title.textContent=String(item.entry_type||'Əməliyyat');amount.textContent=money(item.amount_delta_minor);date.textContent=item.created_at?new Date(item.created_at).toLocaleString('az-AZ'):'Tarix yoxdur';article.replaceChildren(title,amount,date);list.append(article);});results.append(list);};
   tabs.forEach(([key,label],index)=>{const button=document.createElement('button');button.type='button';button.role='tab';button.setAttribute('aria-selected',String(index===0));button.textContent=label;button.onclick=()=>{tabbar.querySelectorAll('[role=tab]').forEach(tab=>tab.setAttribute('aria-selected',String(tab===button)));render(key);};tabbar.append(button);});host.append(tabbar,results);render('all');
- }catch(e){feedback(host,e?.message||'Balans məlumatı yüklənmədi.',true);}
+ }catch(e){feedback(host,e?.message||'Balans məlumatı yüklənmədi.',true);if(verified)window.AUSTA_ENVIRONMENT?.mountKapitalTestSubjects?.(client,host);}
 }
 function cardsPage(){return simplePage('Kartlarım','Kart əlavə etmə bölməsi təhlükəsiz ödəniş provayderi qoşulduqda aktiv olacaq.','cards');}
 async function bindCards(root){

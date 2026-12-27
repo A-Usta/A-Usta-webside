@@ -21,6 +21,7 @@ const isReviewedScript=(scriptId,hash,expected)=>hash===expected||
   (Object.hasOwn(reviewedV436Scripts,scriptId)&&hash===reviewedV436Scripts[scriptId])||
   (Object.hasOwn(reviewedV450Scripts,scriptId)&&hash===reviewedV450Scripts[scriptId]);
 exports.normalizeReviewedServiceUi=source=>{
+  source=require("./homepage-baseline.cjs").normalizeV453PaymentUi(source);
   const baseline=cp.execFileSync('git',['show',`${predecessor}:index.html`],{cwd:root,encoding:'utf8',maxBuffer:6e6});
   for(const [scriptId,expected] of Object.entries(reviewedScripts)){
     const tag=`<script id="${scriptId}">`,currentStart=source.indexOf(tag),baseStart=baseline.indexOf(tag);
@@ -36,6 +37,7 @@ exports.normalizeReviewedServiceUi=source=>{
 // Normalize only when all four inline blocks match reviewed V4.22.4 hashes;
 // partial or unknown edits remain visible to historical contract checks.
 exports.normalizeCurrentServiceUi=(source,{keepProtectedForms=false}={})=>{
+  source=require("./homepage-baseline.cjs").normalizeV453PaymentUi(source);
   const baseline=cp.execFileSync('git',['show',`${predecessor}:index.html`],{cwd:root,encoding:'utf8',maxBuffer:6e6});
   const reviewed=Object.entries(reviewedScripts).filter(([scriptId])=>!keepProtectedForms||scriptId!=='austa-v55-protected-service-forms');
   const entries=reviewed.map(([scriptId,expected])=>{

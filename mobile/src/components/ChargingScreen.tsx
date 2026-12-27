@@ -1,4 +1,4 @@
-import {isKapitalTest,openKapitalTestCheckout,kapitalChargingRequest} from '../lib/kapital-payments';
+import {isKapitalTest,openKapitalTestCheckout,kapitalChargingRequest,kapitalTestPaySubject} from '../lib/kapital-payments';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Image, Linking, StyleSheet } from 'react-native';
@@ -220,7 +220,7 @@ export function ChargingScreen() {
     </>}
     {mode==='operator'&&operatorContent()}
     {mode==='subscription'&&subscriptionContent()}
-    {mode==='reservations'&&(!userId?<View style={styles.card}><Text style={styles.text}>Rezervasiyaları görmək üçün A-USTA hesabınıza daxil olun.</Text></View>:reservations.length===0?<View style={styles.card}><Text style={styles.muted}>Bu hesab üçün rezervasiya yoxdur.</Text></View>:visibleReservations.map(r=><View key={r.id} style={[styles.card,r.id===reservationId&&{borderColor:GREEN,borderWidth:2}]}><Text style={[styles.text,{fontWeight:'800'}]}>{stations.find(s=>s.id===r.station_id)?.station_name||'Məntəqə'} · {r.status}</Text><Text style={styles.muted}>{new Date(r.starts_at).toLocaleString('az-AZ')} – {new Date(r.ends_at).toLocaleTimeString('az-AZ')}</Text>{['pending','confirmed'].includes(r.status)&&<Button secondary title="Ləğv et" disabled={busy} onPress={()=>void perform(()=>runReservationAction(r.id,'cancel'))}/>}</View>))}
+    {mode==='reservations'&&(!userId?<View style={styles.card}><Text style={styles.text}>Rezervasiyaları görmək üçün A-USTA hesabınıza daxil olun.</Text></View>:reservations.length===0?<View style={styles.card}><Text style={styles.muted}>Bu hesab üçün rezervasiya yoxdur.</Text></View>:visibleReservations.map(r=><View key={r.id} style={[styles.card,r.id===reservationId&&{borderColor:GREEN,borderWidth:2}]}><Text style={[styles.text,{fontWeight:'800'}]}>{stations.find(s=>s.id===r.station_id)?.station_name||'Məntəqə'} · {r.status}</Text><Text style={styles.muted}>{new Date(r.starts_at).toLocaleString('az-AZ')} – {new Date(r.ends_at).toLocaleTimeString('az-AZ')}</Text>{['pending','confirmed'].includes(r.status)&&<Button secondary title="Ləğv et" disabled={busy} onPress={()=>void perform(()=>runReservationAction(r.id,'cancel'))}/>}{r.status==='completed'&&isKapitalTest()&&client&&<Button title="Şarj hesabı · TEST ödənişi" disabled={busy} onPress={()=>void perform(()=>kapitalTestPaySubject(client,'charging_session',r.id))}/>}</View>))}
     {mode==='admin'&&adminPanel()}
     {busy?<ActivityIndicator color={GREEN}/>:null}
     <Text style={styles.muted}>Aylıq tariflər AZN-dir. İlk 6 ay təsdiqlənmiş başlanğıc qiyməti dəyişmir; avtomatik artım yoxdur. Rezervasiya komissiyası 0%-dir. Ödəniş provayderi təsdiqlənməyib: kart tutulmur, ödəniş uğurlu göstərilmir.</Text>

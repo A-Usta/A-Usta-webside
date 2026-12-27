@@ -200,6 +200,7 @@ exports.normalizeAsset=(name,source)=>{
 
   // V4.50: exact reviewed Account controller with participant-scoped rental synchronization.
   if(createHash('sha256').update(source).digest('hex')==='bdc88e061a3e4d181460984c2da3787157d5cadebb4dc8e978eedc9ffc1e03fa')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
+  if(createHash('sha256').update(source).digest('hex')==='b4c04add6173605ab7ef4042386314f874bd394753699f5fef6d114a62f1066d')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   if(createHash('sha256').update(source).digest('hex')==='0fd81293df846ce575b9e214887249e66c8b2cb321e278c1028316fa14ee366b')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   if(createHash('sha256').update(source).digest('hex')==='04538b319c8defe3e3322c951dabf616b20eb5f545d65c46e6bb20a0499b077a')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   // V4.45: remove the duplicate cabinet branding and shortcut.
