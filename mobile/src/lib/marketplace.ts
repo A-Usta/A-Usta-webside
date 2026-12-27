@@ -452,7 +452,7 @@ export async function listSellerProfileListings(client: SupabaseClient, sellerPr
       .eq('payload->>seller_profile_id', sellerProfileId).eq('status','active').order('sort_bucket',{ascending:true})
       .order('sort_at',{ascending:false}).order('source',{ascending:true}).order('id',{ascending:false}).limit(12);
     if (error) return [] as Listing[];
-    return Promise.all((data||[]).map((row:Record<string,any>)=>attachMedia(client,category,feedPayload(row,category.key))));
+    return Promise.all((data||[]).filter((row:Record<string,any>)=>row.status==='active'&&row.category===category.key&&row.payload?.seller_profile_id===sellerProfileId).map((row:Record<string,any>)=>attachMedia(client,category,feedPayload(row,category.key))));
   }));
   return results.flat().sort((a,b)=>sortListings([a,b])[0]?.id===a.id?-1:1);
 }

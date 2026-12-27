@@ -43,7 +43,7 @@ test('category filters collapse, retain values, and expose apply/reset except pa
   assert.match(marketplace, /setDraftByCategory/);
   assert.match(marketplace, /setAppliedByCategory\(current=>\(\{\.\.\.current,\[category\.key\]:\{\}\}\)\)/);
   assert.match(marketplace, /category\.source==='vehicle'&&field\.key==='brand'\?\{model:''\}/);
-  assert.match(marketplace, /contentContainerStyle=\{\{paddingTop:56\+insets\.top,paddingBottom:item\._category==='rent'\?220:160\}\}/);
+  assert.match(marketplace, /contentContainerStyle=\{\{paddingTop:56\+insets\.top,paddingBottom:item\._category==='rent'\?\(isBusinessProfile\?280:220\):160\}\}/);
   assert.match(marketplace, /category\.key!=='parts'&&<Pressable onPress=\{\(\)=>\{updateFilterDraft\(\{\}\)/);
   assert.match(marketplace, /!\(category\.key==='parts'&&field\.key==='catalog_scope'\)/);
   assert.match(marketplace, /style=\{category\.key==='moto'\?\{gap:8\}:styles\.row\}/);

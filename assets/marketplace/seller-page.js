@@ -53,7 +53,7 @@ async function loadBatch(state){
     if(error)throw error;
     if(!Array.isArray(data))throw new Error('Elan məlumatının formatı düzgün deyil.');
     const consumed=data.slice(0,BATCH_SIZE);
-    const eligible=consumed.filter(row=>row?.id&&row.status==='active'&&row.payload?.seller_profile_id===state.id&&!state.seen.has(row.source+':'+row.id))
+    const eligible=consumed.filter(row=>row?.id&&row.status==='active'&&row.payload?.seller_profile_id===state.id&&(state.listingType==='all'||row.category===(state.listingType==='rent'?'rent':'cars'))&&!state.seen.has(row.source+':'+row.id))
       .map(row=>({...row.payload,id:row.id,status:row.status,created_at:row.created_at,published_at:row.published_at,updated_at:row.updated_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,_category:row.category,_source:row.source}));
     await Promise.all([hydrateCards(eligible),window.AUSTA_SELLER_IDENTITY?.hydrate?.(eligible)]);
     if(!active(state)||controller.signal.aborted)return;
@@ -89,7 +89,7 @@ async function resolve(state){
     state.profile=profile;
     const publicInfo=await window.AUSTA_SUPABASE.rpc('austa_get_public_business_cabinet',{p_seller_profile_id:state.id});
     if(!active(state))return;
-    const info=publicInfo.data?.[0]||{},labels={dealer:'Avtosalon',rent:'Rent a Car',service:'Avtoservis',moto:'Moto / Moped',leasing:'Lizinq şirkəti',insurance:'Sığorta şirkəti',sober_driver:'Ayıq sürücü',store:'Mağaza'};
+    const info=!publicInfo.error&&publicInfo.data?.[0]?.id===state.id?publicInfo.data[0]:{},labels={dealer:'Avtosalon',rent:'Rent a Car',service:'Avtoservis',moto:'Moto / Moped',leasing:'Lizinq şirkəti',insurance:'Sığorta şirkəti',sober_driver:'Ayıq sürücü',store:'Mağaza'};
     const companyLabel=labels[info.sector]||(state.listingType==='rent'?'Rent a Car':api.label?.(profile))||'Biznes';
     state.header.innerHTML=`<div class="v447-seller-hero" data-v447-hero hidden><img alt=""><button type="button" data-prev aria-label="Əvvəlki şəkil">‹</button><button type="button" data-next aria-label="Sonrakı şəkil">›</button><output></output></div><div class="v447-seller-identity"><div style="display:flex;align-items:center;gap:16px"><img data-bc-avatar hidden alt="Şirkət loqosu" style="width:80px;height:80px;object-fit:contain;border-radius:12px"><div><h1 id="austaSellerPageTitle">${esc(profile.display_name||companyLabel)}</h1><div class="austa-seller-page-meta"><span>${esc(companyLabel)}</span>${api.isOfficial(profile)===true?'<span class="austa-seller-page-official">Rəsmi</span>':''}<span data-bc-count></span></div></div></div><button type="button" class="v447-call" data-v447-call hidden>Nömrəni göstər</button></div>${info.description?'<p>'+esc(info.description)+'</p>':''}${info.address?'<p>'+esc(info.address)+'</p>':''}${info.working_hours?'<p>İş saatları: '+esc(info.working_hours)+'</p>':''}${info.created_at?'<p>A-USTA-da '+esc(new Date(info.created_at).toLocaleDateString('az-AZ',{month:'2-digit',year:'numeric'}))+' tarixindən</p>':''}`;
     void (async()=>{const sb=window.AUSTA_SUPABASE,r=await sb.rpc('austa_get_public_seller_avatar',{p_seller_profile_id:state.id});if(!r.data?.[0]?.avatar_path)return;const signed=await sb.storage.from('seller-profile-avatars').createSignedUrl(r.data[0].avatar_path,600);if(active(state)&&signed.data?.signedUrl){const img=state.header.querySelector('[data-bc-avatar]');img.src=signed.data.signedUrl;img.hidden=false;}})().catch(()=>{});

@@ -69,7 +69,7 @@ test('mobile contract separates product facts and verified seller listings',()=>
 
 test('V4.50 rental booking follows message, and company link and related offers stay rental-only',async()=>{
  const row=(id,category,seller_profile_id='seller')=>({id,source:'vehicle',category,status:'active',payload:{seller_profile_id}});
- const f=setup({id:'seller',display_name:'A-USTA rental',business_type:'dealer',sector:'rent'},[row('current','rent'),row('next','rent'),row('sale','cars'),row('foreign','rent','other')]);
+ const f=setup({id:'seller',display_name:'A-USTA rental',business_type:'dealer',sector:'rent',working_hours:'09:00–18:00',address:'Bakı, Xətai'},[row('current','rent'),row('next','rent'),row('sale','cars'),row('foreign','rent','other')]);
  const item={id:'current',seller_profile_id:'seller',owner_id:'owner',listing_type:'rent',status:'active'};
  await f.installRentalBooking(f.page,item,f.c,{isOwner:false});
  const booking=f.side.querySelector('[data-rental-booking]');
@@ -77,7 +77,25 @@ test('V4.50 rental booking follows message, and company link and related offers 
  await f.installBusinessPanel(f.page,item,f.c);
  const company=f.side.querySelector('.austa-v438-company');
  assert.equal(f.side.children[f.side.children.indexOf(booking)+1],company);
- assert.equal(company.querySelector('button').textContent,'İcarə şirkətinə keç');
+ assert.equal(company.children[0].textContent,'Şirkətə keç');
+ assert.equal(company.querySelector('.austa-v438-company-head').querySelector('strong').textContent,'A-USTA rental');
+ assert.ok(company.querySelectorAll('p').some(el=>el.textContent==='İş saatları: 09:00–18:00'));
+ assert.ok(company.querySelectorAll('p').some(el=>el.textContent==='Ünvan: Bakı, Xətai'));
  assert.deepEqual(f.filters,[['payload->>seller_profile_id','seller'],['status','active'],['category','rent']]);
  assert.deepEqual(f.rendered,['next']);company.querySelector('button').click();assert.deepEqual(f.opened,[['seller','rent']]);
+});
+
+test('zero and invalid deposits are omitted from personal and business rental details; positive amounts remain',()=>{
+ for(const seller_profile_id of [undefined,'seller'])for(const deposit of [0,'0','0.00',null,undefined,-5,'invalid',300]){
+  const f=setup(null),cell=spec(f.main,'Depozit',String(deposit)+' AZN'),year=spec(f.main,'Buraxılış ili','2026');
+  f.productOnlySpecs(f.page,{listing_type:'rent',seller_profile_id,deposit},f.c);
+  assert.equal(Boolean(cell.parent),deposit===300);
+  assert.ok(year.parent);
+ }
+});
+test('mobile rental link follows booking, uses exact verified seller and filters zero deposit',()=>{
+ assert.match(mobile,/Sifariş et<\/Text><\/Pressable>}\{item\._category==='rent'&&isBusinessProfile&&sellerProfile&&<Pressable[^>]*accessibilityLabel="Şirkətə keç"/);
+ assert.match(mobile,/sellerProfile\.id===item\.seller_profile_id/);
+ assert.match(mobile,/key==='deposit'\)return Number\.isFinite\(Number\(value\)\)&&Number\(value\)>0/);
+ assert.match(mobile,/setAvatarUrl\(''\);setBannerUrl\(''\);setItems\(\[\]\)/);
 });

@@ -301,7 +301,7 @@ function installSellerChat(page,item,c){
    const buttons=[...page.querySelectorAll('.austa-final-message')];
    buttons.slice(1).forEach(node=>node.remove());
    const message=buttons[0],promotions=page.querySelector('.austa-v4265-promotions'),contact=side?.querySelector('.austa-v4265-contact-content');
-   if(message&&promotions&&contact){if(!contact.contains(message))contact.append(message);const rental=contact.querySelector('[data-rental-booking]');if(rental){if(message.nextElementSibling!==rental)message.after(rental);const company=contact.querySelector('.austa-v438-company');if(company&&rental.nextElementSibling!==company)rental.after(company);const tail=company||rental;if(tail.nextElementSibling!==promotions)tail.after(promotions);}else if(message.nextElementSibling!==promotions)message.after(promotions);}
+   if(message&&contact){if(!contact.contains(message))contact.append(message);const rental=contact.querySelector('[data-rental-booking]');const company=item.listing_type==='rent'?contact.querySelector('.austa-v438-company'):null;let tail=message;for(const node of [rental,company,promotions])if(node){if(tail.nextElementSibling!==node)tail.after(node);tail=node;}}
   };
   dedupe();
   if(side&&!side.dataset.v426MessageDedup){
@@ -504,11 +504,12 @@ const businessCategories=new Set(['dealer','service','leasing','insurance','sobe
 const companySpecLabels=new Set(['şirkət','şirkətin adı','şirkət adı','hüquqi / ticarət adı','hüquqi ad','vöen','e-poçt','veb-sayt','telefon','əlaqələndirici şəxs','iş saatları','fəaliyyət ərazisi','rəsmi distribütor','şirkətin təqdim etdiyi icazə/reyestr məlumatı','markalar','avtomobillərin vəziyyəti','ünvan','hüquqi adı','şirkətin hüquqi adı','company_name','legal_name','tax_id','website','email','working_hours','service_area']);
 function productOnlySpecs(page,item,c){
  const type=c.source==='auto_dealer'?'dealer':item._category||item.details?.service_category||item.category||(c.source==='service_provider'?'service':'');
- if(type==='usta'||(!item.seller_profile_id&&!businessCategories.has(type)))return;
+ const rent=c.source==='vehicle'&&item.listing_type==='rent',hideCompanyFacts=type!=='usta'&&(Boolean(item.seller_profile_id)||businessCategories.has(type));
+ if(!rent&&!hideCompanyFacts)return;
  for(const grid of page.querySelectorAll('.austa-v36-spec-table')){
   for(const cell of grid.querySelectorAll('.austa-v36-spec')){
    const label=cell.querySelector('dt')?.textContent.trim().toLocaleLowerCase('az-AZ');
-   if(companySpecLabels.has(label))cell.remove();
+   if((hideCompanyFacts&&companySpecLabels.has(label))||(rent&&label==='depozit'&&!(Number.isFinite(Number(item.deposit))&&Number(item.deposit)>0)))cell.remove();
   }
   for(const row of grid.querySelectorAll('.austa-v36-spec-row'))if(!row.childElementCount)row.remove();
   if(!grid.childElementCount){const section=grid.closest('.austa-final-info-section');if(section&&section.children.length===1) section.remove();else grid.remove();}
@@ -540,16 +541,18 @@ async function installBusinessPanel(page,item,c){
  const company=document.createElement('section');company.className='austa-v438-company';
  const title=document.createElement('strong');title.textContent=profile.display_name;const logo=document.createElement('img');logo.alt='Şirkət loqosu';logo.hidden=true;
  const header=document.createElement('div');header.className='austa-v438-company-head';header.append(logo,title);
+ const rent=profile.sector==='rent'||(c.source==='vehicle'&&item.listing_type==='rent');
  const anchor=side.querySelector('.austa-v4264-seller')||name;
- if(anchor){anchor.after(header);anchor.hidden=true;anchor.style.display='none';}else side.prepend(header);
- const contact=side.querySelector('[data-rental-booking]')||side.querySelector('.austa-final-message')||side.querySelector('[data-austa-phone]')||header;contact.after(company);
+ if(anchor){if(!rent)anchor.after(header);anchor.hidden=true;anchor.style.display='none';}else if(!rent)side.prepend(header);
+ if(rent)company.append(header);
+ const contact=side.querySelector('[data-rental-booking]')||side.querySelector('.austa-final-message')||side.querySelector('[data-austa-phone]')||(!rent?header:null);if(contact)contact.after(company);else side.append(company);
  const add=(label,value)=>{if(value){const p=document.createElement('p');p.textContent=label+value;company.append(p);}};
  add('',profile.description);
  const count=document.createElement('p');count.hidden=true;company.append(count);
- add('İş saatları: ',profile.working_hours);add('Ünvan: ',profile.address);
+ add('İş saatları: ',profile.working_hours||(rent?'Göstərilməyib':''));add('Ünvan: ',profile.address||(rent?'Göstərilməyib':''));
  if(profile.created_at&&!Number.isNaN(Date.parse(profile.created_at)))add('A-USTA-da ',new Date(profile.created_at).toLocaleDateString('az-AZ',{month:'2-digit',year:'numeric'})+' tarixindən');
- const salon=profile.sector==='dealer'||(!profile.sector&&profile.business_type==='dealer'),store=profile.sector==='store'||(!profile.sector&&profile.business_type==='store'&&['parts','accessories'].includes(item._category||item.category)),rent=profile.sector==='rent'||(c.source==='vehicle'&&item.listing_type==='rent');
- const link=actionButton(rent?'İcarə şirkətinə keç':salon?'Salona keç':store?'Mağazaya keç':'Şirkətə keç',{'class':'austa-v438-company-link'});link.addEventListener('click',()=>{if(c.valid()){window.AUSTA_LISTING_DETAIL.close();void window.AUSTA_SELLER_PAGE?.open(id,rent?'rent':'all');}});company.append(link);
+ const salon=profile.sector==='dealer'||(!profile.sector&&profile.business_type==='dealer'),store=profile.sector==='store'||(!profile.sector&&profile.business_type==='store'&&['parts','accessories'].includes(item._category||item.category));
+ const link=actionButton(rent?'Şirkətə keç':salon?'Salona keç':store?'Mağazaya keç':'Şirkətə keç',{'class':'austa-v438-company-link'});link.addEventListener('click',()=>{if(c.valid()){window.AUSTA_LISTING_DETAIL.close();void window.AUSTA_SELLER_PAGE?.open(id,rent?'rent':'all');}});if(rent)company.prepend(link);else company.append(link);
  void (async()=>{const a=await sb.rpc('austa_get_public_seller_avatar',{p_seller_profile_id:id});if(!a.data?.[0]?.avatar_path)return;const signed=await sb.storage.from('seller-profile-avatars').createSignedUrl(a.data[0].avatar_path,600);if(c.valid()&&signed.data?.signedUrl){logo.src=signed.data.signedUrl;logo.hidden=false;}})().catch(()=>{});
  const section=document.createElement('section');section.className='austa-v438-company-other';const h=document.createElement('h3');h.textContent=rent?'Şirkətin digər icarə avtomobilləri':salon?'Salonun digər elanları':store?'Mağazanın digər elanları':'Şirkətin digər elanları';section.append(h);
  const state=document.createElement('p');state.textContent='Elanlar yüklənir…';state.setAttribute('role','status');section.append(state);

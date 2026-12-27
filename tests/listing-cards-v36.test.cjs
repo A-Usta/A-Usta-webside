@@ -176,3 +176,9 @@ test('V4.39 company listings never expose dossier fields in category or homepage
   assert.doesNotMatch(car,/<div class="austa-card-upper-overlay">[^<]*(?:<span class="austa-card-vin")/);
  }
 });
+
+test('rental card omits zero or invalid deposits but keeps real positive amounts',()=>{
+ const cards=api(),item={id:'rent',listing_type:'rent',brand:'Toyota',model:'Camry',daily_price:80};
+ for(const deposit of [0,'0','0.00',-1,null,undefined,'','oops',Infinity])assert.doesNotMatch(cards.render('rent',{...item,deposit}),/AZN depozit/);
+ assert.match(cards.render('rent',{...item,deposit:300}),/300 AZN depozit/);
+});
