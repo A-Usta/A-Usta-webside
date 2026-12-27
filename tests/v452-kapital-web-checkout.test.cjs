@@ -39,3 +39,12 @@ test('V4.53 direct service and charging checkout uses only the authenticated ser
  const missing=runtime({receipt:{payable:[]}});await assert.rejects(missing.api.kapitalTestPaySubject(missing.client,'service',uuid),/hesabı yoxdur/);assert.equal(missing.calls.length,1);assert.equal(missing.navigations.length,0);
  const prod=runtime({search:''});await assert.rejects(prod.api.kapitalTestPaySubject(prod.client,'service',uuid),/TEST/);assert.equal(prod.calls.length,0);
 });
+
+test('TEST card registration only sends consent after confirmation, private account is TEST-only',async()=>{
+ const r=runtime({receipt:{test:true,amount_minor:100,state:'pending',checkout_url:url}});
+ await r.api.kapitalTestCheckout(r.client,'card',uuid,null,100);
+ assert.deepEqual(JSON.parse(r.calls[0].init.body),{kind:'card',subject_id:uuid,wallet_minor:null,expected_minor:100,card_consent:true});
+ const no=runtime({confirm:false});await no.api.kapitalTestCheckout(no.client,'card',uuid,null,100);assert.equal(no.calls.length,0);
+ await r.api.kapitalTestRequest(r.client,'test-account');assert.equal(r.calls[1].init.method,'GET');assert.equal(r.calls[1].init.headers.Authorization,'Bearer fixture-token');
+ const prod=runtime({search:''});await assert.rejects(prod.api.kapitalTestRequest(prod.client,'test-account'),/TEST/);assert.equal(prod.calls.length,0);
+});

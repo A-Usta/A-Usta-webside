@@ -43,8 +43,8 @@
     if(mode()!=='test'||!Number.isSafeInteger(expectedMinor)||expectedMinor<1)throw new Error('TEST ödəniş məlumatları düzgün deyil.');
     const {data,error}=await client.auth.getSession();
     if(error||!data?.session?.access_token)throw new Error('Hesabınıza daxil olun.');
-    if(!confirm('Kapital Bank TEST · '+(expectedMinor/100).toFixed(2)+' AZN. Yalnız bankın TEST kartından istifadə edin. Real balans və xidmət dəyişməyəcək. Davam edilsin?'))return;
-    const response=await fetch(TEST_API+'/payments/kapital/test-checkout',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({kind,subject_id:subjectId,wallet_minor:walletMinor,expected_minor:expectedMinor})});
+    if(!confirm('Kapital Bank TEST · '+(expectedMinor/100).toFixed(2)+' AZN. Yalnız bankın TEST kartından istifadə edin. '+(kind==='card'?'Bankda TEST kartının tokeninin saxlanmasına razılıq verirsiniz. Avtomatik ödəniş aktiv deyil. ':'')+'Real balans və xidmət dəyişməyəcək. Davam edilsin?'))return;
+    const response=await fetch(TEST_API+'/payments/kapital/test-checkout',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({kind,subject_id:subjectId,wallet_minor:walletMinor,expected_minor:expectedMinor,...(kind==='card'?{card_consent:true}:{})})});
     const receipt=await response.json();
     if(!response.ok||receipt.test!==true||receipt.amount_minor!==expectedMinor)throw new Error('TEST ödəniş sorğusu bank tərəfindən açılmadı.');
     if(receipt.state==='paid'){alert('Bank TEST ödənişini artıq təsdiqləyib; real xidmət dəyişməyib.');return;}
@@ -54,7 +54,7 @@
     location.assign(u.href);
   }
   async function kapitalTestRequest(client,path,body){
-    if(mode()!=='test'||!['test-subjects','test-ad-request','test-quote'].includes(path)&&!/^test-status\/[0-9a-f-]{36}$/i.test(path))throw new Error('TEST sorğusu düzgün deyil.');
+    if(mode()!=='test'||!['test-subjects','test-ad-request','test-quote','test-account'].includes(path)&&!/^test-status\/[0-9a-f-]{36}$/i.test(path))throw new Error('TEST sorğusu düzgün deyil.');
     const {data,error}=await client.auth.getSession();
     if(error||!data?.session?.access_token)throw new Error('Hesabınıza daxil olun.');
     const response=await fetch(TEST_API+'/payments/kapital/'+path,{method:body?'POST':'GET',redirect:'error',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});

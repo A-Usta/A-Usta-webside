@@ -3,7 +3,7 @@
 BEGIN;
 ALTER TABLE austa_private.kapital_test_checkouts DROP CONSTRAINT kapital_test_checkouts_kind_check;
 ALTER TABLE austa_private.kapital_test_checkouts ADD CONSTRAINT kapital_test_checkouts_kind_check
- CHECK(kind IN ('promotion','wallet','charging','service','ad','charging_session'));
+ CHECK(kind IN ('promotion','wallet','charging','service','ad','charging_session','card'));
 
 CREATE TABLE austa_private.v453_payment_quotes (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -121,7 +121,9 @@ BEGIN
  ELSIF p_kind IN ('service','ad','charging_session') THEN
   SELECT amount_minor INTO a FROM austa_private.v453_payment_subjects(p_actor) WHERE kind=p_kind AND subject_id=p_subject;
  ELSIF p_kind='wallet' THEN
-  IF p_wallet_minor BETWEEN 100 AND 100000000 AND EXISTS(SELECT 1 FROM public.profiles p WHERE p.id=p_actor AND p.is_active AND p.role IN ('mechanic','tow','cargo','shop')) THEN a:=p_wallet_minor; END IF;
+  IF p_wallet_minor BETWEEN 100 AND 100000000 THEN a:=p_wallet_minor; END IF;
+ ELSIF p_kind='card' THEN
+  a:=100;
  ELSIF p_kind='charging' THEN
   SELECT p.monthly_price_minor INTO a FROM public.charging_subscription_requests req
   JOIN public.charging_companies c ON c.id=req.company_id
@@ -130,6 +132,12 @@ BEGIN
  END IF;
  IF a IS NULL OR a<1 THEN RAISE EXCEPTION 'Payment subject not available' USING ERRCODE='42501'; END IF;
  IF a IS DISTINCT FROM p_expected_minor THEN RAISE EXCEPTION 'Amount changed' USING ERRCODE='22023'; END IF;
+ IF p_kind IN ('wallet','card') THEN
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_actor::text||':'||p_kind,0));
+  IF EXISTS(SELECT 1 FROM austa_private.kapital_test_checkouts WHERE owner_id=p_actor AND kind=p_kind AND state IN ('creating','pending') AND subject_id<>p_subject) THEN
+   RAISE EXCEPTION 'Previous TEST order unresolved' USING ERRCODE='22023';
+  END IF;
+ END IF;
  INSERT INTO austa_private.kapital_test_checkouts(owner_id,kind,subject_id,amount_minor)
  VALUES(p_actor,p_kind,p_subject,a) ON CONFLICT(owner_id,kind,subject_id) DO NOTHING RETURNING id INTO fresh;
  SELECT * INTO r FROM austa_private.kapital_test_checkouts WHERE owner_id=p_actor AND kind=p_kind AND subject_id=p_subject;
@@ -141,4 +149,52 @@ $$;
 
 REVOKE ALL ON FUNCTION public.austa_kapital_test_ad_request(uuid,uuid,text,integer,text),public.austa_kapital_test_quote(uuid,text,uuid,integer,text),public.austa_kapital_test_subjects(uuid) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.austa_kapital_test_ad_request(uuid,uuid,text,integer,text),public.austa_kapital_test_quote(uuid,text,uuid,integer,text),public.austa_kapital_test_subjects(uuid) TO service_role;
+-- Only bank-verified sandbox tokens; never PAN, CVV or a live wallet entry.
+CREATE TABLE austa_private.kapital_test_cards (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+ checkout_id uuid NOT NULL UNIQUE REFERENCES austa_private.kapital_test_checkouts(id) ON DELETE RESTRICT,
+ stored_id text NOT NULL UNIQUE CHECK(stored_id ~ '^[1-9][0-9]{0,14}$'),
+ brand text NOT NULL CHECK(brand IN ('Visa','Mastercard','Maestro','Card')),
+ last4 text NOT NULL CHECK(last4 ~ '^[0-9]{4}$'),
+ exp_month integer NOT NULL CHECK(exp_month BETWEEN 1 AND 12),
+ exp_year integer NOT NULL CHECK(exp_year BETWEEN 2000 AND 2099),
+ created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+ALTER TABLE austa_private.kapital_test_cards ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON austa_private.kapital_test_cards FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.austa_kapital_test_read(p_id uuid,p_actor uuid,p_bank_id text DEFAULT NULL)
+RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$
+ SELECT jsonb_build_object('id',id,'amount_minor',amount_minor,'state',state,'bank_id',bank_id,'kind',kind)
+ FROM austa_private.kapital_test_checkouts WHERE id=p_id AND
+ ((p_actor IS NOT NULL AND owner_id=p_actor) OR (p_actor IS NULL AND p_bank_id IS NOT NULL AND bank_id=p_bank_id));
+$$;
+CREATE FUNCTION public.austa_kapital_test_save_card(p_id uuid,p_bank_id text,p_stored_id text,p_brand text,p_last4 text,p_month integer,p_year integer)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE actor uuid;
+BEGIN
+ SELECT owner_id INTO actor FROM austa_private.kapital_test_checkouts
+ WHERE id=p_id AND bank_id=p_bank_id AND kind='card' AND state='paid' AND amount_minor=100;
+ IF actor IS NULL THEN RETURN false; END IF;
+ INSERT INTO austa_private.kapital_test_cards(owner_id,checkout_id,stored_id,brand,last4,exp_month,exp_year)
+ VALUES(actor,p_id,p_stored_id,p_brand,p_last4,p_month,p_year) ON CONFLICT DO NOTHING;
+ RETURN EXISTS(SELECT 1 FROM austa_private.kapital_test_cards WHERE owner_id=actor AND stored_id=p_stored_id AND last4=p_last4);
+END;
+$$;
+CREATE FUNCTION public.austa_kapital_test_account(p_actor uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE balance bigint; history jsonb; cards jsonb;
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=p_actor AND is_active IS TRUE) THEN RAISE EXCEPTION 'Invalid actor' USING ERRCODE='42501'; END IF;
+ SELECT coalesce(sum(amount_minor),0) INTO balance FROM austa_private.kapital_test_checkouts WHERE owner_id=p_actor AND kind='wallet' AND state='paid';
+ SELECT coalesce(jsonb_agg(to_jsonb(r)),'[]'::jsonb) INTO history FROM
+ (SELECT id,subject_id,kind,state,amount_minor,created_at FROM austa_private.kapital_test_checkouts WHERE owner_id=p_actor AND kind IN ('wallet','card') ORDER BY created_at DESC,id DESC LIMIT 50) r;
+ SELECT coalesce(jsonb_agg(to_jsonb(c)),'[]'::jsonb) INTO cards FROM
+ (SELECT id,brand,last4,exp_month,exp_year FROM austa_private.kapital_test_cards WHERE owner_id=p_actor ORDER BY created_at DESC,id DESC LIMIT 50) c;
+ RETURN jsonb_build_object('balance_minor',balance,'receipts',history,'cards',cards,'test',true);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.austa_kapital_test_save_card(uuid,text,text,text,text,integer,integer),public.austa_kapital_test_account(uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.austa_kapital_test_save_card(uuid,text,text,text,text,integer,integer),public.austa_kapital_test_account(uuid) TO service_role;
 COMMIT;
