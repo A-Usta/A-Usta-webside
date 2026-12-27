@@ -45,7 +45,7 @@ function vehicleSummary(item){
   const engine=Number.isFinite(raw)&&raw>0?`${raw.toFixed(1)} L`:'';
   return [text(item.year),engine,mileage(item.mileage)].filter(Boolean);
 }
-function deposit(value){return number(value)&&Number(value)>=0?digits(value)+' AZN depozit':'';}
+function deposit(value){return number(value)&&Number(value)>0?digits(value)+' AZN depozit':'';}
 function dealerAttributes(item,details){
   return [['credit_available','Kredit'],['leasing_available','Lizinq'],['barter_available','Barter'],['delivery_available','Çatdırılma']]
     .filter(([key])=>item[key]===true||details[key]===true).map(([,label])=>label);

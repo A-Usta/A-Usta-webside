@@ -48,9 +48,10 @@ test('similar-listing errors and empty results have visible detail states', () =
   assert.match(screens, /listCategory\(sb,category,\{from:0,to:47\}\)/);
   assert.match(screens, /row\.id!==found\.id&&row\._source===found\._source&&row\._category===found\._category&&row\.status==='active'/);
   assert.match(screens, /onOpen=\{\(\)=>router\.push\(\{pathname:'\/listing\/\[id\]'/);
-  assert.ok(screens.indexOf('<Equipment item={item}/>') < screens.indexOf('<Text style={styles.heading}>Satıcı</Text>'));
-  assert.ok(screens.indexOf('<Text style={styles.heading}>Satıcıdan soruşun</Text>') < screens.indexOf('<Text style={styles.heading}>Satıcı</Text>'));
-  assert.ok(screens.indexOf('<Text style={styles.heading}>Satıcı</Text>') < screens.indexOf('Elanı irəli çəkin'));
+  assert.ok(screens.indexOf("{item._category==='rent'&&sellerSection}") < screens.indexOf('<Equipment item={item}/>'));
+  assert.ok(screens.indexOf('<Equipment item={item}/>') < screens.indexOf("{item._category!=='rent'&&sellerSection}"));
+  assert.ok(screens.indexOf('<Text style={styles.heading}>Satıcıdan soruşun</Text>') < screens.indexOf("{item._category!=='rent'&&sellerSection}"));
+  assert.ok(screens.indexOf("{item._category!=='rent'&&sellerSection}") < screens.indexOf('Elanı irəli çəkin'));
   assert.ok(screens.indexOf('Elanı irəli çəkin') < screens.indexOf('Elanı sil</Text>'));
   assert.ok(screens.indexOf('Elanı sil</Text>') < screens.indexOf('<Section title="Oxşar elanlar"'));
 });
