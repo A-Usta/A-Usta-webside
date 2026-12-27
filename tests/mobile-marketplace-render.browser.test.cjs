@@ -13,12 +13,12 @@ const React = requireMobile('react');
 const ReactDOMServer = requireMobile('react-dom/server');
 const RNW = requireMobile('react-native-web');
 
-function transpileModule(file, customRequire) {
+function transpileModule(file, customRequire, context = {}) {
   const source = fs.readFileSync(file, 'utf8');
   const js = ts.transpile(source, { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true });
   const module = { exports: {} };
   vm.runInNewContext(`(function(exports,module,require){${js}\n})(module.exports,module,require)`, {
-    module, exports: module.exports, require: customRequire, React, console, Intl, Date, Math, Number, String, Boolean, Object, Array, Set, Map, Promise, JSON, RegExp, Error, TypeError,
+    module, exports: module.exports, require: customRequire, React, console, Intl, Date, Math, Number, String, Boolean, Object, Array, Set, Map, Promise, JSON, RegExp, Error, TypeError, ...context,
   }, { filename: file });
   return module.exports;
 }
@@ -73,6 +73,13 @@ const dependencies = {
   '../lib/marketTools': {}, '../lib/listing-card-layout': actualCardLayout,
   './MarketTools': { HomeDirectoryCards: () => null, HomeQuickTools: () => null, HomeServiceCards: () => null },
 };
+// Keep normal (non-TEST) SSR isolated; load the actual payment module with no bank access.
+dependencies['../lib/kapital-payments'] = transpileModule(path.join(mobile, 'src/lib/kapital-payments.ts'), name => {
+  if (name === 'react-native') return dependencies['react-native'];
+  if (name === './supabase') return dependencies['../lib/supabase'];
+  return requireMobile(name);
+}, { process: { env: Object.freeze({}) } });
+assert.equal(dependencies['../lib/kapital-payments'].isKapitalTest(), false);
 const screenModule = transpileModule(path.join(mobile, 'src/components/MarketplaceScreens.tsx'), name => {
   if (Object.prototype.hasOwnProperty.call(dependencies, name)) return dependencies[name];
   return requireMobile(name);

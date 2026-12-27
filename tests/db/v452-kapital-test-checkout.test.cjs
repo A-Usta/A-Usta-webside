@@ -33,6 +33,8 @@ test('sandbox receipts: canonical prices, owner and role isolation, duplicate an
  await assert.rejects(claim(other,'promotion',promotion,null,149),/not available/);
  await assert.rejects(claim(other,'wallet',wallet,500,500),/not available/);
  await assert.rejects(claim(other,'charging',charging,null,1990),/not available/);
+ // Rent a Car is contact/reservation coordination only, never a rental checkout.
+ for(const kind of ['rent','rental','rental_booking','deposit'])await assert.rejects(claim(actor,kind,listing,null,149),/not available/);
  await assert.rejects(claim(actor,'promotion',promotion,null,1),/Amount changed/);
  const p=await claim(actor,'promotion',promotion,1,149);assert.equal(p.amount_minor,149);assert.equal(p.fresh,true);
  const again=await claim(actor,'promotion',promotion,null,149);assert.equal(again.id,p.id);assert.equal(again.fresh,false);

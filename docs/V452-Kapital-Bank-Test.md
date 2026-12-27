@@ -30,8 +30,12 @@ The checkout URL includes an order-specific password and is private; never expos
 ## Not enabled
 Actual VIP/Premium/boost activation, wallet credit, charging subscription activation or renewal,
  refunds, card tokenization and automatic recurring payments require additional audited implementation.
-The bank has not yet supplied production credentials. Service orders, Rent a Car, reservation charges,
- marketplace merchant payouts, commission/split settlement and any other paid products require
- merchant/acquiring approval for their funds flow, verified server-side order pricing, refunds,
- fulfillment and reconciliation; they must not be activated merely by accepting a generic card payment.
+The bank has not yet supplied production credentials. Rent a Car connects the renter and
+listing owner: rental charges and deposits are settled directly between the parties, never
+through A-USTA checkout. Only the rental listing owner may purchase boost, VIP or Premium
+for their own listing, using the same promotion flow as other listings.
+Existing Usta çağır, Yükdaşıma, Evakuator and other paid-service flows remain unchanged.
+Any future bank integration of other paid services requires merchant/acquiring approval
+for their funds flow, verified server-side pricing, refunds, fulfillment and reconciliation;
+they must not be activated merely by accepting a generic card payment.
 No real money movements, balance mutations, or production deployments are part of this draft.
