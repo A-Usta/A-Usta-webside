@@ -6,6 +6,7 @@ import multipart from "@fastify/multipart";
 import { env } from "./env.js";
 
 import { serviceOrderRoutes } from "../routes/service-orders.js";
+import { kapitalTestPaymentRoutes } from "../routes/kapital-test-payments.js";
 import { authRoutes } from "../routes/auth.js";
 import { listingMediaRoutes } from "../routes/listing-media.js";
 import { googlePlacesRoutes } from "../routes/google-places.js";
@@ -51,6 +52,8 @@ app.get("/health", async () => {
 await app.register(serviceOrderRoutes);
 
 await app.register(authRoutes);
+
+await app.register(kapitalTestPaymentRoutes);
 
 await app.register(listingMediaRoutes);
 
