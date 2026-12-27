@@ -47,12 +47,13 @@ async function bankRequest(config:BankConfig,path:string,init:RequestInit, fetch
   if (!json?.order || typeof json.order !== 'object') throw new Error('Invalid bank reply');
   return json.order;
 }
-export async function createKapitalTestOrder(config:BankConfig, reference:string, minor:number, fetcher:typeof fetch=fetch):Promise<BankOrder> {
+export async function createKapitalTestOrder(config:BankConfig, reference:string, minor:number, fetcher:typeof fetch=fetch,saveCard=false):Promise<BankOrder> {
   if (!/^[0-9a-f-]{36}$/i.test(reference)) throw new Error('Invalid reference');
   const order = await bankRequest(config,'/order',{method:'POST',body:JSON.stringify({order:{
     typeRid:'Order_SMS',amount:amountString(minor),currency:'AZN',language:'az',
     title:'A-USTA TEST',description:'A-USTA TEST '+reference,
     hppRedirectUrl:TEST_CALLBACK_BASE+'/'+reference,
+    ...(saveCard?{initiationEnvKind:'Browser',hppCofCapturePurposes:['UnspecifiedMit','Cit','Recurring'],aut:{purpose:'AddCard'}}:{}),
   }})},fetcher);
   const id=bankId(order.id);
   if (typeof order.hppUrl !== 'string' || typeof order.password !== 'string' || !order.password || order.password.length>512 || order.status!=='Preparing') throw new Error('Invalid checkout');
@@ -68,4 +69,16 @@ export async function verifyKapitalTestOrder(config:BankConfig,id:string,minor:n
   if(order.status==='FullyPaid') return 'paid';
   if(['Cancelled','Canceled','Rejected','Refused','Expired','Declined'].includes(order.status)) return 'failed';
   return 'pending';
+}
+
+export async function verifyKapitalTestCard(config:BankConfig,id:string,fetcher:typeof fetch=fetch) {
+ const order=await bankRequest(config,'/order/'+bankId(id)+'/?&tranDetailLevel=2&tokenDetailLevel=2&orderDetailLevel=2',{method:'GET'},fetcher);
+ if(bankId(order.id)!==id||order.currency!=='AZN'||bankMinor(order.amount)!==100||order.status!=='FullyPaid')throw new Error('Bank card order mismatch');
+ const src=order.srcToken;
+ if(!Array.isArray(order.storedTokens)||order.storedTokens.length!==1||src?.paymentMethod!=='Card'||src.role!=='Src'||src.status!=='Active')return null;
+ const storedId=String(order.storedTokens[0]?.id??'');
+ const mask=src.displayName,expiration=src.card?.expiration;
+ if(!/^[1-9][0-9]{0,14}$/.test(storedId)||typeof mask!=='string'||!/^\d{6}\*{6,12}\d{4}$/.test(mask)||typeof expiration!=='string'||!/^(0[1-9]|1[0-2])\d{2}$/.test(expiration))return null;
+ const brand=['Visa','Mastercard','Maestro'].find(b=>b.toLowerCase()===String(src.card?.brand).toLowerCase())||'Card';
+ return {storedId,brand,last4:mask.slice(-4),month:Number(expiration.slice(0,2)),year:2000+Number(expiration.slice(2))};
 }

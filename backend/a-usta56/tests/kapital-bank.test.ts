@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kapitalTestConfig, createKapitalTestOrder, verifyKapitalTestOrder, validTestCheckoutUrl } from '../src/payments/kapital-bank.ts';
+import { kapitalTestConfig, createKapitalTestOrder, verifyKapitalTestOrder, verifyKapitalTestCard, validTestCheckoutUrl } from '../src/payments/kapital-bank.ts';
 const cfg={authorization:'Basic fixture'};
 const env={AUSTA_ENV:'test',SUPABASE_URL:'https://xnhxneziasqthkhhntkv.supabase.co',KAPITAL_TEST_ENABLED:'true',KAPITAL_TEST_USER:'fixture',KAPITAL_TEST_PASSWORD:'fixture'};
 const reference='0b6a278c-fb39-4e7e-aef4-66a9a9e01029';
@@ -32,4 +32,19 @@ test('only matching fully paid bank response is accepted',async()=>{
  for(const change of [{id:124},{typeRid:'Other'},{currency:'USD'},{amount:'1.48'},{amount:'1.4901'}])await assert.rejects(verifyKapitalTestOrder(cfg,'123',149,async()=>response({...base,...change})));
  for(const status of ['Preparing','Authorized','PartiallyPaid','unknown','Refunded'])assert.equal(await verifyKapitalTestOrder(cfg,'123',149,async()=>response({...base,status})),'pending');
  assert.equal(await verifyKapitalTestOrder(cfg,'123',149,async()=>response({...base,status:'Declined'})),'failed');
+});
+
+test('card registration uses bank-hosted capture, only a verified masked TEST card can be stored',async()=>{
+ await createKapitalTestOrder(cfg,reference,100,async(_url,init)=>{
+ const order=JSON.parse(String(init?.body)).order;
+ assert.equal(order.amount,'1.00');assert.equal(order.aut.purpose,'AddCard');
+ assert.equal(order.initiationEnvKind,'Browser');
+ assert.deepEqual(order.hppCofCapturePurposes,['UnspecifiedMit','Cit','Recurring']);
+ return response({id:123,hppUrl:'https://txpgtst.kapitalbank.az/flex',password:'fixture',status:'Preparing'});
+ },true);
+ const base={id:123,currency:'AZN',amount:1,status:'FullyPaid',storedTokens:[{id:987}],srcToken:{paymentMethod:'Card',role:'Src',status:'Active',displayName:'510307******3118',card:{expiration:'0125',brand:'Mastercard'}}};
+ const verify=(o:object)=>verifyKapitalTestCard(cfg,'123',async()=>response(o));
+ assert.deepEqual(await verify(base),{storedId:'987',brand:'Mastercard',last4:'3118',month:1,year:2025});
+ for(const change of [{storedTokens:[]},{storedTokens:[{id:'untrusted'}]},{srcToken:{...base.srcToken,displayName:'5103071234563118'}},{srcToken:{...base.srcToken,status:'Inactive'}}])assert.equal(await verify({...base,...change}),null);
+ for(const change of [{id:124},{currency:'USD'},{amount:2},{status:'Pending'}])await assert.rejects(verify({...base,...change}));
 });
