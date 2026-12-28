@@ -272,7 +272,7 @@ if(!process.env.P2A_CHILD){
   const helper=require('./helpers/seller-integration-baseline.cjs');
   const old=cp.execFileSync('git',['show','19c91a76502dad439811fa86d95af0fac922c88a:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
   const d=helper.withBaselineDetail(html,old),l=helper.withBaselineLifecycle(d,old);
-  const detailHistorical=helper.currentContracts(html).historical;
+  const detailHistorical=helper.currentContracts(require('./helpers/homepage-baseline.cjs').normalizeV455Index(html)).historical;
   const v37Start="\n  if(['leasing','insurance','sober_driver'].includes(categoryOf(item))){",v37End="\n  if(['cars','rent'].includes(categoryOf(item))){";
   assert.equal(detailHistorical.split(v37Start).length,2,'one exact V3.7 detail branch');assert.equal(detailHistorical.split(v37End).length,2,'V3.7 detail branch boundary');
   const detailForRecipes=detailHistorical.slice(0,detailHistorical.indexOf(v37Start))+detailHistorical.slice(detailHistorical.indexOf(v37End));

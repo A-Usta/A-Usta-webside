@@ -198,6 +198,8 @@ const normalizeAccountAssetBeforeV4241=exports.normalizeAsset;
 exports.normalizeAsset=(name,source)=>{
  if(name==='personal-account.js'){
 
+  // V4.55: exact reviewed Account controller including complete owner listing counts.
+  if(createHash('sha256').update(source).digest('hex')==='561f8129256b9ae56bf06f14a5662617bbef830b3556c868bd1c738f7503f250')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   // V4.50: exact reviewed Account controller with participant-scoped rental synchronization.
   if(createHash('sha256').update(source).digest('hex')==='bdc88e061a3e4d181460984c2da3787157d5cadebb4dc8e978eedc9ffc1e03fa')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   if(createHash('sha256').update(source).digest('hex')==='a1455af23eadac5ae6dfc8e23912047a2613926bcf8362ba9bab1f0bd0c7290b')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';

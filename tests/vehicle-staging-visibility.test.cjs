@@ -13,9 +13,11 @@ for(const [name,fn] of [['Home','fetchListings'],['legacy video feed','loadSupab
   let start=html.indexOf('function '+fn+'(');
   assert.ok(start>=0,'production function exists: '+fn);
   if(name==='Home sale cards'){
-   const routeStart=html.indexOf('async function openRealListing(id){',start);
-   assert.ok(routeStart>start,'Home sale click handler exists');
-   assert.match(html.slice(routeStart,routeStart+200),/return window\.AUSTA_LISTING_DETAIL\.open\(id,'vehicle'\);/,'Home sale click uses the guarded canonical listing detail');
+   const controllerEnd=html.indexOf('</script>',start);assert.ok(controllerEnd>start);
+   const routeStart=html.indexOf('async function openRealListing(\n    listingId\n){',start);
+   assert.ok(routeStart>start&&routeStart<controllerEnd,'Home sale click handler exists in the home controller');
+   assert.match(html.slice(routeStart,routeStart+200),/return window\.AUSTA_LISTING_DETAIL\.open\(listingId,'vehicle'\);/,'Home sale click uses the guarded canonical listing detail');
+   assert.match(html.slice(routeStart,controllerEnd),/else\{\s*openRealListing\(id\);\s*\}/,'Home sale card dispatches to its own guarded handler');
    const detail=require('./helpers/listing-detail-fixture.cjs').fixture();
    assert.equal(await detail.open('vehicle',{id:'draft',status:'draft',listing_type:'sale'}),false);
    assert.equal(detail.state.ops.length,1,'draft is rejected before private media access');
