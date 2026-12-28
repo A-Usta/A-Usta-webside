@@ -71,14 +71,22 @@ export async function verifyKapitalTestOrder(config:BankConfig,id:string,minor:n
   return 'pending';
 }
 
-export async function verifyKapitalTestCard(config:BankConfig,id:string,fetcher:typeof fetch=fetch) {
+// Only fixed reason codes may leave this function; never log the bank's raw payload,
+ // token identifier, PAN, expiry, credentials or authentication fields.
+export type CardSaveRejection = 'token_missing'|'token_ambiguous'|'source_invalid'|'token_invalid'|'mask_invalid'|'expiry_invalid';
+export async function verifyKapitalTestCard(config:BankConfig,id:string,fetcher:typeof fetch=fetch,onRejected?:(reason:CardSaveRejection)=>void) {
+ const reject=(reason:CardSaveRejection)=>{onRejected?.(reason);return null;};
  const order=await bankRequest(config,'/order/'+bankId(id)+'/?&tranDetailLevel=2&tokenDetailLevel=2&orderDetailLevel=2',{method:'GET'},fetcher);
  if(bankId(order.id)!==id||order.currency!=='AZN'||bankMinor(order.amount)!==100||order.status!=='FullyPaid')throw new Error('Bank card order mismatch');
  const src=order.srcToken;
- if(!Array.isArray(order.storedTokens)||order.storedTokens.length!==1||src?.paymentMethod!=='Card'||src.role!=='Src'||src.status!=='Active')return null;
+ if(order.storedTokens==null||(Array.isArray(order.storedTokens)&&order.storedTokens.length===0))return reject('token_missing');
+ if(!Array.isArray(order.storedTokens)||order.storedTokens.length!==1)return reject('token_ambiguous');
+ if(src?.paymentMethod!=='Card'||src.role!=='Src'||src.status!=='Active')return reject('source_invalid');
  const storedId=String(order.storedTokens[0]?.id??'');
  const mask=src.displayName,expiration=src.card?.expiration;
- if(!/^[1-9][0-9]{0,14}$/.test(storedId)||typeof mask!=='string'||!/^\d{6}\*{6,12}\d{4}$/.test(mask)||typeof expiration!=='string'||!/^(0[1-9]|1[0-2])\d{2}$/.test(expiration))return null;
+ if(!/^[1-9][0-9]{0,14}$/.test(storedId))return reject('token_invalid');
+ if(typeof mask!=='string'||!/^\d{6}\*{6,12}\d{4}$/.test(mask))return reject('mask_invalid');
+ if(typeof expiration!=='string'||!/^(0[1-9]|1[0-2])\d{2}$/.test(expiration))return reject('expiry_invalid');
  const brand=['Visa','Mastercard','Maestro'].find(b=>b.toLowerCase()===String(src.card?.brand).toLowerCase())||'Card';
  return {storedId,brand,last4:mask.slice(-4),month:Number(expiration.slice(0,2)),year:2000+Number(expiration.slice(2))};
 }

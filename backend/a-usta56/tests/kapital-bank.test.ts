@@ -48,3 +48,26 @@ test('card registration uses bank-hosted capture, only a verified masked TEST ca
  for(const change of [{storedTokens:[]},{storedTokens:[{id:'untrusted'}]},{srcToken:{...base.srcToken,displayName:'5103071234563118'}},{srcToken:{...base.srcToken,status:'Inactive'}}])assert.equal(await verify({...base,...change}),null);
  for(const change of [{id:124},{currency:'USD'},{amount:2},{status:'Pending'}])await assert.rejects(verify({...base,...change}));
 });
+
+test('card rejection diagnostics are fixed codes with no raw bank data; validation remains fail-closed',async()=>{
+ const source={paymentMethod:'Card',role:'Src',status:'Active',displayName:'510307******3118',card:{expiration:'0727',brand:'Mastercard'}};
+ const base={id:123,currency:'AZN',amount:1,status:'FullyPaid',storedTokens:[{id:987}],srcToken:source};
+ const cases=[
+  [{storedTokens:undefined},'token_missing'],
+  [{storedTokens:[]},'token_missing'],
+  [{storedTokens:[{id:987},{id:988}]},'token_ambiguous'],
+  [{storedTokens:{}},'token_ambiguous'],
+  [{srcToken:{...source,status:'Inactive'}},'source_invalid'],
+  [{storedTokens:[{id:'invalid-secret'}]},'token_invalid'],
+  [{srcToken:{...source,displayName:'unmasked-sensitive-value'}},'mask_invalid'],
+  [{srcToken:{...source,card:{expiration:'invalid-sensitive-value'}}},'expiry_invalid'],
+ ] as const;
+ for(const [change,expected] of cases){
+  const reasons:unknown[]=[];
+  assert.equal(await verifyKapitalTestCard(cfg,'123',async()=>response({...base,...change}),code=>reasons.push(code)),null);
+  assert.deepEqual(reasons,[expected]);
+ }
+ const reasons:unknown[]=[];
+ assert.ok(await verifyKapitalTestCard(cfg,'123',async()=>response(base),code=>reasons.push(code)));
+ assert.deepEqual(reasons,[]);
+});
