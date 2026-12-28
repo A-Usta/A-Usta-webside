@@ -149,7 +149,7 @@ async function load(host){
       try{
         const rows=[];
         for(let offset=0;;){
-          const {data,error}=await context.client.from(source==='service_provider'?'public_service_provider_listings':config.table).select(ownerColumns[source]).eq('owner_id',context.user.id)
+          const {data,error}=await context.client.from(config.table).select(ownerColumns[source]).eq('owner_id',context.user.id)
             .order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+999);
           if(error||!Array.isArray(data)||data.some(row=>row.owner_id!==context.user.id))throw failure('load');
           rows.push(...data);if(!data.length)break;offset+=data.length;
@@ -160,7 +160,7 @@ async function load(host){
     if(!live())return;
     await auth(context);if(!live())return;
     const items=results.flatMap(result=>result.items||[]).sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
-    window.AUSTA_MY_REAL_LISTINGS=items;view={kind:'ready',items,failed:results.flatMap(result=>result.failed?[result.failed]:[]),message:''};paint();
+    window.AUSTA_MY_REAL_LISTINGS=items;view={kind:'ready',ownerId:context.user.id,items,failed:results.flatMap(result=>result.failed?[result.failed]:[]),message:''};paint();
   }catch{if(live()){window.AUSTA_MY_REAL_LISTINGS=[];view={kind:'error',items:[],failed:[],message:'Elanları yükləmək mümkün olmadı. Yenidən cəhd edin.'};paint();}}
 }
 async function parent(context,reference){
@@ -211,5 +211,5 @@ async function authorizePromotion(item){
   return decorate(reference.source,row);
 }
 window.AUSTA_MY_LIFECYCLE=Object.freeze({load,mount,render,actions,statusLabel,transition,authorizePromotion,bindAuth,renew,
-  state:()=>({kind:view.kind,failed:[...view.failed],message:view.message})});
+  state:()=>({kind:view.kind,ownerId:view.ownerId||null,failed:[...view.failed],message:view.message})});
 })();

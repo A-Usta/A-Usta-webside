@@ -59593,8 +59593,8 @@ if(
     const price=String(item.price || '').replace(/^(\d+)(?=\s|$)/,digits=>digits.replace(/\B(?=(\d{3})+(?!\d))/g,' '));
     info.innerHTML='<span class="austa-v159-kind">'+(item.type==='rent'?'RENT A CAR':'AVTOMOBİL')+'</span>'+
       '<b title="'+escapeHtml(item.headline)+'">'+escapeHtml(item.headline)+'</b>'+
-      '<span class="austa-v159-meta">'+escapeHtml([item.city,item.year,item.mileage!=null?Number(item.mileage).toLocaleString("az-AZ")+' km':''].filter(Boolean).join(' · '))+'</span>'+
-      '<strong>'+escapeHtml(price)+'</strong>';
+      '<strong>'+escapeHtml(price)+'</strong>'+
+      '<span class="austa-v159-meta">'+escapeHtml([item.city,item.year,item.mileage!=null?Number(item.mileage).toLocaleString("az-AZ")+' km':''].filter(Boolean).join(' · '))+'</span>';
     return info;
   }
   function createViewerActions(item){

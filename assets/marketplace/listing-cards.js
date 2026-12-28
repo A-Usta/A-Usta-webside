@@ -119,8 +119,8 @@ function statusBadges(type,item,sellerId,orderByRequest,profileOverride,vin=fals
   const dealer=type==='dealer'||(verifiedLabel&&profile.business_type==='dealer');
   if(dealer){const label=type==='rent'?'Rent a Car':'Avtosalon';add('dealer',label,verifiedLabel&&profile.business_type==='dealer'?sellerHtml(profile,label,type):'');}
   else if(verifiedLabel)add('business',verifiedLabel,sellerHtml(profile,verifiedLabel,type));
-  if(orderByRequest)add('order','Sifarişlə');
-  if(api?.isOfficial(profile)===true)add('official','Rəsmi');
+  if(orderByRequest&&verifiedLabel&&profile.business_type==='dealer')add('order','Sifarişlə');
+  if(profile?.business_type==='dealer'&&api?.isOfficial(profile)===true)add('official','Rəsmi');
   if(vin)items.push('<span class="austa-card-vin" title="VIN-kod mövcuddur">VIN</span>');
   if(['cars','rent','moto','special','bus','water','caravan','trailer'].includes(type)&&hasAccident(item,type))add('damaged','Qəzalı');
   return items.length?`<div class="austa-card-status-badges" aria-label="Elan nişanları">${items.join('')}</div>`:'';
@@ -136,8 +136,10 @@ function render(typeValue,item,options={}){
   const image=text(item._austaV151Image),sellerId=text(item.seller_profile_id),sale=type==='cars'&&item.listing_type==='sale',rental=type==='rent'&&item.listing_type==='rent';
   const motoAnswers=type==='moto'?window.AUSTA_LISTING_ATTRIBUTES?.parse('moto',item.description).answers||{}:{};
   const vin=Boolean(motoAnswers.vin_present==='Bəli'||sale&&(item.vin_available===true||window.AUSTA_VEHICLE_VIN?.valid(item.vin)));
-  const orderByRequest=motoAnswers.order_type==='Sifarişlə'||(type==='dealer'||sale)&&(item.details?.order_type==='order'||item.details?.order_type==='Sifarişlə'||item.order_type==='order'||item.order_by_request===true||window.AUSTA_LISTING_ATTRIBUTES?.parse('cars',item.description).answers.order_type==='Sifarişlə');
+  const orderByRequest=(type==='dealer'||sale)&&(item.details?.order_type==='order'||item.details?.order_type==='Sifarişlə'||item.order_type==='order'||item.order_by_request===true||window.AUSTA_LISTING_ATTRIBUTES?.parse('cars',item.description).answers.order_type==='Sifarişlə');
   const badges=statusBadges(type,item,sellerId,orderByRequest,undefined,vin);
+  const sellerApi=window.AUSTA_SELLER_IDENTITY,sellerProfile=sellerApi?.getForListing({seller_profile_id:sellerId});
+  const verifiedDealer=Boolean(sellerProfile?.business_type==='dealer'&&sellerApi?.label(sellerProfile));
   const price=c.price?`<div class="austa-card-price">${esc(c.price)}</div>`:'';
   const source=window.AUSTA_MARKETPLACE_CARD_DATA.source?.(type);
   const target=source&&id&&window.AUSTA_LISTING_DETAIL?.url?new URL(window.AUSTA_LISTING_DETAIL.url(id,source)):null;
@@ -146,7 +148,7 @@ function render(typeValue,item,options={}){
   // A business dossier belongs to the profile/detail, never beneath the home photo.
   const publicSummary=c.summary;
   const summary=publicSummary.length?`<div class="austa-card-summary">${publicSummary.map(value=>`<span class="austa-card-summary-item" title="${esc(value)}">${esc(value)}</span>`).join('')}</div>`:'';
-  return `<article class="${klass} austa-market-card${orderByRequest?' order-by-request':''}" data-card-category="${esc(type)}" data-card-order="${orderByRequest}" data-card-vin="${vin}" data-card-damaged="${['cars','rent','moto','special','bus','water','caravan','trailer'].includes(type)&&hasAccident(item,type)}" ${connection}>
+  return `<article class="${klass} austa-market-card${orderByRequest&&verifiedDealer?' order-by-request':''}" data-card-category="${esc(type)}" data-card-order="${orderByRequest}" data-card-vin="${vin}" data-card-damaged="${['cars','rent','moto','special','bus','water','caravan','trailer'].includes(type)&&hasAccident(item,type)}" ${connection}>
     <div class="${mediaClass} austa-card-media">
       ${image?`<img src="${esc(image)}" alt="${esc(c.title)}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="austa-card-no-image" hidden>Şəkil mövcud deyil</div>`:`<div class="austa-card-no-image">${item._austaV435MediaPending?'Şəkil yüklənir…':'Şəkil mövcud deyil'}</div>`}
       <div class="austa-card-upper-overlay">${attributes(type,item)}</div>${badges||'<div class="austa-card-status-badges" aria-label="Elan nişanları" hidden></div>'}${window.AUSTA_MARKETPLACE_CARD_DATA.heart(type,item)}

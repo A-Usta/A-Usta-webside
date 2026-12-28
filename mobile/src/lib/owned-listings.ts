@@ -5,10 +5,10 @@ export type OwnedListingResult = { rows: Listing[]; errors: OwnedListingError[] 
 export type OwnedListingFilter = 'all'|'active'|'vip'|'premium'|'expired'|'draft'|'inactive';
 
 function queryForCategory(client: any, ownerId: string, category: Category) {
-  // Provider listings use the existing security-barrier view: it returns full
-  // details only where owner_id = auth.uid(), and redacts owner_id for every
-  // other row. The base table has no client SELECT grant, by design.
-  let query = client.from(category.table).select(OWNER_LISTING_SELECT[category.source] as any).eq('owner_id', ownerId);
+  // The raw provider table is owner-only through restrictive RLS. The public
+  // projection omits inactive/expired rows; never use it for account inventory.
+  const table = category.source === 'service_provider' ? 'service_provider_listings' : category.table;
+  let query = client.from(table).select(OWNER_LISTING_SELECT[category.source] as any).eq('owner_id', ownerId);
   if (category.source === 'vehicle') query = query.eq('listing_type', category.sourceValue);
   else if (category.source === 'marketplace') query = query.eq('category', category.sourceValue);
   else if (category.source === 'service_provider') {
@@ -32,7 +32,7 @@ export async function loadOwnedListings(client: any, ownerId: string): Promise<O
         const result = await queryForCategory(client, ownerId, category).range(offset, offset + 199);
         if (result.error || !Array.isArray(result.data)) return { category, result: { data: null, error: result.error || new Error('Elan siyahısı yüklənmədi.') } };
         rows.push(...result.data);
-        if (result.data.length < 200) break;
+        if (!result.data.length) break;
         offset += result.data.length;
       }
       return { category, result: { data: rows, error: null } };
