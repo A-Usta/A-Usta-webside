@@ -109,7 +109,7 @@ document.addEventListener('click',event=>{
   if(!item)return;button.disabled=true;void renew(item).catch(error=>{if(current({client,epoch,mount:mountRevision})){view.message=error?.message||'Elanı yeniləmək mümkün olmadı.';paint();}}).finally(()=>{if(button.isConnected)button.disabled=false;});
 });
 function mounted(host){return host&&host.isConnected!==false&&(!host.id||document.getElementById(host.id)===host);}
-function paint(){for(const [id,host] of hosts){if(!mounted(host)){hosts.delete(id);continue;}host.innerHTML=render();}}
+function paint(){for(const [id,host] of hosts){if(!mounted(host)){hosts.delete(id);continue;}host.innerHTML=render();}try{window.dispatchEvent(new CustomEvent('austa:owned-listings-state'));}catch{}}
 function mount(host){
   if(!host||!mounted(host))return false;
   if(hosts.get(host.id)!==host){hosts.set(host.id,host);mountRevision++;}
@@ -149,7 +149,7 @@ async function load(host){
       try{
         const rows=[];
         for(let offset=0;;){
-          const {data,error}=await context.client.from(config.table).select(ownerColumns[source]).eq('owner_id',context.user.id)
+          const {data,error}=await context.client.from(source==='service_provider'?'public_service_provider_listings':config.table).select(ownerColumns[source]).eq('owner_id',context.user.id)
             .order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+999);
           if(error||!Array.isArray(data)||data.some(row=>row.owner_id!==context.user.id))throw failure('load');
           rows.push(...data);if(!data.length)break;offset+=data.length;

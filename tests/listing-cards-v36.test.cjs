@@ -182,3 +182,5 @@ test('rental card omits zero or invalid deposits but keeps real positive amounts
  for(const deposit of [0,'0','0.00',-1,null,undefined,'','oops',Infinity])assert.doesNotMatch(cards.render('rent',{...item,deposit}),/AZN depozit/);
  assert.match(cards.render('rent',{...item,deposit:300}),/300 AZN depozit/);
 });
+
+test('Qəzalı shows for all transport categories, retains the VIN slot and does not label undamaged or non-transport items',()=>{const cards=api();for(const type of ['cars','rent','moto','special','bus','water','caravan','trailer']){const item={id:'id',listing_type:type==='rent'?'rent':'sale',damage_condition:{accident:'vuruğu var'},vin_available:true};const rendered=cards.render(type,item);assert.match(rendered,/data-card-damaged="true"/);assert.match(rendered,/>Qəzalı</);assert.doesNotMatch(cards.render(type,{...item,damage_condition:{accident:'no_accident'}}),/>Qəzalı</);}assert.doesNotMatch(cards.render('parts',{damage_condition:{accident:true}}),/>Qəzalı</);});

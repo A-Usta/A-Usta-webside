@@ -55764,6 +55764,16 @@ if(currentEdit){
 
         saveCompleted=true;
         if(previewApproval)window.AUSTA_LISTING_PREVIEW.success(previewApproval,result);
+        if(!editing){
+            const listing=result?.listing||result?.data||result;
+            const source=['cars','rent'].includes(type)?'vehicle':type==='dealer'?'auto_dealer':['service','usta','leasing','insurance','sober_driver'].includes(type)?'service_provider':'marketplace';
+            if(listing?.id&&window.AUSTA_LISTING_DETAIL?.url){
+                const detailUrl=new URL(window.AUSTA_LISTING_DETAIL.url(String(listing.id),source));
+                detailUrl.searchParams.set('austa_detail','1');
+                location.assign(detailUrl.href);
+                return;
+            }
+        }
         status.style.color='#15803d';
 
        status.textContent=
@@ -59569,21 +59579,10 @@ if(
       window.prompt('Elan linkini kopyala:',url.href);
     }catch(error){console.error('[A-USTA V164] Share:',error);}
   }
-  async function openRealListing(id){
-    return window.AUSTA_LISTING_DETAIL.open(id,'vehicle');
-    const open=window.AUSTA_OPEN_FULL_LISTING || window.AUSTA_OPEN_LISTING;
-    if(typeof open==='function'){
-      try{
-        // Match the existing real viewer -> full listing handoff.
-        const sb=window.AUSTA_SUPABASE;
-        if(sb){
-          const {data:listing,error}=await sb.from('vehicle_listings').select('id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details').eq('id',id).single();
-          if(error || !listing){console.error('[A-USTA V159] Listing not found:',error);return;}
-          window.AUSTA_CURRENT_SUPABASE_LISTING=listing;
-        }
-        await open(id);
-      }catch(error){console.error('[A-USTA V159] Listing:',error);}
-    }
+  function openRealListing(id,source='vehicle'){
+    const url=new URL(window.AUSTA_LISTING_DETAIL.url(id,source));
+    url.searchParams.set('austa_detail','1');
+    window.open(url.href,'_blank','noopener');
   }
   const homeVideoItems=new WeakMap();
   let viewerReturnFocus=null;
@@ -59716,7 +59715,7 @@ if(
       }
       if(event.target.closest('.austa-v159-viewer-mute')){viewerMuted=!video.muted;videos.forEach(v=>{v.muted=viewerMuted;});try{localStorage.setItem('austa:video:muted:v1',String(viewerMuted));}catch{}return;}
       if(event.target.closest('.austa-v159-play-toggle')){if(video.paused)playActive(activeIndex);else video.pause();return;}
-      if(event.target.closest('.austa-v159-detail')){const id=card.dataset.listingId,item=homeVideoItems.get(sources[activeIndex]);closeRealVideoViewer();if(item?.type==='dealer')window.AUSTA_LISTING_DETAIL?.open(id,'auto_dealer');else openRealListing(id);}
+      if(event.target.closest('.austa-v159-detail')){const id=card.dataset.listingId,item=homeVideoItems.get(sources[activeIndex]);closeRealVideoViewer();openRealListing(id,item?.type==='dealer'?'auto_dealer':'vehicle');}
     });
     root.addEventListener('keydown',event=>{
       event.stopPropagation();

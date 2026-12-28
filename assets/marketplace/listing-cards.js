@@ -107,10 +107,10 @@ function promotion(item,candidate){
   const label=candidate==='premium'?'Premium':'VIP',icon=candidate==='premium'?premium:vip;
   return `<span class="austa-card-promotion-group" role="img" aria-label="${label}" title="${label}"><span class="austa-card-promotion ${candidate}">${icon}</span></span>`;
 }
-function hasAccident(item){
-  const value=item.damage_condition?.accident??item.details?.damage_accident??item.damage_accident??item.details?.accident??item.accident;
+function hasAccident(item,type){
+  const value=item.damage_condition?.accident??item.details?.damage_accident??item.damage_accident??item.details?.accident??item.accident??window.AUSTA_LISTING_ATTRIBUTES?.parse(type,item.description).answers.damage;
   if(value===true||value===1)return true;
-  return ['accident','damaged','yes','true','qəzalı','qezali','vuruğu var'].includes(text(value).toLocaleLowerCase('az-AZ').trim());
+  return ['accident','damaged','yes','true','qəzalı','qezali','vuruğu var','zədəlidir'].includes(text(value).toLocaleLowerCase('az-AZ').trim());
 }
 function statusBadges(type,item,sellerId,orderByRequest,profileOverride,vin=false){
   const api=window.AUSTA_SELLER_IDENTITY,profile=profileOverride||api?.getForListing({seller_profile_id:sellerId}),verifiedLabel=api?.label(profile)||'';
@@ -121,8 +121,8 @@ function statusBadges(type,item,sellerId,orderByRequest,profileOverride,vin=fals
   else if(verifiedLabel)add('business',verifiedLabel,sellerHtml(profile,verifiedLabel,type));
   if(orderByRequest)add('order','Sifarişlə');
   if(api?.isOfficial(profile)===true)add('official','Rəsmi');
-  if(type==='cars'&&item.listing_type==='sale'&&hasAccident(item))add('damaged','Qəzalı');
   if(vin)items.push('<span class="austa-card-vin" title="VIN-kod mövcuddur">VIN</span>');
+  if(['cars','rent','moto','special','bus','water','caravan','trailer'].includes(type)&&hasAccident(item,type))add('damaged','Qəzalı');
   return items.length?`<div class="austa-card-status-badges" aria-label="Elan nişanları">${items.join('')}</div>`:'';
 }
 function sellerHtml(profile,label,type){
@@ -146,7 +146,7 @@ function render(typeValue,item,options={}){
   // A business dossier belongs to the profile/detail, never beneath the home photo.
   const publicSummary=c.summary;
   const summary=publicSummary.length?`<div class="austa-card-summary">${publicSummary.map(value=>`<span class="austa-card-summary-item" title="${esc(value)}">${esc(value)}</span>`).join('')}</div>`:'';
-  return `<article class="${klass} austa-market-card${orderByRequest?' order-by-request':''}" data-card-category="${esc(type)}" data-card-order="${orderByRequest}" data-card-vin="${vin}" data-card-damaged="${type==='cars'&&item.listing_type==='sale'&&hasAccident(item)}" ${connection}>
+  return `<article class="${klass} austa-market-card${orderByRequest?' order-by-request':''}" data-card-category="${esc(type)}" data-card-order="${orderByRequest}" data-card-vin="${vin}" data-card-damaged="${['cars','rent','moto','special','bus','water','caravan','trailer'].includes(type)&&hasAccident(item,type)}" ${connection}>
     <div class="${mediaClass} austa-card-media">
       ${image?`<img src="${esc(image)}" alt="${esc(c.title)}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="austa-card-no-image" hidden>Şəkil mövcud deyil</div>`:`<div class="austa-card-no-image">${item._austaV435MediaPending?'Şəkil yüklənir…':'Şəkil mövcud deyil'}</div>`}
       <div class="austa-card-upper-overlay">${attributes(type,item)}</div>${badges||'<div class="austa-card-status-badges" aria-label="Elan nişanları" hidden></div>'}${window.AUSTA_MARKETPLACE_CARD_DATA.heart(type,item)}

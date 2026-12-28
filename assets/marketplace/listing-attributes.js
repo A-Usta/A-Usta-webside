@@ -4,7 +4,7 @@
 'use strict';
 const marker='\n\nA-USTA xüsusiyyətləri (v1):\n';
 const yn=['Bəli','Xeyr'];
-const vehicle=[['engine_cc','Mühərrik həcmi (sm³)','number'],['power','Mühərrik gücü (a.g.)','number'],['fuel','Yanacaq növü','select',['Benzin','Dizel','Elektrik','Hibrid','Qaz']],['gearbox','Sürətlər qutusu','select',['Mexaniki','Avtomat','Variator','Robot']],['drive','Ötürücü','select',['Arxa','Ön','Tam']],['color','Rəng','text'],['seats','Yerlərin sayı','number'],['damage','Vəziyyəti','select',['Vuruğu yoxdur','Zədəlidir','Bərpa olunub']],['paint','Rənglənib','select',yn],['market','Hansı bazar üçün yığılıb','text']];
+const vehicle=[['engine_cc','Mühərrik həcmi (sm³)','number'],['power','Mühərrik gücü (a.g.)','number'],['fuel','Yanacaq növü','select',['Benzin','Dizel','Elektrik','Hibrid','Qaz']],['gearbox','Sürətlər qutusu','select',['Mexaniki','Avtomat','Variator','Robot']],['drive','Ötürücü','select',['Arxa','Ön','Tam']],['color','Rəng','text'],['seats','Yerlərin sayı','number'],['damage','Vəziyyəti','select',['Vuruğu yoxdur','Vuruğu var','Zədəlidir','Bərpa olunub']],['paint','Rənglənib','select',yn],['market','Hansı bazar üçün yığılıb','text']];
 const catalog={
  cars:[['order_type','Satış növü','select',['Hazır avtomobil','Sifarişlə']],['history','Servis tarixçəsi mövcuddur','select',yn],['inspection','Texniki baxışın bitmə tarixi','date'],['owners','Əvvəlki sahiblərin sayı','number']],
  rent:[['min_days','Minimum icarə müddəti (gün)','number'],['min_age','Minimum sürücü yaşı','number'],['daily_limit','Günlük yürüş limiti (km)','number'],['insurance','Sığorta daxildir','select',yn],['delivery','Ünvana çatdırılma','select',yn]],
@@ -24,6 +24,12 @@ const catalog={
  insurance:[['territory','Sığortanın ərazi əhatəsi','text'],['assistance','Yolda yardım daxildir','select',yn],['claims','Sığorta hadisəsinin bildiriş qaydası','text']],
  sober_driver:[['vehicles','İdarə edilən nəqliyyat növləri','text'],['payment','Ödəniş üsulları','text'],['cancellation','Ləğv şərtləri','text']]
 };
+// Explicit seller declarations; never infer insurance or inspection from dates.
+for(const type of ['cars','rent','moto','special','bus','water','caravan','trailer']){
+ const fields=catalog[type];
+ fields.push(['insurance_present','Sığorta mövcuddur','select',yn],['inspection_present','Texniki baxış mövcuddur','select',yn]);
+ if(!['cars','moto','bus'].includes(type))fields.push(['damage','Vəziyyəti','select',['Vuruğu yoxdur','Vuruğu var','Zədəlidir','Bərpa olunub']]);
+}
 for(const fields of Object.values(catalog)){for(const f of fields){if(f[3])Object.freeze(f[3]);Object.freeze(f);}Object.freeze(fields);}Object.freeze(catalog);
 const key=id=>'v429_'+id;
 function parse(type,value){

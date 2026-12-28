@@ -16,7 +16,7 @@ function queryForCategory(client: any, ownerId: string, category: Category) {
     if (category.key === 'service') query = query.or('details->>service_category.is.null,details->>service_category.not.in.(insurance,leasing,sober_driver)');
     else if (['insurance', 'leasing', 'sober_driver'].includes(category.key)) query = query.contains('details', { service_category: category.key });
   }
-  return query.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(200);
+  return query.order('created_at', { ascending: false }).order('id', { ascending: false });
 }
 
 /**
@@ -27,8 +27,15 @@ function queryForCategory(client: any, ownerId: string, category: Category) {
 export async function loadOwnedListings(client: any, ownerId: string): Promise<OwnedListingResult> {
   const outcomes = await Promise.all(CATEGORIES.map(async category => {
     try {
-      const result = await queryForCategory(client, ownerId, category);
-      return { category, result };
+      const rows: Record<string, any>[] = [];
+      for (let offset = 0; ; ) {
+        const result = await queryForCategory(client, ownerId, category).range(offset, offset + 199);
+        if (result.error || !Array.isArray(result.data)) return { category, result: { data: null, error: result.error || new Error('Elan siyahısı yüklənmədi.') } };
+        rows.push(...result.data);
+        if (result.data.length < 200) break;
+        offset += result.data.length;
+      }
+      return { category, result: { data: rows, error: null } };
     } catch (error) {
       return { category, result: { data: null, error } };
     }
@@ -50,7 +57,7 @@ export async function loadOwnedListings(client: any, ownerId: string): Promise<O
   }
 
   const unique = [...new Map(rows.map(row => [`${row._source}:${row.id}`, row])).values()];
-  return { rows: unique, errors };
+  return { rows: unique.sort((a,b)=>Date.parse(String(b.created_at||0))-Date.parse(String(a.created_at||0))), errors };
 }
 
 /** One stable category/source mapping for the owner renewal RPC. */

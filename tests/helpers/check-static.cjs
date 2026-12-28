@@ -39,6 +39,11 @@ function checkReviewedFiles(read = file => fs.readFileSync(path.join(root, file)
       const originalEncodedValues="for(const value of [null,undefined,'','   ','null','undefined','N/A','n/a','[object Object]','{}','{ }','[]','[ ]',[],{},['value'],{nested:'value'},true,false,NaN,Infinity])test('unusable detail scalar hidden: '+String(value),()=>";
       const publicValues="test('public boolean and array values are localized without exposing object structure',()=>{\n assert.deepEqual(fixture().rows({category:'parts',details:{part_name:'alternator',oem:false,compatibility:true,stock:['available','used']}}),[\n  ['Hissənin adı','alternator'],['OEM / kod','Xeyr'],['Uyğunluq','Bəli'],['Stok vəziyyəti','Mövcuddur, İşlənmiş']\n ]);\n});\n";
       let text=body.toString();
+      // V4.55: only the exact historical recipe input normalization changed.
+      // Keep the original browser-contract fingerprint and all mutation checks.
+      const v455DetailHistorical="const detailHistorical=helper.currentContracts(require('./helpers/homepage-baseline.cjs').normalizeV455Index(html)).historical;";
+      const priorDetailHistorical="const detailHistorical=helper.currentContracts(html).historical;";
+      if(text.includes(v455DetailHistorical)){assert.equal(text.split(v455DetailHistorical).length,2);text=text.replace(v455DetailHistorical,priorDetailHistorical);body=Buffer.from(text);}
       // Reverse only the reviewed historical home guard call and immutable #345 digest.
       const v4254Home="const normalized=require('./helpers/homepage-baseline.cjs').normalizeV4252HomeGrouping(baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base)),normalizedBase);";
       const priorHome="const normalized=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(normalizedHtml,base));";

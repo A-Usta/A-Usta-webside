@@ -204,7 +204,7 @@ test('no files means no upload or sync work',async()=>{
 test('unrelated inline scripts and five pre-existing syntax issues remain unchanged',()=>{
   const base=cp.execFileSync('git',['show','b79d65485cad6ad27b5bbfb62536e0d728907936:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
   const scripts=text=>[...text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
-  const baseline=require('./helpers/seller-integration-baseline.cjs'),legacyExcluded=new Set([' src="assets/marketplace/seller-intent.js"',' src="assets/marketplace/listing-preview.js"',' src="assets/marketplace/listing-lifecycle.js"',' src="assets/marketplace/media-manager.js"']),old=scripts(baseline.withoutSellerPresentation(base)).filter(([,attrs])=>!legacyExcluded.has(attrs));let normalizedCurrent=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(html),{keepProtectedForms:true}))),base));const routed="return window.AUSTA_LISTING_DETAIL.open(id,'vehicle');\n";const videoViewer=scripts(html).find(([attrs])=>/id=["']austa-v159-real-home-videos["']/.test(attrs));assert.ok(videoViewer,'V4.6 video viewer script exists');assert.equal(videoViewer[2].split(routed).length,2,'exact V4.6 video-to-detail router');const current=scripts(normalizedCurrent);assert.equal(old.length,current.length);let legacy=0;
+  const baseline=require('./helpers/seller-integration-baseline.cjs'),legacyExcluded=new Set([' src="assets/marketplace/seller-intent.js"',' src="assets/marketplace/listing-preview.js"',' src="assets/marketplace/listing-lifecycle.js"',' src="assets/marketplace/media-manager.js"']),old=scripts(baseline.withoutSellerPresentation(base)).filter(([,attrs])=>!legacyExcluded.has(attrs));let normalizedCurrent=baseline.withoutSellerPresentation(baseline.withBaselineOwnerDelete(require('./helpers/homepage-baseline.cjs').normalizeV4251IndexDelta(require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(require('./helpers/v4224-service-flow-baseline.cjs').normalizeCurrentServiceUi(require('./helpers/homepage-baseline.cjs').normalizeV4252IndexDelta(html),{keepProtectedForms:true}))),base));const routed="window.open(url.href,'_blank','noopener');";const videoViewer=scripts(html).find(([attrs])=>/id=["']austa-v159-real-home-videos["']/.test(attrs));assert.ok(videoViewer,'V4.6 video viewer script exists');assert.equal(videoViewer[2].split(routed).length,2,'exact V4.55 standalone video-to-detail router');const current=scripts(normalizedCurrent);assert.equal(old.length,current.length);let legacy=0;
   for(let i=0;i<old.length;i++){
     const id=current[i][1];let before,after;
     try{new vm.Script(old[i][2]);}catch(e){before=e.message;legacy++;}
@@ -218,4 +218,22 @@ test('unrelated inline scripts and five pre-existing syntax issues remain unchan
   assert.equal(legacy,5);
 });
 
-test('V4.6 video viewer keeps source-aware detail, persisted mute, loop, autoplay and background pause',()=>{const body=script('austa-v159-real-home-videos');assert.match(body,/url\.searchParams\.set\('source',card\.dataset\.v48Source==='auto_dealer'\?'auto_dealer':'vehicle'\)/);assert.match(body,/return window\.AUSTA_LISTING_DETAIL\.open\(id,'vehicle'\)/);assert.match(body,/localStorage\.getItem\(\"austa:video:muted:v1\"\)/);assert.match(body,/video\.muted=viewerMuted;video\.loop=true/);assert.match(body,/localStorage\.setItem\('austa:video:muted:v1',String\(viewerMuted\)\)/);assert.match(body,/document\.addEventListener\('visibilitychange',pauseWhenHidden\)/);assert.match(body,/playActive\(activeIndex\)/);});
+test('V4.6 video viewer keeps source-aware detail, persisted mute, loop, autoplay and background pause',()=>{const body=script('austa-v159-real-home-videos');assert.match(body,/url\.searchParams\.set\('source',card\.dataset\.v48Source==='auto_dealer'\?'auto_dealer':'vehicle'\)/);assert.match(body,/new URL\(window\.AUSTA_LISTING_DETAIL\.url\(id,source\)\)/);assert.match(body,/url\.searchParams\.set\('austa_detail','1'\)/);assert.match(body,/window\.open\(url.href,'_blank','noopener'\)/);assert.match(body,/openRealListing\(id,item\?\.type==='dealer'\?'auto_dealer':'vehicle'\)/);assert.doesNotMatch(body,/AUSTA_LISTING_DETAIL\.open\(/);assert.match(body,/localStorage\.getItem\(\"austa:video:muted:v1\"\)/);assert.match(body,/video\.muted=viewerMuted;video\.loop=true/);assert.match(body,/localStorage\.setItem\('austa:video:muted:v1',String\(viewerMuted\)\)/);assert.match(body,/document\.addEventListener\('visibilitychange',pauseWhenHidden\)/);assert.match(body,/playActive\(activeIndex\)/);});
+
+test('V4.55 video listing opens the canonical standalone detail in a new tab for both sources',()=>{
+  const body=script('austa-v159-real-home-videos');
+  const route=body.match(/  function openRealListing\(id,source='vehicle'\)\{[\s\S]*?\n  \}/);
+  assert.ok(route,'bounded production video route');
+  const calls=[],opened=[];
+  const context=vm.createContext({URL,window:{AUSTA_LISTING_DETAIL:{url(id,source){calls.push([id,source]);const url=new URL('https://a-usta.az/');url.searchParams.set('listing',id);url.searchParams.set('source',source);return url.href;}},open(...args){opened.push(args);}}});
+  vm.runInContext(route[0]+"\nopenRealListing('vehicle-id');openRealListing('dealer-id','auto_dealer');",context);
+  assert.deepEqual(calls,[['vehicle-id','vehicle'],['dealer-id','auto_dealer']]);
+  assert.equal(opened.length,2);
+  for(const [i,[href,target,features]] of opened.entries()){
+    const url=new URL(href);assert.equal(url.origin,'https://a-usta.az');
+    assert.equal(url.searchParams.get('listing'),calls[i][0]);
+    assert.equal(url.searchParams.get('source'),calls[i][1]);
+    assert.equal(url.searchParams.get('austa_detail'),'1');
+    assert.equal(target,'_blank');assert.equal(features,'noopener');
+  }
+});

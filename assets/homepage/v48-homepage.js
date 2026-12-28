@@ -17,7 +17,7 @@ function fitHomePreviews(grid){
  const width=bounds.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth),gap=parseFloat(style.columnGap)||0;
  const previews=[...grid.querySelectorAll('.austa-v159-real-video-card')];
  if(width<=0||!previews.length)return;
- const slots=Math.min(previews.length,Math.max(1,Math.ceil((width+gap)/(215+gap))));
+ const slots=Math.max(1,Math.ceil((width+gap)/(215+gap)));
  const size=Math.floor((width-gap*(slots-1))/slots*100)/100+'px';
  if(grid.style.getPropertyValue('--v4258-preview-width')!==size)grid.style.setProperty('--v4258-preview-width',size);
  for(const [index,card] of previews.entries()){
@@ -101,7 +101,7 @@ window.addEventListener('click',async event=>{
  const openButton=event.target.closest('[data-v48-open-listing]');
  if(!card.classList.contains('v48-dealer-video')||!openButton)return;
  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- try{await window.AUSTA_LISTING_DETAIL.open(card.dataset.listingId,'auto_dealer');}catch(error){statusNode(card).textContent='Elan detalını açmaq mümkün olmadı.';}
+ try{const url=new URL(window.AUSTA_LISTING_DETAIL.url(card.dataset.listingId,'auto_dealer'));url.searchParams.set('austa_detail','1');window.open(url.href,'_blank','noopener');}catch(error){statusNode(card).textContent='Elan detalını açmaq mümkün olmadı.';}
 },true);
 function refreshVisible(){if(document.hidden)return;cards().filter(card=>{const r=card.getBoundingClientRect();return !card.inert&&r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;}).filter(card=>!pendingLikes.has(engagementKey(card))&&!card.querySelector('[data-v164-action="like"]:disabled')).forEach(card=>{void refresh(card).catch(()=>{});});}
 function mount(){cards().forEach(bindCard);const root=document.getElementById('austaV22VideoGrid');if(root){const fit=()=>fitHomePreviews(root);new MutationObserver(()=>{cards().forEach(bindCard);const missing=dealerCards.filter(card=>!card.isConnected);if(missing.length)root.append(...missing);sortHomeCards();fit();}).observe(root,{childList:true,subtree:true});new MutationObserver(records=>{if(records.some(record=>record.target===root||record.target.matches?.('.austa-v159-real-video-card')))fit();}).observe(root,{attributes:true,attributeFilter:['style'],subtree:true});new ResizeObserver(fit).observe(root);window.addEventListener('resize',fit,{passive:true});fit();}const title=document.querySelector('#austaSectorShowcases .austa-v22-video-head h3');if(title)title.textContent='Sizin üçün videolar';void loadDealerVideos();new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.id==='austaV159RealViewer'||n.querySelector?.('#austaV159RealViewer'))))){cards().forEach(bindCard);}}).observe(document.body,{childList:true,subtree:true});document.addEventListener('visibilitychange',refreshVisible);window.addEventListener('focus',refreshVisible);window.setInterval(refreshVisible,8000);}
