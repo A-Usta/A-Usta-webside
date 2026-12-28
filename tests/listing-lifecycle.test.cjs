@@ -37,7 +37,7 @@ function fixture(type='cars',status='active'){
  f.window.confirm=()=>true;
  const from=f.window.AUSTA_SUPABASE.from;
  f.window.AUSTA_SUPABASE.from=table=>{
-  const q=from(table),then=q.then.bind(q);
+  const q=from(table==='public_service_provider_listings'?'service_provider_listings':table),then=q.then.bind(q);
   q.then=(ok,bad)=>Promise.resolve().then(async()=>{if(f.hook)await f.hook(q);return then(value=>value);}).then(ok,bad);
   return q;
  };

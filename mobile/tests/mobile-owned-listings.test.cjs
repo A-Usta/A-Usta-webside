@@ -40,7 +40,7 @@ function mockedClient({ failCategory, includeOtherOwner = false, serviceProvider
         or(value) { filters.push(['or', value]); return this; },
         contains(column, value) { filters.push([column, value]); return this; },
         order() { return this; },
-        limit() { return this; },
+        range(start,end) { this.start=start; this.end=end; return this; },
         then(resolve) {
           calls.push({ table, columns: this.columns, filters: [...filters] });
           const category = filters.find(([column]) => column === 'category')?.[1]
@@ -58,7 +58,7 @@ function mockedClient({ failCategory, includeOtherOwner = false, serviceProvider
           const data = category === 'service' && serviceProviderStatuses
             ? serviceProviderStatuses.map((status, index) => ({ ...row, id: `service-${index}`, status }))
             : [row, ...(includeOtherOwner ? [{ ...row, id: `foreign-${category}`, owner_id: 'owner-b' }] : [])];
-          return resolve({ data, error: null });
+          return resolve({ data: data.slice(this.start,this.end+1), error: null });
         },
       };
       return query;
@@ -131,3 +131,5 @@ test('renewal is owner scoped, validates server response and forwards an idempot
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ name: 'austa_renew_listing', args: { p_source: 'vehicle', p_listing_id: 'listing-1', p_request_id: 'request-1' } }]);
   await assert.rejects(() => renewOwnedListing(client, { id: 'listing-1', owner_id: 'owner-b', status: 'expired', _source: 'vehicle' }, 'request-2'), /sahibi təsdiqlənmədi/);
 });
+
+test('all pages are included, even above the old 200-row cap', async()=>{const client=mockedClient({serviceProviderStatuses:Array(431).fill('active')});const result=await loadOwnedListings(client,'owner-a');assert.equal(result.errors.length,0);assert.equal(result.rows.filter(row=>row._category==='service').length,431);});

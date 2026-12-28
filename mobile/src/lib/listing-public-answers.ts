@@ -125,6 +125,7 @@ const catalog: Record<string,PublicQuestion[]> = {
       "select",
       [
         "Vuruğu yoxdur",
+        "Vuruğu var",
         "Zədəlidir",
         "Bərpa olunub"
       ]
@@ -314,6 +315,7 @@ const catalog: Record<string,PublicQuestion[]> = {
       "select",
       [
         "Vuruğu yoxdur",
+        "Vuruğu var",
         "Zədəlidir",
         "Bərpa olunub"
       ]
@@ -613,6 +615,11 @@ const catalog: Record<string,PublicQuestion[]> = {
     ]
   ]
 };
+for(const type of ['cars','rent','moto','special','bus','water','caravan','trailer']){
+ const fields=catalog[type];
+ fields.push(['insurance_present','Sığorta mövcuddur','select',['Bəli','Xeyr']],['inspection_present','Texniki baxış mövcuddur','select',['Bəli','Xeyr']]);
+ if(!['cars','moto','bus'].includes(type))fields.push(['damage','Vəziyyəti','select',['Vuruğu yoxdur','Vuruğu var','Zədəlidir','Bərpa olunub']]);
+}
 const marker='\n\nA-USTA xüsusiyyətləri (v1):\n';
 export const publicQuestionKey=(id:string)=>'v429_'+id;
 export const publicQuestions=(type:string):PublicQuestion[]=>catalog[type]||[];
