@@ -156,6 +156,7 @@ const v453PaymentUiHunks=[["    g.appendChild(l);\n  });\n\n  // TEST card choic
 const normalizeV453PaymentUi=source=>{for(const [current,prior] of v453PaymentUiHunks){const n=source.split(current).length-1;assert(n<=1,"one exact V4.53 payment UI hunk");if(n)source=source.replace(current,()=>prior);}return source;};
 exports.normalizeV453PaymentUi=normalizeV453PaymentUi;
 exports.normalizeV461Runtime=html=>{
+ html=normalizeV455Index(html);
  html=normalizeV453PaymentUi(html);
  html=normalizeV421Html(html);
  html=normalizeV412ListingPublish(html);
