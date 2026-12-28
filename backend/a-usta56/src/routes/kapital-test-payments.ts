@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { supabase } from '../config/supabase.js';
-import { kapitalTestConfig, createKapitalTestOrder, verifyKapitalTestOrder, verifyKapitalTestCard, validTestCheckoutUrl } from '../payments/kapital-bank.js';
+import { kapitalTestConfig, createKapitalTestOrder, verifyKapitalTestOrder, verifyKapitalTestCard, validTestCheckoutUrl, type CardSaveRejection } from '../payments/kapital-bank.js';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function rpc(name:string,args:Record<string,unknown>) {
@@ -74,9 +74,16 @@ export async function kapitalTestPaymentRoutes(app:FastifyInstance) {
   const state=await verifyKapitalTestOrder(config,receipt.bank_id,receipt.amount_minor);
   const confirmed=await rpc('austa_kapital_test_confirm',{p_id:id,p_bank_id:receipt.bank_id,p_amount_minor:receipt.amount_minor,p_state:state});
   if(receipt.kind==='card'&&state==='paid'&&confirmed==='paid'){
-   const card=await verifyKapitalTestCard(config,receipt.bank_id);
+   let reason:CardSaveRejection|'database_not_saved'|'unknown'='unknown';
+   const card=await verifyKapitalTestCard(config,receipt.bank_id,fetch,value=>{reason=value;});
    const saved=card?await rpc('austa_kapital_test_save_card',{p_id:id,p_bank_id:receipt.bank_id,p_stored_id:card.storedId,p_brand:card.brand,p_last4:card.last4,p_month:card.month,p_year:card.year}):false;
-   return {id,state:confirmed,test:true,card_saved:saved===true};
+   if(saved!==true){
+    if(card)reason='database_not_saved';
+    // A fixed outcome code is useful for TEST bank support; never log raw bank details.
+    app.log.warn({payment_kind:'card',card_save_reason:reason},'Kapital TEST card not saved');
+    return {id,state:confirmed,test:true,card_saved:false,card_save_reason:reason};
+   }
+   return {id,state:confirmed,test:true,card_saved:true};
   }
   return {id,state:confirmed,test:true};
  }
