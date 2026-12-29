@@ -97,7 +97,7 @@ def classify(category, expected, img, infer):
     if assessment["subject"] != "match" or category not in EXPECTED:
         return assessment
     # Never accept a generic category result as evidence of the declared model.
-    # Comparison is advisory; even strong scores require admin confirmation.
+    # The release gate requires real-data validation; these scores alone are not proof.
     if not expected or "[redacted]" in expected or len(expected) > 100:
         return finding()
     labels = [
@@ -111,6 +111,7 @@ class LocalModel:
     def __init__(self):
         import torch
         from transformers import CLIPModel, CLIPProcessor
+        torch.set_num_threads(1)
         self.torch = torch
         path = os.environ.get("LISTING_VISION_MODEL_DIR", "/models/clip")
         if not os.path.isdir(path):

@@ -21,7 +21,7 @@ export function imageHeaderMatches(bytes:Buffer,mime:string):boolean {
     default:return false;
   }
 }
-export async function verifyReview(client:SupabaseClient,review:Review){
+export async function verifyReview(client:SupabaseClient,review:Review,options={config:configuredVision(),auto:process.env.LISTING_REVIEW_AUTOMATIC_ENABLED==='true',recognize:recognizeImage}){
   if(!validSource(review.source))throw new Error('Invalid source');
   const [table,bucket]=sources[review.source];
   const {data,error}=await client.from(table).select('storage_path,media_type,owner_id').eq('listing_id',review.listing_id).order('storage_path',{ascending:true}).limit(100);
@@ -29,7 +29,7 @@ export async function verifyReview(client:SupabaseClient,review:Review){
   const images=data.filter(x=>x.media_type==='image');
   if(!images.length)throw new Error('Manifest changed');
   if(images.length>21)throw new Error('Manifest changed');
-  const config=configuredVision();
+  const config=options.config;
   let expected='';
   if(config){
     const row=await client.from(review.source).select('*').eq('id',review.listing_id).maybeSingle();
@@ -50,13 +50,17 @@ export async function verifyReview(client:SupabaseClient,review:Review){
       if(result.error)throw new Error('Review changed');
       return;
     }
-    findings.push(await recognizeImage(config,review.category,expected,bytes,blob.type,i+1));
+    if(!['image/jpeg','image/png','image/webp'].includes(blob.type)||bytes.length>12*1024*1024){
+      findings.push({image:i+1,subject:'uncertain',issue:'poor_quality'});continue;
+    }
+    findings.push(await options.recognize(config,review.category,expected,bytes,blob.type,i+1));
   }
-  // Vision is advisory; human confirmation is required before release.
-  const result=await client.rpc('austa_mark_listing_review_bytes',{p_source:review.source,p_listing_id:review.listing_id,p_revision:review.revision});
-  if(result.error||result.data!==true)throw new Error('Review changed');
-  const complete=await client.rpc('austa_mark_listing_review_vision',{p_source:review.source,p_listing_id:review.listing_id,p_revision:review.revision,p_status:findings.every(f=>f.subject==='match'&&f.issue==='none')?'match':'manual_required',p_findings:findings});
-  if(complete.error||complete.data!==true)throw new Error('Review changed');
+  // Missing service or unavailable inference is a retryable outage, not a
+  // reason to reject an otherwise valid listing. Automatic release stays off
+  // until the actual private model passes its release evaluation.
+  if(!config||!options.auto||findings.some(f=>f.issue==='unavailable'))throw new Error('Automatic moderation unavailable');
+  const result=await client.rpc('austa_finish_automatic_listing_review',{p_source:review.source,p_listing_id:review.listing_id,p_revision:review.revision,p_findings:findings});
+  if(result.error||!['active','rejected'].includes(result.data?.status))throw new Error('Review changed');
 }
 const htmlEscape=(value:string)=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function reviewEmail(mail:{source:string;listing_id:string;status:string;reason?:string;listing_title?:string;public_number?:string|number},origin:string){

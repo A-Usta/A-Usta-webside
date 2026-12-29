@@ -1,0 +1,16 @@
+# Isolated TEST-only service. Do not sync or deploy to production.
+# Application automatic moderation remains disabled until actual validation passes.
+services:
+  - type: pserv
+    name: austa-listing-vision-test
+    runtime: docker
+    region: frankfurt
+    plan: 1c-2g
+    numInstances: 1
+    rootDir: backend/listing-vision
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: LISTING_REVIEW_LOCAL_VISION_TOKEN
+        generateValue: true

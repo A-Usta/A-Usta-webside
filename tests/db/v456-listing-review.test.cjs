@@ -14,6 +14,7 @@ before(async()=>{
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  GRANT USAGE ON SCHEMA auth,storage TO anon,authenticated,service_role;
  CREATE TABLE public.profiles(id uuid PRIMARY KEY,role text,is_active boolean);
+ CREATE TABLE public.seller_profiles(id uuid PRIMARY KEY,owner_id uuid,status text,verification_status text);
  INSERT INTO public.profiles VALUES ('${A}','user',true),('${B}','admin',true);
  CREATE TABLE austa_private.listing_detail_metrics(listing_source text,listing_id uuid,public_number bigint);
  CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(),bucket_id text,name text,metadata jsonb);
@@ -21,7 +22,7 @@ before(async()=>{
  CREATE POLICY fixture_owner_storage ON storage.objects TO authenticated USING(split_part(name,'/',1)=auth.uid()::text) WITH CHECK(split_part(name,'/',1)=auth.uid()::text);
  `);
  for(const [t,m,,constraint] of mapping)await db.exec(`
- CREATE TABLE ${t}(id uuid PRIMARY KEY,owner_id uuid NOT NULL,status text CONSTRAINT ${constraint} CHECK(status IN ('active','draft','inactive')),first_published_at timestamptz,phone text,brand text,model text,year int,price numeric,daily_price numeric,listing_type text,title text,name text,dealer_name text,category text,provider_type text,details jsonb);
+ CREATE TABLE ${t}(id uuid PRIMARY KEY,owner_id uuid NOT NULL,status text CONSTRAINT ${constraint} CHECK(status IN ('active','draft','inactive')),first_published_at timestamptz,phone text,brand text,model text,year int,price numeric,daily_price numeric,listing_type text,title text,name text,dealer_name text,category text,provider_type text,details jsonb,vin text,seller_profile_id uuid);
  CREATE TABLE ${m}(listing_id uuid,owner_id uuid,storage_path text,media_type text);
  ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY;ALTER TABLE ${m} ENABLE ROW LEVEL SECURITY;
  GRANT SELECT ON ${t} TO anon; GRANT SELECT,INSERT,UPDATE,DELETE ON ${t},${m} TO authenticated;
@@ -85,4 +86,51 @@ test('all 17 categories mapped to locked listing sources',async()=>{
  const cases=[['vehicle_listings',{listing_type:'sale'},'cars'],['vehicle_listings',{listing_type:'rent'},'rent'],['auto_dealer_listings',{},'dealer'],...['parts','accessories','moto','special','bus','water','caravan','trailer','plate'].map(category=>['marketplace_listings',{category},category]),['service_provider_listings',{provider_type:'usta'},'usta'],['service_provider_listings',{provider_type:'service'},'service'],...['insurance','leasing','sober_driver'].map(category=>['service_provider_listings',{details:{service_category:category}},category])];
  assert.equal(cases.length,17);
  for(const [src,d,expected] of cases)assert.equal((await sql('select austa_private.review_category($1,$2) r',[src,JSON.stringify(d)])).rows[0].r,expected);
+});
+
+test('automatic decisions are atomic, exact-revision, complete, service-only and require no admin',async()=>{
+ for(const [i,entry] of mapping.entries()){
+  const [t,m,b]=entry,id='00000000-0000-4000-8000-00000000001'+i;await seed(entry,id);
+  const file=A+'/'+id+'/second.jpg';
+  await as('authenticated',A,async()=>{
+   await sql('INSERT INTO storage.objects(bucket_id,name,metadata) VALUES($1,$2,$3)',[b,file,{size:128,mimetype:'image/jpeg'}]);
+   await sql(`INSERT INTO ${m} VALUES($1,$2,$3,'image')`,[id,A,file]);
+  });
+  assert.equal((await submit(t,id)).rows[0].r.status,'pending');
+  const rev=(await as('service_role',null,()=>sql('select * from public.austa_pending_listing_reviews()'))).rows.find(x=>x.listing_id===id).revision;
+  const match=n=>({image:n,subject:'match',issue:'none'});
+  const finish=(f,r=rev)=>sql('select public.austa_finish_automatic_listing_review($1,$2,$3,$4) r',[t,id,r,JSON.stringify(f)]);
+  await assert.rejects(as('authenticated',A,()=>finish([match(1),match(2)])),{code:'42501'});
+  await assert.rejects(as('service_role',null,()=>finish([match(1),match(2)])),{code:'40001'});
+  await as('service_role',null,()=>sql('select public.austa_claim_listing_review_vision($1,$2,$3)',[t,id,rev]));
+  await assert.rejects(as('service_role',null,()=>finish([match(1)])));
+  await assert.rejects(as('service_role',null,()=>finish([match(1),match(1)])));
+  await assert.rejects(as('service_role',null,()=>finish([match(1),{image:2,subject:'uncertain',issue:'unavailable'}])));
+  await assert.rejects(as('service_role',null,()=>finish([match(1),match(2)],'00000000-0000-4000-8000-000000000099')),{code:'40001'});
+  assert.equal((await sql('select bytes_checked_at from austa_private.listing_reviews where listing_id=$1',[id])).rows[0].bytes_checked_at,null);
+  assert.equal((await as('anon',null,()=>sql(`select * from ${t} where id=$1`,[id]))).rows.length,0);
+  const findings=[match(1),i%2===0?match(2):{image:2,subject:'uncertain',issue:'uncertain'}];
+  const status=i%2===0?'active':'rejected';
+  assert.equal((await as('service_role',null,()=>finish(findings))).rows[0].r.status,status);
+  const row=(await sql('select * from austa_private.listing_reviews where listing_id=$1',[id])).rows[0];
+  assert.equal(row.reviewer_id,null);
+  assert.equal(row.status,status==='active'?'approved':'rejected');
+  if(status==='rejected')assert.match(row.reason,/2-ci şəkil.*avtomatik təsdiqləmək/);
+  assert.equal((await sql('select count(*) n from austa_private.listing_review_mail where revision=$1',[rev])).rows[0].n,1);
+  assert.equal((await as('anon',null,()=>sql(`select * from ${t} where id=$1`,[id]))).rows.length,status==='active'?1:0);
+  await assert.rejects(as('service_role',null,()=>finish(findings)),{code:'40001'});
+ }
+});
+test('VIN syntax and business affiliation rejected without sending data to vision',async()=>{
+ const [t]=mapping[0],bad='00000000-0000-4000-8000-000000000020',business='00000000-0000-4000-8000-000000000021',good='00000000-0000-4000-8000-000000000022';
+ await seed(mapping[0],bad);await seed(mapping[0],business);await seed(mapping[0],good);
+ await sql(`update ${t} set vin='INVALID' where id=$1`,[bad]);
+ await sql('insert into public.seller_profiles values($1,$2,$3,$4)',[B,B,'active','verified']);
+ await sql(`update ${t} set seller_profile_id=$2 where id=$1`,[business,B]);
+ await sql(`update ${t} set vin='WBA12345678901234' where id=$1`,[good]);
+ for(const [id,expected] of [[bad,/VIN-kod/],[business,/Biznes profili/]]){
+  assert.equal((await submit(t,id)).rows[0].r.status,'rejected');
+  assert.match((await sql('select reason from austa_private.listing_reviews where listing_id=$1',[id])).rows[0].reason,expected);
+ }
+ assert.equal((await submit(t,good)).rows[0].r.status,'pending');
 });

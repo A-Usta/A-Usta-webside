@@ -135,12 +135,23 @@ REVOKE ALL ON FUNCTION austa_private.review_category(text,jsonb) FROM PUBLIC,ano
 -- Objective database checks, not a claim of visual recognition.
 CREATE FUNCTION austa_private.review_errors(src text,lid uuid,actor uuid,row_data jsonb) RETURNS text
  LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE media text; bucket text; count_images int; bad int;
+DECLARE media text; bucket text; count_images int; bad int; vin_value text; seller_id text;
 BEGIN
  media:=CASE src WHEN 'vehicle_listings' THEN 'listing_media' WHEN 'marketplace_listings' THEN 'marketplace_listing_media' WHEN 'service_provider_listings' THEN 'service_provider_media' ELSE 'auto_dealer_media' END;
  bucket:=CASE src WHEN 'vehicle_listings' THEN 'listing-media' WHEN 'marketplace_listings' THEN 'marketplace-media' WHEN 'service_provider_listings' THEN 'provider-media' ELSE 'auto-dealer-media' END;
  IF length(regexp_replace(coalesce(row_data->>'phone',''),'[^0-9]','','g')) NOT BETWEEN 9 AND 15 THEN RETURN 'Telefon nömrəsi düzgün deyil.'; END IF;
  IF src='vehicle_listings' AND (nullif(btrim(row_data->>'brand'),'') IS NULL OR nullif(btrim(row_data->>'model'),'') IS NULL OR coalesce((row_data->>'year')::int,0) NOT BETWEEN 1900 AND 2100 OR coalesce((CASE WHEN row_data->>'listing_type'='rent' THEN row_data->>'daily_price' ELSE row_data->>'price' END)::numeric,0)<=0) THEN RETURN 'Marka, model, buraxılış ili və qiymət düzgün daxil edilməlidir.'; END IF;
+ -- VIN is optional; validate its syntax only, never claim registry or ownership verification.
+ IF austa_private.review_category(src,row_data) IN ('cars','rent','moto','special','bus','water','caravan','trailer') THEN
+  vin_value:=nullif(coalesce(row_data->>'vin',row_data->'details'->>'vin'),'');
+  IF vin_value IS NOT NULL AND vin_value !~ '^[A-HJ-NPR-Z0-9]{17}$' THEN RETURN 'VIN-kod düzgün deyil: 17 simvol daxil edin (I, O və Q hərfləri olmamalıdır).'; END IF;
+ END IF;
+ -- Existing verified business affiliation must still be valid at the decision.
+ -- Never assign verification or official-dealer status based on listing photos.
+ seller_id:=nullif(row_data->>'seller_profile_id','');
+ IF seller_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.seller_profiles s WHERE s.id::text=seller_id AND s.owner_id=actor AND s.status='active' AND s.verification_status='verified') THEN
+  RETURN 'Biznes profili təsdiqlənməyib, aktiv deyil və ya bu hesaba aid deyil.';
+ END IF;
  IF src='marketplace_listings' AND (nullif(btrim(row_data->>'title'),'') IS NULL OR coalesce((row_data->>'price')::numeric,0)<=0) THEN RETURN 'Elanın başlığı və qiyməti düzgün daxil edilməlidir.'; END IF;
  IF src='auto_dealer_listings' AND nullif(btrim(row_data->>'dealer_name'),'') IS NULL THEN RETURN 'Salonun adı qeyd edilməlidir.'; END IF;
  IF src='service_provider_listings' AND coalesce(nullif(btrim(row_data->>'title'),''),nullif(btrim(row_data->>'name'),'')) IS NULL THEN RETURN 'Xidmətin adı qeyd edilməlidir.'; END IF;
@@ -191,18 +202,21 @@ $$;
 REVOKE ALL ON FUNCTION public.austa_my_listing_reviews() FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.austa_my_listing_reviews() TO authenticated;
 
--- Privileged operator must check actual image contents/subject and listing
--- accuracy before deciding. No client or anonymous role can approve.
+-- A final approval requires an active admin or a one-use grant minted by
+-- the atomic automatic review RPC. No client or direct service call can approve.
 CREATE FUNCTION public.austa_decide_listing_review(p_source text,p_listing_id uuid,p_revision uuid,p_approve boolean,p_reason text)
  RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE r austa_private.listing_reviews%ROWTYPE; row_data jsonb; decision_reason text; target text;
+DECLARE r austa_private.listing_reviews%ROWTYPE; row_data jsonb; decision_reason text; target text; auto_granted boolean;
 BEGIN
  IF p_source IS NULL OR p_source NOT IN ('vehicle_listings','marketplace_listings','service_provider_listings','auto_dealer_listings') OR p_approve IS NULL THEN RAISE EXCEPTION 'Invalid review request'; END IF;
  PERFORM austa_private.review_lock(p_source,p_listing_id);
  SELECT * INTO r FROM austa_private.listing_reviews WHERE source=p_source AND listing_id=p_listing_id FOR UPDATE;
  IF r.status IS DISTINCT FROM 'pending' OR r.revision IS DISTINCT FROM p_revision THEN RAISE EXCEPTION 'Review changed' USING ERRCODE='40001'; END IF;
  EXECUTE format('SELECT to_jsonb(t) FROM public.%I t WHERE id=$1 AND owner_id=$2 FOR UPDATE',p_source) INTO row_data USING p_listing_id,r.owner_id;
- IF p_approve AND NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=auth.uid() AND role='admin' AND is_active=true) THEN RAISE EXCEPTION 'Active admin confirmation required' USING ERRCODE='42501'; END IF;
+ IF p_approve AND NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=auth.uid() AND role='admin' AND is_active=true) THEN
+  DELETE FROM austa_private.listing_review_grants WHERE txid=txid_current() AND source=p_source AND listing_id=p_listing_id AND status='automatic_review' RETURNING true INTO auto_granted;
+  IF NOT coalesce(auto_granted,false) OR r.vision_status<>'match' THEN RAISE EXCEPTION 'Verified automatic review required' USING ERRCODE='42501'; END IF;
+ END IF;
  IF p_approve AND (r.bytes_checked_at IS NULL OR r.vision_status='pending') THEN RAISE EXCEPTION 'Server media verification required' USING ERRCODE='42501'; END IF;
  IF row_data->>'status' IS DISTINCT FROM 'pending' THEN RAISE EXCEPTION 'Listing changed' USING ERRCODE='40001'; END IF;
  decision_reason:=austa_private.review_errors(p_source,p_listing_id,r.owner_id,row_data);
@@ -254,8 +268,8 @@ $$;
 REVOKE ALL ON FUNCTION public.austa_claim_listing_review_vision(text,uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.austa_claim_listing_review_vision(text,uuid,uuid) TO service_role;
 
--- Vision evidence is restricted to finite, non-sensitive finding codes. AI is
--- advisory: only a human admin can release a pending listing in this version.
+-- Vision evidence is restricted to finite, non-sensitive finding codes.
+-- The atomic automatic decision requires a complete reviewed manifest.
 CREATE FUNCTION public.austa_mark_listing_review_vision(p_source text,p_listing_id uuid,p_revision uuid,p_status text,p_findings jsonb) RETURNS boolean
  LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
@@ -268,6 +282,48 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.austa_mark_listing_review_vision(text,uuid,uuid,text,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.austa_mark_listing_review_vision(text,uuid,uuid,text,jsonb) TO service_role;
+
+-- Single transaction: validate the complete image manifest, persist evidence,
+-- finalize the exact revision and enqueue the notification. No partial approval
+-- is possible if a worker crashes. The trusted worker must be release-gated.
+CREATE FUNCTION public.austa_finish_automatic_listing_review(p_source text,p_listing_id uuid,p_revision uuid,p_findings jsonb)
+ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE r austa_private.listing_reviews%ROWTYPE; media_table text; n int; failed jsonb; reason text; approved boolean;
+BEGIN
+ IF p_source IS NULL OR p_source NOT IN ('vehicle_listings','marketplace_listings','service_provider_listings','auto_dealer_listings') THEN RAISE EXCEPTION 'Invalid review source'; END IF;
+ PERFORM austa_private.review_lock(p_source,p_listing_id);
+ SELECT * INTO r FROM austa_private.listing_reviews WHERE source=p_source AND listing_id=p_listing_id FOR UPDATE;
+ IF r.status IS DISTINCT FROM 'pending' OR r.revision IS DISTINCT FROM p_revision OR r.vision_status<>'pending' OR r.vision_lease_until IS NULL OR r.vision_lease_until<=clock_timestamp() THEN
+  RAISE EXCEPTION 'Review changed or lease expired' USING ERRCODE='40001';
+ END IF;
+ media_table:=CASE p_source WHEN 'vehicle_listings' THEN 'listing_media' WHEN 'marketplace_listings' THEN 'marketplace_listing_media' WHEN 'service_provider_listings' THEN 'service_provider_media' ELSE 'auto_dealer_media' END;
+ EXECUTE format('SELECT count(*) FROM public.%I WHERE listing_id=$1 AND owner_id=$2 AND media_type=''image''',media_table) INTO n USING p_listing_id,r.owner_id;
+ IF n NOT BETWEEN 1 AND 21 OR jsonb_typeof(p_findings) IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Invalid image manifest'; END IF;
+ IF jsonb_array_length(p_findings)<>n THEN RAISE EXCEPTION 'Incomplete image manifest'; END IF;
+ -- The existing attestation validates the finite shape and legal finding codes.
+ -- This transaction rolls back even if subsequent checks reject the input.
+ IF NOT public.austa_mark_listing_review_bytes(p_source,p_listing_id,p_revision) THEN RAISE EXCEPTION 'Review changed'; END IF;
+ approved:=NOT EXISTS(SELECT 1 FROM jsonb_array_elements(p_findings) j WHERE j->>'subject' IS DISTINCT FROM 'match' OR j->>'issue' IS DISTINCT FROM 'none');
+ IF NOT public.austa_mark_listing_review_vision(p_source,p_listing_id,p_revision,CASE WHEN approved THEN 'match' ELSE 'manual_required' END,p_findings) THEN RAISE EXCEPTION 'Review changed'; END IF;
+ IF (SELECT count(DISTINCT (j->>'image')::int) FROM jsonb_array_elements(p_findings) j)<>n
+ OR EXISTS(SELECT 1 FROM jsonb_array_elements(p_findings) j WHERE (j->>'image')::int NOT BETWEEN 1 AND n OR j->>'issue'='unavailable') THEN
+  RAISE EXCEPTION 'Incomplete or unavailable image evidence';
+ END IF;
+ IF approved THEN
+  INSERT INTO austa_private.listing_review_grants VALUES(txid_current(),p_source,p_listing_id,'automatic_review');
+ ELSE
+  SELECT j INTO failed FROM jsonb_array_elements(p_findings) j WHERE j->>'subject'<>'match' OR j->>'issue'<>'none' ORDER BY (j->>'image')::int LIMIT 1;
+  reason:=format('%s-ci şəkil: %s',failed->>'image',CASE failed->>'issue'
+    WHEN 'poor_quality' THEN 'şəklin keyfiyyəti və ya formatı təsdiqlənmədi. Daha aydın orijinal şəkil yükləyin.'
+    WHEN 'screenshot' THEN 'ekran görüntüsü ehtimalı var. Orijinal şəkil yükləyin.'
+    WHEN 'advertising' THEN 'uyğunsuz reklam görüntüsü ehtimalı var. Elana aid orijinal şəkil yükləyin.'
+    WHEN 'unsafe' THEN 'şəkil məzmununun elan qaydalarına uyğunluğu təsdiqlənmədi. Şəkli dəyişdirin.'
+    ELSE 'elan məlumatlarına uyğunluğunu avtomatik təsdiqləmək mümkün olmadı. Məhsulu və ya nəqliyyat vasitəsini aydın göstərən şəkil yükləyin.' END);
+ END IF;
+ RETURN public.austa_decide_listing_review(p_source,p_listing_id,p_revision,approved,reason);
+END $$;
+REVOKE ALL ON FUNCTION public.austa_finish_automatic_listing_review(text,uuid,uuid,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.austa_finish_automatic_listing_review(text,uuid,uuid,jsonb) TO service_role;
 
 CREATE FUNCTION austa_private.require_listing_review_admin(p_actor uuid) RETURNS void
  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$

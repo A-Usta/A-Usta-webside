@@ -14,13 +14,18 @@ test('exact rejection reason and canonical owner detail link, no account email i
  assert.match(mail.text,/Şəkil uyğun deyil/);
  assert.match(mail.text,/listing=1234&source=marketplace&austa_detail=1/);
 });
-test('valid bytes only attest; invalid bytes reject; transient failure stays pending',async()=>{
- const actions:string[]=[];let invalid=false,transient=false;
- const client:any={from:()=>({select(){return this},eq(){return this},order(){return this},limit:async()=>({data:[{storage_path:'owner/1234/photo.jpg',owner_id:'owner',media_type:'image'}]})}),storage:{from:()=>({download:async()=>transient?{error:true}:{data:new Blob([invalid?Buffer.from('wrong bytes file'):image],{type:'image/jpeg'})}})},rpc:async(name:string,args:any)=>{actions.push(name);if(name==='austa_decide_listing_review')assert.equal(args.p_approve,false);return {data:true}}};
+test('valid bytes require an enabled private model; invalid bytes reject; transient failures stay pending',async()=>{
+ const actions:string[]=[];let invalid=false,transient=false,unavailable=false;
+ const client:any={from:()=>({select(){return this},eq(){return this},order(){return this},maybeSingle:async()=>({data:{status:'pending',brand:'BMW',model:'X5'}}),limit:async()=>({data:[{storage_path:'owner/1234/photo.jpg',owner_id:'owner',media_type:'image'}]})}),storage:{from:()=>({download:async()=>transient?{error:true}:{data:new Blob([invalid?Buffer.from('wrong bytes file'):image],{type:'image/jpeg'})}})},rpc:async(name:string,args:any)=>{actions.push(name);if(name==='austa_decide_listing_review')assert.equal(args.p_approve,false);if(name==='austa_finish_automatic_listing_review'){assert.deepEqual(args.p_findings,[{image:1,subject:'match',issue:'none'}]);return {data:{status:'active'}};}return {data:true}}};
  const review={source:'vehicle_listings' as const,listing_id:'1234',revision:'rev',category:'cars' as const};
- await verifyReview(client,review);assert.deepEqual(actions,['austa_mark_listing_review_bytes','austa_mark_listing_review_vision']);
- invalid=true;await verifyReview(client,review);assert.deepEqual(actions,['austa_mark_listing_review_bytes','austa_mark_listing_review_vision','austa_decide_listing_review']);
- transient=true;await assert.rejects(verifyReview(client,review));assert.equal(actions.length,3);
+ const config={endpoint:'http://austa-listing-vision-test:10000/classify' as const,token:'t'.repeat(32)};
+ const recognize:typeof recognizeImage=async()=>unavailable?{image:1,subject:'uncertain',issue:'unavailable'}:{image:1,subject:'match',issue:'none'};
+ await assert.rejects(verifyReview(client,review,{config:null,auto:false,recognize}));assert.deepEqual(actions,[]);
+ await assert.rejects(verifyReview(client,review,{config,auto:false,recognize}));assert.deepEqual(actions,[]);
+ unavailable=true;await assert.rejects(verifyReview(client,review,{config,auto:true,recognize}));assert.deepEqual(actions,[]);
+ unavailable=false;await verifyReview(client,review,{config,auto:true,recognize});assert.deepEqual(actions,['austa_finish_automatic_listing_review']);
+ invalid=true;await verifyReview(client,review,{config,auto:true,recognize});assert.deepEqual(actions,['austa_finish_automatic_listing_review','austa_decide_listing_review']);
+ transient=true;await assert.rejects(verifyReview(client,review,{config,auto:true,recognize}));assert.equal(actions.length,2);
 });
 
 import {categoryRules,recognizeImage,configuredVision} from '../src/notifications/listing-review-vision.ts';
