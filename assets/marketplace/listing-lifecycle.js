@@ -14,8 +14,8 @@ const ownerColumns=Object.freeze({
   auto_dealer:'id,owner_id,status,dealer_name,contact_name,phone,message_contact,region,district,address,working_hours,brands,vehicle_condition,credit_available,leasing_available,barter_available,delivery_available,about,details,latitude,longitude,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id'
 });
 const aliases=Object.freeze({provider:'service_provider',dealer:'auto_dealer'});
-const labels=Object.freeze({active:'Aktiv',inactive:'Aktiv deyil',draft:'Qaralama',sold:'Satılıb',rented:'İcarəyə verilib',expired:'Vaxtı bitib',archived:'Arxivdə'});
-const statusFilters=Object.freeze([['all','Bütün elanlar'],['active','Aktiv'],['vip','VIP'],['premium','Premium'],['expired','Vaxtı bitmiş'],['draft','Qaralamalar'],['inactive','Deaktiv']]);
+const labels=Object.freeze({pending:'Yoxlama üçün gözləmədədir',rejected:'İmtina edilib',active:'Aktiv',inactive:'Aktiv deyil',draft:'Qaralama',sold:'Satılıb',rented:'İcarəyə verilib',expired:'Vaxtı bitib',archived:'Arxivdə'});
+const statusFilters=Object.freeze([['all','Bütün elanlar'],['active','Aktiv'],['pending','Gözləmədə'],['rejected','İmtina'],['vip','VIP'],['premium','Premium'],['expired','Vaxtı bitmiş'],['draft','Qaralamalar'],['inactive','Deaktiv']]);
 const actionLabels=Object.freeze({mark_sold:'Satılıb kimi işarələ',mark_rented:'İcarəyə verilib',archive:'Arxivlə',reactivate:'Yenidən aktiv et'});
 const categoryLabels=Object.freeze({leasing:'Lizinq şirkəti',insurance:'Avtomobil sığortası',sober_driver:'Ayıq sürücü',parts:'Ehtiyat hissələri',accessories:'Aksesuarlar',special:'Xüsusi texnika',moto:'Moto / Moped / Skuter',plate:'Qeydiyyat nömrəsi',bus:'Avtobus',water:'Su nəqliyyatı',caravan:'Karavan',trailer:'Qoşqu / Treyler'});
 const own=(object,key)=>typeof key==='string'&&Object.prototype.hasOwnProperty.call(object,key);
@@ -83,12 +83,12 @@ function render(items=view.items,state=view){
     const expiry=item.expires_at?'<p>Bitmə tarixi: '+esc(new Date(item.expires_at).toLocaleDateString('az-AZ'))+'</p>':'';
     return '<article class="austa-listing-card austa-p15-listing" data-austa-my-id="'+esc(item.id)+'" data-austa-my-table="'+esc(item.__austa_table)+'">'+
       '<div><b>'+esc(item.__austa_title)+'</b><p>'+esc(item.__austa_label)+' · '+esc([item.region,item.district].filter(Boolean).join(' / '))+'</p>'+
-      (item.__austa_price?'<strong>'+esc(item.__austa_price)+'</strong>':'')+'<p><strong class="austa-p15-status">'+esc(statusLabel(item.status))+'</strong></p>'+promotion+expiry+'</div>'+
-      '<div class="austa-p15-actions"><div class="austa-listing-actions" role="group" aria-label="Elana baxış və redaktə">'+button('data-austa-my-view','Bax')+button('data-austa-my-edit','Düzəlt')+'</div>'+
+      (item.__austa_price?'<strong>'+esc(item.__austa_price)+'</strong>':'')+'<p><strong class="austa-p15-status">'+esc(statusLabel(item.status))+'</strong></p>' +promotion+expiry+(item.status==='rejected'&&item._reviewReason?'<p role="status">'+esc(item._reviewReason)+'</p>':'')+'</div>' +
+      '<div class="austa-p15-actions"><div class="austa-listing-actions" role="group" aria-label="Elana baxış və redaktə">'+button('data-austa-my-view','Bax')+(item.status==='pending'?'':button('data-austa-my-edit','Düzəlt'))+'</div>'+
       (item.status==='expired'?'<div class="austa-listing-actions" role="group" aria-label="Vaxtı bitmiş elan">'+button('data-austa-my-renew','30 gün yenilə')+'</div>':'')+
       '<div class="austa-listing-actions" role="group" aria-label="Elanın vəziyyəti">'+actions(item).map(action=>button('data-austa-my-transition="'+action+'"',actionLabels[action])).join('')+'</div>'+
       (item.status==='active'&&actions(item).length?'<div class="austa-listing-actions" role="group" aria-label="Elanı tanıt">'+button('data-austa-my-boost','İrəli çək')+button('data-austa-my-vip','VIP')+button('data-austa-my-premium','Premium')+'</div>':'')+
-      '<div class="austa-listing-actions" role="group" aria-label="Elanı sil">'+button('data-austa-my-delete','Sil')+'</div></div></article>';
+      '<div class="austa-listing-actions" role="group" aria-label="Elanı sil">'+(item.status==='pending'?'':button('data-austa-my-delete','Sil'))+'</div></div></article>';
   }).join('');
 }
 async function renew(item){
@@ -149,7 +149,7 @@ async function load(host){
       try{
         const rows=[];
         for(let offset=0;;){
-          const {data,error}=await context.client.from(source==='service_provider'?'public_service_provider_listings':config.table).select(ownerColumns[source]).eq('owner_id',context.user.id)
+          const {data,error}=await context.client.from(config.table).select(ownerColumns[source]).eq('owner_id',context.user.id)
             .order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+999);
           if(error||!Array.isArray(data)||data.some(row=>row.owner_id!==context.user.id))throw failure('load');
           rows.push(...data);if(!data.length)break;offset+=data.length;
@@ -160,7 +160,11 @@ async function load(host){
     if(!live())return;
     await auth(context);if(!live())return;
     const items=results.flatMap(result=>result.items||[]).sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
-    window.AUSTA_MY_REAL_LISTINGS=items;view={kind:'ready',items,failed:results.flatMap(result=>result.failed?[result.failed]:[]),message:''};paint();
+    if(items.some(item=>['pending','rejected'].includes(item.status))){
+      const review=await context.client.rpc('austa_my_listing_reviews');if(!live())return;await auth(context);if(!live())return;
+      for(const item of items){const row=(review.data||[]).find(r=>r.listing_id===item.id&&r.source===item.__austa_table);if(row?.reason)item._reviewReason=row.reason;}
+    }
+    window.AUSTA_MY_REAL_LISTINGS=items;view={kind:'ready',ownerId:context.user.id,items,failed:results.flatMap(result=>result.failed?[result.failed]:[]),message:''};paint();
   }catch{if(live()){window.AUSTA_MY_REAL_LISTINGS=[];view={kind:'error',items:[],failed:[],message:'Elanları yükləmək mümkün olmadı. Yenidən cəhd edin.'};paint();}}
 }
 async function parent(context,reference){
@@ -211,5 +215,5 @@ async function authorizePromotion(item){
   return decorate(reference.source,row);
 }
 window.AUSTA_MY_LIFECYCLE=Object.freeze({load,mount,render,actions,statusLabel,transition,authorizePromotion,bindAuth,renew,
-  state:()=>({kind:view.kind,failed:[...view.failed],message:view.message})});
+  state:()=>({kind:view.kind,ownerId:view.ownerId||null,failed:[...view.failed],message:view.message})});
 })();

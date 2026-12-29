@@ -1,3 +1,4 @@
+import { listingReviewAdminRoutes } from '../routes/listing-review-admin.js';
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
@@ -13,6 +14,8 @@ import { googlePlacesRoutes } from "../routes/google-places.js";
 import { providerServiceTariffRoutes } from "../routes/provider-service-tariffs.js";
 import { whatsappSupportRoutes } from "../routes/whatsapp-support.js";
 import { whatsappWebhookProxyRoutes } from "../routes/whatsapp-webhook-proxy.js";
+import { supabase } from "./supabase.js";
+import { startListingReviewWorker } from "../notifications/listing-review-worker.js";
 import { startNotificationPushWorker } from "../notifications/push-worker.js";
 import { diagnosticsOptions, installDiagnostics } from "../diagnostics/foundation.js";
 
@@ -36,6 +39,7 @@ await app.register(multipart, {
   limits: admissionPolicy.multipart,
 });
 
+let listingReviewWorker: ReturnType<typeof startListingReviewWorker> = null;
 let notificationPushWorker: ReturnType<typeof startNotificationPushWorker> | null = null;
 if (env.notificationPushWorkerRequested && !env.notificationPushWorkerEnabled) {
   app.log.warn({ event: "notification_push_worker_not_started", reason: "test_environment_guard" });
@@ -56,6 +60,7 @@ await app.register(authRoutes);
 await app.register(kapitalTestPaymentRoutes);
 
 await app.register(listingMediaRoutes);
+await app.register(listingReviewAdminRoutes);
 
 await app.register(googlePlacesRoutes);
 
@@ -69,6 +74,7 @@ const port = Number(process.env.PORT || 3000);
 
 app.addHook("onClose", async () => {
   await notificationPushWorker?.stop();
+  await listingReviewWorker?.stop();
 });
 
 let shutdownStarted = false;
@@ -85,6 +91,7 @@ await app.listen({
   host: "0.0.0.0",
 });
 
+listingReviewWorker = startListingReviewWorker(supabase);
 if (env.notificationPushWorkerEnabled) {
   notificationPushWorker = startNotificationPushWorker();
   app.log.info({ event: "notification_push_worker_started", environment: "test" });

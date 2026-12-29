@@ -204,6 +204,8 @@ exports.normalizeAsset=(name,source)=>{
   if(createHash('sha256').update(source).digest('hex')==='bdc88e061a3e4d181460984c2da3787157d5cadebb4dc8e978eedc9ffc1e03fa')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   if(createHash('sha256').update(source).digest('hex')==='a1455af23eadac5ae6dfc8e23912047a2613926bcf8362ba9bab1f0bd0c7290b')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   if(createHash('sha256').update(source).digest('hex')==='0fd81293df846ce575b9e214887249e66c8b2cb321e278c1028316fa14ee366b')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
+  if(createHash('sha256').update(source).digest('hex')==='8a497cb9b2ffd8a84e79496e26842760c03d4f34bc10743550064b4cb1d6967a')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
+  if(createHash('sha256').update(source).digest('hex')==='b75bf29b280ad85ec665940c84fa39d36036959ebbf0aa29f02fd2b0ee2cf4e6')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   if(createHash('sha256').update(source).digest('hex')==='04538b319c8defe3e3322c951dabf616b20eb5f545d65c46e6bb20a0499b077a')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
   // V4.45: remove the duplicate cabinet branding and shortcut.
   if(createHash('sha256').update(source).digest('hex')==='d8e1ef0a1e00868ccd7b725143e0c4d97048e620fdc67175ab738ed9b5c2801e')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';

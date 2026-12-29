@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'ind
 const block=id=>html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'))[1];
 const ids={router:'austa-v153b-all-real-listing-router',media:'austa-v153d-14-category-media-js',form:'austa-v153c-real-listing-form-js'};
 const maps={cars:['vehicle_listings','listing_media','listing-media'],rent:['vehicle_listings','listing_media','listing-media'],parts:['marketplace_listings','marketplace_listing_media','marketplace-media'],service:['service_provider_listings','service_provider_media','provider-media'],usta:['service_provider_listings','service_provider_media','provider-media'],leasing:['service_provider_listings','service_provider_media','provider-media'],insurance:['service_provider_listings','service_provider_media','provider-media'],sober_driver:['service_provider_listings','service_provider_media','provider-media'],dealer:['auto_dealer_listings','auto_dealer_media','auto-dealer-media']};
-const input={title:'Listing',name:'Name',specialty:'Repair',brand:'BMW',model:'X5',year:2022,price:10,phone:'test',region:'Bakı',address:'Address',dealer_name:'Dealer'};
+const input={review_email:'owner@example.com',title:'Listing',name:'Name',specialty:'Repair',brand:'BMW',model:'X5',year:2022,price:10,phone:'test',region:'Bakı',address:'Address',dealer_name:'Dealer'};
 const photo=name=>({name,type:'image/jpeg',size:128,arrayBuffer:async()=>new Uint8Array(128).fill(42).buffer}),video=name=>({name,type:'video/mp4',size:256});
 function fixture(){
  const state={tables:{},objects:new Set(),blobs:new Map(),events:[],ops:[],failures:[],owner:'owner-1',uploads:0,insertions:0,alerts:[],timers:[],removed:0};
@@ -41,7 +41,17 @@ function fixture(){
    return {data:this.one?(selected[0]?{...selected[0]}:null):selected.map(r=>({...r})),error:null};
   }
  }
- const sb={auth:{getUser:async()=>({data:{user:{id:state.owner}},error:null}),getSession:async()=>({data:{session:{user:{id:state.owner}}},error:null})},
+ const sb={auth:{getUser:async()=>({data:{user:{id:state.owner,email:'owner@example.com',email_confirmed_at:'2026-01-01'}},error:null}),getSession:async()=>({data:{session:{user:{id:state.owner,email:'owner@example.com',email_confirmed_at:'2026-01-01'}}},error:null})},
+  async rpc(name,args){
+   assert.equal(name,'austa_submit_listing_review');
+   const r=state.tables[args.p_source].find(r=>r.id===args.p_listing_id&&r.owner_id===state.owner);
+   const op={table:args.p_source,op:'review',row:{status:'pending'},filters:[['owner_id',state.owner],['id',args.p_listing_id],['status',r?.status]]};state.ops.push(op);
+   const rule=fail(op);
+   if(!r||args.p_email!=='owner@example.com'||!['draft','inactive','pending'].includes(r.status)||rule&&!rule.after)return {data:null,error:{code:'42501'}};
+   r.status='pending';
+   if(rule?.after)return {data:null,error:{code:'NETWORK'}};
+   return {data:{id:r.id,status:r.status},error:null};
+  },
   from:t=>new Q(t),storage:{from(bucket){return {
    async upload(p,file){
     const op={table:bucket,op:'upload',path:p,n:++state.uploads};state.ops.push(op);
@@ -114,16 +124,16 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 for(const type of Object.keys(maps)){
  test(`${type}: zero optional files publishes only after activation`,async()=>{
   const f=fixture();await f.create(type);
-  assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'active');
+  assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'pending');
   assert.equal(f.state.uploads,0);assert.equal(f.state.events.length,1);
-  const ops=f.state.ops;assert.ok(ops.findIndex(o=>o.op==='insert'&&o.row?.status===(maps[type][0]==='vehicle_listings'?'draft':'inactive'))<ops.findIndex(o=>o.row?.status==='active'));
+  const ops=f.state.ops;assert.ok(ops.findIndex(o=>o.op==='insert'&&o.row?.status===(maps[type][0]==='vehicle_listings'?'draft':'inactive'))<ops.findIndex(o=>o.op==='review'));
  });
  test(`${type}: images/video complete before public activation`,async()=>{
   const f=fixture();f.files.images=[photo('a.jpg'),photo('b.jpg')];f.files.videos=[video('a.mp4')];
   await f.create(type);assert.equal(f.media().length,3);assert.equal(f.state.objects.size,3);
-  assert.equal(f.listings()[0].status,'active');
+  assert.equal(f.listings()[0].status,'pending');
   if(['cars','rent','parts'].includes(type))assert.equal(f.listings()[0].has_video,true);
-  const active=f.state.ops.findIndex(o=>o.row?.status==='active');
+  const active=f.state.ops.findIndex(o=>o.op==='review');
   assert.ok(active>f.state.ops.map(o=>o.op).lastIndexOf('upload'));
   assert.equal(f.state.ops.filter(o=>o.op==='download').length,2);assert.ok(active>f.state.ops.map(o=>o.op).lastIndexOf('download'));
  });
@@ -141,7 +151,7 @@ test('all create families return the owner identity required by the publish gate
 for(const type of ['accessories','moto','special','bus','water','caravan','trailer','plate']){
  test(`${type}: shared staged Marketplace publish`,async()=>{
   const f=fixture();f.files.images=[photo('image.jpg')];await f.create(type);
-  assert.equal(f.listings()[0].category,type);assert.equal(f.listings()[0].status,'active');
+  assert.equal(f.listings()[0].category,type);assert.equal(f.listings()[0].status,'pending');
  });
 }
 test('listing insert rejected: no upload, no public row, retry succeeds',async()=>{
@@ -168,13 +178,15 @@ for(const type of ['parts','cars','rent']){
   await assert.rejects(f.create(type));clean(f);
  });
 }
-test('activation failure: quarantine and cleanup, no false success',async()=>{
- const f=fixture();f.failure(o=>o.op==='update'&&o.row?.status==='active');await assert.rejects(f.create());clean(f);
+test('review submission failure preserves private row and retries the same ID',async()=>{
+ const f=fixture();f.failure(o=>o.op==='review');await assert.rejects(f.create(),{code:'REVIEW_SUBMISSION_UNCERTAIN'});
+ assert.equal(f.listings()[0].status,'inactive');assert.equal(f.state.insertions,1);await f.create();
+ assert.equal(f.state.insertions,1);assert.equal(f.listings()[0].status,'pending');
 });
-test('lost activation response: quarantine removes public row before cleanup',async()=>{
- const f=fixture();f.files.images=[photo('a.jpg')];f.failure(o=>o.op==='update'&&o.row?.status==='active',{after:true});
- await assert.rejects(f.create());clean(f);
- assert.ok(f.state.ops.some(o=>o.op==='update'&&o.row?.status==='inactive'));
+test('lost review response reconciles the exact owned pending row without deletion',async()=>{
+ const f=fixture();f.files.images=[photo('a.jpg')];f.failure(o=>o.op==='review',{after:true});
+ await f.create();assert.equal(f.listings()[0].status,'pending');assert.equal(f.state.objects.size,1);
+ assert.ok(!f.state.ops.some(o=>o.op==='delete'||o.op==='remove'));
 });
 test('Storage cleanup failure retains inactive parent; retry finishes cleanup before new insert',async()=>{
  const f=fixture();f.files.images=[photo('a.jpg')];
@@ -183,7 +195,7 @@ test('Storage cleanup failure retains inactive parent; retry finishes cleanup be
  await assert.rejects(f.create(),e=>e.code==='PUBLISH_CLEANUP_PENDING');
  assert.equal(f.listings()[0].status,'inactive');assert.equal(f.state.objects.size,1);noSuccess(f);
  await assert.rejects(f.create());assert.equal(f.state.insertions,1);
- f.state.failures=[];await f.create();assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'active');
+ f.state.failures=[];await f.create();assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'pending');
  assert.equal(f.state.objects.size,1);
 });
 test('listing cleanup failure blocks duplicate create until retry cleanup succeeds',async()=>{
@@ -204,7 +216,7 @@ test('lost listing insert response: no blind duplicate retry',async()=>{
  const f=fixture();f.failure(o=>o.op==='insert'&&o.table==='marketplace_listings',{after:true,code:'NETWORK'});
  await assert.rejects(f.create(),e=>e.code==='PUBLISH_FAILED');
  assert.equal(f.listings().length,0);assert.equal(f.state.insertions,1);noSuccess(f);
- await f.create();assert.equal(f.state.insertions,2);assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'active');
+ await f.create();assert.equal(f.state.insertions,2);assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'pending');
 });
 test('rapid double/repeated API submits share one attempt and one event',async()=>{
  const f=fixture();f.files.images=[photo('a.jpg')];f.hold();
@@ -238,7 +250,7 @@ test('form double submit disabled/guarded through success and delayed close',asy
  const f=fixture(),form=f.installForm();f.files.images=[photo('a.jpg')];f.hold();
  const first=form.save();await tick();await form.save();assert.equal(f.state.insertions,1);
  assert.equal(f.button.disabled,true);assert.ok(!f.status.textContent.includes('uğurla'));assert.equal(f.state.removed,0);
- f.state.release();await first;assert.ok(f.status.textContent.includes('uğurla'));assert.equal(f.button.disabled,true);
+ f.state.release();await first;assert.ok(f.status.textContent.includes('yoxlamaya göndərildi'));assert.equal(f.button.disabled,true);
  await form.save();assert.equal(f.state.insertions,1);assert.equal(f.state.removed,0);
  f.state.timers.find(t=>t.ms===800).fn();assert.equal(f.state.removed,1);
 });
@@ -247,7 +259,7 @@ test('failed form publish keeps input/form open and permits controlled retry',as
  await form.save();assert.equal(f.button.disabled,false);assert.ok(!f.status.textContent.includes('uğurla'));
  assert.equal(f.state.removed,0);assert.equal(f.state.timers.filter(t=>t.ms===800).length,0);noSuccess(f);
  assert.equal(f.files.images.length,1);assert.ok(!f.status.textContent.includes('SDK'));
- await form.save();assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'active');
+ await form.save();assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'pending');
 });
 test('late form success timer cannot close a newer form generation',async()=>{
  const f=fixture(),form=f.installForm();await form.save();form.invalidate();
@@ -262,12 +274,10 @@ test('empty Storage removal acknowledgement is not treated as cleanup success',a
  await assert.rejects(f.create(),e=>e.code==='PUBLISH_CLEANUP_PENDING');
  assert.equal(f.listings()[0].status,'inactive');assert.equal(f.state.objects.size,1);noSuccess(f);
 });
-test('quarantine failure after ambiguous activation blocks destructive cleanup/recreate',async()=>{
+test('ambiguous review and read failure prevents duplicate creation and destructive cleanup',async()=>{
  const f=fixture();f.files.images=[photo('a.jpg')];
- f.failure(o=>o.op==='update'&&o.row?.status==='active',{after:true});
- f.failure(o=>o.op==='update'&&o.row?.status==='inactive',{once:false});
- await assert.rejects(f.create());await assert.rejects(f.create());
- assert.equal(f.state.insertions,1);assert.equal(f.media().length,1);noSuccess(f);
+ f.failure(o=>o.op==='review',{after:true});f.failure(o=>o.op==='read'&&o.table==='marketplace_listings'&&f.state.ops.some(x=>x.op==='review'),{once:false});
+ await assert.rejects(f.create());assert.equal(f.state.insertions,1);assert.equal(f.media().length,1);noSuccess(f);
  assert.ok(!f.state.ops.some(o=>o.op==='remove'));
  f.state.failures=[];await f.create();assert.equal(f.listings().length,1);
 });
@@ -305,7 +315,7 @@ for(const type of ['parts','cars','rent']){
  });
  test(`${type}: images-only publish cannot fabricate has_video`,async()=>{
   const f=fixture();f.files.images=[photo('a.jpg')];await f.create(type,{has_video:true});
-  assert.equal(f.listings()[0].has_video,false);assert.equal(f.listings()[0].status,'active');
+  assert.equal(f.listings()[0].has_video,false);assert.equal(f.listings()[0].status,'pending');
  });
 }
 test('selected media snapshot does not change while an upload is in flight',async()=>{
@@ -343,7 +353,7 @@ test('dealer edit media failure retains existing listing and edit mode',async()=
 function coordinator(f,source,status,extra={}){
  const config={parentTable:source,table:source==='vehicle_listings'?'listing_media':'marketplace_listing_media',bucket:'listing-media',...extra.config};
  return f.window.AUSTA_LISTING_PUBLISH.run({client:f.window.AUSTA_SUPABASE,
-  user:{id:'owner-1'},config,files:{images:[],videos:[]},
+  user:{id:'owner-1',email:'owner@example.com',email_confirmed_at:'2026-01-01'},email:'owner@example.com',config,files:{images:[],videos:[]},
   create:async()=>({id:'test',owner_id:'owner-1',status}),upload:async()=>{},...extra,config});
 }
 for(const status of ['inactive','sold','rented','archived','active',null,undefined]){
@@ -380,7 +390,7 @@ for(const type of ['cars','rent']){
   const insert=f.state.ops.find(o=>o.op==='insert');assert.equal(insert.table,'vehicle_listings');
   assert.equal(insert.row.status,'draft');assert.equal(insert.row.owner_id,'owner-1');
   assert.ok(!f.state.ops.some(o=>o.row?.status==='inactive'));
-  const active=f.state.ops.find(o=>o.row?.status==='active');
+  const active=f.state.ops.find(o=>o.op==='review');
   assert.ok(active.filters.some(([k,v])=>k==='status'&&v==='draft'));
   assert.ok(active.filters.some(([k,v])=>k==='owner_id'&&v==='owner-1'));
  });
@@ -391,12 +401,10 @@ for(const type of ['cars','rent']){
   assert.ok(deletion.filters.some(([k,v])=>k==='status'&&v==='draft'));
   assert.ok(deletion.filters.some(([k,v])=>k==='owner_id'&&v==='owner-1'));
  });
- test(`${type}: lost activation response quarantines active to draft with owner/status guards`,async()=>{
-  const f=fixture();f.files.images=[photo('a.jpg')];f.failure(o=>o.op==='update'&&o.row?.status==='active',{after:true});
-  await assert.rejects(f.create(type));clean(f);
-  const quarantine=f.state.ops.find(o=>o.op==='update'&&o.row?.status==='draft');
-  assert.ok(quarantine.filters.some(([k,v])=>k==='status'&&v==='active'));
-  assert.ok(quarantine.filters.some(([k,v])=>k==='owner_id'&&v==='owner-1'));
+ test(`${type}: lost review response retains exact pending listing and media`,async()=>{
+  const f=fixture();f.files.images=[photo('a.jpg')];f.failure(o=>o.op==='review',{after:true});
+  await f.create(type);assert.equal(f.listings()[0].status,'pending');assert.equal(f.state.objects.size,1);
+  assert.ok(!f.state.ops.some(o=>o.op==='delete'||o.op==='remove'));
  });
 }
 for(const status of ['sold','rented','archived','inactive','active']){
@@ -430,7 +438,7 @@ test('status changes after cleanup read still prevent parent deletion',async()=>
 for(const status of ['sold','rented','archived'])test(`activation cannot reactivate Vehicle moved to ${status}`,async()=>{
  const f=fixture();f.files.images=[photo('a.jpg')];f.hold();const task=f.create('cars');await tick();
  f.state.tables.vehicle_listings[0].status=status;f.state.release();
- await assert.rejects(task,e=>e.code==='PUBLISH_CLEANUP_PENDING');
+ await assert.rejects(task,e=>e.code==='REVIEW_SUBMISSION_UNCERTAIN');
  assert.equal(f.listings()[0].status,status);noSuccess(f);
  assert.ok(!f.state.ops.some(o=>o.op==='delete'||o.op==='remove'));
 });
@@ -446,7 +454,7 @@ for(const type of ['cars','rent']){
   await assert.rejects(f.create(type));await assert.rejects(f.create(type));
   assert.equal(f.state.insertions,1);assert.equal(f.listings()[0].status,'draft');noSuccess(f);
   f.state.failures=[];await f.create(type);assert.equal(f.state.insertions,2);
-  assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'active');
+  assert.equal(f.listings().length,1);assert.equal(f.listings()[0].status,'pending');
  });
  test(`${type}: duplicate submissions share one draft attempt and success event`,async()=>{
   const f=fixture();f.files.images=[photo('a.jpg')];f.hold();const first=f.create(type),second=f.create(type);await tick();
@@ -464,7 +472,7 @@ for(const type of ['leasing','insurance','sober_driver']){
   assert.equal(created.source,'service_provider_listings');
   const row=f.state.tables.service_provider_listings[0];
   assert.equal(row.provider_type,'service');assert.equal(row.details.service_category,type);
-  assert.equal(row.status,'active');assert.equal(row.owner_id,f.state.owner);
+  assert.equal(row.status,'pending');assert.equal(row.owner_id,f.state.owner);
   assert.equal(f.media().length,1);assert.equal(f.state.objects.size,1);
   await f.api.updateListing(type,row.id,{name:'Updated '+type,provider_type:'service',details:{...details,company_name:'Updated '+type}});
   assert.equal(row.details.company_name,'Updated '+type);

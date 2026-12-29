@@ -68,5 +68,6 @@ test('all 17 category forms expose the newly reconciled public address and provi
   const knownLabels=new Set([...labelsBlock.matchAll(/(?:^|[,{])([a-z][a-z0-9_]*):'/g)].map(match=>match[1]));
   const formBlock=screen.slice(screen.indexOf('const commonFields'),screen.indexOf('if(!userId)'));
   const formFields=new Set([...formBlock.matchAll(/\['([a-z][a-z0-9_]*)','/g)].map(match=>match[1]));
-  assert.deepEqual([...formFields].filter(field=>!knownLabels.has(field)),[],'every field label is represented in the Azerbaijani detail label catalog');
+  assert.doesNotMatch(labelsBlock,/review_email:/);
+  assert.deepEqual([...formFields].filter(field=>!knownLabels.has(field)),['review_email'],'private review email is the sole form-only field');
 });

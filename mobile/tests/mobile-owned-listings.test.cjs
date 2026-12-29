@@ -42,7 +42,7 @@ function mockedClient({ failCategory, includeOtherOwner = false, serviceProvider
         order() { return this; },
         range(start,end) { this.start=start; this.end=end; return this; },
         then(resolve) {
-          calls.push({ table, columns: this.columns, filters: [...filters] });
+          calls.push({ table, columns: this.columns, start:this.start, filters: [...filters] });
           const category = filters.find(([column]) => column === 'category')?.[1]
             || (filters.some(([column, value]) => column === 'listing_type' && value === 'rent') ? 'rent' : null)
             || (filters.some(([column, value]) => column === 'listing_type' && value === 'sale') ? 'cars' : null)
@@ -70,12 +70,13 @@ test('owned listing reads cover all 17 categories using owner-scoped fields and 
   const client = mockedClient();
   const result = await loadOwnedListings(client, 'owner-a');
   assert.equal(categories.length, 17);
-  assert.equal(client.calls.length, 17);
+  assert.equal(client.calls.filter(call=>call.start===0).length, 17);
+  assert.equal(client.calls.length,34);
   assert.equal(result.errors.length, 0);
   assert.equal(new Set(result.rows.map(row => row._category)).size, 17);
   assert.ok(client.calls.every(call => call.filters.some(([column, value]) => column === 'owner_id' && value === 'owner-a')));
-  const providers = client.calls.filter(call => call.table === 'public_service_provider_listings');
-  assert.equal(providers.length, 5);
+  const providers = client.calls.filter(call => call.table === 'service_provider_listings');
+  assert.equal(providers.length, 10);
   assert.ok(providers.every(call => !call.columns.split(',').includes('price')));
   assert.ok(providers.every(call => !call.filters.some(([column]) => column === 'category')));
 });
@@ -95,7 +96,7 @@ test('owner view queries retain every TEST-supported service listing status with
   const client = mockedClient({ serviceProviderStatuses: statuses });
   const result = await loadOwnedListings(client, 'owner-a');
   const serviceRows = result.rows.filter(row => row._category === 'service');
-  const serviceQuery = client.calls.find(call => call.table === 'public_service_provider_listings' && call.filters.some(([column]) => column === 'or'));
+  const serviceQuery = client.calls.find(call => call.table === 'service_provider_listings' && call.filters.some(([column]) => column === 'or'));
   assert.deepEqual(Array.from(serviceRows, row => row.status), statuses);
   assert.ok(serviceQuery.filters.some(([column, value]) => column === 'owner_id' && value === 'owner-a'));
   assert.ok(!serviceQuery.filters.some(([column]) => column === 'status'));

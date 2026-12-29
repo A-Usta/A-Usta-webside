@@ -617,17 +617,20 @@ const catalog: Record<string,PublicQuestion[]> = {
 };
 for(const type of ['cars','rent','moto','special','bus','water','caravan','trailer']){
  const fields=catalog[type];
- fields.push(['insurance_present','Sığorta mövcuddur','select',['Bəli','Xeyr']],['inspection_present','Texniki baxış mövcuddur','select',['Bəli','Xeyr']]);
+ fields.push(['insurance_present','Sığorta mövcuddur','select',['Bəli','Xeyr']],['insurance_expires','Sığortanın bitmə tarixi','date'],['inspection_present','Texniki baxış mövcuddur','select',['Bəli','Xeyr']]);
+ if(!fields.some(f=>f[0]==='inspection'))fields.push(['inspection','Texniki baxışın bitmə tarixi','date']);
  if(!['cars','moto','bus'].includes(type))fields.push(['damage','Vəziyyəti','select',['Vuruğu yoxdur','Vuruğu var','Zədəlidir','Bərpa olunub']]);
 }
 const marker='\n\nA-USTA xüsusiyyətləri (v1):\n';
 export const publicQuestionKey=(id:string)=>'v429_'+id;
-export const publicQuestions=(type:string):PublicQuestion[]=>catalog[type]||[];
-const valid=(f:PublicQuestion,value:string)=>value.length>0&&value.length<=180&&!/[\r\n\x00-\x1f]/.test(value)&&(f[2]!=='number'||(/^\d+(?:[.,]\d+)?$/.test(value)&&Number.isFinite(Number(value.replace(',','.')))&&Number(value.replace(',','.'))<=1000000000))&&(f[2]!=='date'||/^\d{4}-\d{2}-\d{2}$/.test(value))&&(f[2]!=='select'||Boolean(f[3]?.includes(value)));
+const historicalQuestions=(type:string):PublicQuestion[]=>catalog[type]||[];
+export const publicQuestions=(type:string):PublicQuestion[]=>historicalQuestions(type).filter(f=>!['order_type','official','insurance_present','inspection_present','insurance'].includes(f[0]));
+function validDate(value:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const date=new Date(value+'T00:00:00Z');return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;}
+const valid=(f:PublicQuestion,value:string)=>value.length>0&&value.length<=180&&!/[\r\n\x00-\x1f]/.test(value)&&(f[2]!=='number'||(/^\d+(?:[.,]\d+)?$/.test(value)&&Number.isFinite(Number(value.replace(',','.')))&&Number(value.replace(',','.'))<=1000000000))&&(f[2]!=='date'||validDate(value))&&(f[2]!=='select'||Boolean(f[3]?.includes(value)));
 export function parsePublicAnswers(type:string,value:unknown):{text:string;answers:Record<string,string>} {
  const text=typeof value==='string'?value:'',index=text.lastIndexOf(marker);
  if(index<0)return {text,answers:{}};
- const answers:Record<string,string>={},allowed=new Map(publicQuestions(type).map(f=>[f[1],f]));
+ const answers:Record<string,string>={},allowed=new Map(historicalQuestions(type).map(f=>[f[1],f]));
  for(const line of text.slice(index+marker.length).split('\n')){
   const i=line.indexOf(': '),f=allowed.get(line.slice(0,i));
   if(i<0||!f||Object.prototype.hasOwnProperty.call(answers,f[0]))return {text,answers:{}};

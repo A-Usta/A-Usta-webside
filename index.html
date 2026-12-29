@@ -9892,6 +9892,7 @@ window.addEventListener("austa:servicerequest:ready",()=>{});
 <link rel="stylesheet" href="assets/marketplace/seller-page.css">
 <script src="assets/marketplace/seller-page.js"></script>
 <script src="assets/marketplace/seller-verification.js"></script>
+<script src="assets/marketplace/listing-review-admin.js"></script>
 <link rel="stylesheet" href="assets/marketplace/category-filters.css">
 <link rel="stylesheet" href="assets/marketplace/category-campaigns.css">
 <script src="assets/marketplace/category-campaigns.js"></script>
@@ -52645,7 +52646,7 @@ function detailControls(type) {
     // readFields historically stores current form labels as JSON keys, too.
     if (type !== 'dealer') {
         for (const [key,label] of window.AUSTA_V153C?.categories?.[type]?.fields || []) {
-            if (MARKETPLACE_TYPES.has(type) && ['brand','model'].includes(key)) continue;
+            if (key==='review_email'||MARKETPLACE_TYPES.has(type) && ['brand','model'].includes(key)) continue;
             controls.set(label, key);
         }
     }
@@ -54653,8 +54654,12 @@ function renderFields(){
     }
 
 
+    if(!currentEdit && !category.fields.some(field=>field[0]==='review_email')){
+        const phone=category.fields.findIndex(field=>field[0]==='phone');
+        category.fields.splice(phone<0?category.fields.length:phone+1,0,['review_email','E-poçt (Gmail) — elan nəticəsi üçün','email']);
+    }
     container.innerHTML=
-        category.fields
+        category.fields.filter(field=>!currentEdit||field[0]!=='review_email')
             .map(field=>{
 
                 const [
@@ -54792,7 +54797,7 @@ function readFields(){
 
             values[key]=value;
 
-            if(value && !(marketplace && ['brand','model'].includes(key))){
+            if(value && key!=='review_email' && !(marketplace && ['brand','model'].includes(key))){
                 details[window.AUSTA_SERVICE_COMPANY_V37?.isType(type)?key:label]=value;
             }
 
@@ -54822,6 +54827,7 @@ function readFields(){
    ========================================================= */
 
 function validate(type,data){
+    if(!currentEdit && !window.AUSTA_LISTING_MEDIA?.isDealerEdit() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.review_email||''))throw new Error('Elanın nəticəsini almaq üçün düzgün e-poçt ünvanı daxil edin.');
 
     const required={
         cars:[
@@ -55684,12 +55690,12 @@ async function saveCurrentListing(){
         button.disabled=true;
 
         button.textContent=
-            'Yadda saxlanılır...';
+            editing?'Yadda saxlanılır...':'Elan yerləşdir';
 
 
         status.style.color='#555';
 
-        status.textContent=editing ? 'Dəyişikliklər saxlanılır...' : 'Ön baxış hazırlanır...';
+        status.textContent=editing ? 'Dəyişikliklər saxlanılır...' : '';
 
 
         const input=
@@ -55752,18 +55758,11 @@ if(currentEdit){
 }
 
 
-        console.log(
-            'A-USTA V153-C SAVED:',
-            {
-                type,
-                input,
-                result
-            }
-        );
+
 
 
         saveCompleted=true;
-        if(previewApproval)window.AUSTA_LISTING_PREVIEW.success(previewApproval,result);
+
         if(!editing){
             const listing=result?.listing||result?.data||result;
             const source=['cars','rent'].includes(type)?'vehicle':type==='dealer'?'auto_dealer':['service','usta','leasing','insurance','sober_driver'].includes(type)?'service_provider':'marketplace';
@@ -55774,12 +55773,13 @@ if(currentEdit){
                 return;
             }
         }
+        if(previewApproval)window.AUSTA_LISTING_PREVIEW.success(previewApproval,result);
         status.style.color='#15803d';
 
        status.textContent=
     editing
         ? '✓ Dəyişikliklər yadda saxlanıldı.'
-        : '✓ Elan uğurla yerləşdirildi.';
+        : '✓ Elan yoxlamaya göndərildi.';
 
 
         setTimeout(
@@ -56284,7 +56284,7 @@ if(
     font-weight:900;
 }
 
-#austaV153DUploadProgress{
+#austaV153DUploadProgress{display:none!important;
     display:none;
     margin-top:11px;
     font-size:12px;
@@ -58256,8 +58256,10 @@ function patchSave(){
             }).then(result=>{if(dealerEditItem===item)dealerEditItem=null;window.dispatchEvent(new CustomEvent('austa:listings:changed',{detail:{id:item.id,category:type}}));return result;});
         }
         const user=await currentUser();
+        const email=approved?.values?.review_email??input.review_email;
+        const {review_email: _privateEmail,...publicInput}=input;input=publicInput;
         const result=await publish.run({
-            client:sb(),user,config:mediaConfig(type),files:snapshot,
+            client:sb(),user,config:mediaConfig(type),files:snapshot,email,
             create:attempt=>type===DEALER_TYPE?saveDealer(attempt,sellerIntent,approved?.values):original(type,input,attempt,sellerIntent),
             upload:attempt=>uploadMedia(type,attempt.listing.id,attempt)
         });
@@ -59593,8 +59595,8 @@ if(
     const price=String(item.price || '').replace(/^(\d+)(?=\s|$)/,digits=>digits.replace(/\B(?=(\d{3})+(?!\d))/g,' '));
     info.innerHTML='<span class="austa-v159-kind">'+(item.type==='rent'?'RENT A CAR':'AVTOMOBİL')+'</span>'+
       '<b title="'+escapeHtml(item.headline)+'">'+escapeHtml(item.headline)+'</b>'+
-      '<span class="austa-v159-meta">'+escapeHtml([item.city,item.year,item.mileage!=null?Number(item.mileage).toLocaleString("az-AZ")+' km':''].filter(Boolean).join(' · '))+'</span>'+
-      '<strong>'+escapeHtml(price)+'</strong>';
+      '<strong>'+escapeHtml(price)+'</strong>'+
+      '<span class="austa-v159-meta">'+escapeHtml([item.city,item.year,item.mileage!=null?Number(item.mileage).toLocaleString("az-AZ")+' km':''].filter(Boolean).join(' · '))+'</span>';
     return info;
   }
   function createViewerActions(item){

@@ -792,3 +792,8 @@ html.austa-detail-pending body>:not(#austaDetailLoading):not(#austa-runtime-env)
 #austaFinalListingPage .austa-v438-company-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 #austaFinalListingPage .austa-v438-company-other{margin-top:24px}
 @media(max-width:900px){#austaFinalListingPage .austa-v438-company-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+
+/* V4.56: real navigation from the standalone listing window. */
+.austa-v456-detail-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:8px clamp(12px,3vw,32px);background:#fff;border-bottom:1px solid #e3e7eb}
+.austa-v456-detail-nav a{color:#344b56;text-decoration:none;font-size:14px;font-weight:600}
+.austa-v456-detail-nav a:hover,.austa-v456-detail-nav a:focus-visible{text-decoration:underline;color:#a21b32}

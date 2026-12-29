@@ -397,10 +397,11 @@ test('every active category keeps every original question reachable in the progr
   const helpers={...load('src/lib/listing-public-answers.ts'),...load('src/lib/listing-equipment.ts')};
   const js=ts.transpile(required+fieldCode+';result={fields,questionKeys,visibleQuestion,required};',{target:ts.ScriptTarget.ES2022});
   for(const category of CATEGORIES) {
-    const scope={category,key:category.key,draftId:'',revealAll:false,questionIndex:0,result:null,...helpers};
+    const scope={category,key:category.key,draftId:'',draftStatus:'draft',revealAll:false,questionIndex:0,result:null,...helpers};
     vm.createContext(scope);vm.runInContext(js,scope);
     const {fields,questionKeys,visibleQuestion,required}=scope.result;
     assert.ok(questionKeys.length>0,category.key);
+    assert.ok(questionKeys.includes('review_email'),category.key+' private email');
     assert.equal(new Set(questionKeys).size,questionKeys.length,category.key);
     for(const [field] of fields)assert.ok(questionKeys.includes(field),category.key+': '+field);
     for(const field of required[category.key])assert.ok(questionKeys.includes(field),category.key+': required '+field);

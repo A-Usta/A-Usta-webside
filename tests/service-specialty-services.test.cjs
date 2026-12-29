@@ -88,12 +88,12 @@ test('Service persistence builder does not fabricate absent '+key,async()=>{
 });
 test('Service CREATE still requires specialty; Usta validation remains unchanged',()=>{
  const validation=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/function validate\(type,data\)\{([\s\S]*?)\n\}/)[0];
- const validate=new Function('currentEdit',validation+';return validate;');
- assert.throws(()=>validate(null)('service',{phone:'123',service_name:'Workshop'}));
- assert.throws(()=>validate({id:'listing'})('service',{phone:'123',service_name:'Workshop'}));
- assert.doesNotThrow(()=>validate(null)('service',{phone:'123',service_name:'Workshop',specialty:'Engine'}));
- assert.doesNotThrow(()=>validate({id:'listing'})('service',{phone:'123',service_name:'Workshop',specialty:'Engine'}));
- assert.throws(()=>validate({id:'listing'})('usta',{phone:'123',name:'Name'}));
+ const validate=new Function('currentEdit','window',validation+';return validate;');
+ assert.throws(()=>validate(null,{})('service',{phone:'123',service_name:'Workshop'}));
+ assert.throws(()=>validate({id:'listing'},{})('service',{phone:'123',service_name:'Workshop'}));
+ assert.doesNotThrow(()=>validate(null,{})('service',{phone:'123',service_name:'Workshop',review_email:'owner@example.com',specialty:'Engine'}));
+ assert.doesNotThrow(()=>validate({id:'listing'},{})('service',{phone:'123',service_name:'Workshop',review_email:'owner@example.com',specialty:'Engine'}));
+ assert.throws(()=>validate({id:'listing'},{})('usta',{phone:'123',name:'Name'}));
 });
 
 for(const specialty of [null,'Engine'])

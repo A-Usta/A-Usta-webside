@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),{createHash}=require('crypto');
 exports.withoutPrivacyRead=source=>source;
 exports.normalize=source=>{
  const currentDigest=createHash('sha256').update(source).digest('hex');
- if(currentDigest==='e001c4f1ac2ed737c8fbfacc522342d7ee7c23bdb6de8e16933d6dae0690bd97'||currentDigest==='89ba57137ce02b93f2662cedcb105742148aae9b950a4e1f3dee338b68375956'||currentDigest==='b94402793d6b9716160e5a36483222844185c7b27e245600e4a664792629de61'){
+ if(currentDigest==='238480c4321dedbd8b2ccba4a5a2edf0df63ddf32757ca0404a289f28cb4fe7b'||currentDigest==='e001c4f1ac2ed737c8fbfacc522342d7ee7c23bdb6de8e16933d6dae0690bd97'||currentDigest==='89ba57137ce02b93f2662cedcb105742148aae9b950a4e1f3dee338b68375956'||currentDigest==='b94402793d6b9716160e5a36483222844185c7b27e245600e4a664792629de61'){
   assert.match(source,/const subtype=baseType==='service'&&\['leasing','insurance','sober_driver'\]\.includes\(data\.details\?\.service_category\)/);
   assert.match(source,/c\.expected!==baseType/);
   assert.match(source,/const standalone=new URL\(location\.href\)\.searchParams\.get\('austa_detail'\)==='1'/);

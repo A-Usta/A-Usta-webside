@@ -27,7 +27,8 @@ const catalog={
 // Explicit seller declarations; never infer insurance or inspection from dates.
 for(const type of ['cars','rent','moto','special','bus','water','caravan','trailer']){
  const fields=catalog[type];
- fields.push(['insurance_present','Sığorta mövcuddur','select',yn],['inspection_present','Texniki baxış mövcuddur','select',yn]);
+ fields.push(['insurance_present','Sığorta mövcuddur','select',yn],['insurance_expires','Sığortanın bitmə tarixi','date'],['inspection_present','Texniki baxış mövcuddur','select',yn]);
+ if(!fields.some(f=>f[0]==='inspection'))fields.push(['inspection','Texniki baxışın bitmə tarixi','date']);
  if(!['cars','moto','bus'].includes(type))fields.push(['damage','Vəziyyəti','select',['Vuruğu yoxdur','Vuruğu var','Zədəlidir','Bərpa olunub']]);
 }
 for(const fields of Object.values(catalog)){for(const f of fields){if(f[3])Object.freeze(f[3]);Object.freeze(f);}Object.freeze(fields);}Object.freeze(catalog);
@@ -39,12 +40,13 @@ function parse(type,value){
  for(const line of lines){const i=line.indexOf(': '),f=allowed.get(line.slice(0,i));if(i<0||!f||Object.hasOwn(answers,f[0]))return {text,answers:{}};const value=line.slice(i+2);if(!valid(f,value))return {text,answers:{}};answers[f[0]]=value;}
  return {text:text.slice(0,index),answers};
 }
-function valid(f,value){return typeof value==='string'&&value.length>0&&value.length<=180&&!/[\r\n\x00-\x1f]/.test(value)&&(f[2]!=='number'||(/^\d+(?:[.,]\d+)?$/.test(value)&&Number.isFinite(Number(value.replace(',','.')))&&Number(value.replace(',','.'))<=1000000000))&&(f[2]!=='date'||/^\d{4}-\d{2}-\d{2}$/.test(value))&&(f[2]!=='select'||f[3].includes(value));}
+function validDate(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const date=new Date(value+'T00:00:00Z');return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;}
+function valid(f,value){return typeof value==='string'&&value.length>0&&value.length<=180&&!/[\r\n\x00-\x1f]/.test(value)&&(f[2]!=='number'||(/^\d+(?:[.,]\d+)?$/.test(value)&&Number.isFinite(Number(value.replace(',','.')))&&Number(value.replace(',','.'))<=1000000000))&&(f[2]!=='date'||validDate(value))&&(f[2]!=='select'||f[3].includes(value));}
 function prepare(type,data){
  const result={...data},field=['dealer','service','usta'].includes(type)?'about':'description';
  if(type==='accessories'&&Object.hasOwn(data,'accessory_type'))result.details={...(data.details||{}),accessory_type:String(data.accessory_type||'')};
  const previous=parse(type,data[field]);const rows=[];
- for(const f of catalog[type]||[]){const raw=data[key(f[0])];if(raw===undefined)continue;const value=String(raw??'').trim();if(!value)continue;if(!valid(f,value))throw Error(f[1]+': düzgün cavab daxil edin.');rows.push(f[1]+': '+value);}
+ for(const f of catalog[type]||[]){if(['order_type','official','insurance_present','inspection_present','insurance'].includes(f[0]))continue;const raw=data[key(f[0])];if(raw===undefined)continue;const value=String(raw??'').trim();if(!value)continue;if(!valid(f,value))throw Error(f[1]+': düzgün cavab daxil edin.');rows.push(f[1]+': '+value);}
  // Untouched legacy callers keep the original text. Explicit form answers replace
  // the recognized block; blank fields clear only that block, never free text.
  if((catalog[type]||[]).some(f=>Object.hasOwn(data,key(f[0]))))result[field]=previous.text+(rows.length?marker+rows.join('\n'):'');
@@ -55,7 +57,7 @@ function install(){
  const registry=window.AUSTA_V153C?.categories;if(!registry)return;
  const accessories=registry.accessories?.fields;if(accessories&&!accessories.some(f=>f[0]==='accessory_type'))accessories.splice(3,0,['accessory_type','Aksessuar növü','select',['Aksesuarlar','Audio və video texnika','Avtokosmetika və avtokimya','GPS naviqatorlar','Siqnalizasiyalar','Videoqeydiyyatçılar','Şinlər, disklər və təkərlər','Digər']]);
  const moto=registry.moto?.fields.find(f=>f[0]==='moto_type');if(moto)moto[3]=['Motosiklet','Moped','Skuter','Trisikl','Qar motosikleti','Kvadrosikl'];
- for(const [type,fields]of Object.entries(catalog)){const schema=registry[type];if(!schema?.fields)continue;for(const f of fields)if(!schema.fields.some(x=>x[0]===key(f[0]))){const at=schema.fields.findIndex(x=>['price','daily_price','description','about'].includes(x[0]));schema.fields.splice(at<0?schema.fields.length:at,0,[key(f[0]),f[1],f[2],...(f[3]?[Array.from(f[3])]:[])]);}for(const f of schema.fields){if(f[0]==='region_address')f[1]='Şəhər / ünvan';if(f[0]==='description'&&/^Əlavə məlumat/.test(f[1]))f[1]='Təsvir';}}
+ for(const [type,fields]of Object.entries(catalog)){const schema=registry[type];if(!schema?.fields)continue;for(const f of fields)if(!['order_type','official','insurance_present','inspection_present','insurance'].includes(f[0])&&!schema.fields.some(x=>x[0]===key(f[0]))){const at=schema.fields.findIndex(x=>['price','daily_price','description','about'].includes(x[0]));schema.fields.splice(at<0?schema.fields.length:at,0,[key(f[0]),f[1],f[2],...(f[3]?[Array.from(f[3])]:[])]);}for(const f of schema.fields){if(f[0]==='region_address')f[1]='Şəhər / ünvan';if(f[0]==='description'&&/^Əlavə məlumat/.test(f[1]))f[1]='Təsvir';}}
 }
 // Headings use only category-relevant public fields. Model numbers never imply
 // engine size; missing values remain absent. The existing car heading is retained.
@@ -100,7 +102,7 @@ function heading(type,item={}){
 
 function present(page,item){
  const type=item.category||item.details?.service_category||({sale:'cars',rent:'rent'}[item.listing_type])||item.provider_type||(item.dealer_name?'dealer':''),parsed=parse(type,item.description||item.about||'');
- const rows=(catalog[type]||[]).filter(f=>parsed.answers[f[0]]).map(f=>[f[1],parsed.answers[f[0]]]);
+ const rows=(catalog[type]||[]).filter(f=>!['order_type','official','insurance_present','inspection_present','insurance'].includes(f[0])&&parsed.answers[f[0]]).map(f=>[f[1],parsed.answers[f[0]]]);
  if(rows.length&&!page.querySelector('[data-v429-specs]')){
   const section=document.createElement('section');section.className='austa-final-info-section';section.dataset.v429Specs='';const grid=document.createElement('div');grid.className='austa-v36-spec-table';
   for(let i=0;i<rows.length;i+=2){const row=document.createElement('div');row.className='austa-v36-spec-row';for(const [label,value]of rows.slice(i,i+2)){const dl=document.createElement('dl');dl.className='austa-v36-spec';const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;dl.append(dt,dd);row.append(dl);}grid.append(row);}section.append(grid);const base=page.querySelector('.austa-v36-spec-table')?.closest('section')||page.querySelector('.austa-final-gallery');base?.after(section);

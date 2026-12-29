@@ -182,3 +182,7 @@ body:not(.austa-account-page) #austaMainHeader[data-v351],body:not(.austa-accoun
 .v48-comments-backdrop textarea{border-radius:12px;background:#F4F6F8}
 .v48-comments-backdrop button[type=submit]{background:#D92D20}
 @media(prefers-reduced-motion:reduce){.v48-comments-backdrop>section{animation:none}}
+
+/* V4.56: retain compact video previews and remove excess whitespace before listings. */
+#home .austa-v22-video-wrap{margin-bottom:8px!important;padding-bottom:8px!important}
+#home #austaV151Marketplace{margin-top:8px!important;padding-top:10px!important}

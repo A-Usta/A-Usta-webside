@@ -88,6 +88,7 @@ test('protected scripts and modules unchanged outside P1.1G boundaries',()=>{
  let normalized=require('./helpers/seller-integration-baseline.cjs').withoutSellerPresentation(require('./helpers/seller-integration-baseline.cjs').withBaselineOwnerDelete(html,main));
  normalized=normalized.replace('service_provider_listings:item.details?.service_category || item.provider_type','service_provider_listings:item.provider_type').replace(/,\n    leasing:'Lizinq şirkətləri',insurance:'Avtomobil sığorta şirkətləri',sober_driver:'Ayıq sürücü şirkətləri'/,'');
  const homepageBaseline=require('./helpers/homepage-baseline.cjs');
+ normalized=homepageBaseline.normalizeV455Index(normalized);
  const v4252VideoPattern=/<script id="austa-v159-real-home-videos">([\s\S]*?)<\/script>/;
  const normalizedVideo=normalized.match(v4252VideoPattern),historicalVideo=main.match(v4252VideoPattern);
  assert.ok(normalizedVideo&&historicalVideo,'V4.25.2 video controller and historical baseline are present');
@@ -197,7 +198,7 @@ function assertP2D1Configuration(){
  const reviewed={
   "backend/a-usta56/src/diagnostics/admission.ts": "02d2cee6a650ffd3962ba39b4a284bd62540b756c7ece2ba8b3390e0f6b4ee8b",
   "backend/a-usta56/src/routes/listing-media.ts": "c5856ed33bac19d6f0a30b4cb4dc30e0a8831712af949350a1fc61021b9bdbe8",
-  "backend/a-usta56/src/config/server.ts": "96d3e8d10caed543cdf13ac3347fe61cd6a96fb234882416a32bc1315b386422",
+  "backend/a-usta56/src/config/server.ts": "3d02e1e30e031f64f82b56e9f7b5203b6af545d8b4adfeb2d96dcd063f1808d2",
   "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
   "backend/a-usta56/src/notifications/worker-gate.ts": "f6ba58b0ecde70a3baf63fd7db3a200e6cc8d0684b276c7e3fa1f90868640dcc",
   "backend/a-usta56/.env.example": "d18549a278fc9fd5b95e57243b423d8f6ba8a44942be50221e5c82e616149fdc",
@@ -205,13 +206,13 @@ function assertP2D1Configuration(){
   "backend/a-usta56/src/config/env.ts": "cce30ee7759f81465f19d3edaf7cc462df2cce84ac89a29dc8366a5001394807",
   "backend/a-usta56/tests/cors.test.ts": "bb91f9f8bc1c02146ab6819d14615019e889d9f9494bebdae8ade6bd3587763c",
   "backend/a-usta56/src/diagnostics/foundation.ts": "fc6a6cdeda3f510326baf785c3c779d3ccc1719f52e1f1bdffde73437700acee",
-  "backend/a-usta56/package.json": "a28bf4578a7d2dbe531b23cd1f2dfbcba03595646c9ffac1b85fd28a8b7406e5",
+  "backend/a-usta56/package.json": "248af11340cbc91db2e2960df06dd5a5982e8a5ef3ebfe1e114466ba1100bc18",
   "backend/a-usta56/package-lock.json": "fb3575fd4b25888badc2e0fd3192cba2f756a216d21d1c72c950e6506cfa9d19",
   "backend/a-usta56/.gitignore": "a459038af144bb649dd32c98f20e160838ec500ed5580fb1669ed0860196e140",
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "8db51ee2f69c34d7584bde5b2eab4ff1e39f6f3611b1f02654933717c4bcc78c"
+  ".github/workflows/main.yml": "5d884f185d2b4ebca01ac6fddecfb6ed766d0adde9e1ea84731d5e172a174ed2"
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);

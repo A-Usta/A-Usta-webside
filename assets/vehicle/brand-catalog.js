@@ -70,5 +70,7 @@ function mount(){
   render();load();
 }
 window.AUSTA_V169D=Object.freeze({mount,invalidate,refresh:()=>load(true),setHomeVisible(){if(!root)mount();if(root){root.hidden=false;load();}}});
+window.addEventListener('austa:listings:changed',invalidate);
+window.addEventListener('focus',()=>{if(root&&!root.hidden)load(true);});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();

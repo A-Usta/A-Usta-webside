@@ -9,7 +9,7 @@ if(process.env.P12B_MUTATION==='mass')fixtureCode=fixtureCode.replace('vm.runInC
 m._compile(fixtureCode+'\nmodule.exports=fixture;',filename);
 const publish=m.exports;
 const compatibility={cars:'dealer',rent:'dealer',parts:'store',accessories:'store',special:'store',moto:'store',plate:'store',bus:'store',trailer:'store',water:'store',caravan:'store',service:'service',usta:'usta',dealer:'dealer'};
-const valid={brand:'BMW',model:'X5',year:2022,price:10,daily_price:5,name:'Name',specialty:'Repair',title:'Listing',phone:'123'};
+const valid={review_email:'owner@example.com',brand:'BMW',model:'X5',year:2022,price:10,daily_price:5,name:'Name',specialty:'Repair',title:'Listing',phone:'123'};
 const table=t=>['cars','rent'].includes(t)?'vehicle_listings':['service','usta'].includes(t)?'service_provider_listings':t==='dealer'?'auto_dealer_listings':'marketplace_listings';
 function fixture(transform=s=>s){
  const f=publish();let listener;
@@ -17,7 +17,9 @@ function fixture(transform=s=>s){
  const sb=f.window.AUSTA_SUPABASE;
  sb.auth.getSession=async()=>({data:{session:{user:{id:f.state.owner},access_token:f.state.owner}},error:null});
  sb.auth.onAuthStateChange=fn=>{listener=fn;return {data:{subscription:{unsubscribe(){}}}};};
- sb.rpc=async name=>{
+ const reviewRPC=sb.rpc.bind(sb);
+ sb.rpc=async (name,args)=>{
+  if(name==='austa_submit_listing_review')return reviewRPC(name,args);
   assert.equal(name,'get_my_seller_profiles');f.state.rpcCalls++;f.state.ops.push({op:'rpc'});
   if(f.state.rpcWait)await f.state.rpcWait;
   return {data:f.state.profiles,error:f.state.rpcError?new Error('private server details'):null};
@@ -53,9 +55,9 @@ function fixture(transform=s=>s){
 const plain=v=>JSON.parse(JSON.stringify(v));
 const noWrite=f=>assert.ok(!f.state.ops.some(x=>['insert','update','upload','delete','remove'].includes(x.op)));
 for(const [type,business] of Object.entries(compatibility)){
- test(`${type}: personal CREATE persists NULL with original private staging → active`,async()=>{
+ test(`${type}: personal CREATE persists NULL with original private staging → pending review`,async()=>{
   const f=fixture(),r=await f.mount(type);await f.save(type,f.intent.capture(r));
-  const insert=f.state.ops.find(o=>o.op==='insert');assert.equal(insert.row.seller_profile_id,null);assert.equal(insert.row.status,['cars','rent'].includes(type)?'draft':'inactive');assert.equal(f.state.tables[table(type)][0].status,'active');
+  const insert=f.state.ops.find(o=>o.op==='insert');assert.equal(insert.row.seller_profile_id,null);assert.equal(insert.row.status,['cars','rent'].includes(type)?'draft':'inactive');assert.equal(f.state.tables[table(type)][0].status,'pending');
  });
  test(`${type}: eligible ${business} selected via owned RPC and refreshed immediately before INSERT`,async()=>{
   const f=fixture();f.state.profiles=[f.profile(business)];const r=await f.mount(type),token=f.choose(r,'profile-'+business);
@@ -176,7 +178,9 @@ for(const type of ['service','usta'])test(`${type}: same-type sparse update avoi
 const flushSeller=async()=>{for(let i=0;i<4;i++)await new Promise(r=>setImmediate(r));};
 function deferredSellerRPC(f){
  const requests=[];
- f.window.AUSTA_SUPABASE.rpc=name=>{
+ const originalRPC=f.window.AUSTA_SUPABASE.rpc.bind(f.window.AUSTA_SUPABASE);
+ f.window.AUSTA_SUPABASE.rpc=(name,args)=>{
+  if(name==='austa_submit_listing_review')return originalRPC(name,args);
   assert.equal(name,'get_my_seller_profiles');f.state.rpcCalls++;f.state.ops.push({op:'rpc'});
   let resolve;const promise=new Promise(r=>resolve=r);
   requests.push({owner:f.state.owner,resolve,promise});return promise;

@@ -1,7 +1,7 @@
 /* P0.3: private staging + attempt-scoped compensation, not a DB transaction. */
 (function(){
 'use strict';
-let flight=null, completed=null, pending=null;
+let flight=null, completed=null, pending=null, reviewPending=null;
 // Trusted source contract; form fields and caller-provided stagingStatus have no authority.
 const stagingBySource=Object.freeze({vehicle_listings:'draft',marketplace_listings:'inactive',
   service_provider_listings:'inactive',auto_dealer_listings:'inactive'});
@@ -69,12 +69,8 @@ async function cleanup(a){
     const current=await sb.from(a.config.parentTable).select('id,owner_id,status')
       .eq('id',id).eq('owner_id',owner).maybeSingle();
     if(current.error||!current.data||current.data.owner_id!==owner)return false;
-    // Only an attempted activation may quarantine an ambiguously committed active row.
-    if(current.data.status==='active' && a.activationStarted){
-      const {data,error}=await sb.from(a.config.parentTable).update({status:a.stagingStatus})
-        .eq('id',id).eq('owner_id',owner).eq('status','active').select('id').single();
-      if(error||!data)return false;
-    }else if(current.data.status!==a.stagingStatus)return false;
+    // Never remove a row after a successful or uncertain review submission.
+    if(current.data.status!==a.stagingStatus)return false;
     let clean=true;
     for(const entry of [...a.objects].reverse()){
       if(!entry.path.startsWith(`${owner}/${id}/`)){clean=false;continue;}
@@ -120,6 +116,17 @@ function requestId(){
   const hex=[...bytes].map(value=>value.toString(16).padStart(2,'0')).join('');
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }
+async function submitReview(a){
+  const {data,error}=await Promise.resolve().then(()=>a.client.rpc('austa_submit_listing_review',{p_source:a.config.parentTable,p_listing_id:a.listing.id,p_email:a.email})).catch(()=>({error:true}));
+  let confirmed=data;
+  if(error||!data||data.id!==a.listing.id||!['pending','rejected','active'].includes(data.status)){
+    const read=await a.client.from(a.config.parentTable).select('id,status,owner_id').eq('id',a.listing.id).eq('owner_id',a.user.id).maybeSingle();
+    if(read.error||!read.data||read.data.id!==a.listing.id||read.data.owner_id!==a.user.id||!['pending','rejected','active'].includes(read.data.status))throw failure('PUBLISH_FAILED');
+    confirmed=read.data;
+  }
+  const result=a.result;
+  return result?.listing?{...result,listing:confirmed}:result?.data?{...result,data:confirmed}:confirmed;
+}
 function run(options){
   if(flight)return flight;
   if(completed){
@@ -131,6 +138,11 @@ function run(options){
     if(pending){
       if(!await cleanup(pending))throw failure('PUBLISH_CLEANUP_PENDING');
       pending=null;
+    }
+    if(!options.user.email_confirmed_at || !options.email || options.email.trim().toLowerCase()!==String(options.user.email||'').toLowerCase())throw Object.assign(new Error('Hesabınızın təsdiqlənmiş e-poçt ünvanını daxil edin.'),{code:'REVIEW_EMAIL_INVALID'});
+    if(reviewPending){
+      if(reviewPending.user.id!==options.user.id)throw failure('PUBLISH_CLEANUP_PENDING');
+      const result=await submitReview(reviewPending);reviewPending=null;completed={owner:options.user.id,result};return result;
     }
     const listingId=requestId();
     if(!listingId)throw failure('PUBLISH_FAILED');
@@ -152,16 +164,13 @@ function run(options){
       a.listing=listing;
       await options.upload(a);
       await verifyImages(a);
-      a.activationStarted=true;
-      const {data,error}=await a.client.from(a.config.parentTable)
-        .update({status:'active'}).eq('id',listing.id).eq('owner_id',a.user.id)
-        .eq('status',a.stagingStatus).select('id,status').single();
-      if(error||!data||data.status!=='active')throw failure('PUBLISH_FAILED');
-      result=result?.listing?{...result,listing:data}:result?.data?{...result,data}:data;
+      a.activationStarted=true;a.email=options.email;a.result=result;reviewPending=a;
+      result=await submitReview(a);reviewPending=null;
     }catch(error){
       // A rejected SQL statement is known not to have inserted a row. A lost
       // response is ambiguous: block a new create rather than assume rollback.
       if(!a.listing&&/^(22|23|42)[0-9A-Z]{3}$/.test(String(error?.code||'')))a.insertStarted=false;
+      if(a.activationStarted){throw Object.assign(new Error('Elanın yoxlama növbəsinə göndərilməsi təsdiqlənmədi. Elanlarım bölməsində statusu yoxlayın.'),{code:'REVIEW_SUBMISSION_UNCERTAIN'});}
       if(!await cleanup(a)){pending=a;throw failure('PUBLISH_CLEANUP_PENDING');}
       if(error?.code==='PUBLISH_IMAGE_INVALID')throw error;
       throw failure('PUBLISH_FAILED');

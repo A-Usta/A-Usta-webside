@@ -24,7 +24,10 @@ function fixture({type='rent',stored=null}={}){
    return {data:this.one?plain(rows[0]??null):plain(rows),error:null};
   }).then(ok,bad)}
  }
- const sb={auth:{getSession:async()=>({data:{session:{user:{id:'owner'}}}}),getUser:async()=>({data:{user:{id:'owner'}}})},from:table=>new Q(table)};
+ const sb={auth:{getSession:async()=>({data:{session:{user:{id:'owner',email:'owner@example.com',email_confirmed_at:'2026-01-01'}}}}),getUser:async()=>({data:{user:{id:'owner',email:'owner@example.com',email_confirmed_at:'2026-01-01'}}})},from:table=>new Q(table),rpc:async(name,args)=>{if(name==='austa_submit_listing_review'){
+   assert.equal(args.p_source,'vehicle_listings');assert.equal(args.p_listing_id,state.row.id);assert.equal(args.p_email,'owner@example.com');assert.equal(state.row.owner_id,'owner');assert.ok(['draft','inactive'].includes(state.row.status));
+   state.row.status='pending';return {data:{id:state.row.id,status:'pending'},error:null};
+  }throw Error('Unexpected RPC: '+name);}};
  const status={style:{},textContent:''},button={disabled:false,textContent:''},container={innerHTML:'',querySelectorAll(){return state.nodes},querySelector(){return null}};
  const document={readyState:'loading',addEventListener(){},querySelector(){return null},querySelectorAll(){return state.nodes},getElementById(id){return id==='austaV153CCategory'?{value:type}:id==='austaV153CFields'?container:id==='austaV153CStatus'?status:id==='austaV153CSave'?button:null}};
  let publishAttempt=0;const window={AUSTA_SUPABASE:sb,crypto:{randomUUID:()=>`00000000-0000-4000-8000-${String(++publishAttempt).padStart(12,'0')}`},dispatchEvent(e){state.events.push(e)},AUSTA_MARKETPLACE_CARD_DATA:{salePayload:()=>({}),mount(){},read:()=>({}),remember(){}},AUSTA_VEHICLE_SELECTOR:{mount(){}}};
@@ -38,10 +41,10 @@ function fixture({type='rent',stored=null}={}){
  vm.runInContext(fs.readFileSync(path.join(root,'assets/marketplace/category-filters.js'),'utf8'),c);
  let category=block('austa-v154e-global-promotion-pagination');end=category.lastIndexOf('})();');vm.runInContext(category.slice(0,end)+'window.__fetch=fetchCategoryV154E;'+category.slice(end),c);
  vm.runInContext(html.slice(html.indexOf('function vehicleText(value)'),html.indexOf('function vehicleSection(title,rows)')),c);
- const formData=(extra={})=>({phone:'123',brand:'Mercedes-Benz',model:'E-Class',year:'2022',daily_price:'50',price:'100',region_address:'Bakı',details:{},...extra});
+ const formData=(extra={})=>({phone:'123',review_email:'owner@example.com',brand:'Mercedes-Benz',model:'E-Class',year:'2022',daily_price:'50',price:'100',region_address:'Bakı',details:{},...extra});
  return {state,window,api:window.AUSTA_V153,form:window.__form,status,container,
   input:extra=>window.__form.buildRouterInput(type,formData(extra)),
-  create:extra=>window.AUSTA_V153.saveListing(type,window.__form.buildRouterInput(type,formData(extra))),
+  create:extra=>window.AUSTA_V153.saveListing(type,{...window.__form.buildRouterInput(type,formData(extra)),review_email:formData(extra).review_email}),
   update:input=>window.AUSTA_V153.updateListing(type,state.row.id,input),
   query:filters=>window.__fetch(type,1,filters),
   specs:item=>plain(c.carSpecs(item||state.row)),context:c};

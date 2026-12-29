@@ -9,7 +9,7 @@ const source=fs.readFileSync(path.join(root,'assets/marketplace/listing-cards.js
 const css=fs.readFileSync(path.join(root,'assets/marketplace/listing-cards.css'),'utf8');
 function api(now='2026-12-11T10:00:00Z'){
  class FixedDate extends Date{static now(){return Date.parse(now);}}
- const window={AUSTA_VEHICLE_TECHNICAL:{engineLabel(item){return {text:item.engine||'',fuelIncluded:false};}},AUSTA_MARKETPLACE_CARD_DATA:{heart:()=>''},AUSTA_VEHICLE_VIN:{valid:()=>false}};
+ const window={AUSTA_VEHICLE_TECHNICAL:{engineLabel(item){return {text:item.engine||'',fuelIncluded:false};}},AUSTA_MARKETPLACE_CARD_DATA:{heart:()=>''},AUSTA_VEHICLE_VIN:{valid:()=>false},AUSTA_SELLER_IDENTITY:{getForListing:row=>row.seller_profile_id==='verified-dealer'?{business_type:'dealer'}:null,label:profile=>profile?'Avtosalon':'',isOfficial:()=>false}};
  vm.runInNewContext(source,{window,Date:FixedDate,document:{readyState:'loading',addEventListener(){}}});
  return window.AUSTA_LISTING_CARDS;
 }
@@ -63,10 +63,11 @@ test('missing optional data never fabricates a price, feature or posted timestam
 });
 test('dealer order status badge appears only on order listings over the media',()=>{
  const cards=api();
- const order=cards.render('dealer',{id:'order',dealer_name:'Salon',status:'active',details:{order_type:'order'},promotion_type:'premium',promotion_started_at:'2026-01-01T00:00:00Z',promotion_until:'2027-01-01T00:00:00Z'},{home:true,promotion:'premium'});
+ const order=cards.render('dealer',{id:'order',seller_profile_id:'verified-dealer',dealer_name:'Salon',status:'active',details:{order_type:'order'},promotion_type:'premium',promotion_started_at:'2026-01-01T00:00:00Z',promotion_until:'2027-01-01T00:00:00Z'},{home:true,promotion:'premium'});
  const regular=cards.render('dealer',{id:'sale',dealer_name:'Salon',details:{order_type:'sale'}});
  assert.match(order,/Sifarişlə/);assert.match(order,/order-by-request/);assert.match(order,/austa-card-promotion premium/);assert.match(order,/austa-card-status-badge order/);
  assert.doesNotMatch(regular,/Sifarişlə|order-by-request/);
+ assert.doesNotMatch(cards.render('cars',{id:'personal-order',listing_type:'sale',order_by_request:true}),/Sifarişlə|order-by-request/);
  assert.match(css,/\.austa-card-status-badges\{position:absolute/);assert.match(css,/\.austa-card-status-badge\.order\{background:#eab308\}/);
 });
 test('listing card badges use compact reference icons while preserving order and seller labels',()=>{
@@ -143,7 +144,7 @@ test('Baku calendar rollover, publication/update precedence, missing/invalid ser
 });
 
 test('V4.38 dealer category canonical vehicle uses automotive card rather than company card',()=>{
- const html=api().render('dealer',{id:'canonical',_source:'vehicle',listing_type:'sale',brand:'Toyota',model:'Corolla',year:2025,price:34000,mileage:0,credit_available:true,order_by_request:true});
+ const html=api().render('dealer',{id:'canonical',seller_profile_id:'verified-dealer',_source:'vehicle',listing_type:'sale',brand:'Toyota',model:'Corolla',year:2025,price:34000,mileage:0,credit_available:true,order_by_request:true});
  assert.match(html,/data-card-category="cars"/);assert.match(html,/Toyota Corolla/);assert.match(html,/Sifarişlə/);assert.match(html,/0 km/);assert.match(html,/Kredit mümkündür/);
 });
 
@@ -151,7 +152,7 @@ test('V4.38.1 homepage shows vehicle information, not company dossier, with sepa
  const cards=api();
  const company=cards.render('dealer',{id:'legacy',dealer_name:'Legacy salon',description:'Company description',working_hours:'09:00-20:00',phone:'0125555555',details:{brands:'Company brands',order_type:'order'}},{home:true});
  assert.doesNotMatch(company,/Company description|09:00-20:00|0125555555|Company brands/);
- const car=cards.render('dealer',{id:'vehicle',_source:'vehicle',listing_type:'sale',brand:'Toyota',model:'Corolla',year:2025,mileage:12000,price:34500,credit_available:true,barter_available:true,order_by_request:true,dealer_name:'Company name'},{home:true});
+ const car=cards.render('dealer',{id:'vehicle',seller_profile_id:'verified-dealer',_source:'vehicle',listing_type:'sale',brand:'Toyota',model:'Corolla',year:2025,mileage:12000,price:34500,credit_available:true,barter_available:true,order_by_request:true,dealer_name:'Company name'},{home:true});
  assert.match(car,/austa-card-upper-overlay[^\n]*austa-card-attribute credit[^\n]*austa-card-attribute barter/);
  assert.match(car,/austa-card-status-badge order/);
  assert.match(car,/Toyota Corolla/);

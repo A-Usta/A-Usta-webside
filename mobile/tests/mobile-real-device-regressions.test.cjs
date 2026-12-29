@@ -133,5 +133,5 @@ test('listing detail uses balance scale icon, circular blue up arrow, and exact 
   assert.match(screens, /MaterialCommunityIcons name="scale-balance"/);
   assert.match(screens, /accessibilityLabel="Satıcıya mesaj göndər"[\s\S]*?borderRadius:25[\s\S]*?backgroundColor:'#4884EF'[\s\S]*?<Feather name="arrow-up" color="#fff"/);
   assert.match(screens, />Elanı redaktə et<\/Text>/);
-  assert.match(screens, /isOwner&&<>[\s\S]*?Elanı redaktə et[\s\S]*?Elanı sil/);
+  assert.match(screens, /isOwner&&item\.status!=='pending'&&<>[\s\S]*?Elanı redaktə et[\s\S]*?Elanı sil/);
 });

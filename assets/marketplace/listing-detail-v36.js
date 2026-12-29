@@ -673,6 +673,7 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
     state.contactObserver?.disconnect();
     for(const property of ['--austa-v4266-height','--austa-v4266-gallery-offset','--austa-v4266-side-offset'])page?.style.removeProperty(property);
     state.stage?.removeEventListener('load', state.refreshBackdrop, true);
+    if(state.homeLinkHandler)state.header?.node?.removeEventListener('click',state.homeLinkHandler,true);
     if (state.header?.parent && state.header.node.parentNode !== state.header.parent) {
       state.header.parent.insertBefore(
         state.header.node,
@@ -766,6 +767,25 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
     if (state.fullPage) document.body.classList.add('austa-v426-document');
     // The standalone detail uses the shared main header only; no duplicate back control.
     top.replaceChildren(header);
+    if(state.fullPage){
+      const navigateHome=(event,target)=>{
+        event.preventDefault();
+        window.AUSTA_LISTING_DETAIL?.close?.();
+        document.getElementById(target)?.scrollIntoView({block:'start'});
+      };
+      state.homeLinkHandler=event=>{
+        if(event.target.closest?.('.austa-header-logo'))navigateHome(event,'home');
+      };
+      header.addEventListener('click',state.homeLinkHandler,true);
+      const nav=document.createElement('nav');
+      nav.className='austa-v456-detail-nav';
+      nav.setAttribute('aria-label','A-USTA keçidləri');
+      for(const [label,target] of [['Ana səhifə','home'],['Elan kateqoriyaları','austaV107ListingCategories'],['Bütün funksiyalar','austaV107FunctionsToggleWrap']]){
+        const link=document.createElement('a');link.href='#'+target;link.textContent=label;
+        link.addEventListener('click',event=>navigateHome(event,target));nav.append(link);
+      }
+      top.append(nav);
+    }
 
     if (typeof ResizeObserver === 'function') {
       state.resizeObserver = new ResizeObserver(() => updateHeaderHeight(page, state));
