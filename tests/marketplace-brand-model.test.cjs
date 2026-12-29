@@ -27,9 +27,13 @@ function fixture(type='moto',brand='Land Rover',model='Range Rover'){
    return {data:this.one?json(rows[0]??null):json(rows),error:null};
   }).then(ok,bad)}
  }
- const sb={auth:{getSession:async()=>({data:{session:{user:{id:'owner'}}}}),getUser:async()=>({data:{user:{id:'owner'}}})},from:t=>new Q(t),rpc:async(name,args)=>{
+ const sb={auth:{getSession:async()=>({data:{session:{user:{id:'owner',email:'owner@example.com',email_confirmed_at:'2026-01-01'}}}}),getUser:async()=>({data:{user:{id:'owner',email:'owner@example.com',email_confirmed_at:'2026-01-01'}}})},from:t=>new Q(t),rpc:async(name,args)=>{
+  if(name==='austa_submit_listing_review'){
+   assert.equal(args.p_source,'marketplace_listings');assert.equal(args.p_listing_id,state.row.id);assert.equal(args.p_email,'owner@example.com');assert.equal(state.row.owner_id,'owner');assert.ok(['draft','inactive'].includes(state.row.status));
+   state.row.status='pending';return {data:{id:state.row.id,status:'pending'},error:null};
+  }
   assert.equal(name,'austa_public_listing_page');state.ops.push({op:'feed',name,args:json(args)});
-  if(args.p_category!==type)return {data:[],error:null};
+  if(args.p_category!==type||state.row.status!=='active')return {data:[],error:null};
   const matches=Object.entries(args.p_filters||{}).every(([key,value])=>{
    const raw=key.startsWith('details.')?state.row.details?.[key.slice(8)]:state.row[key];
    return raw!=null&&String(raw).toLowerCase().includes(String(value).toLowerCase());
@@ -38,7 +42,7 @@ function fixture(type='moto',brand='Land Rover',model='Range Rover'){
  }};
  const status={style:{},textContent:''},button={disabled:false,textContent:''},box={innerHTML:''};
  const document={readyState:'loading',addEventListener(){},querySelectorAll(){return state.nodes},getElementById(id){return id==='austaV153CCategory'?{value:type}:id==='austaV153CFields'?box:id==='austaV153CStatus'?status:id==='austaV153CSave'?button:null}};
- let publishAttempt=0;const window={AUSTA_SUPABASE:sb,crypto:{randomUUID:()=>`00000000-0000-4000-8000-${String(++publishAttempt).padStart(12,'0')}`},dispatchEvent(e){state.events.push(e)},AUSTA_MARKETPLACE_CARD_DATA:{salePayload:()=>({})}};
+ let publishAttempt=0;const window={AUSTA_SUPABASE:sb,crypto:{randomUUID:()=>`00000000-0000-4000-8000-${String(++publishAttempt).padStart(12,'0')}`},addEventListener(type,cb){(state.listeners??={})[type]=cb},dispatchEvent(e){state.events.push(e);state.listeners?.[e.type]?.(e)},AUSTA_MARKETPLACE_CARD_DATA:{salePayload:()=>({})}};
  const context=vm.createContext({window,document,console:{log(){},error(){},warn(){}},CustomEvent:class{constructor(type,init){this.type=type;this.detail=init?.detail}},setTimeout(){},clearTimeout(){},normalize:v=>String(v).toLowerCase()});
  for(const file of ['assets/vehicle/technical.js','assets/vehicle/catalog.js','assets/vehicle/vin.js','assets/marketplace/listing-publish.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context);
  vm.runInContext(script('austa-v153b-all-real-listing-router'),context);
@@ -48,18 +52,18 @@ function fixture(type='moto',brand='Land Rover',model='Range Rover'){
  let fetch=script('austa-v154e-global-promotion-pagination');end=fetch.lastIndexOf('})();');vm.runInContext(fetch.slice(0,end)+'window.__fetch=fetchCategoryV154E;'+fetch.slice(end),context);
  vm.runInContext(html.slice(html.indexOf('function escapeHtml(value){'),html.indexOf('function maskedPhone(phone){')),context);
  const fields=window.AUSTA_V153C.categories[type].fields;
- const defaults={phone:'123',price:'25',part_name:'Part',accessory_name:'Accessory',special_type:'Crane',water_type:'Qayıq',trailer_type:'Trailer',plate_number:'10-AA-100',name:'Seller'};
+ const defaults={phone:'123',review_email:'owner@example.com',price:'25',part_name:'Part',accessory_name:'Accessory',special_type:'Crane',water_type:'Qayıq',trailer_type:'Trailer',plate_number:'10-AA-100',name:'Seller'};
  const setNodes=()=>{state.nodes=fields.map(([key,label])=>({dataset:{v153cKey:key,v153cLabel:label},value:defaults[key]??''}));};
  const data=extra=>({...defaults,details:{},...extra});
  return {state,window,form:window.__form,api:window.AUSTA_V153,status,box,fields,setNodes,
-  create:extra=>window.AUSTA_V153.saveListing(type,window.__form.buildRouterInput(type,data(extra))),
+  create:extra=>window.AUSTA_V153.saveListing(type,{...window.__form.buildRouterInput(type,data(extra)),review_email:data(extra).review_email}),
   update:input=>window.AUSTA_V153.updateListing(type,state.row.id,input),
   query:filters=>window.__fetch(type,1,filters),
   specs:()=>json(context.marketplaceSpecs({...state.row,category:type}))};
 }
 for(const type of types){
  for(const [brand,model] of pairs)test(type+': explicit create '+brand+' / '+model,async()=>{
-  const f=fixture(type);await f.create({brand,model});assert.equal(f.state.row.brand,brand);assert.equal(f.state.row.model,model);assert.equal(f.state.row.status,'active');
+  const f=fixture(type);await f.create({brand,model});assert.equal(f.state.row.brand,brand);assert.equal(f.state.row.model,model);assert.equal(f.state.row.status,'pending');
   assert.ok(!Object.hasOwn(f.state.row,'brand_model'));const insert=f.state.ops.find(o=>o.op==='insert');assert.equal(insert.payload.status,'inactive');
  });
  test(type+': real hydrate → price edit → save retains boundaries and legacy JSON',async()=>{
@@ -91,7 +95,7 @@ for(const type of ['parts','accessories','special','water','trailer'])test(type+
  await f.update({brand:'Land Rover',model:'Range Rover'});await f.update({model:''});assert.equal(f.state.row.brand,'Land Rover');assert.equal(f.state.row.model,null);
 });
 for(const type of ['moto','bus','caravan'])test(type+': original nonempty identity requirement retained without requiring both fields',()=>{
- const f=fixture(type),common={phone:'123',price:'25'};assert.throws(()=>f.form.validate(type,{...common,brand:' ',model:''}));
+ const f=fixture(type),common={phone:'123',price:'25',review_email:'owner@example.com'};assert.throws(()=>f.form.validate(type,{...common,brand:' ',model:''}));
  assert.doesNotThrow(()=>f.form.validate(type,{...common,brand:'Land Rover',model:''}));assert.doesNotThrow(()=>f.form.validate(type,{...common,brand:null,model:'Range Rover'}));
  assert.throws(()=>f.form.validate(type,{...common,brand_model:'DO NOT PARSE'}));
 });
@@ -101,12 +105,12 @@ for(const type of ['bus','caravan'])test(type+': arbitrary title/JSON does not b
 });
 test('Plate has no controls and router never fabricates brand/model',async()=>{
  const f=fixture('plate');assert.ok(!f.fields.some(([k])=>['brand','model','brand_model'].includes(k)));
- const input=f.form.buildRouterInput('plate',{...{phone:'123',price:'25',plate_number:'10-AA-100',details:{}},brand:'INJECT',model:'INJECT'});assert.ok(!Object.hasOwn(input,'brand'));assert.ok(!Object.hasOwn(input,'model'));
+ const input=f.form.buildRouterInput('plate',{...{phone:'123',review_email:'owner@example.com',price:'25',plate_number:'10-AA-100',details:{}},brand:'INJECT',model:'INJECT'});assert.ok(!Object.hasOwn(input,'brand'));assert.ok(!Object.hasOwn(input,'model'));
  await f.create({});assert.equal(f.state.row.brand,null);assert.equal(f.state.row.model,null);
 });
 test('multi-word values match real V170 top-level filters, card and detail outputs',async()=>{
  const f=fixture('accessories');await f.create({brand:'Land Rover',model:'Range Rover'});
- assert.equal((await f.query({brand:'Land Rover',model:'Range Rover'})).total,1);assert.equal((await f.query({brand:'Alfa Romeo'})).total,0);
+ assert.equal((await f.query({brand:'Land Rover',model:'Range Rover'})).total,0);f.state.row.status='active';f.window.dispatchEvent({type:'austa:listings:changed'});assert.equal((await f.query({brand:'Land Rover',model:'Range Rover'})).total,1);assert.equal((await f.query({brand:'Alfa Romeo'})).total,0);
  const feed=f.state.ops.find(o=>o.op==='feed');assert.deepEqual(feed.args.p_filters,{brand:'Land Rover',model:'Range Rover'});
  const content=f.window.AUSTA_LISTING_CARDS.content('accessories',f.state.row);assert.ok(content.summary.includes('Land Rover Range Rover'));
  assert.deepEqual(f.specs().find(([k])=>k==='Marka'),['Marka','Land Rover']);assert.deepEqual(f.specs().find(([k])=>k==='Model'),['Model','Range Rover']);

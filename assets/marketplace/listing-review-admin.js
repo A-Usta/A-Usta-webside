@@ -76,6 +76,7 @@ let owner=null,bound=null,authRevision=0;
 function sync(){if(!document.getElementById('austa-admin-kyc')||!owner){clear();return;}void mount(owner);}
 function bind(){
  const sb=window.AUSTA_SUPABASE;if(!sb?.auth){setTimeout(bind,250);return;}
+ if(typeof sb.auth.getSession!=='function'||typeof sb.auth.onAuthStateChange!=='function'||typeof sb.auth.getUser!=='function'||typeof sb.from!=='function'||typeof sb.rpc!=='function'){owner=null;clear();return;}
  if(bound===sb)return;bound=sb;
  const setOwner=id=>{if(owner!==id){clear();deniedPage=null;deniedOwner=null;owner=id;}sync();};
  sb.auth.onAuthStateChange((_event,value)=>{authRevision++;setOwner(value?.user?.id||null);});

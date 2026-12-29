@@ -11,12 +11,12 @@ for(const width of [1366,390])test(`Dealer order status badge renders over the l
   const page=await browser.newPage({viewport:{width,height:900}});
   await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:12px;font:14px Arial}#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}</style></head><body><main id="cards"></main></body></html>');
   await page.addStyleTag({path:path.join(root,'assets/marketplace/listing-cards.css')});
-  await page.evaluate(()=>{window.AUSTA_MARKETPLACE_CARD_DATA={heart:()=>''};window.AUSTA_VEHICLE_VIN={valid:()=>false};});
+  await page.evaluate(()=>{window.AUSTA_MARKETPLACE_CARD_DATA={heart:()=>''};window.AUSTA_VEHICLE_VIN={valid:()=>false};window.AUSTA_SELLER_IDENTITY={getForListing:({seller_profile_id})=>seller_profile_id==='approved'?{id:'approved',business_type:'dealer',display_name:'Salon'}:null,label:p=>p?'Avtosalon':'',isOfficial:()=>false};});
   await page.addScriptTag({path:path.join(root,'assets/marketplace/listing-cards.js')});
   await page.evaluate(()=>{
    const api=window.AUSTA_LISTING_CARDS,grid=document.getElementById('cards');
-   grid.innerHTML=api.render('dealer',{id:'order',dealer_name:'Sifarişli salon',details:{order_type:'order'},_austaV151Image:'https://example.test/order.jpg'},{home:true,promotion:'premium'})+
-    api.render('dealer',{id:'sale',dealer_name:'Adi satış salonu',details:{order_type:'sale'},_austaV151Image:'https://example.test/sale.jpg'},{home:true,promotion:'premium'});
+   grid.innerHTML=api.render('dealer',{id:'order',seller_profile_id:'approved',dealer_name:'Sifarişli salon',details:{order_type:'order'},_austaV151Image:'https://example.test/order.jpg'},{home:true,promotion:'premium'})+
+    api.render('dealer',{id:'sale',seller_profile_id:'approved',dealer_name:'Adi satış salonu',details:{order_type:'sale'},_austaV151Image:'https://example.test/sale.jpg'},{home:true,promotion:'premium'})+api.render('dealer',{id:'unverified',details:{order_type:'order'}},{home:true});
   });
   const badges=page.locator('.austa-card-status-badge.order');
   assert.equal(await badges.count(),1);

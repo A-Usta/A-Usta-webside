@@ -104,7 +104,7 @@ assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,'backend
 if(!process.env.P2C_MUTATION)for(const candidate of [...approvedPaths,...protectedPaths])test('P2.C exact tracked-path guard proof: '+candidate,()=>{
  // P2.D.1 authorizes only this exact manifest; child guards also fingerprint it.
  const reviewedManifest=candidate==='backend/a-usta56/package.json';
- if(reviewedManifest)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,candidate))).digest('hex'),'a28bf4578a7d2dbe531b23cd1f2dfbcba03595646c9ffac1b85fd28a8b7406e5');
+ if(reviewedManifest)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,candidate))).digest('hex'),'248af11340cbc91db2e2960df06dd5a5982e8a5ef3ebfe1e114466ba1100bc18');
  const reviewedServerKey=candidate==='backend/a-usta56/src/config/supabase.ts';
  if(reviewedServerKey)require('../helpers/server-key-baseline.cjs').assertConfig();
  const paymentFingerprints={

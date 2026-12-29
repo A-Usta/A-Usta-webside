@@ -62,8 +62,12 @@ function fixture({flag=false, videos=0, images=0, fail, failUploadAt=0, failRela
     }
   }
   const sb = {
-    auth:{getSession:async()=>({data:{session:{user:{id:'owner-1'}}},error:null}),getUser:async()=>({data:{user:{id:'owner-1'}},error:null})},
+    auth:{getSession:async()=>({data:{session:{user:{id:'owner-1',email:'owner@example.com',email_confirmed_at:'2026-01-01'}}},error:null}),getUser:async()=>({data:{user:{id:'owner-1',email:'owner@example.com',email_confirmed_at:'2026-01-01'}},error:null})},
     from:table=>new Query(table),
+    rpc:async(name,args)=>{if(name==='austa_submit_listing_review'){
+   assert.equal(args.p_source,'marketplace_listings');assert.equal(args.p_listing_id,state.listing.id);assert.equal(args.p_email,'owner@example.com');assert.equal(state.listing.owner_id,'owner-1');assert.ok(['draft','inactive'].includes(state.listing.status));
+   state.listing.status='pending';return {data:{id:state.listing.id,status:'pending'},error:null};
+  }throw Error('Unexpected RPC: '+name);},
     storage:{from(bucket){assert.equal(bucket,'marketplace-media');return {
       async upload(){state.uploads++;return {error:state.uploads===failUploadAt?new Error('upload failed'):null};},
       async remove(){return {error:null};}
@@ -96,7 +100,7 @@ const image = name => ({name,type:'image/jpeg',size:128});
 
 for(const type of categories){
   test(`${type}: create ignores optimistic form flag, starts false`,async()=>{
-    const f=fixture();await f.api.saveListing(type,{title:'Listing',price:10,has_video:true,hasVideo:true});
+    const f=fixture();await f.api.saveListing(type,{review_email:'owner@example.com',title:'Listing',price:10,has_video:true,hasVideo:true});
     assert.equal(f.state.listing.has_video,false);
   });
   for(const hasVideo of [true,false]){
@@ -126,7 +130,7 @@ test('first video upload confirms relation then synchronizes true',async()=>{
 });
 test('create wrapper with successful video produces real true',async()=>{
   const f=fixture();f.media.patchSave();f.files.videos=[video('clip.mp4')];
-  await f.api.saveListing('parts',{title:'Listing',price:10});
+  await f.api.saveListing('parts',{review_email:'owner@example.com',title:'Listing',price:10});
   assert.equal(f.state.writes[0].has_video,false);assert.equal(f.state.listing.has_video,true);
 });
 test('edit wrapper adds first video after metadata update',async()=>{

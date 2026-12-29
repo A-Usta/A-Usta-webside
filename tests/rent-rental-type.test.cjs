@@ -24,7 +24,11 @@ function fixture({type='rent',stored=null}={}){
    return {data:this.one?plain(rows[0]??null):plain(rows),error:null};
   }).then(ok,bad)}
  }
- const sb={auth:{getSession:async()=>({data:{session:{user:{id:'owner'}}}}),getUser:async()=>({data:{user:{id:'owner'}}})},from:table=>new Q(table),rpc:async(name,args)=>{
+ const sb={auth:{getSession:async()=>({data:{session:{user:{id:'owner',email:'owner@example.com',email_confirmed_at:'2026-01-01'}}}}),getUser:async()=>({data:{user:{id:'owner',email:'owner@example.com',email_confirmed_at:'2026-01-01'}}})},from:table=>new Q(table),rpc:async(name,args)=>{
+  if(name==='austa_submit_listing_review'){
+   assert.equal(args.p_source,'vehicle_listings');assert.equal(args.p_listing_id,state.row.id);assert.equal(args.p_email,'owner@example.com');assert.equal(state.row.owner_id,'owner');assert.ok(['draft','inactive'].includes(state.row.status));
+   state.row.status='pending';return {data:{id:state.row.id,status:'pending'},error:null};
+  }
   assert.equal(name,'austa_public_listing_page');state.ops.push({op:'feed',args:plain(args)});
   const active=state.row.status==='active'&&state.row.listing_type===(type==='rent'?'rent':'sale')&&Object.entries(args.p_filters||{}).every(([key,value])=>String(state.row[key]??'').toLowerCase().includes(String(value).toLowerCase()));
   return {data:active?[{source:'vehicle',category:type,id:state.row.id,owner_id:state.row.owner_id,status:'active',created_at:null,published_at:null,updated_at:null,expires_at:null,promotion_type:null,promotion_started_at:null,promotion_until:null,last_boosted_at:null,sort_bucket:3,sort_at:'2026-11-28T00:00:00Z',payload:plain(state.row)}]:[],error:null};
@@ -42,17 +46,17 @@ function fixture({type='rent',stored=null}={}){
  vm.runInContext(fs.readFileSync(path.join(root,'assets/marketplace/category-filters.js'),'utf8'),c);
  let category=block('austa-v154e-global-promotion-pagination');end=category.lastIndexOf('})();');vm.runInContext(category.slice(0,end)+'window.__fetch=fetchCategoryV154E;'+category.slice(end),c);
  vm.runInContext(html.slice(html.indexOf('function vehicleText(value)'),html.indexOf('function vehicleSection(title,rows)')),c);
- const formData=(extra={})=>({phone:'123',brand:'Mercedes-Benz',model:'E-Class',year:'2022',daily_price:'50',price:'100',region_address:'Bakı',details:{},...extra});
+ const formData=(extra={})=>({phone:'123',review_email:'owner@example.com',brand:'Mercedes-Benz',model:'E-Class',year:'2022',daily_price:'50',price:'100',region_address:'Bakı',details:{},...extra});
  return {state,window,api:window.AUSTA_V153,form:window.__form,status,container,
   input:extra=>window.__form.buildRouterInput(type,formData(extra)),
-  create:extra=>window.AUSTA_V153.saveListing(type,window.__form.buildRouterInput(type,formData(extra))),
+  create:extra=>window.AUSTA_V153.saveListing(type,{...window.__form.buildRouterInput(type,formData(extra)),review_email:formData(extra).review_email}),
   update:input=>window.AUSTA_V153.updateListing(type,state.row.id,input),
   query:filters=>window.__fetch(type,1,filters),
   specs:item=>plain(c.carSpecs(item||state.row))};
 }
 for(const value of values){
- test('Rent '+value+': real form router → P0.3 staging → activation persists column',async()=>{
-  const f=fixture();await f.create({rental_type:value});assert.equal(f.state.row.rental_type,value);assert.equal(f.state.row.status,'active');
+ test('Rent '+value+': real form router → P0.3 staging → pending review persists column',async()=>{
+  const f=fixture();await f.create({rental_type:value});assert.equal(f.state.row.rental_type,value);assert.equal(f.state.row.status,'pending');
   const insert=f.state.ops.find(o=>o.op==='insert');assert.equal(insert.payload.rental_type,value);assert.equal(insert.payload.status,'draft');assert.deepEqual(insert.payload.details,{});
   assert.equal(f.state.ops.filter(o=>o.op==='insert').length,1);
  });
@@ -63,7 +67,7 @@ for(const value of values){
   const f=fixture({stored:value});assert.deepEqual(f.specs().find(([label])=>label==='İcarə növü'),['İcarə növü',value]);
  });
  test('Rent '+value+': canonical column filter includes created listing',async()=>{
-  const f=fixture();await f.create({rental_type:value});const result=await f.query({rental_type:value});assert.equal(result.items.length,1);
+  const f=fixture();await f.create({rental_type:value});assert.equal((await f.query({rental_type:value})).items.length,0);f.state.row.status='active';f.window.dispatchEvent({type:'austa:listings:changed'});const result=await f.query({rental_type:value});assert.equal(result.items.length,1);
   const query=f.state.ops.at(-1);assert.deepEqual(query.args.p_filters,{rental_type:value});
  });
 }
@@ -71,7 +75,7 @@ for(const value of ['Yearly','günlük',' Günlük ',false,0,[],{},'undefined'])
  const f=fixture({stored:'Aylıq'});await assert.rejects(async()=>op==='create'?f.create({rental_type:value}):f.update({rental_type:value}));assert.ok(!f.state.ops.some(o=>['insert','update'].includes(o.op)));assert.equal(f.state.row.rental_type,'Aylıq');
 });
 test('Rent Günlük → Həftəlik update changes canonical DB column and filters',async()=>{
- const f=fixture();await f.create({rental_type:'Günlük'});await f.update({rental_type:'Həftəlik'});assert.equal(f.state.row.rental_type,'Həftəlik');
+ const f=fixture();await f.create({rental_type:'Günlük'});await f.update({rental_type:'Həftəlik'});f.state.row.status='active';f.window.dispatchEvent({type:'austa:listings:changed'});assert.equal(f.state.row.rental_type,'Həftəlik');
  assert.equal((await f.query({rental_type:'Günlük'})).items.length,0);assert.equal((await f.query({rental_type:'Həftəlik'})).items.length,1);
  assert.deepEqual(f.specs().find(([l])=>l==='İcarə növü'),['İcarə növü','Həftəlik']);
 });
@@ -89,7 +93,7 @@ test('Rent NULL create with no selection remains NULL; JSON is never a fallback'
  const f=fixture();await f.create({details:{rental_type:'Günlük'}});assert.equal(f.state.row.rental_type,null);
 });
 test('Rent real edit form save persists a changed selection',async()=>{
- const f=fixture({stored:'Günlük'}),fields={phone:'123',brand:'Mercedes-Benz',model:'E-Class',year:'2022',daily_price:'50',rental_type:'Həftəlik'};
+ const f=fixture({stored:'Günlük'}),fields={phone:'123',review_email:'owner@example.com',brand:'Mercedes-Benz',model:'E-Class',year:'2022',daily_price:'50',rental_type:'Həftəlik'};
  f.state.nodes=Object.entries(fields).map(([key,value])=>({dataset:{v153cKey:key,v153cLabel:key},value}));f.form.setEdit();await f.form.saveCurrentListing();assert.equal(f.state.row.rental_type,'Həftəlik');assert.ok(f.status.textContent.includes('yadda saxlanıldı'));
 });
 for(const op of ['create','edit','filter','detail'])test('Cars '+op+' isolation',async()=>{

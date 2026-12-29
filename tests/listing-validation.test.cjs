@@ -42,7 +42,7 @@ for(const type of ['cars','rent'])for(const key of ['brand','model','year',type=
 for(const type of ['cars','rent'])test(`${type}: zero price/mileage/deposit and boundary values persist without falsy loss`,async()=>{
  const f=setup(type);await f.createValid({price:0,daily_price:0,mileage:'0',deposit:0,year:'1900'});
  const row=f.state.tables.vehicle_listings[0];assert.equal(row.year,1900);assert.equal(row.mileage,0);assert.equal(row[type==='rent'?'daily_price':'price'],0);if(type==='rent')assert.equal(row.deposit,0);
- assert.equal(row.status,'active');assert.equal(f.state.ops.find(o=>o.op==='insert').row.status,'draft');
+ assert.equal(row.status,'pending');assert.equal(f.state.ops.find(o=>o.op==='insert').row.status,'draft');
 });
 for(const type of ['cars','rent'])test(`${type}: absent/undefined update preserves required, nullable and VIN columns`,async()=>{
  const f=setup(type);f.files.images=[];f.files.videos=[];
@@ -122,7 +122,7 @@ for(const type of ['cars','rent'])for(const key of ['year',type==='cars'?'price'
 test('form required numeric zero is accepted; sparse form edit preserves absent numeric keys',()=>{
  const f=formFixture({type:'cars'}),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const fn=html.match(/function validate\(type,data\)\{([\s\S]*?)\n\}/)[0];
- const validate=new Function(fn+';return validate;')();assert.doesNotThrow(()=>validate('cars',{phone:'123',brand:'BMW',model:'X5',year:2026,price:0}));
+ const validate=new Function('currentEdit','window',fn+';return validate;')(null,{});assert.doesNotThrow(()=>validate('cars',{review_email:'owner@example.com',phone:'123',brand:'BMW',model:'X5',year:2026,price:0}));
  f.form.setEdit();const input=f.form.buildRouterInput('cars',{phone:'123'});for(const key of ['year','price','deposit'])assert.equal(input[key],undefined);
 });
 const dealerRequired={dealer_name:'Salon',phone:'123',region:'Bakı',address:'Street'};
@@ -223,13 +223,14 @@ test('P1.3A preserves source configuration, Vehicle video helper and P0.3 coordi
  const before=segments(main),after=segments(html);
  for(const name of ['mediaConfig','syncVehicleHasVideo'])assert.equal(after.get(name),before.get(name),name);
  const publish=s=>s.slice(s.indexOf('const user=await currentUser();',s.indexOf('window.AUSTA_V153.saveListing = async')),s.indexOf('// Only completed activation'));
- const normalizedPublish=s=>publish(s).replace('saveDealer(attempt,sellerIntent,approved?.values)','saveDealer(attempt,sellerIntent)').replace(".eq('status',a.stagingStatus).select('id,status').single()",".eq('status',a.stagingStatus).select().single()");
+ const normalizedPublish=s=>publish(require('./helpers/homepage-baseline.cjs').normalizeV455Index(s)).replace('saveDealer(attempt,sellerIntent,approved?.values)','saveDealer(attempt,sellerIntent)').replace(".eq('status',a.stagingStatus).select('id,status').single()",".eq('status',a.stagingStatus).select().single()");
  assert.equal(normalizedPublish(html),normalizedPublish(main));
  const file='assets/marketplace/listing-publish.js';
- const source=fs.readFileSync(path.join(root,file),'utf8'),projection=".eq('status',a.stagingStatus).select('id,status').single()";
- assert.equal(require('node:crypto').createHash('sha256').update(source).digest('hex'),'8af83f6a251093a7029004b9f35d06ce00e7122056072a5a060d5ee38563b900','exact reviewed V4.23 idempotent publish coordinator');
- assert.equal(source.split(projection).length,2,'single exact V4.6.1 response projection');
- assert.equal(source.split(projection).length,2,'branch has exactly one activation projection');assert.match(source,/cryptographically assigned ID and authenticated owner/);assert.match(source,/.eq\('id',a\.listingId\)\.eq\('owner_id',owner\)\.maybeSingle\(\)/,'ambiguous insert reconciliation stays attempt- and owner-scoped');
+ const source=fs.readFileSync(path.join(root,file),'utf8');
+ assert.equal(require('node:crypto').createHash('sha256').update(source).digest('hex'),'452000de9704a34f5897282449ace39dd41652bced5bc8962afc4eb2cd2c51d2','exact reviewed V4.23 idempotent publish coordinator');
+ assert.equal(source.split("rpc('austa_submit_listing_review'").length,2,'one server-controlled review submission');
+ assert.doesNotMatch(source,/\.update\(\{status:'active'/,'no client-controlled publication');
+ assert.match(source,/cryptographically assigned ID and authenticated owner/);assert.match(source,/.eq\('id',a\.listingId\)\.eq\('owner_id',owner\)\.maybeSingle\(\)/,'ambiguous insert reconciliation stays attempt- and owner-scoped');
 });
 
 // P2.D.1 exact reviewed configuration, including newly introduced files.
@@ -238,7 +239,7 @@ function assertP2D1Configuration(){
  const reviewed={
   "backend/a-usta56/src/diagnostics/admission.ts": "02d2cee6a650ffd3962ba39b4a284bd62540b756c7ece2ba8b3390e0f6b4ee8b",
   "backend/a-usta56/src/routes/listing-media.ts": "c5856ed33bac19d6f0a30b4cb4dc30e0a8831712af949350a1fc61021b9bdbe8",
-  "backend/a-usta56/src/config/server.ts": "96d3e8d10caed543cdf13ac3347fe61cd6a96fb234882416a32bc1315b386422",
+  "backend/a-usta56/src/config/server.ts": "3d02e1e30e031f64f82b56e9f7b5203b6af545d8b4adfeb2d96dcd063f1808d2",
   "backend/a-usta56/src/routes/provider-service-tariffs.ts": "2f0c25a1c89d29935578eb9f0f42e1259d96204e6b3f465b7387eb972a322291",
   "backend/a-usta56/src/notifications/worker-gate.ts": "f6ba58b0ecde70a3baf63fd7db3a200e6cc8d0684b276c7e3fa1f90868640dcc",
   "backend/a-usta56/.env.example": "d18549a278fc9fd5b95e57243b423d8f6ba8a44942be50221e5c82e616149fdc",
@@ -246,13 +247,13 @@ function assertP2D1Configuration(){
   "backend/a-usta56/src/config/env.ts": "cce30ee7759f81465f19d3edaf7cc462df2cce84ac89a29dc8366a5001394807",
   "backend/a-usta56/tests/cors.test.ts": "bb91f9f8bc1c02146ab6819d14615019e889d9f9494bebdae8ade6bd3587763c",
   "backend/a-usta56/src/diagnostics/foundation.ts": "fc6a6cdeda3f510326baf785c3c779d3ccc1719f52e1f1bdffde73437700acee",
-  "backend/a-usta56/package.json": "a28bf4578a7d2dbe531b23cd1f2dfbcba03595646c9ffac1b85fd28a8b7406e5",
+  "backend/a-usta56/package.json": "248af11340cbc91db2e2960df06dd5a5982e8a5ef3ebfe1e114466ba1100bc18",
   "backend/a-usta56/package-lock.json": "fb3575fd4b25888badc2e0fd3192cba2f756a216d21d1c72c950e6506cfa9d19",
   "backend/a-usta56/.gitignore": "a459038af144bb649dd32c98f20e160838ec500ed5580fb1669ed0860196e140",
   ".node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
   "backend/a-usta56/src/routes/google-places.ts": "9ce9199937878bc8b872d0754d02bf84347da8bcab5bc9e41814c95513d2772f",
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
-  ".github/workflows/main.yml": "8db51ee2f69c34d7584bde5b2eab4ff1e39f6f3611b1f02654933717c4bcc78c",
+  ".github/workflows/main.yml": "5d884f185d2b4ebca01ac6fddecfb6ed766d0adde9e1ea84731d5e172a174ed2",
 };
  for(const [file,sha256] of Object.entries(reviewed)){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);
