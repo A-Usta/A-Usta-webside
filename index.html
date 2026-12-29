@@ -54547,7 +54547,7 @@ function buildModal(){
                         type="button"
                         id="austaV153CSave"
                     >
-                        Elana ön baxış
+                        Elan yerləşdir
                     </button>
 
                 </div>
@@ -55708,13 +55708,13 @@ async function saveCurrentListing(){
       const root=document.getElementById('austaV153CFields');
       const sellerView=window.AUSTA_SELLER_INTENT?.preview?.(root);
       const sellerIntent=sellerView ? sellerView.intent : window.AUSTA_SELLER_INTENT?.capture(root);
-      // EDIT keeps its established save/media-manager path. CREATE stops here
-      // until explicit confirmation; no staging or upload has started.
+      // CREATE captures and authorizes the form directly; no preview or second click.
+      // The existing staged publish flow still checks all inputs and media.
       if(!editing){
-          if(!window.AUSTA_LISTING_PREVIEW || !window.AUSTA_LISTING_MEDIA?.prepareCreate)throw new Error('Ön baxış sistemi hazır deyil.');
+          if(!window.AUSTA_LISTING_PREVIEW || !window.AUSTA_LISTING_MEDIA?.prepareCreate)throw new Error('Elan yerləşdirmə sistemi hazır deyil.');
           const prepared=window.AUSTA_LISTING_MEDIA.prepareCreate(type,input,data);
           const fingerprint=JSON.stringify(readFields());
-          previewApproval=await window.AUSTA_LISTING_PREVIEW.review({
+          previewApproval=await window.AUSTA_LISTING_PREVIEW.authorize({
               type,input:prepared.input,values:prepared.values,files:prepared.files,sellerIntent,
               seller:sellerView?.presentation || null,root,fields:CATEGORIES[type]?.fields || [],
               label:CATEGORIES[type]?.label || 'Elan',
@@ -55769,6 +55769,7 @@ if(currentEdit){
             if(listing?.id&&window.AUSTA_LISTING_DETAIL?.url){
                 const detailUrl=new URL(window.AUSTA_LISTING_DETAIL.url(String(listing.id),source));
                 detailUrl.searchParams.set('austa_detail','1');
+                if(previewApproval)window.AUSTA_LISTING_PREVIEW.success(previewApproval,result);
                 location.assign(detailUrl.href);
                 return;
             }
@@ -55862,7 +55863,7 @@ if(currentEdit){
         button.disabled=saveCompleted;
         if(!saveCompleted)button.textContent=editing
             ? '✓ Dəyişiklikləri yadda saxla'
-            : 'Elana ön baxış';
+            : 'Elan yerləşdir';
     }
 
 }

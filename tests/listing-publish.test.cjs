@@ -108,7 +108,7 @@ function fixture(){
   // Older coordinator tests model explicit user confirmation at the new UI seam.
   // P1.4 focused tests replace this adapter with the actual preview runtime.
   let prepared;
-  window.AUSTA_LISTING_PREVIEW={review:async options=>{prepared=options;return {};},
+  window.AUSTA_LISTING_PREVIEW={authorize:async options=>{prepared=options;return {};},
    consume:async()=>prepared,success(){},failure(){},cancel(){}};
   window.__formInput={...input};return window.__form;
  }
