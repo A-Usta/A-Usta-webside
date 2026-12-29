@@ -108,8 +108,9 @@ test('active media mutation blocks lifecycle before status write',async()=>{cons
 test('baseline repair is symmetric on exact main and retains real coordinator comparison',()=>{
  const main=cp.execFileSync('git',['show','origin/main:index.html'],{cwd:root,encoding:'utf8',maxBuffer:1e7});
  const publish=s=>s.slice(s.indexOf('const user=await currentUser();',s.indexOf('window.AUSTA_V153.saveListing = async')),s.indexOf('// Only completed activation'));
- const normalized=s=>publish(s).replace('saveDealer(attempt,sellerIntent,approved?.values)','saveDealer(attempt,sellerIntent)');
+ const normalized=s=>publish(s).replace("        const email=approved?.values?.review_email??input.review_email;\n        const {review_email: _privateEmail,...publicInput}=input;input=publicInput;\n","").replace("files:snapshot,email,","files:snapshot,").replace('saveDealer(attempt,sellerIntent,approved?.values)','saveDealer(attempt,sellerIntent)');
  assert.equal(normalized(html),normalized(main));
+ assert.match(publish(html),/const \{review_email: _privateEmail,\.\.\.publicInput\}=input;input=publicInput;/);
  assert.notEqual(normalized(html.replace('client:sb(),user,config:mediaConfig(type),files:snapshot','client:sb(),user,config:mediaConfig(type),files:[]')),normalized(main));
 });
 

@@ -17,8 +17,36 @@ test('exact rejection reason and canonical owner detail link, no account email i
 test('valid bytes only attest; invalid bytes reject; transient failure stays pending',async()=>{
  const actions:string[]=[];let invalid=false,transient=false;
  const client:any={from:()=>({select(){return this},eq(){return this},order(){return this},limit:async()=>({data:[{storage_path:'owner/1234/photo.jpg',owner_id:'owner',media_type:'image'}]})}),storage:{from:()=>({download:async()=>transient?{error:true}:{data:new Blob([invalid?Buffer.from('wrong bytes file'):image],{type:'image/jpeg'})}})},rpc:async(name:string,args:any)=>{actions.push(name);if(name==='austa_decide_listing_review')assert.equal(args.p_approve,false);return {data:true}}};
- const review={source:'vehicle_listings' as const,listing_id:'1234',revision:'rev'};
- await verifyReview(client,review);assert.deepEqual(actions,['austa_mark_listing_review_bytes']);
- invalid=true;await verifyReview(client,review);assert.deepEqual(actions,['austa_mark_listing_review_bytes','austa_decide_listing_review']);
- transient=true;await assert.rejects(verifyReview(client,review));assert.equal(actions.length,2);
+ const review={source:'vehicle_listings' as const,listing_id:'1234',revision:'rev',category:'cars' as const};
+ await verifyReview(client,review);assert.deepEqual(actions,['austa_mark_listing_review_bytes','austa_mark_listing_review_vision']);
+ invalid=true;await verifyReview(client,review);assert.deepEqual(actions,['austa_mark_listing_review_bytes','austa_mark_listing_review_vision','austa_decide_listing_review']);
+ transient=true;await assert.rejects(verifyReview(client,review));assert.equal(actions.length,3);
+});
+
+import {categoryRules,recognizeImage,configuredVision} from '../src/notifications/listing-review-vision.ts';
+test('17 categories, private TEST/production endpoint only, no redirection or contact data',async()=>{
+ assert.equal(Object.keys(categoryRules).length,17);
+ const env={LISTING_REVIEW_LOCAL_VISION_ENABLED:'true',LISTING_REVIEW_PROJECT_REF:'xnhxneziasqthkhhntkv',SUPABASE_URL:'https://xnhxneziasqthkhhntkv.supabase.co',LISTING_REVIEW_LOCAL_VISION_URL:'http://austa-listing-vision-test:10000/classify',LISTING_REVIEW_LOCAL_VISION_TOKEN:'t'.repeat(32)};
+ const config=configuredVision(env);assert.ok(config);
+ assert.equal(configuredVision({...env,LISTING_REVIEW_LOCAL_VISION_URL:'https://external.example/classify'}),null);
+ assert.equal(configuredVision({...env,LISTING_REVIEW_LOCAL_VISION_URL:'http://austa-listing-vision-prod:10000/classify'}),null);
+ assert.equal(configuredVision({...env,LISTING_REVIEW_LOCAL_VISION_ENABLED:'false'}),null);
+ let calls=0;
+ const fake:typeof fetch=async(url,opts)=>{
+  calls++;assert.equal(url,env.LISTING_REVIEW_LOCAL_VISION_URL);assert.equal(opts?.redirect,'error');
+  const body=JSON.parse(String(opts?.body));assert.doesNotMatch(body.expected,/someone@example.com/);
+  assert.deepEqual(Object.keys(body).sort(),['category','expected','image_base64','mime']);
+  assert.equal(body.image_base64,image.toString('base64'));
+  return Response.json({subject:'mismatch',issue:'unrelated'});
+ };
+ const r=await recognizeImage(config,'cars','BMW X5 someone@example.com',image,'image/jpeg',1,fake);
+ assert.deepEqual(r,{image:1,subject:'mismatch',issue:'unrelated'});
+ assert.equal((await recognizeImage(null,'cars','',image,'image/jpeg',1,fake)).issue,'unavailable');
+ assert.equal((await recognizeImage({...config,endpoint:'https://external.example/classify'} as any,'cars','',image,'image/jpeg',1,fake)).issue,'unavailable');
+ assert.equal(calls,1);
+ assert.equal((await recognizeImage(config,'cars','',image,'image/jpeg',1,async()=>Response.json({status:'incomplete'}))).issue,'unavailable');
+});
+test('branded email includes public number, title, exact reason and escaped HTML',()=>{
+ const mail=reviewEmail({source:'vehicle_listings',listing_id:'1234',status:'rejected',listing_title:'BMW <script>',public_number:1001,reason:'Şəkil <img> uyğun deyil.'},'https://a-usta.az');
+ assert.match(mail.subject,/1001/);assert.match(mail.html,/BMW &lt;script&gt;/);assert.match(mail.html,/Şəkil &lt;img&gt;/);assert.doesNotMatch(mail.html,/<script>|<img>/);
 });

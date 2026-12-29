@@ -1,3 +1,4 @@
+import { listingReviewAdminRoutes } from '../routes/listing-review-admin.js';
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
@@ -59,6 +60,7 @@ await app.register(authRoutes);
 await app.register(kapitalTestPaymentRoutes);
 
 await app.register(listingMediaRoutes);
+await app.register(listingReviewAdminRoutes);
 
 await app.register(googlePlacesRoutes);
 

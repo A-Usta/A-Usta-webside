@@ -56,7 +56,8 @@ test('personal garage stays separate and every vehicle write is owner scoped', (
 });
 
 test('owned marketplace listings read the TEST schema with owner isolation and category-level failure handling', () => {
-  assert.match(ownedListings, /security-barrier view/);
+  assert.match(ownedListings, /category\.source === 'service_provider' \? 'service_provider_listings' : category\.table/);
+  assert.match(ownedListings, /OWNER_LISTING_SELECT\[category\.source\]/);
   assert.doesNotMatch(ownedListings.match(/service_provider:\s*'([^']+)'/)?.[1] || '', /price/);
   assert.match(ownedListings, /\.eq\('owner_id', ownerId\)/);
   assert.match(ownedListings, /if \(row\.owner_id !== ownerId\) continue/);

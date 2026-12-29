@@ -1,0 +1,5 @@
+# Pin the reviewed, CPU-compatible runtime in the release build lock.
+torch>=2.6,<3
+transformers>=4.49,<5
+Pillow>=11,<14
+safetensors>=0.5,<1

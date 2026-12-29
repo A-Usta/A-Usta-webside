@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/config/server.js",
     "typecheck": "tsc --noEmit",
+    "test:listing-review": "node --import tsx --test tests/listing-review-worker.test.ts",
     "test:whatsapp-support": "node --experimental-strip-types --test tests/whatsapp-support.test.ts tests/kapital-bank.test.ts"
   },
   "dependencies": {

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { configuredVision, recognizeImage, safeExpectation, type Category, type Finding } from './listing-review-vision.js';
 const sources = {
   vehicle_listings: ['listing_media','listing-media','vehicle'],
   marketplace_listings: ['marketplace_listing_media','marketplace-media','marketplace'],
@@ -6,7 +7,7 @@ const sources = {
   auto_dealer_listings: ['auto_dealer_media','auto-dealer-media','auto_dealer'],
 } as const;
 type Source=keyof typeof sources;
-type Review={source:Source; listing_id:string; revision:string};
+type Review={source:Source; listing_id:string; revision:string; category:Category};
 const validSource=(s:string):s is Source=>Object.hasOwn(sources,s);
 const maxBytes=50*1024*1024;
 export function imageHeaderMatches(bytes:Buffer,mime:string):boolean {
@@ -23,30 +24,52 @@ export function imageHeaderMatches(bytes:Buffer,mime:string):boolean {
 export async function verifyReview(client:SupabaseClient,review:Review){
   if(!validSource(review.source))throw new Error('Invalid source');
   const [table,bucket]=sources[review.source];
-  const {data,error}=await client.from(table).select('storage_path,media_type,owner_id').eq('listing_id',review.listing_id).order('sort_order',{ascending:true}).limit(100);
+  const {data,error}=await client.from(table).select('storage_path,media_type,owner_id').eq('listing_id',review.listing_id).order('storage_path',{ascending:true}).limit(100);
   if(error||!Array.isArray(data))throw new Error('Media unavailable');
   const images=data.filter(x=>x.media_type==='image');
   if(!images.length)throw new Error('Manifest changed');
+  if(images.length>21)throw new Error('Manifest changed');
+  const config=configuredVision();
+  let expected='';
+  if(config){
+    const row=await client.from(review.source).select('*').eq('id',review.listing_id).maybeSingle();
+    if(row.error||!row.data||row.data.status!=='pending')throw new Error('Listing changed');
+    // For plates never submit a plate number; for services send category only.
+    if(['cars','rent','moto','special','bus','water','caravan','trailer','parts','accessories'].includes(review.category)){
+      expected=[row.data.brand,row.data.model,row.data.details?.brand,row.data.details?.model,row.data.details?.part_name,row.data.details?.accessory_name].map(safeExpectation).filter(Boolean).join(' ').slice(0,100);
+    }
+  }
+  const findings:Finding[]=[];
   for(const [i,entry] of images.entries()){
     if(!entry.storage_path.startsWith(entry.owner_id+'/'+review.listing_id+'/'))throw new Error('Manifest changed');
     const {data:blob,error:downloadError}=await client.storage.from(bucket).download(entry.storage_path);
     if(downloadError||!blob)throw new Error('Storage temporarily unavailable');
-    if(blob.size>maxBytes||!imageHeaderMatches(Buffer.from(await blob.arrayBuffer()),blob.type)){
+    const bytes=blob.size<=maxBytes?Buffer.from(await blob.arrayBuffer()):Buffer.alloc(0);
+    if(!imageHeaderMatches(bytes,blob.type)){
       const result=await client.rpc('austa_decide_listing_review',{p_source:review.source,p_listing_id:review.listing_id,p_revision:review.revision,p_approve:false,p_reason:`${i+1}-ci şəkil: fayl formatı və ya bütövlüyü uyğun deyil. Orijinal şəkli yenidən yükləyin.`});
       if(result.error)throw new Error('Review changed');
       return;
     }
+    findings.push(await recognizeImage(config,review.category,expected,bytes,blob.type,i+1));
   }
-  // This is ONLY a byte/signature check. A human reviewer still decides the
-  // subject, provenance, visual quality, misleading content and accuracy.
+  // Vision is advisory; human confirmation is required before release.
   const result=await client.rpc('austa_mark_listing_review_bytes',{p_source:review.source,p_listing_id:review.listing_id,p_revision:review.revision});
-  if(result.error)throw new Error('Review changed');
+  if(result.error||result.data!==true)throw new Error('Review changed');
+  const complete=await client.rpc('austa_mark_listing_review_vision',{p_source:review.source,p_listing_id:review.listing_id,p_revision:review.revision,p_status:findings.every(f=>f.subject==='match'&&f.issue==='none')?'match':'manual_required',p_findings:findings});
+  if(complete.error||complete.data!==true)throw new Error('Review changed');
 }
-export function reviewEmail(mail:{source:string;listing_id:string;status:string;reason?:string},origin:string){
-  if(!validSource(mail.source))throw new Error('Invalid source');
-  const link=new URL('/',origin);link.searchParams.set('listing',mail.listing_id);link.searchParams.set('source',sources[mail.source][2]);link.searchParams.set('austa_detail','1');
-  const approved=mail.status==='approved';
-  return {subject:approved?'A-USTA — Elanınız dərc olundu':'A-USTA — Elanınız dərc olunmadı',text:`${approved?'Elanınız yoxlamadan keçdi və dərc olundu.':'Elanınız A-USTA qaydalarına uyğun olmadığı üçün dərc olunmadı.\nSəbəb: '+(mail.reason||'Səbəbi şəxsi kabinetdə yoxlayın.')}\n\nElanın detalları: ${link.href}\n\nA-USTA`};
+const htmlEscape=(value:string)=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+export function reviewEmail(mail:{source:string;listing_id:string;status:string;reason?:string;listing_title?:string;public_number?:string|number},origin:string){
+ if(!validSource(mail.source)||!['approved','rejected'].includes(mail.status))throw new Error('Invalid review email');
+ const link=new URL('/',origin);if(link.protocol!=='https:')throw new Error('Invalid web origin');
+ link.searchParams.set('listing',mail.listing_id);link.searchParams.set('source',sources[mail.source][2]);link.searchParams.set('austa_detail','1');
+ const approved=mail.status==='approved',number=String(mail.public_number||mail.listing_id.slice(0,8)),title=(mail.listing_title||'Elan').slice(0,200).replace(/[\r\n]/g,' '),
+ status=approved?'Elanınız dərc olundu':'Elanınız dərc olunmadı',message=approved?'Elanınız yoxlamadan keçdi və A-USTA-da yayımlandı.':'Elanınız yoxlamadan keçmədi və ana səhifədə yayımlanmayacaq.',
+ reason=approved?'':(mail.reason||'Səbəbi şəxsi kabinetdə yoxlayın.');
+ const text=`Salam!\n\n${status} — № ${number}\n${title}\n${message}${reason?'\nSəbəb: '+reason:''}\n\nElanın detalları: ${link.href}\n\nA-USTA | ${link.origin}`;
+ const esc=htmlEscape;
+ const html=`<!doctype html><html lang="az"><body style="margin:0;background:#f0f4f3;font-family:Arial,sans-serif;color:#17352d"><div style="max-width:580px;margin:24px auto;background:#fff;border:1px solid #d8e4df;border-radius:16px;overflow:hidden"><div style="padding:22px 28px;background:#173f36;color:#fff;font-weight:bold;letter-spacing:2px">A-USTA</div><div style="padding:28px"><p style="margin:0 0 12px;color:#516d65">Elan № ${esc(number)}</p><h1 style="font-size:24px;margin:0 0 20px;color:${approved?'#17633b':'#962d2d'}">${esc(status)}</h1><p><a style="color:#17654f;font-weight:bold" href="${esc(link.href)}">${esc(title)}</a></p><p style="line-height:1.6">${esc(message)}</p>${reason?`<div style="padding:16px;background:#fff1ee;border-left:4px solid #a63333;border-radius:6px"><strong>İmtina səbəbi</strong><p style="margin-bottom:0;line-height:1.5">${esc(reason)}</p></div>`:''}<p style="margin:28px 0"><a href="${esc(link.href)}" style="display:inline-block;background:#17654f;color:#fff;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Elanın detallarına bax</a></p></div><div style="padding:18px 28px;background:#edf4f0;font-size:13px;color:#516d65">A-USTA • <a href="${esc(link.origin)}" style="color:#17654f">Veb-sayt</a></div></div></body></html>`;
+ return {subject:`A-USTA | № ${number} — ${status}`,text,html};
 }
 export function startListingReviewWorker(client:SupabaseClient){
   // Production is deliberately not enabled by a TEST deployment or missing configuration.
@@ -58,16 +81,16 @@ export function startListingReviewWorker(client:SupabaseClient){
   const testRecipient=process.env.LISTING_REVIEW_TEST_RECIPIENT;
   const key=process.env.RESEND_API_KEY,from=process.env.LISTING_REVIEW_EMAIL_FROM;
   if(process.env.LISTING_REVIEW_WORKER_ENABLED!=='true')return null;
-  if(!((test&&testRecipient&&origin.startsWith('https://'))||(prod&&process.env.LISTING_REVIEW_PRODUCTION_ENABLED==='true'))||url!==`https://${ref}.supabase.co`||!key||!from)return null;
+  if(!((test&&testRecipient&&origin.startsWith('https://'))||(prod&&process.env.LISTING_REVIEW_PRODUCTION_ENABLED==='true'))||url!==`https://${ref}.supabase.co`)return null;
   let stopping=false,timer:ReturnType<typeof setTimeout>|undefined,flight:Promise<void>|undefined;
   async function loop(){
     try{
       const queue=await client.rpc('austa_pending_listing_reviews');
       if(!queue.error&&Array.isArray(queue.data))for(const review of queue.data.slice(0,5)){
         if(stopping)break;
-        try{await verifyReview(client,review);}catch{/* transient failures stay pending */}
+        try{const claim=await client.rpc('austa_claim_listing_review_vision',{p_source:review.source,p_listing_id:review.listing_id,p_revision:review.revision});if(!claim.error&&claim.data===true)await verifyReview(client,review);}catch{/* transient failures stay pending until lease expires */}
       }
-      if(stopping)return;
+      if(stopping||!key||!from)return; // Media review is independent of mail availability.
       const result=await client.rpc('austa_claim_listing_review_mail',{p_test_recipient:test?testRecipient:null});
       const mail=result.data;
       if(result.error||!mail)return;

@@ -13,12 +13,15 @@ before(async()=>{
  INSERT INTO auth.users VALUES ('${A}','a@example.com',now()),('${B}','b@example.com',now());
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  GRANT USAGE ON SCHEMA auth,storage TO anon,authenticated,service_role;
+ CREATE TABLE public.profiles(id uuid PRIMARY KEY,role text,is_active boolean);
+ INSERT INTO public.profiles VALUES ('${A}','user',true),('${B}','admin',true);
+ CREATE TABLE austa_private.listing_detail_metrics(listing_source text,listing_id uuid,public_number bigint);
  CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(),bucket_id text,name text,metadata jsonb);
  ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;GRANT ALL ON storage.objects TO authenticated;
  CREATE POLICY fixture_owner_storage ON storage.objects TO authenticated USING(split_part(name,'/',1)=auth.uid()::text) WITH CHECK(split_part(name,'/',1)=auth.uid()::text);
  `);
  for(const [t,m,,constraint] of mapping)await db.exec(`
- CREATE TABLE ${t}(id uuid PRIMARY KEY,owner_id uuid NOT NULL,status text CONSTRAINT ${constraint} CHECK(status IN ('active','draft','inactive')),first_published_at timestamptz,phone text,brand text,model text,year int,price numeric,daily_price numeric,listing_type text,title text,name text,dealer_name text);
+ CREATE TABLE ${t}(id uuid PRIMARY KEY,owner_id uuid NOT NULL,status text CONSTRAINT ${constraint} CHECK(status IN ('active','draft','inactive')),first_published_at timestamptz,phone text,brand text,model text,year int,price numeric,daily_price numeric,listing_type text,title text,name text,dealer_name text,category text,provider_type text,details jsonb);
  CREATE TABLE ${m}(listing_id uuid,owner_id uuid,storage_path text,media_type text);
  ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY;ALTER TABLE ${m} ENABLE ROW LEVEL SECURITY;
  GRANT SELECT ON ${t} TO anon; GRANT SELECT,INSERT,UPDATE,DELETE ON ${t},${m} TO authenticated;
@@ -32,6 +35,7 @@ async function seed([t,m,b],id,good=true){
  const file=A+'/'+id+'/photo.jpg';
  await as('authenticated',A,async()=>{
  await sql(`INSERT INTO ${t}(id,owner_id,status,phone,brand,model,year,price,listing_type,title,name,dealer_name) VALUES($1,$2,'draft','+994501234567','BMW','X5',2020,100,'sale','Test','Test','Test')`,[id,A]);
+ await sql(`UPDATE ${t} SET category='parts',provider_type='service' WHERE id=$1`,[id]);
  if(good){await sql('INSERT INTO storage.objects(bucket_id,name,metadata) VALUES($1,$2,$3)',[b,file,{size:128,mimetype:'image/jpeg'}]);await sql(`INSERT INTO ${m} VALUES($1,$2,$3,'image')`,[id,A,file]);}
  });return file;
 }
@@ -53,7 +57,16 @@ for(const [i,entry] of mapping.entries())test(entry[0]+' pending private, immuta
  await assert.rejects(as('authenticated',A,decide),{code:'42501'});
  await assert.rejects(as('service_role',null,decide),{code:'42501'});
  await as('service_role',null,()=>sql('select public.austa_mark_listing_review_bytes($1,$2,$3)',args.slice(0,3)));
- assert.equal((await as('service_role',null,decide)).rows[0].r.status,'active');
+ await assert.rejects(as('service_role',null,decide),{code:'42501'});
+ await assert.rejects(as('authenticated',A,()=>sql('select public.austa_admin_listing_review_queue()')),{code:'42501'});
+ await assert.rejects(as('authenticated',A,()=>sql('select public.austa_admin_listing_review_decision($1,$2,$3,true,null,true)',args.slice(0,3))),{code:'42501'});
+ await assert.rejects(as('service_role',null,()=>sql('select public.austa_admin_listing_review_detail($1,$2,$3,$4)',[A,...args.slice(0,3)])),{code:'42501'});
+ const detail=(await as('service_role',null,()=>sql('select public.austa_admin_listing_review_detail($1,$2,$3,$4) r',[B,...args.slice(0,3)]))).rows[0].r;
+ assert.equal(detail.media[0].path,file);
+ await as('service_role',null,()=>sql("select public.austa_mark_listing_review_vision($1,$2,$3,'manual_required',$4)",[...args.slice(0,3),JSON.stringify([{image:1,subject:'uncertain',issue:'unavailable'}])]));
+ await assert.rejects(as('authenticated',B,()=>sql('select public.austa_admin_listing_review_decision($1,$2,$3,true,null,false)',args.slice(0,3))),{code:'42501'});
+ assert.equal((await as('authenticated',B,()=>sql('select public.austa_admin_listing_review_decision($1,$2,$3,true,null,true) r',args.slice(0,3)))).rows[0].r.status,'active');
+ await assert.rejects(as('authenticated',B,()=>sql('select public.austa_admin_listing_review_decision($1,$2,$3,true,null,true)',args.slice(0,3))),{code:'40001'});
  assert.equal((await as('anon',null,()=>sql(`select * from ${t} where id=$1`,[id]))).rows.length,1);
 });
 test('missing photo rejected, exact private reason, atomic mail lease and forbidden client claim',async()=>{
@@ -66,4 +79,10 @@ test('missing photo rejected, exact private reason, atomic mail lease and forbid
  const mail=(await as('service_role',null,claim)).rows[0].r;assert.equal(mail.recipient,'a@example.com');
  assert.equal((await as('service_role',null,()=>sql('select public.austa_finish_listing_review_mail($1,$2,true) r',[mail.revision,mail.lease_token]))).rows[0].r,true);
  assert.equal((await as('service_role',null,()=>sql('select public.austa_finish_listing_review_mail($1,$2,true) r',[mail.revision,mail.lease_token]))).rows[0].r,false);
+});
+
+test('all 17 categories mapped to locked listing sources',async()=>{
+ const cases=[['vehicle_listings',{listing_type:'sale'},'cars'],['vehicle_listings',{listing_type:'rent'},'rent'],['auto_dealer_listings',{},'dealer'],...['parts','accessories','moto','special','bus','water','caravan','trailer','plate'].map(category=>['marketplace_listings',{category},category]),['service_provider_listings',{provider_type:'usta'},'usta'],['service_provider_listings',{provider_type:'service'},'service'],...['insurance','leasing','sober_driver'].map(category=>['service_provider_listings',{details:{service_category:category}},category])];
+ assert.equal(cases.length,17);
+ for(const [src,d,expected] of cases)assert.equal((await sql('select austa_private.review_category($1,$2) r',[src,JSON.stringify(d)])).rows[0].r,expected);
 });

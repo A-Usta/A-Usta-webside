@@ -1,0 +1,86 @@
+/* Shared moderation queue: WEB admin page, responsive for mobile browsers.
+   All authorization, revision checks and signed media are server-enforced. */
+(function(){
+'use strict';
+const categories={cars:'Avtomobillər',rent:'Rent a Car',parts:'Ehtiyat hissələri',accessories:'Aksesuarlar',moto:'Moto / Moped',special:'Xüsusi texnika',bus:'Avtobuslar',water:'Su nəqliyyatı',caravan:'Karavan',trailer:'Qoşqular',plate:'Qeydiyyat nişanları',service:'Avtoservis',usta:'Usta',dealer:'Avtosalon',leasing:'Lizinq',insurance:'Sığorta',sober_driver:'Ayıq sürücü'};
+const findings={match:'Uyğun görünür',mismatch:'Uyğunsuzluq ehtimalı',uncertain:'Qeyri-müəyyən',none:'Problem aşkarlanmadı',screenshot:'Ekran şəkli',advertising:'Uyğunsuz reklam',unrelated:'Aidiyyətsiz məzmun',unsafe:'Təhlükəli məzmun',poor_quality:'Aşağı keyfiyyət',unavailable:'AI yoxlaması əlçatan deyil'};
+const vision={pending:'Server yoxlaması gözlənilir',match:'AI uyğunluq ehtimalını qeyd etdi — admin təsdiqi lazımdır',manual_required:'Əl ilə ciddi baxış tələb olunur'};
+const labels={brand:'Marka',model:'Model',year:'Buraxılış ili',price:'Qiymət',daily_price:'Günlük qiymət',description:'Təsvir',title:'Başlıq',name:'Ad',dealer_name:'Salon',listing_type:'Elan növü',category:'Kateqoriya',region:'Şəhər',district:'Rayon',address:'Ünvan',details:'Əlavə məlumatlar',color:'Rəng',mileage:'Yürüş',fuel_type:'Yanacaq',transmission:'Sürətlər qutusu',body_type:'Ban növü',specialty:'İxtisas',services:'Xidmətlər',working_hours:'İş saatları',about:'Haqqında'};
+const el=(tag,value)=>{const n=document.createElement(tag);if(value!=null)n.textContent=String(value);return n;};
+const button=(label,fn)=>{const n=el('button',label);n.type='button';n.onclick=fn;return n;};
+let mounted=null,deniedPage=null,deniedOwner=null;
+function clear(){mounted?.remove();mounted=null;}
+async function mount(owner){
+ const page=document.getElementById('austa-admin-kyc'),sb=window.AUSTA_SUPABASE;
+ if(!page||!owner||!sb){clear();return;}
+ if(mounted?.isConnected&&mounted.dataset.owner===owner||deniedPage===page&&deniedOwner===owner)return;
+ clear();const pane=el('section');pane.id='austa-listing-review-admin';pane.dataset.owner=owner;mounted=pane;page.append(pane);
+ pane.hidden=true;
+ const alive=()=>mounted===pane&&pane.isConnected;
+ const actor=async()=>{const u=await sb.auth.getUser();if(!alive()||u.error||u.data?.user?.id!==owner)throw Error('Hesab dəyişib.');const p=await sb.from('profiles').select('role,is_active').eq('id',owner).maybeSingle();if(!alive()||p.error||p.data?.role!=='admin'||p.data?.is_active!==true)throw Error('Admin icazəsi yoxdur.');};
+ const rpc=async(name,args)=>{await actor();const r=await sb.rpc(name,args);if(r.error)throw Error('Əməliyyat alınmadı. Siyahını yeniləyin.');await actor();return r.data;};
+ try{await actor();}catch{if(alive()){deniedPage=page;deniedOwner=owner;clear();}return;}
+ const css=el('style');css.textContent='#austa-listing-review-admin{padding:18px;margin:20px 0;border:1px solid #d7e2dc;border-radius:14px;background:#fff;color:#17352d}#austa-listing-review-admin article{border-top:1px solid #e4ebe7;padding:16px 0;overflow-wrap:anywhere}#austa-listing-review-admin .lr-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#austa-listing-review-admin button,#austa-listing-review-admin select,#austa-listing-review-admin textarea{font:inherit;border:1px solid #b4c8bc;border-radius:7px;padding:9px;background:#fff;color:#17352d}#austa-listing-review-admin button{cursor:pointer}#austa-listing-review-admin button:disabled{opacity:.45;cursor:default}#austa-listing-review-admin textarea{box-sizing:border-box;width:100%;margin:8px 0}#austa-listing-review-admin .lr-media{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}#austa-listing-review-admin img,#austa-listing-review-admin video{width:100%;max-height:280px;object-fit:contain;background:#edf2ee;border-radius:8px}#austa-listing-review-admin dl{display:grid;grid-template-columns:minmax(90px,1fr) 2fr;gap:8px}#austa-listing-review-admin dd{margin:0;white-space:pre-wrap}';pane.append(css);
+ const title=el('h2','Elan moderasiyası'),controls=el('div'),status=el('p'),list=el('div'),statusFilter=el('select'),cat=el('select');controls.className='lr-controls';status.setAttribute('role','status');
+ const option=(s,v,l)=>{const o=el('option',l);o.value=v;s.append(o);};
+ option(statusFilter,'pending','Gözləyən');option(statusFilter,'approved','Təsdiqlənmiş');option(statusFilter,'rejected','İmtina edilmiş');option(cat,'','Bütün kateqoriyalar');Object.entries(categories).forEach(([v,l])=>option(cat,v,l));
+ statusFilter.setAttribute('aria-label','Elan statusu');cat.setAttribute('aria-label','Kateqoriya');
+ let offset=0,version=0;
+ const prev=button('Əvvəlki',()=>{offset=Math.max(0,offset-30);void load();}),next=button('Növbəti',()=>{offset+=30;void load();});
+ controls.append(statusFilter,cat,button('Yenilə',()=>void load()),prev,next);pane.append(title,controls,status,list);pane.hidden=false;
+ statusFilter.onchange=cat.onchange=()=>{offset=0;void load();};
+ async function detail(row,article,b){
+  b.disabled=true;const token=version;const body=el('div'),note=el('p','Məlumatlar yoxlanılır…');body.append(note);article.append(body);
+  try{
+   await actor();const session=await sb.auth.getSession();if(!session.data?.session?.access_token||!alive())throw Error('Hesab dəyişib.');
+   const base=window.AUSTA_ENVIRONMENT?.apiBase?.()||window.AUSTA_API_BASE;
+   if(!base)throw Error('Server bağlantısı hazır deyil.');
+   const endpoint=new URL('admin/listing-review/detail',base.endsWith('/')?base:base+'/');
+   const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+session.data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({source:row.source,listing_id:row.listing_id,revision:row.revision}),cache:'no-store',signal:AbortSignal.timeout(30000)});
+   if(!r.ok)throw Error('Elanın media və detalları əlçatan deyil.');
+   const data=await r.json();await actor();if(token!==version||!article.isConnected)return;
+   note.textContent=vision[data.vision_status]||'Yoxlama vəziyyəti məlum deyil.';
+   const fields=el('dl');
+   for(const [key,val] of Object.entries(data.listing||{})){if(val==null||val===''||['id','owner_id','seller_profile_id','status','created_at','updated_at','published_at','first_published_at','promotion_type','promotion_started_at','promotion_until','last_boosted_at'].includes(key))continue;fields.append(el('dt',labels[key]||key.replaceAll('_',' ')),el('dd',typeof val==='object'?JSON.stringify(val,null,2):val));}
+   body.append(fields);
+   const grid=el('div');grid.className='lr-media';body.append(grid);
+   const media=data.media||[];let photoIndex=0,failed=false,busy=false;const loaded=new Set();
+   const confirm=el('input');confirm.type='checkbox';confirm.disabled=true;
+   const lab=el('label',' Bütün elan məlumatlarını və şəkilləri/video məzmununu şəxsən yoxladım.');lab.prepend(confirm);
+   const reason=el('textarea');reason.placeholder='İmtinanın konkret səbəbini yazın (müştəriyə göndəriləcək)';reason.maxLength=1000;
+   const approve=button('Dərc et',()=>void decide(true)),reject=button('İmtina et',()=>void decide(false));
+   const ready=()=>{confirm.disabled=failed||!media.length||loaded.size!==media.length||!row.bytes_checked_at||data.vision_status==='pending'||busy;approve.disabled=confirm.disabled||!confirm.checked||busy;reject.disabled=busy||!reason.value.trim();};
+   for(const entry of media){
+    const tile=el('div'),node=el(entry.type==='video'?'video':'img');
+    if(entry.type==='video'){node.controls=true;node.preload='metadata';node.onloadedmetadata=()=>{loaded.add(node);ready();};tile.append(el('p','Video'));}
+    else{const i=++photoIndex,f=(data.vision_findings||[]).find(x=>x.image===i);node.alt='Şəkil '+i;node.onload=()=>{loaded.add(node);ready();};tile.append(el('p','Şəkil '+i+(f?' · '+(findings[f.subject]||'Qeyri-müəyyən')+' · '+(findings[f.issue]||'Qeyri-müəyyən'):'')));}
+    node.onerror=()=>{failed=true;ready();note.textContent='Media tam açılmadı. Təsdiq bloklanıb; siyahını yeniləyin.';};node.src=entry.url;tile.append(node);grid.append(tile);
+   }
+   const actions=el('div');actions.className='lr-controls';actions.append(approve,reject);body.append(lab,reason,actions);confirm.onchange=reason.oninput=ready;ready();
+   async function decide(yes){
+    if(busy||yes&&approve.disabled||!yes&&reject.disabled)return;busy=true;ready();
+    try{const result=await rpc('austa_admin_listing_review_decision',{p_source:row.source,p_listing_id:row.listing_id,p_revision:row.revision,p_approve:yes,p_reason:yes?null:reason.value.trim(),p_checked:confirm.checked});if(!['active','rejected'].includes(result?.status))throw Error('Qərar saxlanmadı.');await load();}catch(e){if(alive()){note.textContent=e.message;busy=false;ready();}}
+   }
+  }catch(e){if(alive()&&token===version){note.textContent=e.message;b.disabled=false;}}
+ }
+ async function load(){
+  const token=++version;list.replaceChildren();status.textContent='Yüklənir…';prev.disabled=next.disabled=true;
+  try{const rows=await rpc('austa_admin_listing_review_queue',{p_status:statusFilter.value,p_category:cat.value||null,p_offset:offset});if(!alive()||token!==version)return;
+   rows.forEach(row=>{const a=el('article');a.append(el('h3',(row.public_number?'№ '+row.public_number+' · ':'')+row.listing_title),el('p',categories[row.category]||row.category),el('p',row.status==='pending'?vision[row.vision_status]:row.reason||'Dərc təsdiqlənib'));if(row.status==='pending'){const b=button('Elanı və medianı yoxla',()=>void detail(row,a,b));a.append(b);}list.append(a);});status.textContent=rows.length?rows.length+' elan göstərilir.':'Bu seçimdə elan yoxdur.';prev.disabled=offset===0;next.disabled=rows.length<30;
+  }catch(e){if(alive()&&token===version)status.textContent=e.message;}
+ }
+ await load();
+}
+window.AUSTA_LISTING_REVIEW_ADMIN=Object.freeze({mount,clear});
+let owner=null,bound=null,authRevision=0;
+function sync(){if(!document.getElementById('austa-admin-kyc')||!owner){clear();return;}void mount(owner);}
+function bind(){
+ const sb=window.AUSTA_SUPABASE;if(!sb?.auth){setTimeout(bind,250);return;}
+ if(bound===sb)return;bound=sb;
+ const setOwner=id=>{if(owner!==id){clear();deniedPage=null;deniedOwner=null;owner=id;}sync();};
+ sb.auth.onAuthStateChange((_event,value)=>{authRevision++;setOwner(value?.user?.id||null);});
+ const rev=authRevision;void sb.auth.getSession().then(r=>{if(authRevision===rev)setOwner(r.data?.session?.user?.id||null);}).catch(()=>{if(authRevision===rev)setOwner(null);});
+}
+function start(){new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});bind();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();

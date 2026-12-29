@@ -142,6 +142,16 @@ jobs:
         working-directory: backend/a-usta56
         run: npm run test:whatsapp-support
 
+      - name: Listing moderation server contracts
+        working-directory: backend/a-usta56
+        run: npm run test:listing-review
+
+      - name: Private listing vision policy and HTTP contracts
+        run: |
+          python3 -m venv /tmp/austa-vision-test
+          /tmp/austa-vision-test/bin/pip install 'Pillow>=11,<14'
+          PYTHONDONTWRITEBYTECODE=1 /tmp/austa-vision-test/bin/python -m unittest discover -s backend/listing-vision -p 'test_*.py'
+
       - name: Test authenticated Google Places proxy contract
         working-directory: backend/a-usta56
         run: node --import tsx --test --test-reporter=tap tests/google-places.test.ts

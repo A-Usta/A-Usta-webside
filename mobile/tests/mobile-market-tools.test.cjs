@@ -81,7 +81,7 @@ test('mobile detail page uses real price history, masks VIN and offers seller co
   const screen = read('src/components/MarketplaceScreens.tsx');
   assert.match(screen, /listing\/price-history/);
   assert.match(read('src/app/listing/price-history.tsx'), /austa_get_listing_price_history/);
-  assert.match(screen, /!\['equipment','vin','service_category'\]\.includes\(key\)/);
+  assert.match(screen, /!\['equipment','vin','service_category','insurance_present','inspection_present','insurance','review_email'\]\.includes\(key\)/);
   assert.match(screen, /VIN/);
   assert.match(screen, /const summary=category==='cars'/);
   assert.match(screen, /const isVehicleSale=category==='cars'/);

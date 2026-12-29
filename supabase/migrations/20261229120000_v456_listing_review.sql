@@ -5,6 +5,9 @@ CREATE TABLE austa_private.listing_reviews (
  source text NOT NULL CHECK(source IN ('vehicle_listings','marketplace_listings','service_provider_listings','auto_dealer_listings')),
  listing_id uuid NOT NULL, owner_id uuid NOT NULL, email text NOT NULL,
  status text NOT NULL CHECK(status IN ('pending','approved','rejected')),
+ category text NOT NULL, listing_title text NOT NULL, public_number bigint,
+ vision_status text NOT NULL DEFAULT 'pending' CHECK(vision_status IN ('pending','match','manual_required')),
+ vision_findings jsonb NOT NULL DEFAULT '[]', vision_checked_at timestamptz, vision_lease_until timestamptz, reviewer_id uuid,
  reason text, requested_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  decided_at timestamptz, bytes_checked_at timestamptz, revision uuid NOT NULL DEFAULT gen_random_uuid(),
  PRIMARY KEY(source,listing_id),
@@ -20,7 +23,7 @@ REVOKE ALL ON austa_private.listing_review_grants FROM PUBLIC,anon,authenticated
 CREATE TABLE austa_private.listing_review_mail(
  revision uuid PRIMARY KEY, source text NOT NULL, listing_id uuid NOT NULL,
  recipient text NOT NULL, status text NOT NULL CHECK(status IN ('approved','rejected')),
- reason text, created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ reason text, listing_title text NOT NULL, public_number bigint, created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  delivered_at timestamptz, lease_until timestamptz, lease_token uuid, first_attempt_at timestamptz, attempts integer NOT NULL DEFAULT 0
 );
 ALTER TABLE austa_private.listing_review_mail ENABLE ROW LEVEL SECURITY;
@@ -119,6 +122,16 @@ DO $$ DECLARE t text; BEGIN
  END LOOP;
 END $$;
 
+-- Exactly the 17 application categories, derived from the locked database row.
+CREATE FUNCTION austa_private.review_category(src text, d jsonb) RETURNS text
+ LANGUAGE sql IMMUTABLE SET search_path='' AS $$
+ SELECT CASE src WHEN 'vehicle_listings' THEN CASE d->>'listing_type' WHEN 'rent' THEN 'rent' ELSE 'cars' END
+ WHEN 'auto_dealer_listings' THEN 'dealer'
+ WHEN 'marketplace_listings' THEN CASE WHEN d->>'category' IN ('parts','accessories','moto','special','bus','water','caravan','trailer','plate') THEN d->>'category' END
+ WHEN 'service_provider_listings' THEN CASE WHEN d->>'provider_type'='usta' THEN 'usta' WHEN d->'details'->>'service_category' IN ('leasing','insurance','sober_driver') THEN d->'details'->>'service_category' ELSE 'service' END END;
+$$;
+REVOKE ALL ON FUNCTION austa_private.review_category(text,jsonb) FROM PUBLIC,anon,authenticated;
+
 -- Objective database checks, not a claim of visual recognition.
 CREATE FUNCTION austa_private.review_errors(src text,lid uuid,actor uuid,row_data jsonb) RETURNS text
  LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
@@ -134,6 +147,7 @@ BEGIN
  EXECUTE format('SELECT count(*) FILTER(WHERE m.media_type=''image''),count(*) FILTER(WHERE o.id IS NULL OR m.storage_path NOT LIKE $2::text||''/''||$1::text||''/%%'' OR m.owner_id<>$2 OR coalesce(o.metadata->>''size'','''') !~ ''^[1-9][0-9]*$'' OR (m.media_type=''image'' AND coalesce(o.metadata->>''mimetype'','''') NOT IN (''image/jpeg'',''image/png'',''image/webp'',''image/gif'',''image/heic'',''image/heif''))) FROM public.%I m LEFT JOIN storage.objects o ON o.bucket_id=$3 AND o.name=m.storage_path WHERE m.listing_id=$1',media)
  INTO count_images,bad USING lid,actor,bucket;
  IF bad>0 THEN RETURN 'Şəkil və ya video Supabase yaddaşında tam və düzgün formatda tapılmadı.'; END IF;
+ IF count_images>21 THEN RETURN 'Maksimum 21 şəkil yerləşdirilə bilər.'; END IF;
  IF count_images<1 THEN RETURN 'Ən azı bir düzgün şəkil yerləşdirilməlidir.'; END IF;
  RETURN NULL;
 END $$;
@@ -141,7 +155,7 @@ REVOKE ALL ON FUNCTION austa_private.review_errors(text,uuid,uuid,jsonb) FROM PU
 
 CREATE FUNCTION public.austa_submit_listing_review(p_source text,p_listing_id uuid,p_email text)
  RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE actor uuid:=auth.uid(); actual_email text; row_data jsonb; review austa_private.listing_reviews%ROWTYPE; reason text; target text; verdict text;
+DECLARE actor uuid:=auth.uid(); actual_email text; row_data jsonb; review austa_private.listing_reviews%ROWTYPE; reason text; target text; category_key text; title_text text; number_value bigint;
 BEGIN
  IF actor IS NULL OR p_source IS NULL OR p_source NOT IN ('vehicle_listings','marketplace_listings','service_provider_listings','auto_dealer_listings') OR p_listing_id IS NULL THEN RAISE EXCEPTION 'Invalid request' USING ERRCODE='42501'; END IF;
  SELECT email INTO actual_email FROM auth.users WHERE id=actor AND email_confirmed_at IS NOT NULL;
@@ -152,15 +166,19 @@ BEGIN
  SELECT * INTO review FROM austa_private.listing_reviews WHERE source=p_source AND listing_id=p_listing_id;
  IF row_data->>'status' IN ('pending','rejected','active') AND review.status IS NOT NULL THEN RETURN jsonb_build_object('id',p_listing_id,'status',row_data->>'status'); END IF;
  IF row_data->>'status' NOT IN ('draft','inactive') THEN RAISE EXCEPTION 'Invalid listing state' USING ERRCODE='42501'; END IF;
+ category_key:=austa_private.review_category(p_source,row_data);
+ IF category_key IS NULL THEN RAISE EXCEPTION 'Elan kateqoriyası düzgün deyil.'; END IF;
+ title_text:=left(coalesce(nullif(btrim(CASE WHEN p_source='vehicle_listings' THEN concat_ws(' ',row_data->>'brand',row_data->>'model',row_data->>'year') ELSE coalesce(row_data->>'dealer_name',row_data->>'title',row_data->>'name') END),''),'Elan'),200);
+ SELECT public_number INTO number_value FROM austa_private.listing_detail_metrics WHERE listing_source=CASE p_source WHEN 'vehicle_listings' THEN 'vehicle' WHEN 'marketplace_listings' THEN 'marketplace' WHEN 'service_provider_listings' THEN 'service_provider' ELSE 'auto_dealer' END AND listing_id=p_listing_id;
  reason:=austa_private.review_errors(p_source,p_listing_id,actor,row_data);
  target:=CASE WHEN reason IS NULL THEN 'pending' ELSE 'rejected' END;
- INSERT INTO austa_private.listing_reviews(source,listing_id,owner_id,email,status,reason,decided_at)
- VALUES(p_source,p_listing_id,actor,actual_email,target,reason,CASE WHEN reason IS NOT NULL THEN clock_timestamp() END)
- ON CONFLICT(source,listing_id) DO UPDATE SET status=excluded.status,reason=excluded.reason,email=excluded.email,requested_at=clock_timestamp(),decided_at=excluded.decided_at,bytes_checked_at=NULL,revision=gen_random_uuid()
+ INSERT INTO austa_private.listing_reviews(source,listing_id,owner_id,email,status,reason,category,listing_title,public_number,decided_at)
+ VALUES(p_source,p_listing_id,actor,actual_email,target,reason,category_key,title_text,number_value,CASE WHEN reason IS NOT NULL THEN clock_timestamp() END)
+ ON CONFLICT(source,listing_id) DO UPDATE SET status=excluded.status,reason=excluded.reason,email=excluded.email,requested_at=clock_timestamp(),decided_at=excluded.decided_at,bytes_checked_at=NULL,revision=gen_random_uuid(),category=excluded.category,listing_title=excluded.listing_title,public_number=excluded.public_number,vision_status='pending',vision_findings='[]',vision_checked_at=NULL,vision_lease_until=NULL,reviewer_id=NULL
  RETURNING * INTO review;
  INSERT INTO austa_private.listing_review_grants VALUES(txid_current(),p_source,p_listing_id,target);
  EXECUTE format('UPDATE public.%I SET status=$1 WHERE id=$2 AND owner_id=$3',p_source) USING target,p_listing_id,actor;
- IF reason IS NOT NULL THEN INSERT INTO austa_private.listing_review_mail(revision,source,listing_id,recipient,status,reason) VALUES(review.revision,p_source,p_listing_id,actual_email,'rejected',reason); END IF;
+ IF reason IS NOT NULL THEN INSERT INTO austa_private.listing_review_mail(revision,source,listing_id,recipient,status,reason,listing_title,public_number) VALUES(review.revision,p_source,p_listing_id,actual_email,'rejected',reason,review.listing_title,review.public_number); END IF;
  RETURN jsonb_build_object('id',p_listing_id,'status',target);
 END $$;
 REVOKE ALL ON FUNCTION public.austa_submit_listing_review(text,uuid,text) FROM PUBLIC,anon;
@@ -184,7 +202,8 @@ BEGIN
  SELECT * INTO r FROM austa_private.listing_reviews WHERE source=p_source AND listing_id=p_listing_id FOR UPDATE;
  IF r.status IS DISTINCT FROM 'pending' OR r.revision IS DISTINCT FROM p_revision THEN RAISE EXCEPTION 'Review changed' USING ERRCODE='40001'; END IF;
  EXECUTE format('SELECT to_jsonb(t) FROM public.%I t WHERE id=$1 AND owner_id=$2 FOR UPDATE',p_source) INTO row_data USING p_listing_id,r.owner_id;
- IF p_approve AND r.bytes_checked_at IS NULL THEN RAISE EXCEPTION 'Server media verification required' USING ERRCODE='42501'; END IF;
+ IF p_approve AND NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=auth.uid() AND role='admin' AND is_active=true) THEN RAISE EXCEPTION 'Active admin confirmation required' USING ERRCODE='42501'; END IF;
+ IF p_approve AND (r.bytes_checked_at IS NULL OR r.vision_status='pending') THEN RAISE EXCEPTION 'Server media verification required' USING ERRCODE='42501'; END IF;
  IF row_data->>'status' IS DISTINCT FROM 'pending' THEN RAISE EXCEPTION 'Listing changed' USING ERRCODE='40001'; END IF;
  decision_reason:=austa_private.review_errors(p_source,p_listing_id,r.owner_id,row_data);
  IF decision_reason IS NULL AND NOT p_approve THEN decision_reason:=nullif(btrim(p_reason),''); IF decision_reason IS NULL OR length(decision_reason)>1000 THEN RAISE EXCEPTION 'Rejection reason required'; END IF; END IF;
@@ -192,15 +211,15 @@ BEGIN
  UPDATE austa_private.listing_reviews SET status=CASE target WHEN 'active' THEN 'approved' ELSE 'rejected' END,reason=decision_reason,decided_at=clock_timestamp() WHERE source=p_source AND listing_id=p_listing_id;
  INSERT INTO austa_private.listing_review_grants VALUES(txid_current(),p_source,p_listing_id,target);
  EXECUTE format('UPDATE public.%I SET status=$1 WHERE id=$2 AND owner_id=$3',p_source) USING target,p_listing_id,r.owner_id;
- INSERT INTO austa_private.listing_review_mail(revision,source,listing_id,recipient,status,reason) VALUES(r.revision,p_source,p_listing_id,r.email,CASE target WHEN 'active' THEN 'approved' ELSE 'rejected' END,decision_reason);
+ INSERT INTO austa_private.listing_review_mail(revision,source,listing_id,recipient,status,reason,listing_title,public_number) VALUES(r.revision,p_source,p_listing_id,r.email,CASE target WHEN 'active' THEN 'approved' ELSE 'rejected' END,decision_reason,r.listing_title,r.public_number);
  RETURN jsonb_build_object('id',p_listing_id,'status',target);
 END $$;
 REVOKE ALL ON FUNCTION public.austa_decide_listing_review(text,uuid,uuid,boolean,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.austa_decide_listing_review(text,uuid,uuid,boolean,text) TO service_role;
 
-CREATE FUNCTION public.austa_pending_listing_reviews() RETURNS TABLE(source text,listing_id uuid,revision uuid,requested_at timestamptz)
+CREATE FUNCTION public.austa_pending_listing_reviews() RETURNS TABLE(source text,listing_id uuid,revision uuid,requested_at timestamptz,category text)
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
- SELECT r.source,r.listing_id,r.revision,r.requested_at FROM austa_private.listing_reviews r WHERE r.status='pending' AND r.bytes_checked_at IS NULL ORDER BY r.requested_at LIMIT 100;
+ SELECT r.source,r.listing_id,r.revision,r.requested_at,r.category FROM austa_private.listing_reviews r WHERE r.status='pending' AND r.vision_status='pending' AND (r.vision_lease_until IS NULL OR r.vision_lease_until<clock_timestamp()) ORDER BY r.requested_at LIMIT 100;
 $$;
 REVOKE ALL ON FUNCTION public.austa_pending_listing_reviews() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.austa_pending_listing_reviews() TO service_role;
@@ -208,7 +227,7 @@ GRANT EXECUTE ON FUNCTION public.austa_pending_listing_reviews() TO service_role
 CREATE FUNCTION public.austa_ready_listing_reviews() RETURNS TABLE(source text,listing_id uuid,revision uuid,requested_at timestamptz)
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT r.source,r.listing_id,r.revision,r.requested_at FROM austa_private.listing_reviews r
- WHERE r.status='pending' AND r.bytes_checked_at IS NOT NULL ORDER BY r.requested_at LIMIT 100;
+ WHERE r.status='pending' AND r.bytes_checked_at IS NOT NULL AND r.vision_status<>'pending' ORDER BY r.requested_at LIMIT 100;
 $$;
 REVOKE ALL ON FUNCTION public.austa_ready_listing_reviews() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.austa_ready_listing_reviews() TO service_role;
@@ -222,6 +241,87 @@ CREATE FUNCTION public.austa_mark_listing_review_bytes(p_source text,p_listing_i
 $$;
 REVOKE ALL ON FUNCTION public.austa_mark_listing_review_bytes(text,uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.austa_mark_listing_review_bytes(text,uuid,uuid) TO service_role;
+
+-- At most one live worker handles a revision; a crashed worker may retry
+-- after the lease expires. No provider requests are made outside this lease.
+CREATE FUNCTION public.austa_claim_listing_review_vision(p_source text,p_listing_id uuid,p_revision uuid) RETURNS boolean
+ LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$
+ WITH changed AS(UPDATE austa_private.listing_reviews SET vision_lease_until=clock_timestamp()+interval '20 minutes'
+ WHERE source=p_source AND listing_id=p_listing_id AND revision=p_revision AND status='pending' AND vision_status='pending'
+ AND (vision_lease_until IS NULL OR vision_lease_until<clock_timestamp()) RETURNING 1)
+ SELECT EXISTS(SELECT 1 FROM changed);
+$$;
+REVOKE ALL ON FUNCTION public.austa_claim_listing_review_vision(text,uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.austa_claim_listing_review_vision(text,uuid,uuid) TO service_role;
+
+-- Vision evidence is restricted to finite, non-sensitive finding codes. AI is
+-- advisory: only a human admin can release a pending listing in this version.
+CREATE FUNCTION public.austa_mark_listing_review_vision(p_source text,p_listing_id uuid,p_revision uuid,p_status text,p_findings jsonb) RETURNS boolean
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF p_status NOT IN ('match','manual_required') OR p_status IS NULL OR jsonb_typeof(p_findings) IS DISTINCT FROM 'array' OR jsonb_array_length(p_findings)>21 THEN RAISE EXCEPTION 'Invalid vision findings'; END IF;
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_findings) j WHERE jsonb_typeof(j) IS DISTINCT FROM 'object' OR jsonb_typeof(j->'image') IS DISTINCT FROM 'number' OR (j->>'image') !~ '^([1-9]|1[0-9]|2[01])$' OR coalesce(j->>'subject','') NOT IN ('match','mismatch','uncertain') OR coalesce(j->>'issue','') NOT IN ('none','screenshot','advertising','unrelated','unsafe','poor_quality','uncertain','unavailable') OR (j-'image'-'subject'-'issue')<>'{}'::jsonb) THEN RAISE EXCEPTION 'Invalid vision finding'; END IF;
+ IF p_status='match' AND (jsonb_array_length(p_findings)=0 OR EXISTS(SELECT 1 FROM jsonb_array_elements(p_findings) j WHERE j->>'subject'<>'match' OR j->>'issue'<>'none')) THEN RAISE EXCEPTION 'Invalid match'; END IF;
+ UPDATE austa_private.listing_reviews SET vision_status=p_status,vision_findings=p_findings,vision_checked_at=clock_timestamp()
+ WHERE source=p_source AND listing_id=p_listing_id AND revision=p_revision AND status='pending' AND bytes_checked_at IS NOT NULL AND vision_status='pending';
+ RETURN FOUND;
+END $$;
+REVOKE ALL ON FUNCTION public.austa_mark_listing_review_vision(text,uuid,uuid,text,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.austa_mark_listing_review_vision(text,uuid,uuid,text,jsonb) TO service_role;
+
+CREATE FUNCTION austa_private.require_listing_review_admin(p_actor uuid) RETURNS void
+ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ IF p_actor IS NULL OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=p_actor AND role='admin' AND is_active=true) THEN RAISE EXCEPTION 'Admin access required' USING ERRCODE='42501'; END IF;
+END $$;
+REVOKE ALL ON FUNCTION austa_private.require_listing_review_admin(uuid) FROM PUBLIC,anon,authenticated;
+
+CREATE FUNCTION public.austa_admin_listing_review_queue(p_status text DEFAULT 'pending',p_category text DEFAULT NULL,p_offset int DEFAULT 0) RETURNS jsonb
+ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE result jsonb;
+BEGIN
+ PERFORM austa_private.require_listing_review_admin(auth.uid());
+ IF p_status NOT IN ('pending','approved','rejected') OR p_status IS NULL OR p_offset IS NULL OR p_offset NOT BETWEEN 0 AND 100000 THEN RAISE EXCEPTION 'Invalid queue request'; END IF;
+ SELECT coalesce(jsonb_agg(to_jsonb(q)), '[]') INTO result FROM (
+ SELECT source,listing_id,revision,category,listing_title,public_number,status,reason,requested_at,decided_at,bytes_checked_at,vision_status,vision_findings
+ FROM austa_private.listing_reviews WHERE status=p_status AND (p_category IS NULL OR category=p_category)
+ ORDER BY requested_at DESC,listing_id LIMIT 30 OFFSET p_offset) q;
+ RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION public.austa_admin_listing_review_queue(text,text,int) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.austa_admin_listing_review_queue(text,text,int) TO authenticated;
+
+-- Service-only: Render verifies the caller's token then requests the exact
+-- pending revision. No direct storage policy expansion or arbitrary paths.
+CREATE FUNCTION public.austa_admin_listing_review_detail(p_actor uuid,p_source text,p_listing_id uuid,p_revision uuid) RETURNS jsonb
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE r austa_private.listing_reviews%ROWTYPE; d jsonb; media_table text; bucket text; media jsonb;
+BEGIN
+ PERFORM austa_private.require_listing_review_admin(p_actor);
+ SELECT * INTO r FROM austa_private.listing_reviews WHERE source=p_source AND listing_id=p_listing_id AND revision=p_revision AND status='pending';
+ IF NOT FOUND THEN RAISE EXCEPTION 'Review changed' USING ERRCODE='40001'; END IF;
+ EXECUTE format('SELECT to_jsonb(t) FROM public.%I t WHERE id=$1 AND owner_id=$2 AND status=''pending''',r.source) INTO d USING r.listing_id,r.owner_id;
+ IF d IS NULL THEN RAISE EXCEPTION 'Review changed' USING ERRCODE='40001'; END IF;
+ media_table:=CASE r.source WHEN 'vehicle_listings' THEN 'listing_media' WHEN 'marketplace_listings' THEN 'marketplace_listing_media' WHEN 'service_provider_listings' THEN 'service_provider_media' ELSE 'auto_dealer_media' END;
+ bucket:=CASE r.source WHEN 'vehicle_listings' THEN 'listing-media' WHEN 'marketplace_listings' THEN 'marketplace-media' WHEN 'service_provider_listings' THEN 'provider-media' ELSE 'auto-dealer-media' END;
+ EXECUTE format('SELECT coalesce(jsonb_agg(jsonb_build_object(''path'',storage_path,''type'',media_type) ORDER BY storage_path),''[]'') FROM public.%I WHERE listing_id=$1 AND owner_id=$2 AND storage_path LIKE $2::text||''/''||$1::text||''/%%''',media_table) INTO media USING r.listing_id,r.owner_id;
+ RETURN jsonb_build_object('listing',d-'owner_id'-'email'-'phone'-'latitude'-'longitude'-'contact_name','bucket',bucket,'media',media,'vision_status',r.vision_status,'vision_findings',r.vision_findings);
+END $$;
+REVOKE ALL ON FUNCTION public.austa_admin_listing_review_detail(uuid,text,uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.austa_admin_listing_review_detail(uuid,text,uuid,uuid) TO service_role;
+
+CREATE FUNCTION public.austa_admin_listing_review_decision(p_source text,p_listing_id uuid,p_revision uuid,p_approve boolean,p_reason text,p_checked boolean) RETURNS jsonb
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE result jsonb; actor uuid:=auth.uid();
+BEGIN
+ PERFORM austa_private.require_listing_review_admin(actor);
+ IF p_approve AND p_checked IS DISTINCT FROM true THEN RAISE EXCEPTION 'Manual confirmation required' USING ERRCODE='42501'; END IF;
+ result:=public.austa_decide_listing_review(p_source,p_listing_id,p_revision,p_approve,p_reason);
+ UPDATE austa_private.listing_reviews SET reviewer_id=actor WHERE source=p_source AND listing_id=p_listing_id AND revision=p_revision;
+ RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION public.austa_admin_listing_review_decision(text,uuid,uuid,boolean,text,boolean) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.austa_admin_listing_review_decision(text,uuid,uuid,boolean,text,boolean) TO authenticated;
 
 CREATE FUNCTION public.austa_claim_listing_review_mail(p_test_recipient text DEFAULT NULL) RETURNS jsonb
  LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
