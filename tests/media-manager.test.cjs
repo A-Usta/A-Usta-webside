@@ -213,6 +213,10 @@ test('active full-listing cleanup blocks media mutation and form save',async()=>
  const deleting=f.manager.deleteOwnedListing(f.parent,f.id);await tick();await assert.rejects(f.manager.cover(handle,a.id));await assert.rejects(f.edit({phone:'123'}));release();await deleting;
 });
 test('opening a new create invalidates an obsolete Dealer edit target',async()=>{
- const f=fixture('dealer');f.window.__media.setDealerEdit({id:f.id});f.window.__media.patchOpen();f.window.AUSTA_V153C.open('dealer');await f.api.saveListing('dealer',{});
- assert.equal(f.state.tables[f.parent].length,2);assert.equal(f.state.insertions,1);assert.equal(f.state.tables[f.parent].find(row=>row.id===f.id).status,'active');
+ const f=fixture('dealer');f.window.__media.setDealerEdit({id:f.id});f.window.__media.patchOpen();f.window.AUSTA_V153C.open('dealer');
+ const sb=f.window.AUSTA_SUPABASE,authGet=sb.auth.getUser;
+ sb.auth.getUser=async()=>{const result=await authGet();if(result.data?.user)Object.assign(result.data.user,{email:'owner@example.com',email_confirmed_at:'2026-01-01'});return result;};
+ sb.rpc=async(name,args)=>{assert.equal(name,'austa_submit_listing_review');assert.equal(args.p_email,'owner@example.com');const row=f.state.tables[f.parent].find(row=>row.id===args.p_listing_id);assert.ok(row);row.status='pending';return {data:{id:row.id,status:'pending'},error:null};};
+ await f.api.saveListing('dealer',{review_email:'owner@example.com'});
+ assert.equal(f.state.tables[f.parent].length,2);assert.equal(f.state.insertions,1);assert.equal(f.state.tables[f.parent].find(row=>row.id===f.id).status,'active');assert.equal(f.state.tables[f.parent].find(row=>row.id!==f.id).status,'pending');
 });

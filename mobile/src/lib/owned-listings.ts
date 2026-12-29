@@ -2,7 +2,7 @@ import { CATEGORIES, OWNER_LISTING_SELECT, type Category, type CategoryKey, type
 
 type OwnedListingError = { key: CategoryKey; title: string; code?: string };
 export type OwnedListingResult = { rows: Listing[]; errors: OwnedListingError[] };
-export type OwnedListingFilter = 'all'|'active'|'vip'|'premium'|'expired'|'draft'|'inactive';
+export type OwnedListingFilter = 'all'|'active'|'vip'|'premium'|'expired'|'draft'|'inactive'|'pending'|'rejected';
 
 function queryForCategory(client: any, ownerId: string, category: Category) {
   // The raw provider table is owner-only through restrictive RLS. The public
@@ -57,6 +57,13 @@ export async function loadOwnedListings(client: any, ownerId: string): Promise<O
   }
 
   const unique = [...new Map(rows.map(row => [`${row._source}:${row.id}`, row])).values()];
+  if(unique.some(row=>['pending','rejected'].includes(row.status||''))){
+    const result=await client.rpc('austa_my_listing_reviews');
+    if(!result.error)for(const row of unique){
+      const review=(result.data||[]).find((r:any)=>r.listing_id===row.id&&r.source===row._source+'_listings');
+      if(review?.reason)row._reviewReason=review.reason;
+    }
+  }
   return { rows: unique.sort((a,b)=>Date.parse(String(b.created_at||0))-Date.parse(String(a.created_at||0))), errors };
 }
 

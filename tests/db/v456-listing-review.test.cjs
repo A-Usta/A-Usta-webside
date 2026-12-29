@@ -1,0 +1,69 @@
+'use strict';
+const {test,before,after}=require('node:test'), assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{PGlite}=require('@electric-sql/pglite');
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
+const mapping=[['vehicle_listings','listing_media','listing-media','vehicle_listings_status_check'],['marketplace_listings','marketplace_listing_media','marketplace-media','marketplace_listings_status_check'],['service_provider_listings','service_provider_media','provider-media','service_provider_status_check'],['auto_dealer_listings','auto_dealer_media','auto-dealer-media','auto_dealer_status_check']];
+let db;
+async function as(role,uid,fn){await db.exec('SET ROLE '+role);await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[uid||'']);try{return await fn();}finally{await db.exec('RESET ROLE');}}
+const sql=(q,args=[])=>db.query(q,args);
+const submit=(t,id,email='a@example.com')=>as('authenticated',A,()=>sql('select public.austa_submit_listing_review($1,$2,$3) as r',[t,id,email]));
+before(async()=>{
+ db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;
+ CREATE SCHEMA auth;CREATE SCHEMA storage;CREATE SCHEMA austa_private;
+ CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz);
+ INSERT INTO auth.users VALUES ('${A}','a@example.com',now()),('${B}','b@example.com',now());
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ GRANT USAGE ON SCHEMA auth,storage TO anon,authenticated,service_role;
+ CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(),bucket_id text,name text,metadata jsonb);
+ ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;GRANT ALL ON storage.objects TO authenticated;
+ CREATE POLICY fixture_owner_storage ON storage.objects TO authenticated USING(split_part(name,'/',1)=auth.uid()::text) WITH CHECK(split_part(name,'/',1)=auth.uid()::text);
+ `);
+ for(const [t,m,,constraint] of mapping)await db.exec(`
+ CREATE TABLE ${t}(id uuid PRIMARY KEY,owner_id uuid NOT NULL,status text CONSTRAINT ${constraint} CHECK(status IN ('active','draft','inactive')),first_published_at timestamptz,phone text,brand text,model text,year int,price numeric,daily_price numeric,listing_type text,title text,name text,dealer_name text);
+ CREATE TABLE ${m}(listing_id uuid,owner_id uuid,storage_path text,media_type text);
+ ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY;ALTER TABLE ${m} ENABLE ROW LEVEL SECURITY;
+ GRANT SELECT ON ${t} TO anon; GRANT SELECT,INSERT,UPDATE,DELETE ON ${t},${m} TO authenticated;
+ CREATE POLICY owner_read ON ${t} FOR SELECT TO anon,authenticated USING(status='active' OR owner_id=auth.uid());
+ CREATE POLICY owner_write ON ${t} FOR ALL TO authenticated USING(owner_id=auth.uid()) WITH CHECK(owner_id=auth.uid());
+ CREATE POLICY owner_media ON ${m} FOR ALL TO authenticated USING(owner_id=auth.uid()) WITH CHECK(owner_id=auth.uid());
+ `);
+ await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20261229120000_v456_listing_review.sql'),'utf8'));
+});after(async()=>db?.close());
+async function seed([t,m,b],id,good=true){
+ const file=A+'/'+id+'/photo.jpg';
+ await as('authenticated',A,async()=>{
+ await sql(`INSERT INTO ${t}(id,owner_id,status,phone,brand,model,year,price,listing_type,title,name,dealer_name) VALUES($1,$2,'draft','+994501234567','BMW','X5',2020,100,'sale','Test','Test','Test')`,[id,A]);
+ if(good){await sql('INSERT INTO storage.objects(bucket_id,name,metadata) VALUES($1,$2,$3)',[b,file,{size:128,mimetype:'image/jpeg'}]);await sql(`INSERT INTO ${m} VALUES($1,$2,$3,'image')`,[id,A,file]);}
+ });return file;
+}
+for(const [i,entry] of mapping.entries())test(entry[0]+' pending private, immutable, owner scoped, approved only after server review',async()=>{
+ const [t,m,b]=entry,id='00000000-0000-4000-8000-00000000000'+i,file=await seed(entry,id);
+ await assert.rejects(as('authenticated',A,()=>sql(`UPDATE ${t} SET status='active' WHERE id=$1`,[id])),{code:'42501'});
+ await assert.rejects(submit(t,id,'b@example.com'),{code:'22023'});
+ await assert.rejects(as('authenticated',B,()=>sql('select public.austa_submit_listing_review($1,$2,$3)',[t,id,'b@example.com'])),{code:'42501'});
+ assert.equal((await submit(t,id)).rows[0].r.status,'pending');
+ assert.equal((await submit(t,id)).rows[0].r.status,'pending');
+ assert.equal((await as('anon',null,()=>sql(`select * from ${t} where id=$1`,[id]))).rows.length,0);
+ assert.equal((await as('authenticated',B,()=>sql(`select * from ${t} where id=$1`,[id]))).rows.length,0);
+ assert.equal((await as('authenticated',B,()=>sql('select * from public.austa_my_listing_reviews()'))).rows.length,0);
+ await assert.rejects(as('authenticated',A,()=>sql(`UPDATE ${t} SET title='changed' WHERE id=$1`,[id])),{code:'42501'});
+ await assert.rejects(as('authenticated',A,()=>sql(`DELETE FROM ${m} WHERE listing_id=$1`,[id])),{code:'42501'});
+ assert.equal((await as('authenticated',A,()=>sql('DELETE FROM storage.objects WHERE bucket_id=$1 AND name=$2 RETURNING id',[b,file]))).rows.length,0);
+ const rev=(await as('service_role',null,()=>sql('select * from public.austa_pending_listing_reviews()'))).rows.find(x=>x.listing_id===id).revision;
+ const args=[t,id,rev,true,null];const decide=()=>sql('select public.austa_decide_listing_review($1,$2,$3,$4,$5) r',args);
+ await assert.rejects(as('authenticated',A,decide),{code:'42501'});
+ await assert.rejects(as('service_role',null,decide),{code:'42501'});
+ await as('service_role',null,()=>sql('select public.austa_mark_listing_review_bytes($1,$2,$3)',args.slice(0,3)));
+ assert.equal((await as('service_role',null,decide)).rows[0].r.status,'active');
+ assert.equal((await as('anon',null,()=>sql(`select * from ${t} where id=$1`,[id]))).rows.length,1);
+});
+test('missing photo rejected, exact private reason, atomic mail lease and forbidden client claim',async()=>{
+ const id='00000000-0000-4000-8000-000000000009';await seed(mapping[0],id,false);
+ assert.equal((await submit(mapping[0][0],id)).rows[0].r.status,'rejected');
+ const r=(await as('authenticated',A,()=>sql('select * from public.austa_my_listing_reviews()'))).rows.find(x=>x.listing_id===id);
+ assert.match(r.reason,/şəkil/);
+ const claim=()=>sql("select public.austa_claim_listing_review_mail('a@example.com') r");
+ await assert.rejects(as('authenticated',A,claim),{code:'42501'});
+ const mail=(await as('service_role',null,claim)).rows[0].r;assert.equal(mail.recipient,'a@example.com');
+ assert.equal((await as('service_role',null,()=>sql('select public.austa_finish_listing_review_mail($1,$2,true) r',[mail.revision,mail.lease_token]))).rows[0].r,true);
+ assert.equal((await as('service_role',null,()=>sql('select public.austa_finish_listing_review_mail($1,$2,true) r',[mail.revision,mail.lease_token]))).rows[0].r,false);
+});

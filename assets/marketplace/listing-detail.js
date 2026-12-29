@@ -2,10 +2,10 @@
 (function(){
 'use strict';
 const sources=Object.freeze({
- vehicle:{table:'vehicle_listings',field:'listing_type',types:{sale:'cars',rent:'rent'},statuses:['draft','active','sold','rented','archived']},
- marketplace:{table:'marketplace_listings',field:'category',types:Object.fromEntries(['parts','accessories','special','moto','plate','bus','water','caravan','trailer'].map(x=>[x,x])),statuses:['draft','active','sold','inactive','archived']},
- service_provider:{table:'service_provider_listings',field:'provider_type',types:{service:'service',usta:'usta'},statuses:['draft','active','inactive','archived']},
- auto_dealer:{table:'auto_dealer_listings',statuses:['draft','active','inactive','archived']}
+ vehicle:{table:'vehicle_listings',field:'listing_type',types:{sale:'cars',rent:'rent'},statuses:['draft','active','sold','rented','archived','expired','pending','rejected']},
+ marketplace:{table:'marketplace_listings',field:'category',types:Object.fromEntries(['parts','accessories','special','moto','plate','bus','water','caravan','trailer'].map(x=>[x,x])),statuses:['draft','active','sold','inactive','archived','expired','pending','rejected']},
+ service_provider:{table:'service_provider_listings',field:'provider_type',types:{service:'service',usta:'usta'},statuses:['draft','active','inactive','archived','expired','pending','rejected']},
+ auto_dealer:{table:'auto_dealer_listings',statuses:['draft','active','inactive','archived','expired','pending','rejected']}
 });
 const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 let hooks=null,client=null,subscription=null,authKey,authEpoch=0,revision=0,installation=0,active=null,linkSeen=null;
@@ -155,7 +155,25 @@ async function open(id,source='vehicle',expected){
   if(fresh.seller_profile_id!==row.seller_profile_id||fresh[c.config.field]!==row[c.config.field])return unavailable(c);
   await actor(c);check(c);
   const item={...row,...fresh,image_paths:row.image_paths,cover_image_path:row.cover_image_path,video_path:row.video_path,_austaMediaError:row._austaMediaError};
-  c.item=item;await hooks.render(item,c);check(c);return true;
+  if(c.owner&&['pending','rejected'].includes(item.status)){
+   const review=await Promise.resolve().then(()=>c.client.rpc('austa_my_listing_reviews')).catch(()=>({error:true}));check(c);
+   item._reviewReason=review.error?'İmtina səbəbi hazırda əlçatan deyil.':(review.data||[]).find(r=>r.source===c.config.table&&String(r.listing_id)===c.id)?.reason;
+  }
+  c.item=item;await hooks.render(item,c);check(c);
+  if(c.owner&&['pending','rejected'].includes(item.status)){
+   const side=c.page?.querySelector('.austa-final-side-card')||c.page;
+   const notice=document.createElement('div');notice.setAttribute('role','status');
+   notice.style.cssText='padding:12px 16px;border-radius:8px;margin:0 0 12px;font-weight:600;white-space:pre-wrap;background:'+(item.status==='pending'?'#fff2cc;color:#765400':'#fce4e4;color:#9b2020');
+   notice.textContent=item.status==='pending'?'Elan yoxlama üçün gözləmədədir. Təsdiqdən əvvəl ictimai elanda görünməyəcək.':'Elan A-USTA qaydalarına uyğun deyil. '+(item._reviewReason||'İmtina səbəbi hazırda əlçatan deyil.');
+   side?.prepend(notice);
+   if(item.status==='pending'){
+    const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Yoxlama statusunu yenilə';
+    refresh.style.cssText='display:block;margin-top:8px;text-decoration:underline';
+    refresh.addEventListener('click',()=>{if(current(c))void open(c.id,c.source,c.expected);});
+    notice.appendChild(refresh);
+   }
+  }
+  return true;
  }catch(error){if(!current(c)||error.stale)return false;return unavailable(c);}
 }
 async function lookup(id,source='vehicle'){

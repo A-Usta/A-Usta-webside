@@ -40,7 +40,7 @@ function display(s){
         :s.type==='dealer'?s.values.dealer_name:s.input.title||s.input.name||s.label;
     const amount=s.type==='rent'?s.input.daily_price:s.input.price;
     const price=typeof amount==='number'&&Number.isFinite(amount)?new Intl.NumberFormat('az-AZ',{maximumFractionDigits:2}).format(amount)+' AZN'+(s.type==='rent'?' / gün':''):'';
-    const omitted=new Set(['price','daily_price','description','about','region_address','region','district','address','name','contact_name','phone','message_contact']);
+    const omitted=new Set(['review_email','price','daily_price','description','about','region_address','region','district','address','name','contact_name','phone','message_contact']);
     const rows=[];
     for(const field of s.fields){
         const [key,label,kind,options=[]]=field;
@@ -90,7 +90,7 @@ function render(s){
         if(s.publishing || s.confirmed || s.closed)return;
         if(!current(s)){s.status.textContent='Forma dəyişib. Yenidən ön baxış açın.';s.publish.disabled=true;return;}
         s.publishing=true;s.confirmed=true;s.back.disabled=true;s.publish.disabled=true;
-        s.status.textContent='Elanınız yerləşdirilir…';s.resolve(s.approval);
+        s.status.textContent='';s.resolve(s.approval);
     });
     controls.appendChild(s.back);controls.appendChild(s.publish);s.dialog.appendChild(controls);
 }
@@ -119,7 +119,7 @@ async function review(options){
             else if(!event.shiftKey&&document.activeElement===buttons.at(-1)){event.preventDefault();buttons[0].focus();}
         }
     });
-    const progress=document.getElementById('austaV153DUploadProgress');if(progress&&typeof MutationObserver!=='undefined'){s.progressObserver=new MutationObserver(()=>{const text=progress.textContent?.trim();if(!s.publishing||!text)return;s.status.textContent='Elanınız yerləşdirilir… '+text;const image=text.match(/Şəkil yüklənir (\d+)\/(\d+)/),video=text.match(/Video yüklənir (\d+)\/(\d+)/);if(image)s.lastMedia=s.files.images[Number(image[1])-1]?.name||'';if(video)s.lastMedia=s.files.videos[Number(video[1])-1]?.name||'';});s.progressObserver.observe(progress,{childList:true,characterData:true,subtree:true});}
+    const progress=document.getElementById('austaV153DUploadProgress');if(progress&&typeof MutationObserver!=='undefined'){s.progressObserver=new MutationObserver(()=>{const text=progress.textContent?.trim();if(!s.publishing||!text)return;const image=text.match(/Şəkil yüklənir (\d+)\/(\d+)/),video=text.match(/Video yüklənir (\d+)\/(\d+)/);if(image)s.lastMedia=s.files.images[Number(image[1])-1]?.name||'';if(video)s.lastMedia=s.files.videos[Number(video[1])-1]?.name||'';});s.progressObserver.observe(progress,{childList:true,characterData:true,subtree:true});}
     const subscription=client.auth.onAuthStateChange?.((_event,session)=>{const next=(session?.user?.id||'')+':'+(session?.access_token||'');if(next!==s.key&&!s.publishing&&!s.completed){epoch++;close(s);}});s.subscription=subscription?.data?.subscription;
     if(typeof MutationObserver!=='undefined'){s.observer=new MutationObserver(()=>{if(!s.completed&&!s.publishing&&!current(s)){epoch++;close(s);}});s.observer.observe(document.body,{childList:true,subtree:true});}
     s.back.focus?.();return promise;
@@ -134,12 +134,12 @@ async function consume(token,type){
 function safeFailure(error){const value=String(error?.message||'').trim();return /SQLSTATE|PGRST\d|JWT|Bearer\s|service.?role|secret|stack trace|permission denied|\.from\(|\.rpc\(/i.test(value)?'Elan yerləşdirilmədi. Məlumatlarınız saxlanılıb. Sahələri və bağlantını yoxlayıb təhlükəsiz şəkildə yenidən cəhd edin.':value||'Elan yerləşdirilmədi. Məlumatlarınız saxlanılıb. Redaktəyə qayıdıb yenidən cəhd edin.';}
 function failure(token,error){const s=approvals.get(token);if(!s||active!==s||s.closed)return;if(!current(s)){close(s);return;}s.publishing=false;s.back.disabled=false;s.back.textContent='Redaktəyə qayıt';s.publish.disabled=true;s.publish.textContent='Yenidən yoxlama tələb olunur';s.status.setAttribute('role','alert');s.status.textContent=safeFailure(error);if(s.lastMedia)s.status.textContent+=' Uğursuz media: '+s.lastMedia;if(error?.code==='PUBLISH_CLEANUP_PENDING')s.status.textContent+=' Dublikat elan yaradılmayıb. Formaya qayıdıb yenidən cəhd etdikdə əvvəlcə təhlükəsiz təmizləmə yoxlanacaq.';}
 function sourceFor(type){if(['cars','rent'].includes(type))return 'vehicle';if(type==='dealer')return 'auto_dealer';if(type==='service'||type==='usta'||['leasing','insurance','sober_driver'].includes(type))return 'service_provider';return 'marketplace';}
-function statusText(status){return ({active:'Aktiv',draft:'Qaralama',inactive:'Aktiv deyil',sold:'Satılıb',rented:'İcarəyə verilib',archived:'Arxivdə'})[status]||'Status təqdim edilməyib';}
+function statusText(status){return ({active:'Aktiv',pending:'Yoxlama üçün gözləmədədir',rejected:'İmtina edilib',draft:'Qaralama',inactive:'Aktiv deyil',sold:'Satılıb',rented:'İcarəyə verilib',archived:'Arxivdə'})[status]||'Status təqdim edilməyib';}
 function openMyListings(){document.getElementById('headerAccountLink')?.click();let count=0;const open=()=>{const account=document.getElementById('austaAccountModal'),button=account?.querySelector('[data-page="listings"], [data-page-open="listings"]');if(button&&button.getClientRects().length){button.click();return;}if(count++<40)setTimeout(open,50);};setTimeout(open,0);}
 function success(token,result){const s=approvals.get(token);if(!s||active!==s||s.closed)return;if(!current(s)){close(s);return;}const listing=result?.listing||result?.data||result;if(!listing?.id)return;s.publishing=false;s.completed=true;s.publish.disabled=true;s.back.disabled=false;
  if(!document.getElementById('austaListingSuccessStyle')){const style=node('style');style.id='austaListingSuccessStyle';style.textContent='.austa-listing-success{text-align:center;padding:34px 26px;width:min(560px,calc(100vw - 24px));color:#202a35}.austa-listing-success-icon{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;margin:0 auto 18px;background:#e8f5ed;color:#176244;font-size:38px;font-weight:900}.austa-listing-success h2{font-size:25px;line-height:1.35;margin:0 0 14px}.austa-listing-success-status{display:inline-block;padding:8px 14px;border-radius:999px;background:#f2f5f3;color:#176244;font-weight:700}.austa-listing-success .austa-preview-actions{justify-content:center;position:static;margin-top:20px}.austa-listing-success .austa-preview-actions button{background:#176244;color:#fff;border-color:#176244}.austa-listing-success .austa-preview-actions button:last-child{background:#fff;color:#176244}';document.head.appendChild(style);}
  s.dialog.replaceChildren();s.dialog.className='austa-listing-preview austa-listing-success';const icon=node('span','✓');icon.className='austa-listing-success-icon';icon.setAttribute('aria-hidden','true');s.dialog.appendChild(icon);
- s.dialog.appendChild(node('h2','Elanınız uğurla yerləşdirildi!'));const number=listing.listing_number??listing.ad_number??listing.number??listing.id;s.dialog.appendChild(node('p','Elan № '+number));
+ s.dialog.appendChild(node('h2',listing.status==='active'?'Elanınız aktivdir':listing.status==='rejected'?'Elan dərc edilmədi':'Elan yoxlama üçün gözləmədədir'));const number=listing.listing_number??listing.ad_number??listing.number??listing.id;s.dialog.appendChild(node('p','Elan № '+number));
  const status=node('p','Elan № '+number+' · Status: '+statusText(listing.status));status.className='austa-listing-success-status';status.setAttribute('role','status');s.status=status;s.dialog.appendChild(status);
  const controls=node('div');controls.className='austa-preview-actions';controls.appendChild(action('Elana bax',()=>{const id=listing.id,source=sourceFor(s.type);close(s);window.AUSTA_LISTING_DETAIL?.open?.(String(id),source);}));
  controls.appendChild(action('Elanlarım',()=>{close(s);openMyListings();}));s.dialog.appendChild(controls);
