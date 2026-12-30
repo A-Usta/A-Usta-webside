@@ -10,7 +10,7 @@ const sources=Object.freeze({
 const ownerColumns=Object.freeze({
   vehicle:'id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details',
   marketplace:'id,owner_id,category,status,title,description,details,price,currency,brand,model,year,condition,region,district,address,phone,latitude,longitude,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id',
-  service_provider:'id,owner_id,provider_type,status,title,name,phone,message_contact,specialty,services,about,details,experience,working_hours,region,district,address,latitude,longitude,rating,reviews_count,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id',
+  service_provider:'id,owner_id,provider_type,status,title,name,phone,message_contact,specialty,services,about,details,experience,working_hours,region,district,address,latitude,longitude,rating,reviews_count,created_at,updated_at,published_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id',
   auto_dealer:'id,owner_id,status,dealer_name,contact_name,phone,message_contact,region,district,address,working_hours,brands,vehicle_condition,credit_available,leasing_available,barter_available,delivery_available,about,details,latitude,longitude,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id'
 });
 const aliases=Object.freeze({provider:'service_provider',dealer:'auto_dealer'});
@@ -59,6 +59,11 @@ function actions(item){
 }
 function statusLabel(status){return own(labels,status)?labels[status]:'Status əlçatan deyil';}
 function decorate(source,row){
+  // Provider expiry is not client-readable in TEST; match the server's 30-day lifecycle.
+  if(source==='service_provider'&&!row.expires_at&&['active','expired'].includes(row.status)){
+    const published=Date.parse(row.published_at||row.created_at);
+    if(Number.isFinite(published))row={...row,expires_at:new Date(published+30*86400000).toISOString()};
+  }
   let type;try{type=subtype(source,row);}catch{type='';}
   const label=source==='vehicle'?(type==='rent'?'Avtomobil icarəsi':'Avtomobil satışı'):source==='marketplace'?(categoryLabels[type]||'Elan'):source==='service_provider'?({leasing:'Lizinq şirkəti',insurance:'Avtomobil sığortası',sober_driver:'Ayıq sürücü',usta:'Usta',service:'Avtoservis'}[type]||'Xidmət şirkəti'):'Avtosalon';
   const title=source==='vehicle'?[row.brand,row.model,row.year].filter(Boolean).join(' '):source==='auto_dealer'?row.dealer_name:row.details?.company_name||row.title||row.name||row.specialty;

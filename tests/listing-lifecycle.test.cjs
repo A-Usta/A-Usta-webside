@@ -176,3 +176,16 @@ test('web checkout uses the shared server-priced pending intent and never activa
  context.window.AUSTA_SUPABASE.rpc=async()=>({data:[{status:'paid',currency:'AZN',amount_minor:300}],error:null});
  await checkout();assert.match(alerts.at(-1),/təsdiqlənmədi/);
 });
+
+test('provider expiry is derived for owner inventory without requesting restricted expiry column',async()=>{
+ const f=fixture('service'),host=f.host();
+ f.row.published_at=new Date(Date.now()-31*86400000).toISOString();
+ f.state.tables[f.table].push({...f.row,id:'renewed',published_at:new Date(Date.now()-86400000).toISOString()});
+ f.state.tables[f.table].push({...f.row,id:'foreign',owner_id:'foreign'});
+ await f.lifecycle.load(host);
+ const rows=f.window.AUSTA_MY_REAL_LISTINGS;
+ assert.equal(rows.find(row=>row.id==='listing').status,'expired');
+ assert.equal(rows.find(row=>row.id==='renewed').status,'active');
+ assert.equal(rows.some(row=>row.id==='foreign'),false);
+ assert.match(host.innerHTML,/Vaxtı bitib/);
+});

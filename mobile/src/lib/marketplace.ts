@@ -137,7 +137,7 @@ const SOURCE_TABLE:Record<ListingSource,string>={vehicle:'vehicle_listings',mark
 export const OWNER_LISTING_SELECT:Record<ListingSource,string>={
   vehicle:'id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,deposit,region,district,address,latitude,longitude,description,phone,has_video,created_at,updated_at,published_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details,currency,expires_at',
   marketplace:'id,owner_id,category,status,title,description,price,currency,brand,model,year,condition,region,district,address,phone,latitude,longitude,promotion_type,promotion_started_at,promotion_until,last_boosted_at,has_video,created_at,updated_at,published_at,details,seller_profile_id,expires_at',
-  service_provider:'id,owner_id,provider_type,status,title,name,phone,message_contact,specialty,services,about,experience,working_hours,region,district,address,latitude,longitude,rating,reviews_count,promotion_type,promotion_started_at,promotion_until,last_boosted_at,created_at,updated_at,published_at,expires_at,details,seller_profile_id',
+  service_provider:'id,owner_id,provider_type,status,title,name,phone,message_contact,specialty,services,about,experience,working_hours,region,district,address,latitude,longitude,rating,reviews_count,promotion_type,promotion_started_at,promotion_until,last_boosted_at,created_at,updated_at,published_at,details,seller_profile_id',
   auto_dealer:'id,owner_id,status,dealer_name,contact_name,phone,message_contact,region,district,address,latitude,longitude,working_hours,brands,vehicle_condition,credit_available,leasing_available,barter_available,delivery_available,about,details,promotion_type,promotion_started_at,promotion_until,last_boosted_at,created_at,updated_at,published_at,seller_profile_id,expires_at',
 };
 async function readPublicListing(client:SupabaseClient,category:Category,id:string):Promise<Listing|null>{
@@ -421,8 +421,13 @@ export async function getListing(client: SupabaseClient, category: Category, id:
   if(auth.user&&(!listing||listing.owner_id===auth.user.id)){
     const owned:any=await client.from(SOURCE_TABLE[category.source]).select(OWNER_LISTING_SELECT[category.source] as any).eq('id',id).eq('owner_id',auth.user.id).maybeSingle();
     if(owned.error)throw owned.error;
-    if(owned.data){
-      listing={...owned.data,_category:category.key,_source:category.source} as Listing;
+    if(owned.data?.owner_id===auth.user.id){
+      const row=owned.data;
+      // Use the authoritative public expiry when present, otherwise match the provider lifecycle.
+      const published=Date.parse(row.published_at||row.created_at);
+      const expires_at=row.expires_at||(category.source==='service_provider'&&['active','expired'].includes(row.status)
+        ? listing?.expires_at||(Number.isFinite(published)?new Date(published+30*86400000).toISOString():null):null);
+      listing={...row,expires_at,status:row.status==='active'&&expires_at&&Date.parse(expires_at)<=Date.now()?'expired':row.status,_category:category.key,_source:category.source} as Listing;
       if(category.source==='vehicle'){
         const vin=await readOwnedVehicleVin(client,id);
         listing.vin=vin;

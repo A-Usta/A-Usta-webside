@@ -52,7 +52,10 @@ export async function loadOwnedListings(client: any, ownerId: string): Promise<O
     for (const row of (result.data || []) as Record<string, any>[]) {
       // Even if a faulty/mock API returns another owner's row, never render it.
       if (row.owner_id !== ownerId) continue;
-      rows.push({ ...row, status:row.status==='active'&&row.expires_at&&Date.parse(row.expires_at)<=Date.now()?'expired':row.status, _category: category.key, _categoryTitle: category.title, _source: category.source } as unknown as Listing);
+      // Provider expiry is server-owned and its column is not granted in TEST.
+      const published=Date.parse(row.published_at||row.created_at);
+      const expires_at=row.expires_at||(category.source==='service_provider'&&['active','expired'].includes(row.status)&&Number.isFinite(published)?new Date(published+30*86400000).toISOString():null);
+      rows.push({ ...row, expires_at, status:row.status==='active'&&expires_at&&Date.parse(expires_at)<=Date.now()?'expired':row.status, _category: category.key, _categoryTitle: category.title, _source: category.source } as unknown as Listing);
     }
   }
 

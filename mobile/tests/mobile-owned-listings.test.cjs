@@ -28,7 +28,7 @@ vm.runInNewContext(`(function(exports,module,require){${js}\n})(module.exports,m
 });
 const { loadOwnedListings, ownedListingDirectPrice, ownedListingServiceDetails, renewOwnedListing, filterOwnedListings } = mod.exports;
 
-function mockedClient({ failCategory, includeOtherOwner = false, serviceProviderStatuses = null } = {}) {
+function mockedClient({ failCategory, includeOtherOwner = false, serviceProviderStatuses = null, providerPublishedAt = null } = {}) {
   const calls = [];
   return {
     calls,
@@ -53,7 +53,7 @@ function mockedClient({ failCategory, includeOtherOwner = false, serviceProvider
           if (failCategory === category) return resolve({ data: null, error: { code: 'TEST_FAIL' } });
           const base = { id: `id-${category}`, owner_id: 'owner-a', status: 'active', _category: category };
           const row = category === 'rent' ? { ...base, daily_price: 75, currency: 'EUR' }
-            : category === 'service' ? { ...base, specialty: 'Əyləc', details: { price_policy: 'Razılaşma ilə' } }
+            : category === 'service' ? { ...base, specialty: 'Əyləc', details: { price_policy: 'Razılaşma ilə' }, ...(providerPublishedAt?{published_at:providerPublishedAt}:{}) }
             : { ...base, price: 1200, currency: 'AZN' };
           const data = category === 'service' && serviceProviderStatuses
             ? serviceProviderStatuses.map((status, index) => ({ ...row, id: `service-${index}`, status }))
@@ -134,3 +134,12 @@ test('renewal is owner scoped, validates server response and forwards an idempot
 });
 
 test('all pages are included, even above the old 200-row cap', async()=>{const client=mockedClient({serviceProviderStatuses:Array(431).fill('active')});const result=await loadOwnedListings(client,'owner-a');assert.equal(result.errors.length,0);assert.equal(result.rows.filter(row=>row._category==='service').length,431);});
+
+test('provider owner inventory derives expiry without an expires_at grant',async()=>{
+  const client=mockedClient({providerPublishedAt:new Date(Date.now()-31*86400000).toISOString(),includeOtherOwner:true});
+  const result=await loadOwnedListings(client,'owner-a');
+  const row=result.rows.find(row=>row._category==='service');
+  assert.equal(row.status,'expired');
+  assert.ok(Date.parse(row.expires_at)<Date.now());
+  assert.ok(!result.rows.some(row=>row.owner_id!=='owner-a'));
+});

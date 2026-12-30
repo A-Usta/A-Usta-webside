@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),{createHash}=require('crypto');
 exports.withoutPrivacyRead=source=>source;
 exports.normalize=source=>{
  const currentDigest=createHash('sha256').update(source).digest('hex');
- if(currentDigest==='64a69e69b1edb3dafcffc690b8659453a37b64f7b42755807d723298e5030598'||currentDigest==='238480c4321dedbd8b2ccba4a5a2edf0df63ddf32757ca0404a289f28cb4fe7b'||currentDigest==='e001c4f1ac2ed737c8fbfacc522342d7ee7c23bdb6de8e16933d6dae0690bd97'||currentDigest==='89ba57137ce02b93f2662cedcb105742148aae9b950a4e1f3dee338b68375956'||currentDigest==='b94402793d6b9716160e5a36483222844185c7b27e245600e4a664792629de61'||currentDigest==='7ea9f36bffdbbb8f2e0bec2a0f94ae67185fa9114ae8ef37bbe91bbe6cad2437'){
+ if((currentDigest==='64a69e69b1edb3dafcffc690b8659453a37b64f7b42755807d723298e5030598'||currentDigest==='f20c92fa84ad1907082b6cd7130c667495324229e399e5000efe950e79886d04')||currentDigest==='238480c4321dedbd8b2ccba4a5a2edf0df63ddf32757ca0404a289f28cb4fe7b'||currentDigest==='e001c4f1ac2ed737c8fbfacc522342d7ee7c23bdb6de8e16933d6dae0690bd97'||currentDigest==='89ba57137ce02b93f2662cedcb105742148aae9b950a4e1f3dee338b68375956'||currentDigest==='b94402793d6b9716160e5a36483222844185c7b27e245600e4a664792629de61'||currentDigest==='7ea9f36bffdbbb8f2e0bec2a0f94ae67185fa9114ae8ef37bbe91bbe6cad2437'){
   assert.match(source,/const subtype=baseType==='service'&&\['leasing','insurance','sober_driver'\]\.includes\(data\.details\?\.service_category\)/);
   assert.match(source,/c\.expected!==baseType/);
   assert.match(source,/const standalone=new URL\(location\.href\)\.searchParams\.get\('austa_detail'\)==='1'/);
@@ -16,7 +16,7 @@ exports.normalize=source=>{
    assert.match(source,/if\(c\.owner&&\['pending','rejected','active'\]\.includes\(item\.status\)\)\{/);
    assert.match(source,/notice\.textContent=item\.status==='active'\?'Elan aktivdir\.'/);
   }
-  if(currentDigest==='64a69e69b1edb3dafcffc690b8659453a37b64f7b42755807d723298e5030598') {
+  if((currentDigest==='64a69e69b1edb3dafcffc690b8659453a37b64f7b42755807d723298e5030598'||currentDigest==='f20c92fa84ad1907082b6cd7130c667495324229e399e5000efe950e79886d04')) {
    assert.match(source,/if\(c\.owner&&\['pending','rejected','expired'\]\.includes\(item\.status\)\)/);
    assert.doesNotMatch(source,/Elan aktivdir\./);
   }
