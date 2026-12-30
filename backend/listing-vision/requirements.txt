@@ -1,5 +1,5 @@
 # Reviewed direct CPU-runtime dependencies; transitive dependencies are resolved at build.
-torch==2.10.0
+torch==2.13.0
 transformers==4.57.6
 Pillow==13.0.0
 safetensors==0.7.0
