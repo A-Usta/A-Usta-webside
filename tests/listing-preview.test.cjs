@@ -24,8 +24,8 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 // listing-publish.test.cjs. Give selected images bytes as well as metadata.
 const photo=name=>({name,type:'image/jpeg',size:128,arrayBuffer:async()=>new Uint8Array(128).fill(42).buffer});
 const noWrite=f=>assert.ok(!f.state.ops.some(o=>['insert','update','upload','remove','delete','review'].includes(o.op)),JSON.stringify(f.state.ops));
-function fixture(type='cars',patch={}){
- const f=m.exports(compatibility[type]==='store'?'parts':type);f.type=type;f.state.tables[f.parent]=[];
+function fixture(type='cars',patch={},direct=false){
+ const f=m.exports(compatibility[type]==='store'?'parts':['leasing','insurance','sober_driver'].includes(type)?'service':type);f.type=type;f.state.tables[f.parent]=[];
  const doc=f.doc;doc.readyState='loading';doc.addEventListener=()=>{};doc.querySelectorAll=selector=>selector==='#austaV153CFields [data-v153c-key]'?Object.entries(f.window.__raw||{}).map(([key,value])=>({dataset:{v153cKey:key},value})):[];
  for(const asset of ['assets/vehicle/technical.js','assets/vehicle/vin.js','assets/marketplace/card-data.js'])vm.runInContext(fs.readFileSync(path.join(root,asset),'utf8'),f.context);
  const helpers=html.slice(html.indexOf('function escapeHtml(value){'),html.indexOf('function maskedPhone(phone){'));
@@ -34,7 +34,7 @@ function fixture(type='cars',patch={}){
  f.window.__raw={...defaults,...patch};
  // Do not offer Rent-only canonical values to Cars; the real validator must run.
  if(type!=='rent'){delete f.window.__raw.daily_price;delete f.window.__raw.rental_type;}
- let form=block('austa-v153c-real-listing-form-js'),end=form.lastIndexOf('})();');
+ let form=block('austa-v153c-real-listing-form-js');if(!direct)form=form.replace('AUSTA_LISTING_PREVIEW.authorize({','AUSTA_LISTING_PREVIEW.review({');let end=form.lastIndexOf('})();');
  form=form.slice(0,end)+`readFields=()=>({...window.__raw});window.__p14Form={save:saveCurrentListing,invalidate:()=>++formGeneration,setEdit:item=>{currentEdit=item;},build:buildRouterInput};`+form.slice(end);
  vm.runInContext(form,f.context);f.window.__media.installDealerCategory();f.form=f.window.__p14Form;
  const sb=f.window.AUSTA_SUPABASE;const authGet=sb.auth.getUser;sb.auth.getUser=async()=>{const result=await authGet();if(result.data?.user)Object.assign(result.data.user,{email:'owner@example.com',email_confirmed_at:'2026-01-01'});return result;};sb.auth.getSession=async()=>({data:{session:{user:{id:f.state.owner},access_token:f.state.owner}},error:null});
@@ -88,3 +88,24 @@ test('preview prevents background submission and offers keyboard-safe explicit b
 test('auth changes at final confirmation are rejected by fresh auth before staging',async()=>{const f=fixture();await f.mountSeller();const saving=f.start();await tick();const original=f.preview.consume;f.window.AUSTA_LISTING_PREVIEW={...f.preview,consume:async(...args)=>{f.state.owner='other';return original(...args);}};await f.publish();await saving;noWrite(f);assert.ok(f.previewState().status.textContent.includes('Hesab'));});
 test('Rent deposit zero and supported Cars VIN are presented without invented fields',async()=>{const f=fixture('rent',{deposit:'0'});await f.mountSeller();const saving=f.start();await tick();assert.ok(f.previewState().dialog.textContent.includes('Depozit0 AZN'));await f.back();await saving;const g=fixture('cars',{vin:'1HGCM82633A004352'});await g.mountSeller();const next=g.start();await tick();assert.ok(g.previewState().dialog.textContent.includes('VIN-kod1HGCM82633A004352'));await g.back();await next;});
 test('cancel retires a preview still awaiting read-only authentication',async()=>{const f=fixture();await f.mountSeller();let release;const gate=new Promise(resolve=>release=resolve),get=f.window.AUSTA_SUPABASE.auth.getUser;f.window.AUSTA_SUPABASE.auth.getUser=async()=>{await gate;return get();};const saving=f.start();await tick();assert.equal(f.previewState(),null);f.preview.cancel();release();await saving;assert.equal(f.previewState(),null);noWrite(f);});
+
+for(const type of [...Object.keys(compatibility),'leasing','insurance','sober_driver'])test(`direct ${type}: one submit creates pending listing without preview`,async()=>{
+ const f=fixture(type,{company_name:'Sınaq şirkəti',city:'Bakı',service_area:'Bakı'},true);
+ const destinations=[];f.context.URL=URL;f.context.location={assign:href=>destinations.push(href)};
+ f.window.AUSTA_LISTING_DETAIL={url:(id,source)=>'https://a-usta.test/?listing='+id+'&source='+source};
+ await f.mountSeller();await f.start();
+ assert.equal(f.previewState(),null);assert.equal(f.state.insertions,1);assert.equal(f.state.tables[f.parent][0].status,'pending');
+ assert.equal(f.doc.body.querySelectorAll('dialog').length,0);
+ assert.equal(destinations.length,1);const url=new URL(destinations[0]);assert.equal(url.searchParams.get('listing'),f.state.tables[f.parent][0].id);assert.equal(url.searchParams.get('austa_detail'),'1');
+});
+test('direct: changed selected media while authorization waits never writes',async()=>{
+ const f=fixture('cars',{},true);await f.mountSeller();let release;const gate=new Promise(r=>release=r);
+ const get=f.window.AUSTA_SUPABASE.auth.getUser;f.window.AUSTA_SUPABASE.auth.getUser=async()=>{await gate;return get();};
+ f.doc.getElementById('austaV153DImages').files=[photo('old.jpg')];const saving=f.start();await tick();
+ f.doc.getElementById('austaV153DImages').files=[photo('new.jpg')];release();await saving;noWrite(f);
+});
+test('direct: media integrity mismatch cannot be submitted for review',async()=>{
+ const f=fixture('cars',{},true);await f.mountSeller();f.doc.getElementById('austaV153DImages').files=[photo('corrupt.jpg')];
+ f.state.transformImage=file=>({...file,arrayBuffer:async()=>new Uint8Array(128).fill(7).buffer});
+ await f.start();assert.equal(f.state.tables[f.parent].length,0);assert.equal(f.state.objects.size,0);assert.ok(!f.state.ops.some(o=>o.op==='review'));
+});

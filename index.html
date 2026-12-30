@@ -54547,7 +54547,7 @@ function buildModal(){
                         type="button"
                         id="austaV153CSave"
                     >
-                        Elana ön baxış
+                        Elan yerləşdir
                     </button>
 
                 </div>
@@ -55708,13 +55708,13 @@ async function saveCurrentListing(){
       const root=document.getElementById('austaV153CFields');
       const sellerView=window.AUSTA_SELLER_INTENT?.preview?.(root);
       const sellerIntent=sellerView ? sellerView.intent : window.AUSTA_SELLER_INTENT?.capture(root);
-      // EDIT keeps its established save/media-manager path. CREATE stops here
-      // until explicit confirmation; no staging or upload has started.
+      // CREATE captures and authorizes the form directly; no preview or second click.
+      // The existing staged publish flow still checks all inputs and media.
       if(!editing){
-          if(!window.AUSTA_LISTING_PREVIEW || !window.AUSTA_LISTING_MEDIA?.prepareCreate)throw new Error('Ön baxış sistemi hazır deyil.');
+          if(!window.AUSTA_LISTING_PREVIEW || !window.AUSTA_LISTING_MEDIA?.prepareCreate)throw new Error('Elan yerləşdirmə sistemi hazır deyil.');
           const prepared=window.AUSTA_LISTING_MEDIA.prepareCreate(type,input,data);
           const fingerprint=JSON.stringify(readFields());
-          previewApproval=await window.AUSTA_LISTING_PREVIEW.review({
+          previewApproval=await window.AUSTA_LISTING_PREVIEW.authorize({
               type,input:prepared.input,values:prepared.values,files:prepared.files,sellerIntent,
               seller:sellerView?.presentation || null,root,fields:CATEGORIES[type]?.fields || [],
               label:CATEGORIES[type]?.label || 'Elan',
@@ -55769,6 +55769,7 @@ if(currentEdit){
             if(listing?.id&&window.AUSTA_LISTING_DETAIL?.url){
                 const detailUrl=new URL(window.AUSTA_LISTING_DETAIL.url(String(listing.id),source));
                 detailUrl.searchParams.set('austa_detail','1');
+                if(previewApproval)window.AUSTA_LISTING_PREVIEW.success(previewApproval,result);
                 location.assign(detailUrl.href);
                 return;
             }
@@ -55862,7 +55863,7 @@ if(currentEdit){
         button.disabled=saveCompleted;
         if(!saveCompleted)button.textContent=editing
             ? '✓ Dəyişiklikləri yadda saxla'
-            : 'Elana ön baxış';
+            : 'Elan yerləşdir';
     }
 
 }
@@ -59594,8 +59595,8 @@ if(
     info.className='austa-v159-info';
     const price=String(item.price || '').replace(/^(\d+)(?=\s|$)/,digits=>digits.replace(/\B(?=(\d{3})+(?!\d))/g,' '));
     info.innerHTML='<span class="austa-v159-kind">'+(item.type==='rent'?'RENT A CAR':'AVTOMOBİL')+'</span>'+
-      '<b title="'+escapeHtml(item.headline)+'">'+escapeHtml(item.headline)+'</b>'+
       '<strong>'+escapeHtml(price)+'</strong>'+
+      '<b title="'+escapeHtml(item.headline)+'">'+escapeHtml(item.headline)+'</b>'+
       '<span class="austa-v159-meta">'+escapeHtml([item.city,item.year,item.mileage!=null?Number(item.mileage).toLocaleString("az-AZ")+' km':''].filter(Boolean).join(' · '))+'</span>';
     return info;
   }
@@ -59689,7 +59690,7 @@ if(
       scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;if(!closed && feed.clientHeight)activate(Math.round(feed.scrollTop/feed.clientHeight));});
     },{passive:true});
     const resizeObserver=new ResizeObserver(()=>{if(!closed && activeIndex>=0)feed.scrollTop=activeIndex*feed.clientHeight;});
-    const pauseWhenHidden=()=>{if(document.hidden)videos.forEach(video=>video.pause());};document.addEventListener('visibilitychange',pauseWhenHidden);root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();document.removeEventListener('visibilitychange',pauseWhenHidden);videos.forEach(video=>video.pause());};
+    let resumeOnVisible=false;const pauseWhenHidden=()=>{if(document.hidden){resumeOnVisible=!!videos[activeIndex]&&!videos[activeIndex].paused;videos.forEach(video=>video.pause());}else if(resumeOnVisible){resumeOnVisible=false;playActive(activeIndex);}};document.addEventListener('visibilitychange',pauseWhenHidden);root._austaViewerCleanup=()=>{closed=true;cancelAnimationFrame(scrollFrame);resizeObserver.disconnect();document.removeEventListener('visibilitychange',pauseWhenHidden);videos.forEach(video=>video.pause());};
     root.addEventListener('click',event=>{
       event.stopPropagation();
       if(event.target.closest('.austa-v159-viewer-close')){closeRealVideoViewer();return;}
@@ -59738,12 +59739,11 @@ if(
   }
 
   function bindRealHomeActions(){
-    const grid=document.getElementById('austaV22VideoGrid');
-    if(!grid || grid.dataset.v164Bound==='1')return;
-    grid.dataset.v164Bound='1';
-    grid.addEventListener('click',event=>{
-      const card=event.target.closest('.austa-v159-real-video-card');
-      if(!card)return;
+    if(document.documentElement.dataset.v164Bound==='1')return;
+    document.documentElement.dataset.v164Bound='1';
+    document.addEventListener('click',event=>{
+      const card=event.target.closest('#austaV22VideoGrid .austa-v159-real-video-card');
+      if(!card||!homeVideoItems.has(card))return;
       event.preventDefault();event.stopImmediatePropagation();
       openRealVideoViewer(card);
     },true);
@@ -59751,9 +59751,12 @@ if(
   }
   window.AUSTA_VIDEO_V164={sync:syncAll};
 
+  let homeVideoFlight=null;
   async function loadRealHomeVideos(){
     const grid=document.getElementById('austaV22VideoGrid'),sb=window.AUSTA_SUPABASE;
     if(!grid||!sb?.from||!sb?.storage)return;
+    if(homeVideoFlight===grid)return;
+    homeVideoFlight=grid;
     try{
       const found=new Map();let offset=0;
       while(true){
@@ -59790,6 +59793,7 @@ if(
         year:listing.year,city:listing.city||listing.region||'',mileage:listing.mileage,title:[listing.brand,listing.model,listing.year].filter(Boolean).join(' ')||'Avtomobil elanı',price:listing.listing_type==='rent'?(listing.daily_price!=null?listing.daily_price+' AZN / gün':''):(listing.price!=null?listing.price+' AZN':''),video:media.url,poster:media.posterUrl,sellerProfileId:listing.seller_profile_id||null,
         mediaCreatedAt:latest?new Date(latest).toISOString():media.created_at||listing.published_at||listing.created_at
       };}).sort((a,b)=>(Date.parse(b.mediaCreatedAt)||0)-(Date.parse(a.mediaCreatedAt)||0)||String(a.listingId).localeCompare(String(b.listingId)));
+      if(grid!==document.getElementById('austaV22VideoGrid'))return;
       grid.querySelectorAll('.austa-v159-real-video-card[data-v48-source="vehicle"]').forEach(card=>card.remove());if(!prepared.length)return;
       grid.style.setProperty('display','flex','important');grid.style.setProperty('flex-wrap','nowrap','important');grid.style.setProperty('overflow-x','auto','important');grid.style.setProperty('overflow-y','hidden','important');grid.style.setProperty('grid-template-columns','none','important');grid.style.setProperty('gap','12px','important');
       prepared.forEach(item=>{
@@ -59802,6 +59806,7 @@ if(
       window.AUSTA_V48_VIDEO?.bind?.();
       console.info('[A-USTA V159] Media-first real home videos:',prepared.length);
     }catch(error){console.error('[A-USTA V159] Real video yüklənmədi.');}
+    finally{if(homeVideoFlight===grid)homeVideoFlight=null;}
   }
 
   function escapeHtml(value){
@@ -59822,6 +59827,19 @@ if(
 
   function start(){
     bindRealHomeActions();
+    let previousGrid=null,previousVisible=false;
+    function refreshAfterNavigation(force=false){
+      const grid=document.getElementById('austaV22VideoGrid');
+      const visible=!!grid?.getClientRects().length&&!document.hidden;
+      if(visible&&(force||grid!==previousGrid||!previousVisible))void loadRealHomeVideos();
+      previousGrid=grid;previousVisible=visible;
+    }
+    let homeNavigationFrame=0;
+    const homeObserver=new MutationObserver(()=>{if(!homeNavigationFrame)homeNavigationFrame=requestAnimationFrame(()=>{homeNavigationFrame=0;refreshAfterNavigation();});});
+    homeObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','style','class']});
+    window.addEventListener('pageshow',()=>refreshAfterNavigation(true));
+    window.addEventListener('popstate',()=>refreshAfterNavigation(true));
+    document.addEventListener('visibilitychange',()=>refreshAfterNavigation(!document.hidden));
 
     /*
      * Supabase scriptlərinin yüklənməsi üçün

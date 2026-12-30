@@ -160,11 +160,11 @@ async function open(id,source='vehicle',expected){
    item._reviewReason=review.error?'İmtina səbəbi hazırda əlçatan deyil.':(review.data||[]).find(r=>r.source===c.config.table&&String(r.listing_id)===c.id)?.reason;
   }
   c.item=item;await hooks.render(item,c);check(c);
-  if(c.owner&&['pending','rejected'].includes(item.status)){
+  if(c.owner&&['pending','rejected','active'].includes(item.status)){
    const side=c.page?.querySelector('.austa-final-side-card')||c.page;
    const notice=document.createElement('div');notice.setAttribute('role','status');
-   notice.style.cssText='padding:12px 16px;border-radius:8px;margin:0 0 12px;font-weight:600;white-space:pre-wrap;background:'+(item.status==='pending'?'#fff2cc;color:#765400':'#fce4e4;color:#9b2020');
-   notice.textContent=item.status==='pending'?'Elan yoxlama üçün gözləmədədir. Təsdiqdən əvvəl ictimai elanda görünməyəcək.':'Elan A-USTA qaydalarına uyğun deyil. '+(item._reviewReason||'İmtina səbəbi hazırda əlçatan deyil.');
+   notice.style.cssText='padding:12px 16px;border-radius:8px;margin:0 0 12px;font-weight:600;white-space:pre-wrap;background:'+(item.status==='pending'?'#fff2cc;color:#765400':item.status==='active'?'#e3f5e9;color:#176244':'#fce4e4;color:#9b2020');
+   notice.textContent=item.status==='active'?'Elan aktivdir.':item.status==='pending'?'Elan yoxlama üçün gözləmədədir. Təsdiqdən əvvəl ictimai elanda görünməyəcək.':'Elan A-USTA qaydalarına uyğun deyil. '+(item._reviewReason||'İmtina səbəbi hazırda əlçatan deyil.');
    side?.prepend(notice);
    if(item.status==='pending'){
     const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Yoxlama statusunu yenilə';

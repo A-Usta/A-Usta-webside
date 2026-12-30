@@ -218,10 +218,10 @@ test('mobile uses the public anon key only and real listing RPCs for view/report
 });
 
 
-test('marketplace form has data, media, preview, draft, and publish steps', () => {
+test('marketplace form has data, media, draft, and direct submission steps', () => {
   assert.match(appSource, /formStep===0/);
   assert.match(appSource, /formStep===1/);
-  assert.match(appSource, /formStep===2/);
+  assert.doesNotMatch(appSource, /formStep===2/);
   assert.match(appSource, /Qaralama saxla/);
   assert.match(appSource, /get_my_seller_profiles/);
   assert.match(appSource, /eq\('owner_id',user\.id\)/);
@@ -376,14 +376,15 @@ test('combined catalog preserves actual accessory source and exact scope',async(
  assert.equal(result.items[0]._category,'accessories');
 });
 
-test('new listings progressively reveal the original category questions, keeping preview and editing', () => {
+test('new listings progressively reveal the original category questions, keeping direct submission and editing', () => {
   assert.match(appSource,/questionFields=fields\.filter/);
   assert.match(appSource,/questionFields\.filter\(\(\[field\]\)=>visibleQuestion\(field\)\)/);
   assert.match(appSource,/questionKeys=\[\.\.\.questionFields/);
   assert.match(appSource,/publicQuestions\(key\)\.map/);
   assert.match(appSource,/questionKeys\[index\]===field\?index\+1:index/);
   assert.match(appSource,/questionsComplete=Boolean\(draftId\)\|\|revealAll/);
-  assert.match(appSource,/formStep===2&&/);
+  assert.doesNotMatch(appSource,/formStep===2&&/);
+  assert.match(appSource,/formStep<1\?questionsComplete/);
 });
 
 test('every active category keeps every original question reachable in the progressive flow', () => {
