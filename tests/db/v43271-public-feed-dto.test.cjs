@@ -37,7 +37,19 @@ test('public web and mobile detail, seller, favorite and video reads use the can
   assert.match(webDetail,/from\('austa_public_listing_feed'\)\.select\('\*'\)\.eq\('source',c\.source\)/);
   assert.match(mobile,/async function readPublicListing[\s\S]*?from\('austa_public_listing_feed'\)/);
   assert.match(mobile,/from\('austa_public_listing_feed'\)\.select\('\*'\)\.eq\('category',category\.key\)/);
-  assert.match(mobileDetail,/from\('austa_public_listing_feed'\)\.select\('\*'\)\.eq\('source',category\.source\)/);
+  // Individual sellers no longer have an "other active listings" section.
+  // Business listings still use the public DTO, scoped to the exact seller profile.
+  const sellerRead=mobile.slice(mobile.indexOf('export async function listSellerProfileListings('),mobile.indexOf('export async function getFavorites('));
+  assert.match(sellerRead,/from\('austa_public_listing_feed'\)\.select\('\*'\)\.eq\('category',category\.key\)\s*\.eq\('payload->>seller_profile_id', sellerProfileId\)\.eq\('status','active'\)/);
+  assert.match(sellerRead,/row\.status==='active'&&row\.category===category\.key&&row\.payload\?\.seller_profile_id===sellerProfileId/);
+  assert.match(mobileDetail,/if\(found\.seller_profile_id\)\{const companyRows=await listSellerProfileListings\(sb,String\(found\.seller_profile_id\),found\._category==='rent'\?'rent':undefined\)/);
+  assert.match(mobileDetail,/row\.status==='active'&&row\.seller_profile_id===found\.seller_profile_id/);
+  assert.match(mobileDetail,/\{isBusinessProfile&&<><Text/);
+  assert.doesNotMatch(mobileDetail,/Satıcının digər aktiv elanları|\.eq\('payload->>owner_id',found\.owner_id\)/);
+  const favoriteRead=mobile.slice(mobile.indexOf('export async function getFavorites('),mobile.indexOf('export async function getFavoriteKeys('));
+  assert.match(favoriteRead,/readPublicListing\(client,category,String\(row\.listing_id\)\)/);
+  const videoRead=mobile.slice(mobile.indexOf('export async function listHomeVideos('),mobile.indexOf('export async function listCategory('));
+  assert.match(videoRead,/from\('austa_public_listing_feed'\)\.select\('\*'\)\.eq\('source',source\.source\)/);
   assert.doesNotMatch(mobile,/from\(category\.table\)\.select\('\*'\)/);
   assert.doesNotMatch(mobile,/from\(source\.table\)\.select\('\*'\)/);
 });
