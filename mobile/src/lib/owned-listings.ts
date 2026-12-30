@@ -52,7 +52,7 @@ export async function loadOwnedListings(client: any, ownerId: string): Promise<O
     for (const row of (result.data || []) as Record<string, any>[]) {
       // Even if a faulty/mock API returns another owner's row, never render it.
       if (row.owner_id !== ownerId) continue;
-      rows.push({ ...row, _category: category.key, _categoryTitle: category.title, _source: category.source } as unknown as Listing);
+      rows.push({ ...row, status:row.status==='active'&&row.expires_at&&Date.parse(row.expires_at)<=Date.now()?'expired':row.status, _category: category.key, _categoryTitle: category.title, _source: category.source } as unknown as Listing);
     }
   }
 
@@ -64,6 +64,7 @@ export async function loadOwnedListings(client: any, ownerId: string): Promise<O
       if(review?.reason)row._reviewReason=review.reason;
     }
   }
+  try{const likes=await client.rpc('austa_my_listing_favorite_counts');if(!likes.error&&Array.isArray(likes.data)){const counts=new Map(likes.data.map((r:any)=>[r.listing_source+':'+r.listing_id,Number(r.favorite_count)]));for(const row of unique)(row as Listing & {_favoriteCount?:number})._favoriteCount=Number(counts.get(row._source+':'+row.id)||0);}}catch{/* count unavailable */}
   return { rows: unique.sort((a,b)=>Date.parse(String(b.created_at||0))-Date.parse(String(a.created_at||0))), errors };
 }
 

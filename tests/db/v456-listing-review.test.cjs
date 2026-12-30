@@ -31,6 +31,25 @@ before(async()=>{
  CREATE POLICY owner_media ON ${m} FOR ALL TO authenticated USING(owner_id=auth.uid()) WITH CHECK(owner_id=auth.uid());
  `);
  await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20261229120000_v456_listing_review.sql'),'utf8'));
+ await db.exec(`
+ GRANT USAGE ON SCHEMA austa_private TO authenticated;
+ CREATE VIEW public.austa_public_listing_feed AS
+ SELECT 'vehicle'::text source,id,status,statement_timestamp()+interval '1 day' expires_at FROM vehicle_listings WHERE status='active'
+ UNION ALL SELECT 'marketplace',id,status,statement_timestamp()+interval '1 day' FROM marketplace_listings WHERE status='active'
+ UNION ALL SELECT 'service_provider',id,status,statement_timestamp()+interval '1 day' FROM service_provider_listings WHERE status='active'
+ UNION ALL SELECT 'auto_dealer',id,status,statement_timestamp()+interval '1 day' FROM auto_dealer_listings WHERE status='active';
+ GRANT SELECT ON public.austa_public_listing_feed TO authenticated,anon;
+ CREATE TABLE public.listing_favorites(user_id uuid,vehicle_listing_id uuid,marketplace_listing_id uuid,service_provider_listing_id uuid,auto_dealer_listing_id uuid,
+ listing_id uuid GENERATED ALWAYS AS(coalesce(vehicle_listing_id,marketplace_listing_id,service_provider_listing_id,auto_dealer_listing_id)) STORED,
+ listing_source text GENERATED ALWAYS AS(CASE WHEN vehicle_listing_id IS NOT NULL THEN 'vehicle' WHEN marketplace_listing_id IS NOT NULL THEN 'marketplace' WHEN service_provider_listing_id IS NOT NULL THEN 'service_provider' ELSE 'auto_dealer' END) STORED,
+ CHECK(num_nonnulls(vehicle_listing_id,marketplace_listing_id,service_provider_listing_id,auto_dealer_listing_id)=1), UNIQUE(user_id,listing_source,listing_id));
+ ALTER TABLE public.listing_favorites ENABLE ROW LEVEL SECURITY;
+ GRANT SELECT,INSERT,DELETE ON public.listing_favorites TO authenticated;
+ CREATE POLICY own_favorites_read ON listing_favorites FOR SELECT TO authenticated USING(user_id=auth.uid());
+ CREATE POLICY own_favorites_delete ON listing_favorites FOR DELETE TO authenticated USING(user_id=auth.uid());
+ `);
+ await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20261230120000_v460_listing_visibility_favorites.sql'),'utf8'));
+
 });after(async()=>db?.close());
 async function seed([t,m,b],id,good=true){
  const file=A+'/'+id+'/photo.jpg';
@@ -133,4 +152,25 @@ test('VIN syntax and business affiliation rejected without sending data to visio
   assert.match((await sql('select reason from austa_private.listing_reviews where listing_id=$1',[id])).rows[0].reason,expected);
  }
  assert.equal((await submit(t,good)).rows[0].r.status,'pending');
+});
+
+test('all four listing sources can be favorited by another account, counts only owner, no private likes',async()=>{
+ const types=['vehicle','marketplace','service_provider','auto_dealer'];
+ for(const [i,src] of types.entries()){
+  const id='00000000-0000-4000-8000-00000000000'+i, fk=src+'_listing_id';
+  await as('authenticated',B,()=>sql(`insert into listing_favorites(user_id,${fk}) values($1,$2)`,[B,id]));
+  await assert.rejects(as('authenticated',B,()=>sql(`insert into listing_favorites(user_id,${fk}) values($1,$2)`,[A,id])),{code:'42501'});
+ }
+ const counts=(await as('authenticated',A,()=>sql('select * from public.austa_my_listing_favorite_counts()'))).rows;
+ assert.equal(counts.length,4);assert.ok(counts.every(row=>Number(row.favorite_count)===1));
+ assert.equal((await as('authenticated',B,()=>sql('select * from public.austa_my_listing_favorite_counts()'))).rows.length,0);
+ assert.equal((await as('authenticated',A,()=>sql('select * from listing_favorites'))).rows.length,0);
+ await assert.rejects(as('anon',null,()=>sql('select * from public.austa_my_listing_favorite_counts()')),{code:'42501'});
+ await assert.rejects(as('authenticated',B,()=>sql('insert into listing_favorites(user_id,vehicle_listing_id) values($1,$2)',[B,'00000000-0000-4000-8000-000000000009'])),{code:'42501'});
+});
+test('pending submission outbox is unique per review and independent of final decision',async()=>{
+ const id='00000000-0000-4000-8000-000000000000';
+ const mails=(await sql('select status,revision,recipient from austa_private.listing_review_mail where listing_id=$1 order by created_at',[id])).rows;
+ assert.deepEqual(mails.map(row=>row.status),['pending','approved']);assert.notEqual(mails[0].revision,mails[1].revision);
+ assert.ok(mails.every(row=>row.recipient==='a@example.com'));
 });

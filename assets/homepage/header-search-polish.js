@@ -95,6 +95,10 @@ function mount(){
  }
  const adObserver=new MutationObserver(ads);for(const host of document.querySelectorAll('.v351-ad-host'))adObserver.observe(host,{subtree:true,childList:true});ads();
  const box=document.getElementById('austaHomeSearch'),form=box?.querySelector('form');
+ if(form&&!box.querySelector('.austa-v460-filter-toggle')){
+  const toggle=el('button','austa-v460-filter-toggle','Filtrləri aç');toggle.type='button';toggle.setAttribute('aria-expanded','false');form.id=form.id||'austa-v460-home-search-form';toggle.setAttribute('aria-controls',form.id);box.insertBefore(toggle,form);
+  toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Filtrləri bağla':'Filtrləri aç';box.classList.toggle('austa-v460-filter-open',open);});
+ }
  if(form&&!form.querySelector('.v352-advanced')){
   const details=el('details','v352-advanced'),summary=el('summary','','Əlavə texniki filtrlər'),grid=el('div','v352-filter-grid');details.append(summary,grid);details.hidden=true;
   const quickGrid=form.querySelector('.v34-search-grid'),actions=form.querySelector('.v34-search-actions');

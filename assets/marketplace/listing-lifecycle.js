@@ -10,7 +10,7 @@ const sources=Object.freeze({
 const ownerColumns=Object.freeze({
   vehicle:'id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details',
   marketplace:'id,owner_id,category,status,title,description,details,price,currency,brand,model,year,condition,region,district,address,phone,latitude,longitude,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id',
-  service_provider:'id,owner_id,provider_type,status,title,name,phone,message_contact,specialty,services,about,details,experience,working_hours,region,district,address,latitude,longitude,rating,reviews_count,created_at,updated_at,published_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id',
+  service_provider:'id,owner_id,provider_type,status,title,name,phone,message_contact,specialty,services,about,details,experience,working_hours,region,district,address,latitude,longitude,rating,reviews_count,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id',
   auto_dealer:'id,owner_id,status,dealer_name,contact_name,phone,message_contact,region,district,address,working_hours,brands,vehicle_condition,credit_available,leasing_available,barter_available,delivery_available,about,details,latitude,longitude,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id'
 });
 const aliases=Object.freeze({provider:'service_provider',dealer:'auto_dealer'});
@@ -63,7 +63,7 @@ function decorate(source,row){
   const label=source==='vehicle'?(type==='rent'?'Avtomobil icarəsi':'Avtomobil satışı'):source==='marketplace'?(categoryLabels[type]||'Elan'):source==='service_provider'?({leasing:'Lizinq şirkəti',insurance:'Avtomobil sığortası',sober_driver:'Ayıq sürücü',usta:'Usta',service:'Avtoservis'}[type]||'Xidmət şirkəti'):'Avtosalon';
   const title=source==='vehicle'?[row.brand,row.model,row.year].filter(Boolean).join(' '):source==='auto_dealer'?row.dealer_name:row.details?.company_name||row.title||row.name||row.specialty;
   const amount=source==='vehicle'&&type==='rent'?row.daily_price:row.price;
-  return {...row,__austa_source:source,__austa_table:sources[source].table,__austa_label:label,
+  return {...row,status:row.status==='active'&&row.expires_at&&Date.parse(row.expires_at)<=Date.now()?'expired':row.status,__austa_source:source,__austa_table:sources[source].table,__austa_label:label,
     __austa_title:title||label,__austa_price:amount==null?'':amount+' '+(row.currency||'AZN')+(source==='vehicle'&&type==='rent'?' / gün':'')};
 }
 function render(items=view.items,state=view){
@@ -83,7 +83,7 @@ function render(items=view.items,state=view){
     const expiry=item.expires_at?'<p>Bitmə tarixi: '+esc(new Date(item.expires_at).toLocaleDateString('az-AZ'))+'</p>':'';
     return '<article class="austa-listing-card austa-p15-listing" data-austa-my-id="'+esc(item.id)+'" data-austa-my-table="'+esc(item.__austa_table)+'">'+
       '<div><b>'+esc(item.__austa_title)+'</b><p>'+esc(item.__austa_label)+' · '+esc([item.region,item.district].filter(Boolean).join(' / '))+'</p>'+
-      (item.__austa_price?'<strong>'+esc(item.__austa_price)+'</strong>':'')+'<p><strong class="austa-p15-status">'+esc(statusLabel(item.status))+'</strong></p>' +promotion+expiry+(item.status==='rejected'&&item._reviewReason?'<p role="status">'+esc(item._reviewReason)+'</p>':'')+'</div>' +
+      (item.__austa_price?'<strong>'+esc(item.__austa_price)+'</strong>':'')+'<p><strong class="austa-p15-status">'+esc(statusLabel(item.status))+'</strong></p>'  +promotion+expiry+(Number.isSafeInteger(item._favoriteCount)?'<p>Bəyənilib: '+esc(item._favoriteCount)+'</p>':'')+(item.status==='rejected'&&item._reviewReason?'<p role="status">'+esc(item._reviewReason)+'</p>':'')+'</div>' +
       '<div class="austa-p15-actions"><div class="austa-listing-actions" role="group" aria-label="Elana baxış və redaktə">'+button('data-austa-my-view','Bax')+(item.status==='pending'?'':button('data-austa-my-edit','Düzəlt'))+'</div>'+
       (item.status==='expired'?'<div class="austa-listing-actions" role="group" aria-label="Vaxtı bitmiş elan">'+button('data-austa-my-renew','30 gün yenilə')+'</div>':'')+
       '<div class="austa-listing-actions" role="group" aria-label="Elanın vəziyyəti">'+actions(item).map(action=>button('data-austa-my-transition="'+action+'"',actionLabels[action])).join('')+'</div>'+
@@ -164,6 +164,7 @@ async function load(host){
       const review=await context.client.rpc('austa_my_listing_reviews');if(!live())return;await auth(context);if(!live())return;
       for(const item of items){const row=(review.data||[]).find(r=>r.listing_id===item.id&&r.source===item.__austa_table);if(row?.reason)item._reviewReason=row.reason;}
     }
+    try{const likes=await context.client.rpc('austa_my_listing_favorite_counts');if(!live())return;await auth(context);if(!live())return;if(!likes.error&&Array.isArray(likes.data)){const counts=new Map(likes.data.map(row=>[row.listing_source+':'+row.listing_id,Number(row.favorite_count)]));for(const item of items)item._favoriteCount=counts.get(item.__austa_source+':'+item.id)||0;}}catch{if(!live())return;}
     window.AUSTA_MY_REAL_LISTINGS=items;view={kind:'ready',ownerId:context.user.id,items,failed:results.flatMap(result=>result.failed?[result.failed]:[]),message:''};paint();
   }catch{if(live()){window.AUSTA_MY_REAL_LISTINGS=[];view={kind:'error',items:[],failed:[],message:'Elanları yükləmək mümkün olmadı. Yenidən cəhd edin.'};paint();}}
 }

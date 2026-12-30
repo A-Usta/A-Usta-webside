@@ -91,7 +91,7 @@ async function configureChannels() {
         sound: 'default', lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
       }),
       Notifications.setNotificationChannelAsync('system', {
-        name: 'A-USTA bildirişləri', importance: AndroidImportance.DEFAULT,
+        name: 'A-Usta.Az', importance: AndroidImportance.DEFAULT,
         sound: 'default', lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
       }),
     ]).then(() => { channelsReady = true; }).finally(() => { channelSetup = undefined; });

@@ -192,3 +192,12 @@ html,body{max-width:100%;overflow-x:clip!important}
 #home{max-width:100%;min-width:0;overflow-x:clip!important}
 #austaV22VideoGrid{max-width:100%;min-width:0;scrollbar-width:none}
 #austaV22VideoGrid::-webkit-scrollbar{display:none}
+
+/* V4.60: compact entry and responsive search disclosure; desktop remains unchanged. */
+#home .austa-v22-video-wrap{margin-bottom:2px!important;padding-bottom:2px!important}
+#home #austaV151Marketplace{margin-top:2px!important;padding-top:4px!important}
+.austa-v460-filter-toggle{display:none}
+@media(max-width:650px){
+ #austaHomeSearch .austa-v460-filter-toggle{display:block;width:100%;padding:12px;border:1px solid #d2d9df;border-radius:8px;background:#fff;color:#17352d;font-weight:600;text-align:left}
+ #austaHomeSearch:not(.austa-v460-filter-open):has(.austa-v460-filter-toggle) form{display:none!important}
+}
