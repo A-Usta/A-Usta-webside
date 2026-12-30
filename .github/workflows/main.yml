@@ -495,3 +495,91 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           & .\backend\a-usta56\tools\v4222-test-runner.ps1 -SelfTest
+
+  listing-vision-compatibility:
+    name: Pinned CPU vision build and offline inference
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact event commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Detect private vision changes
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then base="$PR_BASE"
+          elif [[ "$EVENT_NAME" == "push" ]]; then base="$PUSH_BEFORE"
+          else echo "changed=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [[ "$base" == "0000000000000000000000000000000000000000" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git cat-file -e "$base^{commit}"
+          if [[ -n "$(git diff --name-only "$base" HEAD -- backend/listing-vision .github/workflows/main.yml)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build actual private vision image (official pinned weights)
+        if: steps.scope.outputs.changed == 'true'
+        run: docker build --tag austa-listing-vision-ci backend/listing-vision
+
+      - name: Test policy and HTTP contracts using pinned dependencies
+        if: steps.scope.outputs.changed == 'true'
+        run: |
+          docker run --rm --network none \
+            --mount "type=bind,source=$PWD/backend/listing-vision/test_app.py,target=/app/test_app.py,readonly" \
+            --entrypoint python austa-listing-vision-ci -m unittest -v test_app
+
+      - name: Verify exact versions and run actual CLIP model offline
+        if: steps.scope.outputs.changed == 'true'
+        run: |
+          docker run --rm -i --network none --entrypoint python austa-listing-vision-ci - <<'PY'
+          import base64
+          import importlib.metadata
+          import io
+          import math
+          from pathlib import Path
+          from PIL import Image
+          from packaging.version import Version
+          import torch
+          from app import LocalModel, classify, decode_image
+
+          for line in Path("/app/requirements.txt").read_text().splitlines():
+              if not line or line.startswith("#"):
+                  continue
+              name, expected = line.split("==")
+              installed = Version(importlib.metadata.version(name))
+              assert installed.public == Version(expected).public, (name, installed, expected)
+          assert torch.version.cuda is None, "The private vision image must use CPU-only Torch"
+          assert not torch.cuda.is_available()
+          import subprocess
+          import sys
+          subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
+          model_dir = Path("/models/clip")
+          assert (model_dir / "model.safetensors").is_file()
+          assert not list(model_dir.glob("*.bin"))
+          model = LocalModel()
+          for mime, fmt in (("image/png", "PNG"), ("image/jpeg", "JPEG"), ("image/webp", "WEBP")):
+              data = io.BytesIO()
+              with Image.new("RGB", (160, 160), "gray") as fixture:
+                  fixture.save(data, fmt)
+              with decode_image(mime, base64.b64encode(data.getvalue()).decode()) as img:
+                  scores = model(img, ["a photograph of a car", "a photograph of a flower"])
+                  assert len(scores) == 2 and all(math.isfinite(x) and 0 <= x <= 1 for x in scores)
+                  assert math.isclose(sum(scores), 1, abs_tol=1e-5)
+                  result = classify("cars", "BMW X5", img, model)
+                  assert set(result) == {"subject", "issue"}
+                  assert result["subject"] in {"match", "mismatch", "uncertain"}
+          print("Exact dependency versions, CPU-only load, image decoding and real offline inference passed.")
+          PY
