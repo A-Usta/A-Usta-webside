@@ -13,7 +13,7 @@ test('V4.8 footer exposes only truthful App Store/Google Play placeholders and n
  const contact=read('assets/homepage/company-contact.js');
  assert.match(config,/name:'App Store'/);assert.match(config,/name:'Google Play'/);assert.doesNotMatch(config,/AppGallery/);
  assert.match(config,/published:false,url:''/);assert.doesNotMatch(home,/Planlaşdırılır|hələ yayımlanmayıb/);
- assert.doesNotMatch(contact,/aktivləşdirmə gözləyir/);assert.match(contact,/links\.append\(wa,email,webmail\)/);assert.match(contact,/email.href=config.company.emailHref/);assert.match(contact,/https:\/\/mail\.google\.com\/mail\/\?view=cm&fs=1&to='\+encodeURIComponent\(config.company.email\)/);assert.match(contact,/webmail.rel='noopener noreferrer'/);
+ assert.doesNotMatch(contact,/aktivləşdirmə gözləyir/);assert.match(contact,/links\.append\(wa,email\)/);assert.doesNotMatch(contact,/Gmail-də yaz/);assert.match(contact,/https:\/\/mail\.google\.com\/mail\/\?view=cm&fs=1&to='\+encodeURIComponent\(config.company.email\)/);assert.match(contact,/email.rel='noopener noreferrer'/);
 });
 
 test('V4.8 social destinations stay centralized and reject non-official profiles',()=>{
@@ -98,3 +98,13 @@ test('V4.25.8 viewer routes Like and Comment directly from the active card and a
 });
 
 test('V4.55 compact video preview and new listing detail window',()=>{const web=read('assets/homepage/v48-homepage.js'),index=read('index.html');assert.match(web,/Math\.ceil\(\(width\+gap\)\/\(215\+gap\)\)/);assert.match(index,/function openRealListing\(id,source='vehicle'\)[\s\S]{0,220}window\.open\(url\.href,'_blank','noopener'\)/);assert.match(index,/location\.assign\(detailUrl\.href\)/);});
+
+test('V4.61 legacy click routing never swallows the actual listing submission',()=>{
+ const source=read('index.html'),code=source.match(/function plusClick\(e\)\{[^\n]+\}/)[0];
+ let opened=0,prevented=0,stopped=0;
+ const run=vm.runInNewContext(code+';plusClick',{N:s=>s.toLowerCase().replaceAll('ə','e').replaceAll('ş','s'),window:{AUSTA_V53:{openListing(){opened++;}}}});
+ const event=inside=>({target:{closest:()=>({textContent:'Elan yerləşdir',closest:()=>inside?{}:null})},preventDefault(){prevented++;},stopImmediatePropagation(){stopped++;}});
+ run(event(true));assert.deepEqual([opened,prevented,stopped],[0,0,0],'form save propagates to its actual submit handler');
+ run(event(false));assert.deepEqual([opened,prevented,stopped],[1,1,1],'legacy entry still works');
+ assert.match(source,/austaHeaderHelp"\)\?\.addEventListener\("click",function\(event\)\{[\s\S]*?window.open\(href,"_blank","noopener,noreferrer"\)/);
+});

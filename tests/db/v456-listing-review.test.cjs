@@ -32,7 +32,7 @@ before(async()=>{
  `);
  await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20261229120000_v456_listing_review.sql'),'utf8'));
  await db.exec(`
- GRANT USAGE ON SCHEMA austa_private TO authenticated;
+ -- Production keeps the private schema inaccessible to authenticated users.
  CREATE VIEW public.austa_public_listing_feed AS
  SELECT 'vehicle'::text source,id,status,statement_timestamp()+interval '1 day' expires_at FROM vehicle_listings WHERE status='active'
  UNION ALL SELECT 'marketplace',id,status,statement_timestamp()+interval '1 day' FROM marketplace_listings WHERE status='active'
@@ -49,6 +49,7 @@ before(async()=>{
  CREATE POLICY own_favorites_delete ON listing_favorites FOR DELETE TO authenticated USING(user_id=auth.uid());
  `);
  await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20261230120000_v460_listing_visibility_favorites.sql'),'utf8'));
+ await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20261230230000_v461_owner_favorite_counts.sql'),'utf8'));
 
 });after(async()=>db?.close());
 async function seed([t,m,b],id,good=true){
@@ -161,6 +162,7 @@ test('all four listing sources can be favorited by another account, counts only 
   await as('authenticated',B,()=>sql(`insert into listing_favorites(user_id,${fk}) values($1,$2)`,[B,id]));
   await assert.rejects(as('authenticated',B,()=>sql(`insert into listing_favorites(user_id,${fk}) values($1,$2)`,[A,id])),{code:'42501'});
  }
+ assert.equal((await sql("select has_schema_privilege('authenticated','austa_private','USAGE') as allowed")).rows[0].allowed,false);
  const counts=(await as('authenticated',A,()=>sql('select * from public.austa_my_listing_favorite_counts()'))).rows;
  assert.equal(counts.length,4);assert.ok(counts.every(row=>Number(row.favorite_count)===1));
  assert.equal((await as('authenticated',B,()=>sql('select * from public.austa_my_listing_favorite_counts()'))).rows.length,0);

@@ -40,7 +40,7 @@ test('V4.25.3 footer links, contacts, brand directory and responsive screenshots
  const qr=page.locator('#austaMobilePromotion .v34-qr img');assert.equal(await qr.getAttribute('src'),new URL('/assets/homepage/website-qr.png',origin).href);assert(await qr.evaluate(i=>i.complete&&i.naturalWidth===i.naturalHeight&&i.naturalWidth>0),'QR image remains square and decodable image asset loads');
  const wa=page.locator('#austaMobilePromotion .austa-contact-whatsapp'),email=page.locator('#austaMobilePromotion .austa-contact-email');
  assert.equal(await wa.getAttribute('href'),'https://wa.me/994992342762');assert.equal(await wa.locator('svg').count(),1);assert.equal(await wa.locator('span').innerText(),'+994 99 234 27 62');
- assert.equal(await email.getAttribute('href'),'mailto:austa@a-usta.az');assert.equal(await email.locator('svg').count(),1);assert.equal(await email.locator('span').innerText(),'austa@a-usta.az');
+ assert.equal(await email.getAttribute('href'),'https://mail.google.com/mail/?view=cm&fs=1&to=austa%40a-usta.az');assert.equal(await email.locator('svg').count(),1);assert.equal(await email.locator('span').innerText(),'austa@a-usta.az');
  assert.equal(await page.locator('#austaMobilePromotion .austa-contact-copy strong').innerText(),'USTALINE MMC');
  assert.equal(await page.locator('#austaMobilePromotion .austa-contact-copy p').innerText(),'Yalnız WhatsApp vasitəsilə — bizə yazın, sizə köməklik göstərək!');
  const fb=page.locator('#austaMobilePromotion .v48-social-link[aria-label="Facebook"]');assert.equal(await fb.getAttribute('href'),'https://www.facebook.com/profile.php?id=61594034547072');assert.equal(await fb.getAttribute('target'),'_blank');assert.equal(await fb.getAttribute('rel'),'noopener noreferrer');
