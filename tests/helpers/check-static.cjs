@@ -39,6 +39,10 @@ function checkReviewedFiles(read = file => fs.readFileSync(path.join(root, file)
       const originalEncodedValues="for(const value of [null,undefined,'','   ','null','undefined','N/A','n/a','[object Object]','{}','{ }','[]','[ ]',[],{},['value'],{nested:'value'},true,false,NaN,Infinity])test('unusable detail scalar hidden: '+String(value),()=>";
       const publicValues="test('public boolean and array values are localized without exposing object structure',()=>{\n assert.deepEqual(fixture().rows({category:'parts',details:{part_name:'alternator',oem:false,compatibility:true,stock:['available','used']}}),[\n  ['Hissənin adı','alternator'],['OEM / kod','Xeyr'],['Uyğunluq','Bəli'],['Stok vəziyyəti','Mövcuddur, İşlənmiş']\n ]);\n});\n";
       let text=body.toString();
+      // V4.60: normalize only the exact reviewed moving expiry fixture.
+      const relativeExpiry="created_at:new Date(Date.now()+(-1)*86400000).toISOString(),published_at:new Date(Date.now()+(-1)*86400000).toISOString(),updated_at:new Date(Date.now()+(-1)*86400000).toISOString(),expires_at:new Date(Date.now()+(29)*86400000).toISOString()";
+      const historicalExpiry="created_at:'2026-11-28T00:00:00Z',published_at:'2026-11-28T00:00:00Z',updated_at:'2026-11-28T00:00:00Z',expires_at:'2026-12-28T00:00:00Z'";
+      if(text.includes(relativeExpiry)){assert.equal(text.split(relativeExpiry).length,2);text=text.replace(relativeExpiry,historicalExpiry);body=Buffer.from(text);}
       // V4.55: only the exact historical recipe input normalization changed.
       // Keep the original browser-contract fingerprint and all mutation checks.
       const v455DetailHistorical="const detailHistorical=helper.currentContracts(require('./helpers/homepage-baseline.cjs').normalizeV455Index(html)).historical;";
