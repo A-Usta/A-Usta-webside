@@ -19,11 +19,13 @@ function current(s){
 async function actor(client){
     const user=await client?.auth?.getUser(),session=await client?.auth?.getSession?.();
     if(user?.error || session?.error || !user?.data?.user?.id)throw new Error('Elanı yayımlamaq üçün hesabınıza daxil olun.');
+    if(session?.data?.session?.user?.id && session.data.session.user.id!==user.data.user.id)throw new Error('Hesab dəyişib. Yenidən daxil olun.');
     return user.data.user.id+':'+(session?.data?.session?.access_token||'');
 }
 function close(s){
     if(s.closed)return;s.closed=true;
     if(active===s)active=null;
+    if(s.direct)return;
     s.subscription?.unsubscribe();s.observer?.disconnect();s.progressObserver?.disconnect();
     for(const [node,event,handler] of s.listeners)node.removeEventListener(event,handler,true);
     for(const url of s.urls)URL.revokeObjectURL(url);
@@ -32,7 +34,7 @@ function close(s){
     document.body.style.overflow=s.previousOverflow;
     s.focus?.focus?.();s.resolve(null);
 }
-function cancel(){const s=active;if(!s){epoch++;return;}if(!s.publishing){epoch++;close(s);}}
+function cancel(){const s=active;if(!s){epoch++;return;}if(s.direct||!s.publishing){epoch++;close(s);}}
 function node(tag,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
 function action(label,callback){const el=node('button',label);el.type='button';el.addEventListener('click',callback);return el;}
 function display(s){
@@ -94,6 +96,22 @@ function render(s){
     });
     controls.appendChild(s.back);controls.appendChild(s.publish);s.dialog.appendChild(controls);
 }
+// The live form authorizes its immutable snapshot immediately; no dialog or
+// second publication action is needed. Storage and fresh seller checks remain
+// in the existing staged publication pipeline.
+async function authorize(options){
+    cancel();if(active)throw new Error('Əvvəlki yerləşdirmə davam edir.');
+    const start=++epoch,client=window.AUSTA_SUPABASE;
+    const s={direct:true,type:options.type,input:copy(options.input),values:copy(options.values),
+        files:Object.freeze({images:Object.freeze([...options.files.images]),videos:Object.freeze([...options.files.videos])}),
+        sellerIntent:options.sellerIntent,root:options.root,isCurrent:options.isCurrent,client,epoch:start,
+        closed:false,confirmed:true,publishing:false,used:false,approval:Object.freeze({})};
+    s.key=await actor(client);
+    if(start!==epoch || client!==window.AUSTA_SUPABASE || !options.isCurrent())throw new Error('Forma dəyişib. Məlumatları yenidən yoxlayın.');
+    active=s;
+    if(!current(s)){close(s);throw new Error('Forma və ya media dəyişib. Yenidən cəhd edin.');}
+    s.publishing=true;approvals.set(s.approval,s);return s.approval;
+}
 async function review(options){
     cancel();if(active)throw new Error('Əvvəlki yayımlama davam edir.');
     const start=++epoch,client=window.AUSTA_SUPABASE,key=await actor(client);
@@ -126,17 +144,17 @@ async function review(options){
 }
 async function consume(token,type){
     const s=approvals.get(token);
-    if(!s || s.used || !s.confirmed || s.type!==type || !current(s))throw new Error('Ön baxış artıq aktual deyil. Formanı yenidən yoxlayın.');
+    if(!s || s.used || !s.confirmed || s.type!==type || !current(s))throw new Error(s?.direct?'Elan forması artıq aktual deyil. Məlumatları yenidən yoxlayın.':'Ön baxış artıq aktual deyil. Formanı yenidən yoxlayın.');
     s.used=true;
     if(await actor(s.client)!==s.key || !current(s))throw new Error('Hesab və ya forma dəyişib. Yenidən yoxlayın.');
     return {input:s.input,values:s.values,files:s.files,sellerIntent:s.sellerIntent};
 }
 function safeFailure(error){const value=String(error?.message||'').trim();return /SQLSTATE|PGRST\d|JWT|Bearer\s|service.?role|secret|stack trace|permission denied|\.from\(|\.rpc\(/i.test(value)?'Elan yerləşdirilmədi. Məlumatlarınız saxlanılıb. Sahələri və bağlantını yoxlayıb təhlükəsiz şəkildə yenidən cəhd edin.':value||'Elan yerləşdirilmədi. Məlumatlarınız saxlanılıb. Redaktəyə qayıdıb yenidən cəhd edin.';}
-function failure(token,error){const s=approvals.get(token);if(!s||active!==s||s.closed)return;if(!current(s)){close(s);return;}s.publishing=false;s.back.disabled=false;s.back.textContent='Redaktəyə qayıt';s.publish.disabled=true;s.publish.textContent='Yenidən yoxlama tələb olunur';s.status.setAttribute('role','alert');s.status.textContent=safeFailure(error);if(s.lastMedia)s.status.textContent+=' Uğursuz media: '+s.lastMedia;if(error?.code==='PUBLISH_CLEANUP_PENDING')s.status.textContent+=' Dublikat elan yaradılmayıb. Formaya qayıdıb yenidən cəhd etdikdə əvvəlcə təhlükəsiz təmizləmə yoxlanacaq.';}
+function failure(token,error){const s=approvals.get(token);if(!s||active!==s||s.closed)return;if(s.direct){close(s);return;}if(!current(s)){close(s);return;}s.publishing=false;s.back.disabled=false;s.back.textContent='Redaktəyə qayıt';s.publish.disabled=true;s.publish.textContent='Yenidən yoxlama tələb olunur';s.status.setAttribute('role','alert');s.status.textContent=safeFailure(error);if(s.lastMedia)s.status.textContent+=' Uğursuz media: '+s.lastMedia;if(error?.code==='PUBLISH_CLEANUP_PENDING')s.status.textContent+=' Dublikat elan yaradılmayıb. Formaya qayıdıb yenidən cəhd etdikdə əvvəlcə təhlükəsiz təmizləmə yoxlanacaq.';}
 function sourceFor(type){if(['cars','rent'].includes(type))return 'vehicle';if(type==='dealer')return 'auto_dealer';if(type==='service'||type==='usta'||['leasing','insurance','sober_driver'].includes(type))return 'service_provider';return 'marketplace';}
 function statusText(status){return ({active:'Aktiv',pending:'Yoxlama üçün gözləmədədir',rejected:'İmtina edilib',draft:'Qaralama',inactive:'Aktiv deyil',sold:'Satılıb',rented:'İcarəyə verilib',archived:'Arxivdə'})[status]||'Status təqdim edilməyib';}
 function openMyListings(){document.getElementById('headerAccountLink')?.click();let count=0;const open=()=>{const account=document.getElementById('austaAccountModal'),button=account?.querySelector('[data-page="listings"], [data-page-open="listings"]');if(button&&button.getClientRects().length){button.click();return;}if(count++<40)setTimeout(open,50);};setTimeout(open,0);}
-function success(token,result){const s=approvals.get(token);if(!s||active!==s||s.closed)return;if(!current(s)){close(s);return;}const listing=result?.listing||result?.data||result;if(!listing?.id)return;s.publishing=false;s.completed=true;s.publish.disabled=true;s.back.disabled=false;
+function success(token,result){const s=approvals.get(token);if(!s||active!==s||s.closed)return;if(s.direct){close(s);return;}if(!current(s)){close(s);return;}const listing=result?.listing||result?.data||result;if(!listing?.id)return;s.publishing=false;s.completed=true;s.publish.disabled=true;s.back.disabled=false;
  if(!document.getElementById('austaListingSuccessStyle')){const style=node('style');style.id='austaListingSuccessStyle';style.textContent='.austa-listing-success{text-align:center;padding:34px 26px;width:min(560px,calc(100vw - 24px));color:#202a35}.austa-listing-success-icon{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;margin:0 auto 18px;background:#e8f5ed;color:#176244;font-size:38px;font-weight:900}.austa-listing-success h2{font-size:25px;line-height:1.35;margin:0 0 14px}.austa-listing-success-status{display:inline-block;padding:8px 14px;border-radius:999px;background:#f2f5f3;color:#176244;font-weight:700}.austa-listing-success .austa-preview-actions{justify-content:center;position:static;margin-top:20px}.austa-listing-success .austa-preview-actions button{background:#176244;color:#fff;border-color:#176244}.austa-listing-success .austa-preview-actions button:last-child{background:#fff;color:#176244}';document.head.appendChild(style);}
  s.dialog.replaceChildren();s.dialog.className='austa-listing-preview austa-listing-success';const icon=node('span','✓');icon.className='austa-listing-success-icon';icon.setAttribute('aria-hidden','true');s.dialog.appendChild(icon);
  s.dialog.appendChild(node('h2',listing.status==='active'?'Elanınız aktivdir':listing.status==='rejected'?'Elan dərc edilmədi':'Elan yoxlama üçün gözləmədədir'));const number=listing.listing_number??listing.ad_number??listing.number??listing.id;s.dialog.appendChild(node('p','Elan № '+number));
@@ -144,5 +162,5 @@ function success(token,result){const s=approvals.get(token);if(!s||active!==s||s
  const controls=node('div');controls.className='austa-preview-actions';controls.appendChild(action('Elana bax',()=>{const id=listing.id,source=sourceFor(s.type);close(s);window.AUSTA_LISTING_DETAIL?.open?.(String(id),source);}));
  controls.appendChild(action('Elanlarım',()=>{close(s);openMyListings();}));s.dialog.appendChild(controls);
 }
-window.AUSTA_LISTING_PREVIEW=Object.freeze({review,consume,cancel,failure,success});
+window.AUSTA_LISTING_PREVIEW=Object.freeze({authorize,review,consume,cancel,failure,success});
 })();
