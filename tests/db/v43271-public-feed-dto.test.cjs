@@ -47,7 +47,10 @@ test('public web and mobile detail, seller, favorite and video reads use the can
   assert.match(mobileDetail,/\{isBusinessProfile&&<><Text/);
   assert.doesNotMatch(mobileDetail,/Satıcının digər aktiv elanları|\.eq\('payload->>owner_id',found\.owner_id\)/);
   const favoriteRead=mobile.slice(mobile.indexOf('export async function getFavorites('),mobile.indexOf('export async function getFavoriteKeys('));
-  assert.match(favoriteRead,/readPublicListing\(client,category,String\(row\.listing_id\)\)/);
+  assert.match(favoriteRead,/from\('listing_favorites'\)\.select\('listing_source,listing_id'\)\.eq\('user_id',ownerId\)/);
+  assert.match(favoriteRead,/from\('austa_public_listing_feed'\)\.select\('\*'\)\.eq\('source',source\)\.in\('id',batch\)\.eq\('status','active'\)/);
+  assert.match(favoriteRead,/row\.source!==source\|\|row\.status!=='active'\|\|!batch\.includes\(row.id\)\|\|category\?\.source!==source/);
+  assert.match(favoriteRead,/fresh\.data\.user\?\.id!==ownerId/);
   const videoRead=mobile.slice(mobile.indexOf('export async function listHomeVideos('),mobile.indexOf('export async function listCategory('));
   assert.match(videoRead,/from\('austa_public_listing_feed'\)\.select\('\*'\)\.eq\('source',source\.source\)/);
   assert.doesNotMatch(mobile,/from\(category\.table\)\.select\('\*'\)/);

@@ -30,7 +30,22 @@ async function hydrateCards(rows){
  ...Object.entries({marketplace:['marketplace_listing_media','marketplace-media'],service_provider:['service_provider_media','provider-media'],auto_dealer:['auto_dealer_media','auto-dealer-media']}).map(async([source,[table,bucket]])=>{
   const group=rows.filter(r=>r._source===source);if(!group.length)return;
   try{const r=await sb.from(table).select('listing_id,storage_path,is_cover,sort_order').in('listing_id',group.map(x=>x.id)).eq('media_type','image').order('is_cover',{ascending:false}).order('sort_order',{ascending:true});if(r.error)return;
-   const seen=new Set();await Promise.all((r.data||[]).filter(m=>group.some(x=>x.id===m.listing_id)&&!seen.has(m.listing_id)&&seen.add(m.listing_id)).map(async m=>{const signed=await sb.storage.from(bucket).createSignedUrl(m.storage_path,600);const item=group.find(x=>x.id===m.listing_id);if(item&&signed.data?.signedUrl)item._austaV151Image=signed.data.signedUrl;}));
+   const items=new Map(group.map(item=>[item.id,item])),seen=new Set();
+   const covers=(r.data||[]).filter(m=>items.has(m.listing_id)&&typeof m.storage_path==='string'&&!seen.has(m.listing_id)&&seen.add(m.listing_id));
+   const storage=sb.storage.from(bucket);
+   // Storage still authorizes each exact path; never reuse URLs across sessions.
+   if(typeof storage.createSignedUrls==='function'){
+    const urls=new Map();
+    for(let i=0;i<covers.length;i+=100){
+     const paths=[...new Set(covers.slice(i,i+100).map(m=>m.storage_path))];
+     const signed=await storage.createSignedUrls(paths,600);if(signed.error)throw signed.error;
+     for(const row of signed.data||[])if(paths.includes(row.path)&&!row.error&&row.signedUrl)urls.set(row.path,row.signedUrl);
+    }
+    for(const m of covers){const url=urls.get(m.storage_path);if(url)items.get(m.listing_id)._austaV151Image=url;}
+   }else{
+    // Older adapters: keep concurrency bounded instead of flooding the server.
+    for(let i=0;i<covers.length;i+=4)await Promise.all(covers.slice(i,i+4).map(async m=>{const signed=await storage.createSignedUrl(m.storage_path,600);if(!signed.error&&signed.data?.signedUrl)items.get(m.listing_id)._austaV151Image=signed.data.signedUrl;}));
+   }
   }catch{/* Missing or denied media stays absent. */}
  })]);
 }
@@ -93,11 +108,11 @@ async function resolve(state){
     const companyLabel=labels[info.sector]||(state.listingType==='rent'?'Rent a Car':api.label?.(profile))||'Biznes';
     state.header.innerHTML=`<div class="v447-seller-hero" data-v447-hero hidden><img alt=""><button type="button" data-prev aria-label="Əvvəlki şəkil">‹</button><button type="button" data-next aria-label="Sonrakı şəkil">›</button><output></output></div><div class="v447-seller-identity"><div style="display:flex;align-items:center;gap:16px"><img data-bc-avatar hidden alt="Şirkət loqosu" style="width:80px;height:80px;object-fit:contain;border-radius:12px"><div><h1 id="austaSellerPageTitle">${esc(profile.display_name||companyLabel)}</h1><div class="austa-seller-page-meta"><span>${esc(companyLabel)}</span>${api.isOfficial(profile)===true?'<span class="austa-seller-page-official">Rəsmi</span>':''}<span data-bc-count></span></div></div></div><button type="button" class="v447-call" data-v447-call hidden>Nömrəni göstər</button></div>${info.description?'<p>'+esc(info.description)+'</p>':''}${info.address?'<p>'+esc(info.address)+'</p>':''}${info.working_hours?'<p>İş saatları: '+esc(info.working_hours)+'</p>':''}${info.created_at?'<p>A-USTA-da '+esc(new Date(info.created_at).toLocaleDateString('az-AZ',{month:'2-digit',year:'numeric'}))+' tarixindən</p>':''}`;
     void (async()=>{const sb=window.AUSTA_SUPABASE,r=await sb.rpc('austa_get_public_seller_avatar',{p_seller_profile_id:state.id});if(!r.data?.[0]?.avatar_path)return;const signed=await sb.storage.from('seller-profile-avatars').createSignedUrl(r.data[0].avatar_path,600);if(active(state)&&signed.data?.signedUrl){const img=state.header.querySelector('[data-bc-avatar]');img.src=signed.data.signedUrl;img.hidden=false;}})().catch(()=>{});
-    if(bannerSectors.includes(info.sector)){
+    if(bannerSectors.includes(info.sector))void (async()=>{
       try{const sb=window.AUSTA_SUPABASE,banner=await sb.from('seller_profile_public_banners').select('storage_path').eq('seller_profile_id',state.id).eq('public_consent',true).maybeSingle();
-        if(banner.data?.storage_path){const signed=await sb.storage.from('seller-profile-banners').createSignedUrl(banner.data.storage_path,120);if(active(state)&&signed.data?.signedUrl){const hero=state.header.querySelector('[data-v447-hero]');state.customBanner=true;hero.hidden=false;hero.querySelector('img').src=signed.data.signedUrl;hero.querySelector('img').alt=info.sector==='dealer'?'Avtosalonun banneri':'Biznesin banneri';hero.querySelectorAll('button,output').forEach(el=>el.hidden=true);}}
+        if(banner.data?.storage_path){const signed=await sb.storage.from('seller-profile-banners').createSignedUrl(banner.data.storage_path,120);if(active(state)&&signed.data?.signedUrl){const hero=state.header.querySelector('[data-v447-hero]');state.customBanner=true;hero.hidden=false;hero.querySelector('img').src=signed.data.signedUrl;hero.querySelector('img').alt=info.sector==='dealer'?'Avtosalonun banneri':'Biznesin banneri';hero.querySelectorAll('button,output').forEach(el=>{el.hidden=true;el.onclick=null;});}}
       }catch{/* Existing listing gallery remains available. */}
-    }
+    })();
     if(info.sector==='store'){
       const form=document.createElement('form');form.className='v448-seller-search';
       form.innerHTML='<label>Elanlarda axtarış <input name="search" type="search" maxlength="120" placeholder="Məhsulun / elanın adı"></label><button type="submit">Axtar</button>';
@@ -152,20 +167,41 @@ document.addEventListener('click',event=>{
 function installDealerCategory(){
  const api=window.AUSTA_V153;if(!api?.fetchCategory||api.fetchCategory.__v438)return;
  const original=api.fetchCategory,cache=new Map();
+ let boundClient,subscription,generation=0;
+ const invalidate=()=>{generation++;cache.clear();};
+ window.addEventListener('austa:listings:changed',invalidate);
+ window.addEventListener('austa:real-listing-created',invalidate);
+ function bind(client){
+  if(client===boundClient)return;
+  subscription?.unsubscribe();boundClient=client;invalidate();
+  subscription=client?.auth?.onAuthStateChange?.((event)=>{if(event!=='INITIAL_SESSION'&&event!=='TOKEN_REFRESHED')invalidate();})?.data?.subscription;
+ }
  const fetch=async function(type,page=1,filters={}){
   if(type!=='dealer'&&type!=='parts')return original.apply(this,arguments);
   const normalized=window.AUSTA_CATEGORY_FILTERS?.normalize(type,filters)||{},key=type+'|'+JSON.stringify(Object.entries(normalized).sort());
-  let state=cache.get(key);if(!state||Date.now()-state.at>15000){state={pages:[],cursor:null,more:true,at:Date.now()};cache.set(key,state);}
+  const client=window.AUSTA_SUPABASE;bind(client);const version=generation;
+  let state=cache.get(key);if(!state||Date.now()-state.at>15000){state={pages:[],cursor:null,more:true,at:Date.now(),pending:Promise.resolve()};}
+  cache.delete(key);cache.set(key,state);while(cache.size>8)cache.delete(cache.keys().next().value);
   const target=Math.max(1,Math.trunc(Number(page)||1));
+  // Queue cursor-dependent page reads; concurrent pagination must not duplicate pages.
+  const advance=async()=>{
   while(state.pages.length<target&&state.more){
-   const c=state.cursor,r=await window.AUSTA_SUPABASE.rpc(type==='dealer'?'austa_public_dealer_listing_page':'austa_public_parts_listing_page',{p_category:type,p_after_bucket:c?.sort_bucket??null,p_after_at:c?.sort_at??null,p_after_source:c?.source??null,p_after_id:c?.id??null,p_page_size:40,p_search:null,p_filters:normalized,p_price_field:'price',p_price_bounds:{},p_promotions_only:false});
+   if(version!==generation)throw new Error('Sessiya dəyişdi. Yenidən cəhd edin.');
+   const c=state.cursor,r=await client.rpc(type==='dealer'?'austa_public_dealer_listing_page':'austa_public_parts_listing_page',{p_category:type,p_after_bucket:c?.sort_bucket??null,p_after_at:c?.sort_at??null,p_after_source:c?.source??null,p_after_id:c?.id??null,p_page_size:40,p_search:null,p_filters:normalized,p_price_field:'price',p_price_bounds:{},p_promotions_only:false});
    if(r.error)throw r.error;
    const rows=Array.isArray(r.data)?r.data:[],pageRows=rows.slice(0,40),last=pageRows.at(-1);
    const items=pageRows.map(row=>({...row.payload,id:row.id,status:row.status,published_at:row.published_at,expires_at:row.expires_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,last_boosted_at:row.last_boosted_at,_category:row.category,_source:row.source,__feed_sort_bucket:row.sort_bucket,__feed_sort_at:row.sort_at}));
+   if(version!==generation)throw new Error('Sessiya dəyişdi. Yenidən cəhd edin.');
    await hydrateCards(items);
+   if(version!==generation)throw new Error('Sessiya dəyişdi. Yenidən cəhd edin.');
    state.pages.push(items);state.more=rows.length>40;state.cursor=last||null;state.at=Date.now();
   }
+  };
+  const task=state.pending.then(advance);state.pending=task.catch(()=>{});
+  await task;if(version!==generation)throw new Error('Sessiya dəyişdi. Yenidən cəhd edin.');
   const actual=Math.min(target,Math.max(1,state.pages.length)),items=state.pages[actual-1]||[],more=actual<state.pages.length||state.more;
+  // Long sessions can still paginate; do not retain a large catalogue in memory.
+  if(state.pages.length>12&&cache.get(key)===state)cache.delete(key);
   return {category:type,categoryName:type==='dealer'?'Avtosalon elanları':'Ehtiyat hissələri və aksesuarlar',page:actual,pageSize:40,total:(actual-1)*40+items.length+(more?1:0),totalPages:actual+(more?1:0),items};
  };
  fetch.__v438=true;api.fetchCategory=fetch;

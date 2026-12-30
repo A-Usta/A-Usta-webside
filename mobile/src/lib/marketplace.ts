@@ -99,31 +99,67 @@ export function detailSource(category: CategoryKey): ListingSource { return cate
 type PublicFeedCursor={sort_bucket:number;sort_at:string;source:ListingSource;id:string};
 export type PublicFeedPage={items:Listing[];nextCursor:PublicFeedCursor|null;hasMore:boolean};
 type PublicSellerIdentity={id:string;business_type:string;status:string;verification_status:string;official_status:string};
-const sellerIdentityCache=new Map<string,{value:PublicSellerIdentity|null;expires:number}>();
+// Only the five public business badge fields are cached. Session changes
+// retire both entries and in-flight reads; no listing, phone, VIN or signed URL
+// enters this cache. Weak keys release unused Supabase clients.
+type IdentityEntry={value:PublicSellerIdentity|null;expires:number};
+type IdentityState={cache:Map<string,IdentityEntry>;pending:Map<string,Promise<void>>;generation:number};
+const sellerIdentityCaches=new WeakMap<SupabaseClient,IdentityState>();
+function identityState(client:SupabaseClient):IdentityState{
+  let state=sellerIdentityCaches.get(client);if(state)return state;
+  state={cache:new Map(),pending:new Map(),generation:0};sellerIdentityCaches.set(client,state);
+  const current=state;
+  client.auth?.onAuthStateChange?.(()=>{current.generation++;current.cache.clear();current.pending.clear();});
+  return state;
+}
+function readIdentity(state:IdentityState,id:string):IdentityEntry|undefined{
+  const entry=state.cache.get(id);
+  if(!entry||entry.expires<=Date.now()){state.cache.delete(id);return;}
+  state.cache.delete(id);state.cache.set(id,entry);return entry;
+}
+function rememberIdentity(state:IdentityState,id:string,value:PublicSellerIdentity|null,ttl:number){
+  state.cache.delete(id);state.cache.set(id,{value,expires:Date.now()+ttl});
+  while(state.cache.size>1000)state.cache.delete(state.cache.keys().next().value!);
+}
 async function attachPublicSellerIdentity(client:SupabaseClient,items:Listing[]):Promise<Listing[]>{
+  const state=identityState(client),generation=state.generation;
   const ids=[...new Set(items.map(row=>typeof row.seller_profile_id==='string'?row.seller_profile_id:'').filter(Boolean))];
-  const missing=ids.filter(id=>(sellerIdentityCache.get(id)?.expires||0)<=Date.now());
-  if(missing.length){
-    try{
-      const {data,error}=await client.from('seller_profiles').select('id,business_type,status,verification_status,official_status').in('id',missing);
+  const missing:string[]=[],wait=new Set<Promise<void>>();
+  for(const id of ids){if(readIdentity(state,id))continue;const pending=state.pending.get(id);if(pending)wait.add(pending);else missing.push(id);}
+  for(let i=0;i<missing.length;i+=100){
+    const batch=missing.slice(i,i+100);
+    const request=Promise.resolve().then(async()=>{
+      if(generation!==state.generation)return;
+      const {data,error}=await client.from('seller_profiles').select('id,business_type,status,verification_status,official_status').in('id',batch);
       if(error)throw error;
+      if(generation!==state.generation)return;
       const accepted=new Map<string,PublicSellerIdentity>();
       for(const row of data||[]){
-        if(row.status==='active'&&row.verification_status==='verified'&&['dealer','store','service','usta'].includes(row.business_type))accepted.set(row.id,row as PublicSellerIdentity);
+        if(batch.includes(row.id)&&row.status==='active'&&row.verification_status==='verified'&&['dealer','store','service','usta'].includes(row.business_type))
+          accepted.set(row.id,{id:row.id,business_type:row.business_type,status:row.status,verification_status:row.verification_status,official_status:row.official_status});
       }
-      const expires=Date.now()+30_000;
-      for(const id of missing)sellerIdentityCache.set(id,{value:accepted.get(id)||null,expires});
-      while(sellerIdentityCache.size>1000)sellerIdentityCache.delete(sellerIdentityCache.keys().next().value!);
-    }catch{
-      // Identity labels are supplemental; an RLS/read failure never blocks listings.
-      const expires=Date.now()+5_000;
-      for(const id of missing)sellerIdentityCache.set(id,{value:null,expires});
-    }
+      for(const id of batch)rememberIdentity(state,id,accepted.get(id)||null,30_000);
+    }).catch(()=>{if(generation===state.generation)for(const id of batch)rememberIdentity(state,id,null,5_000);})
+      .finally(()=>{for(const id of batch)if(state.pending.get(id)===request)state.pending.delete(id);});
+    for(const id of batch)state.pending.set(id,request);
+    wait.add(request);
   }
-  return items.map(row=>({...row,_seller_identity:row.seller_profile_id?sellerIdentityCache.get(row.seller_profile_id)?.value||null:null}));
+  await Promise.all(wait);
+  return generation===state.generation?cachedPublicSellerIdentity(items,client):items.map(row=>({...row,_seller_identity:null}));
 }
 export function hydratePublicSellerIdentities(client:SupabaseClient,items:Listing[]):Promise<Listing[]>{return attachPublicSellerIdentity(client,items);}
-function cachedPublicSellerIdentity(items:Listing[]):Listing[]{return items.map(row=>({...row,_seller_identity:row.seller_profile_id?sellerIdentityCache.get(row.seller_profile_id)?.value||null:null}));}
+function cachedPublicSellerIdentity(items:Listing[],client:SupabaseClient):Listing[]{
+  const state=identityState(client);
+  return items.map(row=>({...row,_seller_identity:row.seller_profile_id?readIdentity(state,row.seller_profile_id)?.value||null:null}));
+}
+// Bound independent reads, preserving the order of incoming items.
+async function mapBounded<T,U>(items:T[],limit:number,work:(item:T)=>Promise<U>):Promise<U[]>{
+  const results:U[]=new Array(items.length);let next=0;
+  await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{
+    while(next<items.length){const index=next++;results[index]=await work(items[index]);}
+  }));
+  return results;
+}
 function feedPayload(row:Record<string,any>,category?:CategoryKey):Listing{
   const source=row.source as ListingSource,categoryKey=(category||row.category) as CategoryKey;
   return {...row.payload,id:row.id,status:row.status,published_at:row.published_at,expires_at:row.expires_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,last_boosted_at:row.last_boosted_at,_category:categoryKey,_source:source,__feed_sort_bucket:row.sort_bucket,__feed_sort_at:row.sort_at} as Listing;
@@ -177,7 +213,7 @@ export async function listPublicFeedPage(client:SupabaseClient,category:Category
   const {data,error}=category==='dealer'?await client.rpc('austa_public_dealer_listing_page',rpcArgs):await client.rpc(category==='parts'?'austa_public_parts_listing_page':'austa_public_listing_page',rpcArgs);
   if(error)throw error;
   const raw=Array.isArray(data)?data as Record<string,any>[]:[];
-  const hasMore=raw.length>pageSize,items=cachedPublicSellerIdentity(raw.slice(0,pageSize).map(row=>feedPayload(row,category==='dealer'||category==='parts'?undefined:category||undefined)));
+  const hasMore=raw.length>pageSize,items=cachedPublicSellerIdentity(raw.slice(0,pageSize).map(row=>feedPayload(row,category==='dealer'||category==='parts'?undefined:category||undefined)),client);
   const last=raw.slice(0,pageSize).at(-1);
   return {items,nextCursor:hasMore&&last?{sort_bucket:last.sort_bucket,sort_at:last.sort_at,source:last.source,id:last.id}:null,hasMore};
 }
@@ -326,7 +362,7 @@ export async function attachCardMedia(client:SupabaseClient,category:Category,li
   for(const row of data||[])if(ids.has(row.listing_id)&&validMedia(row)){const group=grouped.get(row.listing_id)||[];group.push(row);grouped.set(row.listing_id,group);}
   const missing=[...ids].filter(id=>!grouped.get(id)?.some(row=>row.media_type==='image'));
   // Only cards lacking a cover need one per-listing fallback; limit server work.
-  await Promise.all(missing.map(async id=>{
+  await mapBounded(missing,4,async id=>{
     const images=await client.from(category.mediaTable).select(MEDIA_SELECT).eq('listing_id',id).eq('media_type','image').order('sort_order',{ascending:true}).order('created_at',{ascending:true}).limit(1);
     if(images.error)throw images.error;
     const fallback=images.data?.[0];
@@ -334,10 +370,12 @@ export async function attachCardMedia(client:SupabaseClient,category:Category,li
     const videos=await client.from(category.mediaTable).select(MEDIA_SELECT).eq('listing_id',id).eq('media_type','video').order('sort_order',{ascending:true}).order('created_at',{ascending:true}).limit(1);
     if(videos.error)throw videos.error;
     const video=videos.data?.[0];if(video&&video.listing_id===id&&validMedia(video))grouped.set(id,[video]);
-  }));
+  });
   const selected=[...grouped.values()].flatMap(rows=>[rows.find(row=>row.media_type==='image')||rows[0]]);
   const media=await signListingMedia(client,category,selected);
-  return listings.map(row=>({...row,_media:media.filter(item=>(item as any).listing_id===row.id),_mediaFetchedAt:Date.now()}));
+  const byListing=new Map<string,Media[]>();
+  for(const item of media){const id=String(item.listing_id),group=byListing.get(id)||[];group.push(item);byListing.set(id,group);}
+  return listings.map(row=>({...row,_media:byListing.get(row.id)||[],_mediaFetchedAt:Date.now()}));
 }
 
 /** Delete a listing and its media using the same owner/path checks as the web lifecycle. */
@@ -452,30 +490,66 @@ export async function readOwnedVehicleVin(client:SupabaseClient,id:string):Promi
 
 /** Public, verified seller profile listings only; respects each category's existing read policy. */
 export async function listSellerProfileListings(client: SupabaseClient, sellerProfileId: string, scope?: CategoryKey): Promise<Listing[]> {
-  const results = await Promise.all(CATEGORIES.filter(category=>!scope||category.key===scope).map(async category => {
+  const results = await mapBounded(CATEGORIES.filter(category=>!scope||category.key===scope),4,async category => {
     const { data, error } = await client.from('austa_public_listing_feed').select('*').eq('category',category.key)
       .eq('payload->>seller_profile_id', sellerProfileId).eq('status','active').order('sort_bucket',{ascending:true})
       .order('sort_at',{ascending:false}).order('source',{ascending:true}).order('id',{ascending:false}).limit(12);
     if (error) return [] as Listing[];
-    return Promise.all((data||[]).filter((row:Record<string,any>)=>row.status==='active'&&row.category===category.key&&row.payload?.seller_profile_id===sellerProfileId).map((row:Record<string,any>)=>attachMedia(client,category,feedPayload(row,category.key))));
-  }));
-  return results.flat().sort((a,b)=>sortListings([a,b])[0]?.id===a.id?-1:1);
+    return (data||[]).filter((row:Record<string,any>)=>row.status==='active'&&row.category===category.key&&row.payload?.seller_profile_id===sellerProfileId).map((row:Record<string,any>)=>feedPayload(row,category.key));
+  });
+  return hydrateCardGroups(client,sortListings(results.flat()));
+}
+
+// Batch visible cards by physical media table, in groups small enough for
+// PostgREST URL limits. Keep original order and never mix identical IDs in
+// separate listing sources; full galleries are still fetched on detail open.
+async function hydrateCardGroups(client:SupabaseClient,items:Listing[]):Promise<Listing[]>{
+  const groups=new Map<ListingSource,Listing[]>();
+  for(const item of items){const rows=groups.get(item._source)||[];rows.push(item);groups.set(item._source,rows);}
+  const hydrated=new Map<string,Listing>();
+  await mapBounded([...groups.values()],2,async rows=>{
+    const category=CATEGORIES.find(c=>c.source===rows[0]._source)!;
+    for(let i=0;i<rows.length;i+=40){
+      for(const item of await attachCardMedia(client,category,rows.slice(i,i+40)))hydrated.set(item._source+':'+item.id,item);
+    }
+  });
+  return items.map(item=>hydrated.get(item._source+':'+item.id)||item);
 }
 
 export async function getFavorites(client: SupabaseClient) {
-  const {data:auth}=await client.auth.getUser();
+  const {data:auth,error:authError}=await client.auth.getUser();
+  if(authError)throw authError;
   if(!auth.user) return {signedOut:true,listings:[] as Listing[]};
-  const {data,error}=await client.from('listing_favorites').select('listing_source,listing_id').eq('user_id',auth.user.id);
+  const ownerId=auth.user.id;
+  const {data,error}=await client.from('listing_favorites').select('listing_source,listing_id').eq('user_id',ownerId);
   if(error) throw error;
-  const items:Listing[]=[];
-  for(const row of data||[]) {
-    const candidates=CATEGORIES.filter(c=>c.source===row.listing_source);
-    for(const category of candidates) {
-      const listing=await readPublicListing(client,category,String(row.listing_id));
-      if(listing) { items.push(await attachMedia(client,category,listing)); break; }
-    }
+  const groups=new Map<ListingSource,Set<string>>();
+  for(const row of data||[]){
+    const source=row.listing_source as ListingSource;
+    if(!Object.hasOwn(FAVORITE_SOURCE,source)||typeof row.listing_id!=='string')continue;
+    const ids=groups.get(source)||new Set<string>();ids.add(row.listing_id);groups.set(source,ids);
   }
-  return {signedOut:false,listings:items};
+  const items=new Map<string,Listing>();
+  await mapBounded([...groups.entries()],4,async ([source,keys])=>{
+    const ids=[...keys];
+    for(let i=0;i<ids.length;i+=40){
+      const batch=ids.slice(i,i+40);
+      const {data:rows,error}=await client.from('austa_public_listing_feed').select('*').eq('source',source).in('id',batch).eq('status','active');
+      if(error)throw error;
+      for(const row of rows||[]){
+        const category=categoryConfig(row.category);
+        if(row.source!==source||row.status!=='active'||!batch.includes(row.id)||category?.source!==source)continue;
+        items.set(source+':'+row.id,feedPayload(row,category.key));
+      }
+    }
+  });
+  const ordered=(data||[]).flatMap(row=>{const item=items.get(row.listing_source+':'+row.listing_id);return item?[item]:[];});
+  const listings=await hydrateCardGroups(client,ordered);
+  // Session could have changed while network requests were in flight.
+  const fresh=await client.auth.getUser();
+  if(fresh.error)throw fresh.error;
+  if(fresh.data.user?.id!==ownerId)return {signedOut:!fresh.data.user,listings:[] as Listing[]};
+  return {signedOut:false,listings};
 }
 
 /** Fetch the authenticated user's compact favorite key set for consistent card hearts. */

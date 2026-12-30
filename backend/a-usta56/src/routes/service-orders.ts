@@ -507,6 +507,38 @@ async function requireProviderEligibility(
   return null;
 }
 
+// Discovery is read-only until every candidate's live profile and KYC check
+// succeeds. The distance-sorted RPC order is preserved; an error in any
+// parallel wave fails closed before a single assignment can be created.
+async function filterEligibleMatches(
+  request: import("fastify").FastifyRequest,
+  reply: import("fastify").FastifyReply,
+  discovered: MatchingProvider[],
+  providerType: ProviderType,
+  serviceType: ProviderServiceType,
+  customerId: string,
+): Promise<MatchingProvider[] | null> {
+  const eligible: MatchingProvider[] = [];
+  for (let offset = 0; offset < discovered.length; offset += 4) {
+    const batch = discovered.slice(offset, offset + 4);
+    const results = await Promise.all(batch.map(provider => inspectProviderEligibility(provider.provider_id)));
+    for (let i = 0; i < batch.length; i++) {
+      const provider = batch[i], result = results[i];
+      if (!result.eligible) {
+        if (result.reason === "database_error") {
+          logDiagnostic(request, "database_or_rpc", result.error);
+          sendServerError(reply, "Provider eligibility could not be verified");
+          return null;
+        }
+        continue;
+      }
+      if (result.role === provider.provider_type && provider.provider_type === providerType &&
+          provider.service_type === serviceType && provider.provider_id !== customerId) eligible.push(provider);
+    }
+  }
+  return eligible;
+}
+
 function sendBadRequest(
   reply: import("fastify").FastifyReply,
   message: string,
@@ -1438,16 +1470,8 @@ if (evidenceFiles === null) {
        */
 
       const discoveredMatches = (providers ?? []) as MatchingProvider[];
-      const eligibleMatches: MatchingProvider[] = [];
-      for (const provider of discoveredMatches) {
-        const eligibleRole = await requireProviderEligibility(request, reply, provider.provider_id, { omitIneligible: true });
-        if (!eligibleRole) {
-          if (reply.sent) return;
-          continue;
-        }
-        if (eligibleRole === provider.provider_type && provider.provider_type === providerType && provider.service_type === requiredServiceType && provider.provider_id !== order.customer_id)
-          eligibleMatches.push(provider);
-      }
+      const eligibleMatches = await filterEligibleMatches(request, reply, discoveredMatches, providerType, requiredServiceType, order.customer_id);
+      if (!eligibleMatches) return;
 
      const matches =
   eligibleMatches.map(
@@ -1740,15 +1764,8 @@ if (evidenceFiles === null) {
       }
 
       const discovered = (discoveredProviders ?? []) as MatchingProvider[];
-      const providers: MatchingProvider[] = [];
-      for (const provider of discovered) {
-        const eligibleRole = await requireProviderEligibility(request, reply, provider.provider_id, { omitIneligible: true });
-        if (!eligibleRole) {
-          if (reply.sent) return;
-          continue;
-        }
-        if (eligibleRole === provider.provider_type && provider.provider_type === expectedProviderType(serviceCategory, serviceMode) && provider.service_type === requiredServiceType && provider.provider_id !== order.customer_id) providers.push(provider);
-      }
+      const providers = await filterEligibleMatches(request, reply, discovered, expectedProviderType(serviceCategory, serviceMode), requiredServiceType, order.customer_id);
+      if (!providers) return;
 
       /*
        * --------------------------------------------------------

@@ -414,3 +414,48 @@ test('every active category keeps every original question reachable in the progr
     assert.equal(questionKeys.filter(visibleQuestion).length,questionKeys.length);
   }
 });
+
+test('favorite reads batch by source and sign card covers without accepting foreign or inactive rows',async()=>{
+  const {getFavorites}=tsModule.exports;
+  const favorites=Array.from({length:40},(_,i)=>({listing_id:'id-'+i,listing_source:'vehicle'}));
+  let feedCalls=0,mediaCalls=0,signCalls=0,authCalls=0;
+  const client={
+    auth:{async getUser(){authCalls++;return {data:{user:{id:'owner'}},error:null};}},
+    from(table){let ids=[],source,status,owner;return {
+      select(){return this},eq(k,v){if(k==='source')source=v;if(k==='status')status=v;if(k==='user_id')owner=v;return this;},in(k,v){ids=v;return this;},order(){return this;},
+      then(resolve){let data;
+        if(table==='listing_favorites'){assert.equal(owner,'owner');data=favorites;}
+        else if(table==='austa_public_listing_feed'){feedCalls++;assert.equal(source,'vehicle');assert.equal(status,'active');assert.equal(ids.length,40);
+          data=ids.map((id,i)=>({id,source:'vehicle',category:i%2?'rent':'cars',status:'active',payload:{}}));
+          data.push({id:'unrelated',source:'vehicle',category:'cars',status:'active',payload:{}},{id:ids[0],source:'marketplace',category:'parts',status:'active',payload:{}},{id:ids[1],source:'vehicle',category:'cars',status:'pending',payload:{}});
+        }else{mediaCalls++;data=ids.map(id=>({id:'media-'+id,listing_id:id,storage_path:'cover/'+id,media_type:'image',is_cover:true}));}
+        return Promise.resolve({data,error:null}).then(resolve);
+      }
+    };},
+    storage:{from(){return {async createSignedUrls(paths){signCalls++;assert.equal(paths.length,40);return {data:paths.map(path=>({path,signedUrl:'https://test.invalid/'+path,error:null}))};}}}}
+  };
+  const result=await getFavorites(client);
+  assert.equal(result.listings.length,40);assert.equal(result.listings[1]._category,'rent');assert.equal(result.listings[0]._media.length,1);
+  assert.deepEqual([feedCalls,mediaCalls,signCalls,authCalls],[1,1,1,2]);
+  console.log('Synthetic MOBILE 40 favorites: >=120 listing/media/sign calls -> 3');
+  client.auth.getUser=async()=>({data:{user:{id:++authCalls%2?'owner':'other'}},error:null});
+  const changed=await getFavorites(client);assert.equal(changed.listings.length,0);
+});
+
+test('public business identity cache coalesces requests and never keeps private fields or old session results',async()=>{
+  const {hydratePublicSellerIdentities}=tsModule.exports;
+  let calls=0,callback;const row={id:'x',seller_profile_id:'business',_source:'vehicle',_category:'cars'};
+  const client={auth:{onAuthStateChange(cb){callback=cb;}},from(){return {select(){return this;},async in(){calls++;await new Promise(resolve=>setImmediate(resolve));return {data:[{id:'business',business_type:'dealer',status:'active',verification_status:'verified',official_status:'approved',phone:'PRIVATE'}],error:null};}}}};
+  for(const [index,count] of [100,500,1000,10000].entries()){
+    if(index)callback('SIGNED_OUT');
+    const results=await Promise.all(Array.from({length:count},()=>hydratePublicSellerIdentities(client,[row])));
+    assert.equal(calls,index+1);assert.equal(results[0][0]._seller_identity.phone,undefined);
+    assert.equal(results[count-1][0]._seller_identity.business_type,'dealer');
+  }
+  callback('SIGNED_OUT');
+  const pending=hydratePublicSellerIdentities(client,[row]);callback('SIGNED_IN');
+  const stale=await pending;assert.equal(stale[0]._seller_identity,null);
+  const next=await hydratePublicSellerIdentities(client,[row]);assert.equal(next[0]._seller_identity.business_type,'dealer');
+  assert.equal(calls,5);
+  console.log('Synthetic MOBILE 100/500/1,000/10,000 simultaneous in-process badge requests -> 1 DB call per stage (not live users)');
+});
