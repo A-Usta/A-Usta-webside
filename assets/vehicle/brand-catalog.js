@@ -71,6 +71,9 @@ function mount(){
 }
 window.AUSTA_V169D=Object.freeze({mount,invalidate,refresh:()=>load(true),setHomeVisible(){if(!root)mount();if(root){root.hidden=false;load();}}});
 window.addEventListener('austa:listings:changed',invalidate);
+window.addEventListener('austa:real-listing-created',invalidate);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&root&&!root.hidden)load(true);});
+window.setInterval?.(()=>{if(root&&!root.hidden&&document.visibilityState==='visible')load();},60000);
 window.addEventListener('focus',()=>{if(root&&!root.hidden)load(true);});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();

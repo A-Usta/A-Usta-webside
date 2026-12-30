@@ -197,6 +197,8 @@ const v427AccountCategoryEdits=Object.freeze([[" if(!header.querySelector('.v351
 const normalizeAccountAssetBeforeV4241=exports.normalizeAsset;
 exports.normalizeAsset=(name,source)=>{
  if(name==='personal-account.js'){
+  // V4.60: exact reviewed owner-scoped statistics and avatar controller.
+  if(createHash('sha256').update(source).digest('hex')==='827f4277f4a2dd9bbaeaebb3481a492a4513f0ad704cafda156c45aaaa81b02b')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';
 
   // V4.55: exact reviewed Account controller including complete owner listing counts.
   if(createHash('sha256').update(source).digest('hex')==='561f8129256b9ae56bf06f14a5662617bbef830b3556c868bd1c738f7503f250')return 'AUSTA_ACCOUNT_ASSET:personal-account.js';

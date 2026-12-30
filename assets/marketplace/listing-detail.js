@@ -81,16 +81,11 @@ async function actor(c){
 async function read(c){
  await actor(c);
  let data=null,error=null;
- // Service providers have a dedicated consent-aware projection. It returns an
- // owner's full row under auth.uid() and a redacted public row to everyone else.
- if(c.source==='service_provider'){
-  const result=await c.client.from('public_service_provider_listings').select('*').eq('id',c.id).maybeSingle();check(c);
-  data=result.data;error=result.error;
- }else if(c.user){
-  const vehicleOwnerColumns='id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,deposit,region,district,address,latitude,longitude,description,phone,has_video,created_at,updated_at,published_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details,currency,expires_at';
-  const owned=await c.client.from(c.config.table).select(c.source==='vehicle'?vehicleOwnerColumns:'*').eq('id',c.id).eq('owner_id',c.user.id).maybeSingle();check(c);
-  if(owned.error)throw new Error('Unavailable');
-  data=owned.data;
+ // All private rows are explicitly owner-scoped. Public detail always uses the redacted public projection.
+ if(c.user){
+  const ownerColumns={vehicle: 'id,owner_id,listing_type,status,brand,model,year,mileage,body_type,fuel_type,transmission,engine,color,price,daily_price,currency,deposit,region,district,address,description,phone,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,engine_volume,horsepower,drivetrain,vehicle_condition,seats,damage_condition,market,barter_available,credit_available,seller_profile_id,vin_public,rental_type,contact_name,details', marketplace: 'id,owner_id,category,status,title,description,details,price,currency,brand,model,year,condition,region,district,address,phone,latitude,longitude,has_video,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id', service_provider: 'id,owner_id,provider_type,status,title,name,phone,message_contact,specialty,services,about,details,experience,working_hours,region,district,address,latitude,longitude,rating,reviews_count,created_at,updated_at,published_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id', auto_dealer: 'id,owner_id,status,dealer_name,contact_name,phone,message_contact,region,district,address,working_hours,brands,vehicle_condition,credit_available,leasing_available,barter_available,delivery_available,about,details,latitude,longitude,created_at,updated_at,published_at,expires_at,promotion_type,promotion_started_at,promotion_until,last_boosted_at,seller_profile_id'};
+  const owned=await c.client.from(c.config.table).select(ownerColumns[c.source]).eq('id',c.id).eq('owner_id',c.user.id).maybeSingle();check(c);
+  if(owned.data?.owner_id===c.user.id)data=owned.data;
   if(data&&c.source==='vehicle'){
    const privateVin=await c.client.rpc('austa_get_owned_vehicle_listing_vin',{p_listing_id:c.id});check(c);
    if(privateVin.error)throw new Error('Unavailable');
@@ -107,6 +102,12 @@ async function read(c){
  }
  check(c);
  if(error||!data||String(data.id)!==c.id)return null;
+ // The owner provider projection cannot read expires_at in TEST.
+ if(c.source==='service_provider'&&data.owner_id===c.user?.id&&!data.expires_at&&['active','expired'].includes(data.status)){
+  const published=Date.parse(data.published_at||data.created_at);
+  if(Number.isFinite(published))data={...data,expires_at:new Date(published+30*86400000).toISOString()};
+ }
+ if(data.status==='active'&&data.expires_at&&Date.parse(data.expires_at)<=Date.now())data={...data,status:'expired'};
  const baseType=c.config.field?c.config.types[data[c.config.field]]:'dealer';
  const subtype=baseType==='service'&&['leasing','insurance','sober_driver'].includes(data.details?.service_category)?data.details.service_category:null;
  const type=subtype||baseType;
@@ -160,17 +161,21 @@ async function open(id,source='vehicle',expected){
    item._reviewReason=review.error?'İmtina səbəbi hazırda əlçatan deyil.':(review.data||[]).find(r=>r.source===c.config.table&&String(r.listing_id)===c.id)?.reason;
   }
   c.item=item;await hooks.render(item,c);check(c);
-  if(c.owner&&['pending','rejected','active'].includes(item.status)){
+  if(c.owner&&['pending','rejected','expired'].includes(item.status)){
    const side=c.page?.querySelector('.austa-final-side-card')||c.page;
    const notice=document.createElement('div');notice.setAttribute('role','status');
-   notice.style.cssText='padding:12px 16px;border-radius:8px;margin:0 0 12px;font-weight:600;white-space:pre-wrap;background:'+(item.status==='pending'?'#fff2cc;color:#765400':item.status==='active'?'#e3f5e9;color:#176244':'#fce4e4;color:#9b2020');
-   notice.textContent=item.status==='active'?'Elan aktivdir.':item.status==='pending'?'Elan yoxlama üçün gözləmədədir. Təsdiqdən əvvəl ictimai elanda görünməyəcək.':'Elan A-USTA qaydalarına uyğun deyil. '+(item._reviewReason||'İmtina səbəbi hazırda əlçatan deyil.');
+   notice.style.cssText='padding:12px 16px;border-radius:8px;margin:0 0 12px;font-weight:600;white-space:pre-wrap;background:'+(item.status==='pending'?'#fff2cc;color:#765400':item.status==='expired'?'#edf0f2;color:#475569':'#fce4e4;color:#9b2020');
+   notice.textContent=item.status==='expired'?'Elanın müddəti bitib.':item.status==='pending'?'Elan yoxlama üçün gözləmədədir. Təsdiqdən əvvəl ictimai elanda görünməyəcək.':'Elan A-USTA qaydalarına uyğun deyil. '+(item._reviewReason||'İmtina səbəbi hazırda əlçatan deyil.');
    side?.prepend(notice);
    if(item.status==='pending'){
     const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Yoxlama statusunu yenilə';
     refresh.style.cssText='display:block;margin-top:8px;text-decoration:underline';
     refresh.addEventListener('click',()=>{if(current(c))void open(c.id,c.source,c.expected);});
     notice.appendChild(refresh);
+    // While this exact owner detail is open, check for a server decision.
+    // Do not refresh unrelated listings or retain a timer after navigation.
+    const refreshWhenDecided=async()=>{if(!current(c))return;try{const row=await read(c);if(!current(c))return;if(!row||row.status!=='pending'){window.AUSTA_V169D?.invalidate?.();void open(c.id,c.source,c.expected);return;}}catch{}if(current(c))window.setTimeout?.(refreshWhenDecided,20000);};
+    window.setTimeout?.(refreshWhenDecided,20000);
    }
   }
   return true;

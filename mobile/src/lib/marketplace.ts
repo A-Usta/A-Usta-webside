@@ -421,8 +421,13 @@ export async function getListing(client: SupabaseClient, category: Category, id:
   if(auth.user&&(!listing||listing.owner_id===auth.user.id)){
     const owned:any=await client.from(SOURCE_TABLE[category.source]).select(OWNER_LISTING_SELECT[category.source] as any).eq('id',id).eq('owner_id',auth.user.id).maybeSingle();
     if(owned.error)throw owned.error;
-    if(owned.data){
-      listing={...owned.data,_category:category.key,_source:category.source} as Listing;
+    if(owned.data?.owner_id===auth.user.id){
+      const row=owned.data;
+      // Use the authoritative public expiry when present, otherwise match the provider lifecycle.
+      const published=Date.parse(row.published_at||row.created_at);
+      const expires_at=row.expires_at||(category.source==='service_provider'&&['active','expired'].includes(row.status)
+        ? listing?.expires_at||(Number.isFinite(published)?new Date(published+30*86400000).toISOString():null):null);
+      listing={...row,expires_at,status:row.status==='active'&&expires_at&&Date.parse(expires_at)<=Date.now()?'expired':row.status,_category:category.key,_source:category.source} as Listing;
       if(category.source==='vehicle'){
         const vin=await readOwnedVehicleVin(client,id);
         listing.vin=vin;

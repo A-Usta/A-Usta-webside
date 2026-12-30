@@ -55,3 +55,8 @@ test('branded email includes public number, title, exact reason and escaped HTML
  const mail=reviewEmail({source:'vehicle_listings',listing_id:'1234',status:'rejected',listing_title:'BMW <script>',public_number:1001,reason:'Şəkil <img> uyğun deyil.'},'https://a-usta.az');
  assert.match(mail.subject,/1001/);assert.match(mail.html,/BMW &lt;script&gt;/);assert.match(mail.html,/Şəkil &lt;img&gt;/);assert.doesNotMatch(mail.html,/<script>|<img>/);
 });
+
+test('pending email is not an approval or rejection and points to owner detail',()=>{
+ const mail=reviewEmail({source:'vehicle_listings',listing_id:'1234',status:'pending',listing_title:'BMW'},'https://a-usta.az');
+ assert.match(mail.subject,/yoxlamaya göndərildi/);assert.match(mail.text,/Təsdiq edilənədək/);assert.match(mail.text,/listing=1234&source=vehicle&austa_detail=1/);assert.doesNotMatch(mail.html,/İmtina səbəbi/);
+});

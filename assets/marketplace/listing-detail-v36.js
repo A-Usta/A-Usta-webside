@@ -775,6 +775,7 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
       };
       state.homeLinkHandler=event=>{
         if(event.target.closest?.('.austa-header-logo'))navigateHome(event,'home');
+        else if(event.target.closest?.('.v351-category-nav button,#headerAccountLink,#austaHeaderAddListing,#austaHeaderCart,#austaHeaderMessages,#austaHeaderNotifications,#austaHeaderHelp,.austa-header-search'))window.AUSTA_LISTING_DETAIL?.close?.();
       };
       header.addEventListener('click',state.homeLinkHandler,true);
       const nav=document.createElement('nav');

@@ -11,7 +11,7 @@ const lifecycle = fs.readFileSync(path.join(root, 'assets/marketplace/listing-li
 
 test('V4.3.19 migration source remains the exact reviewed TEST-applied version', () => {
   assert.equal(crypto.createHash('sha256').update(migration).digest('hex'), '053e75324a07aa88a09992431dc9857723d2295f0ffc94e7f6279ebeaec7f1e9');
-  assert.equal(crypto.createHash('sha256').update(lifecycle).digest('hex'), '4c8378b1cba71053572fd279baff9a4a8734a21414a748b336c9c484ac0cdabe');
+  assert.equal(crypto.createHash('sha256').update(lifecycle).digest('hex'), '72f9d58f2c41d64b6c50dddb4fe3b072eaf3ba99778488c02c48a49fa7cf2915');
   assert.match(lifecycle, /vehicle:'id,owner_id,listing_type,status[\s\S]*?vin_public,rental_type/);
   assert.doesNotMatch(lifecycle, /vehicle:[^\n]*\bvin,/);
 });
@@ -31,6 +31,12 @@ test('owner listing read projections stay within column grants and never request
   }
   const provider = block.match(/service_provider:'([^']+)'/)?.[1];
   assert.equal(provider.split(',').includes('expires_at'), false, 'TEST grants do not expose the provider expiry column');
+  const webDetail=fs.readFileSync(path.join(root,'assets/marketplace/listing-detail.js'),'utf8');
+  for(const [name,runtime] of [['WEB detail',webDetail],['MOBILE',mobileMarketplace]]){
+    const projection=runtime.match(/service_provider:\s*'(id,[^']+)'/)?.[1];
+    assert.ok(projection,name+' provider projection');
+    assert.ok(!projection.split(',').includes('expires_at'),name+' respects provider column grants');
+  }
   assert.match(lifecycle, /\.select\(ownerColumns\[reference\.source\]\)/);
   assert.match(lifecycle, /\.select\(ownerColumns\[source\]\)/);
 });

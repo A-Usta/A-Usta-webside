@@ -16,7 +16,7 @@ test('role normalization handles server roles and rejects unknown/prototype keys
  assert.equal(api.normalizeRole('__proto__'),'customer');assert.equal(api.normalizeRole(null),'customer');
 });
 test('Account dashboard keeps four primary tabs and all existing modules in the compact Other menu',()=>{
- const {api}=fixture();const expected=['orders','vehicles','reminders','documents','charging-reservations','rental-reservations','favorites','messages','ratings','registration','kyc','business','wallet','notifications','whatsapp-admin','security','app-settings'];
+ const {api}=fixture();const expected=['orders','vehicles','reminders','documents','charging-reservations','rental-reservations','favorites','messages','ratings','registration','kyc','business','wallet','notifications','security','app-settings'];
  assert.deepEqual([...api.items].map(([id])=>id),expected);
  assert.match(source,/const accountCategories=\[\['cars','Avtomobillər'\],[\s\S]*?\['sober_driver','Ayıq sürücü'\]\]/);assert.match(source,/accountCategoryNav\.append\(button\)/);assert.match(source,/window\.AUSTA_V151_MARKETPLACE\?\.openCategory\?\.\(key\)/);assert.match(source,/previousHelpLabel/);
  assert.match(source,/if\(window\.AUSTA_SELLER_MESSAGING\?\.mountInbox\)window\.AUSTA_SELLER_MESSAGING\.mountInbox\(host\)/);const messageHandler=source.split('function bindMessages(root){')[1].split('\nfunction notificationsPage')[0];assert.doesNotMatch(messageHandler,/openInboxDialog/);

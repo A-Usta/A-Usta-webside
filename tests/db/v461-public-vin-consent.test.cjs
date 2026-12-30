@@ -39,12 +39,12 @@ test('existing VINs remain private by default and explicit consent is owner writ
   assert.match(webDetail,/austa_get_owned_vehicle_listing_vin/);
   assert.match(webDetail,/if\(data&&c\.source==='vehicle'\)\{[\s\S]*?austa_get_owned_vehicle_listing_vin/);
   assert.match(webVin,/<a href="https:\/\/www\.google\.com\/search\?q=\$\{encodeURIComponent\(vin\)\}" target="_blank" rel="noopener noreferrer" aria-label="VIN üzrə Google-da axtar"/);
-  assert.match(marketplace,/if\(auth\.user&&\(!listing\|\|listing\.owner_id===auth\.user\.id\)\)\{[\s\S]*?\.eq\('owner_id',auth\.user\.id\)\.maybeSingle\(\);[\s\S]*?if\(owned\.data\)\{[\s\S]*?if\(category\.source==='vehicle'\)\{\s*const vin=await readOwnedVehicleVin\(client,id\);\s*listing\.vin=vin;/);
+  assert.match(marketplace,/if\(auth\.user&&\(!listing\|\|listing\.owner_id===auth\.user\.id\)\)\{[\s\S]*?\.eq\('owner_id',auth\.user\.id\)\.maybeSingle\(\);[\s\S]*?if\(owned\.data\?\.owner_id===auth\.user\.id\)\{[\s\S]*?if\(category\.source==='vehicle'\)\{\s*const vin=await readOwnedVehicleVin\(client,id\);\s*listing\.vin=vin;/);
   assert.match(marketplace,/onVerifiedActor\?\.\(auth\.user\?\.id\|\|''\)/);
   assert.match(mobile,/getListing\(sb,category,String\(id\),preview=>[\s\S]*?verifiedId=>\{actorId=verifiedId;\}\)/);
   assert.doesNotMatch(mobile,/readOwnedVehicleVin\(sb,found\.id\)/,'the already verified owner-only VIN is not re-fetched by the screen');
-  assert.match(webDetail,/vehicleOwnerColumns='id,owner_id,listing_type,status[\s\S]*vin_public,rental_type/);
-  assert.doesNotMatch(webDetail,/vehicleOwnerColumns=[^\n]*\bvin,/);
+  assert.match(webDetail,/const ownerColumns=\{vehicle: 'id,owner_id,listing_type,status[^']*vin_public,rental_type/);
+  assert.doesNotMatch(webDetail,/vehicle: '[^']*\bvin,/);
   assert.match(mobile,/VIN kodunu elanda paylaş/);
   assert.match(mobile,/vin_public:category\.key==='cars'/);
 });

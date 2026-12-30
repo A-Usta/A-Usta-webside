@@ -13,7 +13,7 @@ test('V4.8 footer exposes only truthful App Store/Google Play placeholders and n
  const contact=read('assets/homepage/company-contact.js');
  assert.match(config,/name:'App Store'/);assert.match(config,/name:'Google Play'/);assert.doesNotMatch(config,/AppGallery/);
  assert.match(config,/published:false,url:''/);assert.doesNotMatch(home,/Planlaşdırılır|hələ yayımlanmayıb/);
- assert.doesNotMatch(contact,/aktivləşdirmə gözləyir/);assert.match(contact,/links\.append\(wa,email\)/);
+ assert.doesNotMatch(contact,/aktivləşdirmə gözləyir/);assert.match(contact,/links\.append\(wa,email,webmail\)/);assert.match(contact,/email.href=config.company.emailHref/);assert.match(contact,/https:\/\/mail\.google\.com\/mail\/\?view=cm&fs=1&to='\+encodeURIComponent\(config.company.email\)/);assert.match(contact,/webmail.rel='noopener noreferrer'/);
 });
 
 test('V4.8 social destinations stay centralized and reject non-official profiles',()=>{
