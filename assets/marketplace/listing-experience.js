@@ -4,7 +4,7 @@
 'use strict';
 if(window.AUSTA_LISTING_EXPERIENCE)return;
 const categoryLabels={cars:'Avtomobillər',dealer:'Avtosalon',service:'Avtoservislər',rent:'Rent a Car',parts:'Ehtiyat hissələri',accessories:'Aksesuarlar',moto:'Moto',special:'Xüsusi texnika',bus:'Avtobuslar',water:'Su nəqliyyatı',caravan:'Karavan',trailer:'Qoşqular',plate:'Avtomobil nömrələri',usta:'Ustalar',leasing:'Lizinq',insurance:'Sığorta',sober_driver:'Ayıq sürücü'};
-const titles={basic:'Əsas məlumatlar',technical:'Kateqoriyaya uyğun xüsusiyyətlər',price:'Qiymət və satış şərtləri',media:'Şəkillər və video',contact:'Əlaqə məlumatları',description:'Elanın təsviri',publication:'Elanın yerləşdirilməsi'};
+const titles={basic:'Əsas məlumatlar',technical:'Kateqoriyaya uyğun xüsusiyyətlər',description:'Elanın təsviri',price:'Qiymət və satış şərtləri',contact:'Əlaqə məlumatları',media:'Şəkillər və video',publication:'Elanın yerləşdirilməsi'};
 const sectionTitles={basic:'Əsas məlumatlar',technical:'Texniki xüsusiyyətlər',price:'Qiymət və satış şərtləri',media:'Şəkillər və video',contact:'Əlaqə və yerləşmə',description:'Elanın təsviri'};
 const basic=new Set(['brand','model','year','part_name','accessory_name','service_name','company_name','tax_id','legal_name','website','dealer_name','plate_number','special_type','water_type','trailer_type','moto_type','caravan_type']);
 const pricing=new Set(['price','daily_price','deposit','currency','barter_available','credit_available','has_credit','sale_rent','rental_type']);
@@ -127,7 +127,7 @@ function decoratePreview(s){
   if(card.dataset.v354Controls)return;card.dataset.v354Controls='true';const isImage=index<imageFiles.length,mediaIndex=isImage?index:index-imageFiles.length,file=isImage?imageFiles[mediaIndex]:videoFiles[mediaIndex];
   const caption=node('span',file?.name|| (isImage?'Şəkil':'Video'),'v354-media-file-name');card.append(caption);
   const controls=node('div');controls.className='v354-media-actions';
-  const remove=button('Sil',()=>{const input=isImage?images:videos,list=[...(input.files||[])];list.splice(mediaIndex,1);s.setFiles(input,list);},'v354-media-action');controls.append(remove);
+  const remove=button('×',()=>{const input=isImage?images:videos,list=[...(input.files||[])];list.splice(mediaIndex,1);s.setFiles(input,list);},'v354-media-remove');remove.setAttribute('aria-label','Sil');remove.title=isImage?'Şəkli sil':'Videonu sil';card.append(remove);
   if(isImage){const primary=button(mediaIndex===0?'Əsas şəkil':'Əsas et',()=>{const list=[...(images.files||[])];const [fileToMove]=list.splice(mediaIndex,1);list.unshift(fileToMove);s.setFiles(images,list);},'v354-media-action');primary.disabled=mediaIndex===0;controls.append(primary);
    for(const [delta,labelText] of [[-1,'←'],[1,'→']]){const target=mediaIndex+delta,move=button(labelText,()=>{const list=[...(images.files||[])];[list[mediaIndex],list[target]]=[list[target],list[mediaIndex]];s.setFiles(images,list);},'v354-media-action');move.setAttribute('aria-label',delta<0?'Şəkli əvvəl çək':'Şəkli sonraya çək');move.disabled=target<0||target>=imageFiles.length;controls.append(move);}}
   card.append(controls);
@@ -217,7 +217,7 @@ function decorate(s){
 // and order change, so previous answers, category options and edit hydration survive.
 function orderedQuestions(s){
  const rows=[...s.fields.children].filter(q=>q.dataset.v354Group&&!q.hasAttribute('data-v354-section-title'));
- const order={basic:0,technical:1,media:2,description:3,price:4,contact:5};
+ const order={basic:0,technical:1,description:2,price:3,contact:4,media:5};
  return rows.sort((a,b)=>(order[a.dataset.v354Group]??6)-(order[b.dataset.v354Group]??6));
 }
 function arrangeQuestions(s){

@@ -2,7 +2,11 @@ const {test,before,after}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
 const {randomUUID,createHash}=require('node:crypto');
-const {PGlite}=require(process.env.P12A_PGLITE_MODULE||'@electric-sql/pglite');
+let PGlite;
+// Pure source mutation children exercise the exact same runtime assertions
+// without allocating a second PostgreSQL WASM VM. SQL mutation children still
+// bootstrap the full database and execute the original SQL contracts.
+const staticMutationChild=process.env.P2A_CHILD==='1'&&process.env.P2A_STATIC_CHILD==='1';
 const root=path.resolve(__dirname,'../..');
 const fixture=fs.readFileSync(path.join(__dirname,'fixtures/pre-p12a-contract.sql'),'utf8');
 const migrationPath=path.join(root,'supabase/migrations/20261101000000_p12a_seller_eligibility_guard.sql');
@@ -46,6 +50,8 @@ async function rejected(operation,code){
 }
 async function scenario(operation){await db.exec('BEGIN');try{await operation();}finally{await db.exec('ROLLBACK');await reset();}}
 before(async()=>{
+ if(staticMutationChild)return;
+ ({PGlite}=require(process.env.P12A_PGLITE_MODULE||'@electric-sql/pglite'));
  db=new PGlite();await db.exec(fixture);
  // The supplied invoker guard cannot read the deliberately restricted owner column.
  await db.exec('BEGIN');const id=await seller(groups[0]);await user();
@@ -245,7 +251,7 @@ if(!process.env.P2A_CHILD){
    "process.on('beforeExit',()=>assert.ok(hits>0,'mutation was not exercised'));",
    'require('+JSON.stringify(__filename)+');'
   ].join('\n');
-  const env={...process.env,P2A_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
+  const env={...process.env,P2A_CHILD:'1',P2A_STATIC_CHILD:name==='protected backend production path'?'1':'0'};delete env.NODE_TEST_CONTEXT;
   const run=cp.spawnSync(process.execPath,['--test-reporter=tap','--test-name-pattern='+pattern,'-e',bootstrap],{cwd:root,env,encoding:'utf8',maxBuffer:2e6});
   assert.equal(run.signal,null);assert.notEqual(run.status,0,'mutant escaped '+name);
   assert.match(run.stdout,/not ok /);assert.match(run.stdout,/AssertionError/);
@@ -310,7 +316,7 @@ for(const candidate of [
  cp.execFileSync=function(cmd,args,opts){if(cmd==='git'&&args[0]==='diff'&&args.includes('backend')){if(args.includes('--name-only'))return ${JSON.stringify(candidate+'\n')};if(!args.includes(':(exclude)'+${JSON.stringify(candidate)}))return 'unauthorized tracked diff';}return old.apply(this,arguments);};
  ${protectedBytes?`fs.readFileSync=function(file){const data=read.apply(this,arguments);if(path.resolve(String(file))!==${JSON.stringify(path.join(root,candidate))})return data;const changed=String(data)+'\\n/* unauthorized */\\n';return typeof data==='string'?changed:Buffer.from(changed);};`:''}
  require(${JSON.stringify(path.join(root,'tests/listing-validation.test.cjs'))});require(${JSON.stringify(path.join(root,'tests/listing-metadata-partial.test.cjs'))});require(${JSON.stringify(path.join(root,'tests/db/seller-eligibility.test.cjs'))});`;
- const env={...process.env,P2A_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
+ const env={...process.env,P2A_CHILD:'1',P2A_STATIC_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
  const run=cp.spawnSync(process.execPath,['--test-reporter=tap','--test-name-pattern=protected runtime assets|protected scripts and modules|migration is functions-only','-e',bootstrap],{cwd:root,env,encoding:'utf8',maxBuffer:2e6});
  if(approved.includes(candidate)){assert.equal(run.status,0,run.stdout+run.stderr);assert.match(run.stdout,/# pass 3/);}else{assert.notEqual(run.status,0);assert.match(run.stdout,/AssertionError/);}
  assert.doesNotMatch(run.stdout+run.stderr,/SyntaxError|Cannot find (?:module|package)/);
@@ -320,7 +326,7 @@ for(const candidate of ['backend/a-usta56/src/config/server.ts','backend/a-usta5
  fs.readFileSync=function(file){const data=read.apply(this,arguments);if(path.resolve(String(file))!==${JSON.stringify(path.join(root,candidate))})return data;hits++;const changed=String(data)+'\\n/* unreviewed change */\\n';return typeof data==='string'?changed:Buffer.from(changed);};
  process.on('beforeExit',()=>require('node:assert/strict').ok(hits>0,'mutation not exercised'));
  require(${JSON.stringify(path.join(root,'tests/listing-validation.test.cjs'))});require(${JSON.stringify(path.join(root,'tests/listing-metadata-partial.test.cjs'))});require(${JSON.stringify(path.join(root,'tests/db/seller-eligibility.test.cjs'))});`;
- const env={...process.env,P2A_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
+ const env={...process.env,P2A_CHILD:'1',P2A_STATIC_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
  const run=cp.spawnSync(process.execPath,['--test-reporter=tap','--test-name-pattern=protected runtime assets|protected scripts and modules|migration is functions-only','-e',bootstrap],{cwd:root,env,encoding:'utf8',maxBuffer:2e6});
  assert.notEqual(run.status,0);assert.match(run.stdout,/# fail 3/);assert.match(run.stdout,/AssertionError/);assert.doesNotMatch(run.stdout+run.stderr,/SyntaxError|Cannot find (?:module|package)|mutation not exercised/);
 });
@@ -329,7 +335,7 @@ if(!process.env.P2A_CHILD)for(const target of ['backend/a-usta56/src/config/priv
   const bootstrap=`const fs=require('node:fs'),path=require('node:path'),read=fs.readFileSync;
   fs.readFileSync=function(file,...args){const value=read.call(this,file,...args);if(path.resolve(String(file))===path.resolve(${JSON.stringify(target)})){return typeof value==='string'?value+'\\n/* unauthorized */':Buffer.concat([value,Buffer.from('\\n/* unauthorized */')]);}return value;};
   require('./tests/listing-validation.test.cjs');require('./tests/listing-metadata-partial.test.cjs');require('./tests/db/seller-eligibility.test.cjs');`;
-  const env={...process.env,P2A_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
+  const env={...process.env,P2A_CHILD:'1',P2A_STATIC_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
   const run=cp.spawnSync(process.execPath,['--test-reporter=tap','--test-name-pattern=protected runtime assets|protected scripts and modules|migration is functions-only','-e',bootstrap],{cwd:root,env,encoding:'utf8',maxBuffer:2e6});
   assert.equal(run.signal,null,run.stderr);assert.notEqual(run.status,0);assert.match(run.stdout,/# fail 3/,run.stdout+run.stderr);assert.match(run.stdout,/exact server-key compatibility correction/);assert.doesNotMatch(run.stdout+run.stderr,/Cannot find (?:module|package)|SyntaxError/);
 });

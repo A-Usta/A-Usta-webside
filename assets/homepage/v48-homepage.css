@@ -186,3 +186,9 @@ body:not(.austa-account-page) #austaMainHeader[data-v351],body:not(.austa-accoun
 /* V4.56: retain compact video previews and remove excess whitespace before listings. */
 #home .austa-v22-video-wrap{margin-bottom:8px!important;padding-bottom:8px!important}
 #home #austaV151Marketplace{margin-top:8px!important;padding-top:10px!important}
+
+/* V4.58: prevent page-level side-to-side movement; retain the video strip itself. */
+html,body{max-width:100%;overflow-x:clip!important}
+#home{max-width:100%;min-width:0;overflow-x:clip!important}
+#austaV22VideoGrid{max-width:100%;min-width:0;scrollbar-width:none}
+#austaV22VideoGrid::-webkit-scrollbar{display:none}
