@@ -1,7 +1,12 @@
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0' && pip install --no-cache-dir -r requirements.txt
+# Resolve the CPU wheel from the same exact manifest pin used by pip below.
+RUN test "$(grep -c '^torch==' requirements.txt)" -eq 1 \
+    && torch_spec="$(grep '^torch==' requirements.txt)" \
+    && pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "$torch_spec" \
+    && pip install --no-cache-dir -r requirements.txt \
+    && pip check
 # Fetch the pinned official weights during build only; runtime loads safetensors.
 COPY prepare_model.py .
 RUN python prepare_model.py

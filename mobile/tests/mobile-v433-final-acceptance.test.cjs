@@ -68,7 +68,7 @@ test('video discovery pages beyond inactive recent uploads and returns freshly s
   assert.match(marketplace, /from\('austa_public_listing_feed'\)/);
   assert.match(marketplace, /eq\('source',source\.source\)/);
   assert.match(read('src/components/VideoFeedScreen.tsx'), /stopAfterFirstFrame\?\(\)=>player\.pause\(\)/);
-  assert.match(read('src/components/VideoFeedScreen.tsx'), /active=\{viewerOpen&&index===selectedIndex&&muteReady\}/);
+  assert.match(read('src/components/VideoFeedScreen.tsx'), /active=\{viewerOpen&&focused&&index===selectedIndex&&muteReady\}/);
   assert.match(screen, /function VideoPoster\(\{url,style\}:\{url\?:string/);
   assert.match(marketplace, /createSignedUrl\(item\.poster_path,3600\)/);
   assert.doesNotMatch(screen, /generateThumbnailsAsync\(\[0\.2\]/);
@@ -88,7 +88,7 @@ test('seller detail, seller question, video engagement and requested visual cont
   assert.match(screen, /mediaBottomBadges:\{position:'absolute',left:7,bottom:7/);
   assert.match(screen, /cardFoot:.*promotionIcons/);
   assert.match(read('src/components/VideoFeedScreen.tsx'), /cover:\{aspectRatio:9\/16/);
-  assert.match(read('src/components/VideoFeedScreen.tsx'), /<Modal visible=\{viewerOpen\}/);
+  assert.match(read('src/components/VideoFeedScreen.tsx'), /<Modal visible=\{viewerOpen&&focused\}/);
   assert.match(screen, /Zəng et/);
   assert.match(screen, /Mesaj yaz/);
 });

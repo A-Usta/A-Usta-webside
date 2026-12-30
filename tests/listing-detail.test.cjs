@@ -100,3 +100,15 @@ test('a slow standalone read becomes retryable and cannot mount a stale result',
  assert.equal(pending.children[0].textContent,'Elan yüklənmədi');assert.equal(pending.children[2].hidden,false);
  wait.resolve();assert.equal(await opened,false);assert.equal(f.page(),null);
 });
+
+test('owner sees moderation status and exact rejection reason; foreign sessions cannot see pending/rejected',async()=>{
+ for(const [status,message] of [['pending','Elan yoxlama üçün gözləmədədir.'],['rejected','Şəkildə avtomobil görünmür.'],['active','Elan aktivdir.']]){
+  const f=fixture();f.state.user='owner';f.state.reviews=[{source:'vehicle_listings',listing_id:'listing',reason:'Şəkildə avtomobil görünmür.'}];
+  assert.equal(await f.open('vehicle',{status}),true);
+  const notice=f.page().children.find(el=>el.attrs.role==='status');
+  assert.ok(notice,'owner status notice mounted');assert.ok(notice.textContent.includes(message));
+  const other=fixture();other.state.user='foreign';assert.equal(await other.open('vehicle',{status}),status==='active');
+  assert.equal(other.page().children.some(el=>el.attrs.role==='status'),false);
+  assert.equal(other.state.ops.some(op=>op.name==='austa_my_listing_reviews'),false);
+ }
+});
