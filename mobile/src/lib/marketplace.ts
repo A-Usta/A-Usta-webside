@@ -103,13 +103,21 @@ type PublicSellerIdentity={id:string;business_type:string;status:string;verifica
 // retire both entries and in-flight reads; no listing, phone, VIN or signed URL
 // enters this cache. Weak keys release unused Supabase clients.
 type IdentityEntry={value:PublicSellerIdentity|null;expires:number};
-type IdentityState={cache:Map<string,IdentityEntry>;pending:Map<string,Promise<void>>;generation:number};
+type FeedResult={data:unknown;error:unknown};
+type IdentityState={cache:Map<string,IdentityEntry>;pending:Map<string,Promise<void>>;feedPending:Map<string,Promise<FeedResult>>;generation:number};
 const sellerIdentityCaches=new WeakMap<SupabaseClient,IdentityState>();
 function identityState(client:SupabaseClient):IdentityState{
   let state=sellerIdentityCaches.get(client);if(state)return state;
-  state={cache:new Map(),pending:new Map(),generation:0};sellerIdentityCaches.set(client,state);
+  state={cache:new Map(),pending:new Map(),feedPending:new Map(),generation:0};sellerIdentityCaches.set(client,state);
   const current=state;
-  client.auth?.onAuthStateChange?.(()=>{current.generation++;current.cache.clear();current.pending.clear();});
+  let authUser:string|null|undefined;
+  client.auth?.onAuthStateChange?.((event,session)=>{
+    const next=session?.user?.id||null;
+    if((authUser!==undefined&&authUser!==next)||(event!=='INITIAL_SESSION'&&event!=='TOKEN_REFRESHED')){
+      current.generation++;current.cache.clear();current.pending.clear();current.feedPending.clear();
+    }
+    authUser=next;
+  });
   return state;
 }
 function readIdentity(state:IdentityState,id:string):IdentityEntry|undefined{
@@ -123,9 +131,9 @@ function rememberIdentity(state:IdentityState,id:string,value:PublicSellerIdenti
 }
 async function attachPublicSellerIdentity(client:SupabaseClient,items:Listing[]):Promise<Listing[]>{
   const state=identityState(client),generation=state.generation;
-  const ids=[...new Set(items.map(row=>typeof row.seller_profile_id==='string'?row.seller_profile_id:'').filter(Boolean))];
+  const ids=[...new Set(items.map(row=>typeof row.seller_profile_id==='string'&&row.seller_profile_id.length<=128?row.seller_profile_id:'').filter(Boolean))];
   const missing:string[]=[],wait=new Set<Promise<void>>();
-  for(const id of ids){if(readIdentity(state,id))continue;const pending=state.pending.get(id);if(pending)wait.add(pending);else missing.push(id);}
+  for(const id of ids){if(readIdentity(state,id))continue;const pending=state.pending.get(id);if(pending)wait.add(pending);else if(state.pending.size+missing.length<1000)missing.push(id);}
   for(let i=0;i<missing.length;i+=100){
     const batch=missing.slice(i,i+100);
     const request=Promise.resolve().then(async()=>{
@@ -134,9 +142,10 @@ async function attachPublicSellerIdentity(client:SupabaseClient,items:Listing[])
       if(error)throw error;
       if(generation!==state.generation)return;
       const accepted=new Map<string,PublicSellerIdentity>();
-      for(const row of data||[]){
-        if(batch.includes(row.id)&&row.status==='active'&&row.verification_status==='verified'&&['dealer','store','service','usta'].includes(row.business_type))
-          accepted.set(row.id,{id:row.id,business_type:row.business_type,status:row.status,verification_status:row.verification_status,official_status:row.official_status});
+      if(!Array.isArray(data))throw new Error('Satıcı məlumatının formatı düzgün deyil.');
+      for(const row of data){
+        if(batch.includes(row?.id)&&row.status==='active'&&row.verification_status==='verified'&&['dealer','store','service','usta'].includes(row.business_type))
+          accepted.set(row.id,Object.freeze({id:row.id,business_type:row.business_type,status:row.status,verification_status:row.verification_status,official_status:typeof row.official_status==='string'?row.official_status:''}));
       }
       for(const id of batch)rememberIdentity(state,id,accepted.get(id)||null,30_000);
     }).catch(()=>{if(generation===state.generation)for(const id of batch)rememberIdentity(state,id,null,5_000);})
@@ -210,9 +219,21 @@ export async function listPublicFeedPage(client:SupabaseClient,category:Category
     p_category:category,p_after_bucket:cursor?.sort_bucket??null,p_after_at:cursor?.sort_at??null,p_after_source:cursor?.source??null,p_after_id:cursor?.id??null,
     p_page_size:pageSize,p_search:options.search||null,p_filters:serverFilters,p_price_field:category==='rent'?'daily_price':'price',p_price_bounds:category?priceBounds(config!,options):{},p_promotions_only:Boolean(options.promotionsOnly)
   };
-  const {data,error}=category==='dealer'?await client.rpc('austa_public_dealer_listing_page',rpcArgs):await client.rpc(category==='parts'?'austa_public_parts_listing_page':'austa_public_listing_page',rpcArgs);
+  // Coalesce only simultaneous identical public reads, never keep settled DTOs.
+  // Canonical keys include every filter, currency bound, cursor and RPC.
+  const state=identityState(client),generation=state.generation;
+  const rpc=category==='dealer'?'austa_public_dealer_listing_page':category==='parts'?'austa_public_parts_listing_page':'austa_public_listing_page';
+  const key=rpc+'|'+JSON.stringify(rpcArgs,(_key,value)=>value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b))):value);
+  let request=state.feedPending.get(key);
+  if(!request){
+    if(state.feedPending.size>=32)throw new Error('Elan xidməti məşğuldur. Yenidən cəhd edin.');
+    request=Promise.resolve().then(async()=>{if(generation!==state.generation)throw new Error('Sessiya dəyişdi. Yenidən cəhd edin.');return await client.rpc(rpc,rpcArgs);}).finally(()=>{if(state.feedPending.get(key)===request)state.feedPending.delete(key);});
+    state.feedPending.set(key,request);
+  }
+  const {data,error}=await request;
+  if(generation!==state.generation)throw new Error('Sessiya dəyişdi. Yenidən cəhd edin.');
   if(error)throw error;
-  const raw=Array.isArray(data)?data as Record<string,any>[]:[];
+  const raw=Array.isArray(data)?JSON.parse(JSON.stringify(data)) as Record<string,any>[]:[];
   const hasMore=raw.length>pageSize,items=cachedPublicSellerIdentity(raw.slice(0,pageSize).map(row=>feedPayload(row,category==='dealer'||category==='parts'?undefined:category||undefined)),client);
   const last=raw.slice(0,pageSize).at(-1);
   return {items,nextCursor:hasMore&&last?{sort_bucket:last.sort_bucket,sort_at:last.sort_at,source:last.source,id:last.id}:null,hasMore};

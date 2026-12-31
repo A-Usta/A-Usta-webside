@@ -67,7 +67,8 @@ test('listing marketplace cards use four-to-three imagery and detail exposes fre
 test('promotions rank only after start and before expiry in all marketplace queries', () => {
   assert.match(marketplace, /Date\.parse\(String\(row\.promotion_started_at/);
   assert.match(marketplace, /starts>current \|\| ends<=current/);
-  assert.match(marketplace, /rpc\(category==='parts'\?'austa_public_parts_listing_page':'austa_public_listing_page'/);
+  assert.match(marketplace, /const rpc=category==='dealer'\?'austa_public_dealer_listing_page':category==='parts'\?'austa_public_parts_listing_page':'austa_public_listing_page'/);
+  assert.match(marketplace, /client\.rpc\(rpc,rpcArgs\)/);
   const feed=fs.readFileSync(path.resolve(root,'../supabase/migrations/20261128121026_v4319_listing_lifecycle.sql'),'utf8');
   assert.match(feed, /promotion_started_at<=statement_timestamp\(\)/);
   assert.match(feed, /promotion_until>statement_timestamp\(\)/);
