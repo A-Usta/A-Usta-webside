@@ -8,6 +8,25 @@ const dealerCards=[];
 const cardSelector='#austaV22VideoGrid .austa-v155-real-video-card,#austaV159RealViewer .austa-v159-viewer-card';
 function cards(){return [...document.querySelectorAll(cardSelector)];}
 function sortHomeCards(){const grid=document.getElementById('austaV22VideoGrid');if(!grid)return;const current=[...grid.querySelectorAll('.austa-v155-real-video-card')],rows=[...current];rows.sort((a,b)=>(Date.parse(b.dataset.v48CreatedAt||'')||0)-(Date.parse(a.dataset.v48CreatedAt||'')||0)||`${a.dataset.v48Source||'vehicle'}:${a.dataset.listingId}`.localeCompare(`${b.dataset.v48Source||'vehicle'}:${b.dataset.listingId}`));if(rows.some((card,index)=>card!==current[index]))rows.forEach(card=>grid.append(card));}
+// Preload only the previews that can become visible. A playing video is never
+// reset and an already-loaded poster is not discarded. Signed sources remain
+// attached for the existing full-screen viewer; no additional cache is created.
+function nearHomeViewport(bounds){
+ return !document.hidden&&bounds.width>0&&bounds.height>0&&bounds.bottom>=-200&&bounds.top<=innerHeight+200&&bounds.right>0&&bounds.left<innerWidth;
+}
+const readyHomePreviews=new WeakSet();
+function prioritizePreview(card,near){
+ const video=card.querySelector('video');if(!video)return;
+ const eligible=near&&!card.inert;
+ if(eligible){
+  if(video.dataset.v468Poster&&!video.poster)video.poster=video.dataset.v468Poster;
+  if(video.preload!=='metadata'&&video.paused)video.preload='metadata';
+  if(!readyHomePreviews.has(card)){readyHomePreviews.add(card);scheduleRefresh(card);}
+ }else{
+  readyHomePreviews.delete(card);
+  if(video.paused&&video.preload!=='none')video.preload='none';
+ }
+}
 // Legacy layout scripts still write inline overflow rules. Own the final Home-only
 // layout before paint, without dropping any source card from the vertical viewer.
 function fitHomePreviews(grid){
@@ -27,6 +46,7 @@ function fitHomePreviews(grid){
   const clipped=index>=slots;
   if(card.inert!==clipped)card.inert=clipped;
   card.classList.toggle('v4255-preview-clipped',clipped);
+  prioritizePreview(card,nearHomeViewport(bounds));
  }
 }
 function statusNode(card){let node=card.querySelector('.v48-video-status');if(!node){node=document.createElement('small');node.className='v48-video-status';node.setAttribute('role','status');card.append(node);}return node;}
@@ -52,7 +72,7 @@ function scheduleRefresh(card){
 }
 const viewed=new WeakSet();
 async function recordView(card){if(viewed.has(card))return;viewed.add(card);const {data,error}=await rpc('view',args(card));if(!error)statusNode(card).textContent=`${Number(data)||0} baxış`;}
-function bindCard(card){if(card.dataset.v48Engagement==='1')return;card.dataset.v48Engagement='1';const count=card.querySelector('[data-v164-action="like"] .austa-v164-count');if(count)count.textContent='…';const icon=card.querySelector('[data-v164-action="like"] span');if(icon)icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg>';scheduleRefresh(card);const video=card.querySelector('video');video?.addEventListener('play',()=>{void recordView(card);},{once:true});if(video&&!video.paused)void recordView(card);}
+function bindCard(card){if(card.dataset.v48Engagement==='1')return;card.dataset.v48Engagement='1';const count=card.querySelector('[data-v164-action="like"] .austa-v164-count');if(count)count.textContent='…';const icon=card.querySelector('[data-v164-action="like"] span');if(icon)icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg>';if(!card.closest('#austaV22VideoGrid'))scheduleRefresh(card);const video=card.querySelector('video');video?.addEventListener('play',()=>{void recordView(card);},{once:true});if(video&&!video.paused)void recordView(card);}
 function videoAfter(row){
  const t=row?.created_at,id=row?.id;
  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(t)||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))throw new Error('Invalid video cursor');
@@ -69,7 +89,7 @@ async function loadDealerVideos(){
    const paths=[...new Set(eligible.map(media=>media.storage_path))],posterPaths=[...new Set(eligible.map(media=>media.poster_path).filter(Boolean))];const [videoResult,posterResult]=await Promise.all([client.storage.from('auto-dealer-media').createSignedUrls(paths,3600),posterPaths.length?client.storage.from('auto-dealer-media').createSignedUrls(posterPaths,3600):Promise.resolve({data:[],error:null})]);if(videoResult.error)throw videoResult.error;const videoUrls=new Map((videoResult.data||[]).filter(row=>row.signedUrl).map(row=>[row.path,row.signedUrl]));const posterUrls=new Map((posterResult.data||[]).filter(row=>row.signedUrl).map(row=>[row.path,row.signedUrl]));
    for(const media of eligible){const id=String(media.listing_id||'');if(known.has(id))continue;const parent=publicRows.get(id);const videoUrl=videoUrls.get(media.storage_path);if(!parent||!videoUrl)continue;const payload=parent.payload||{};const poster=posterUrls.get(media.poster_path)||'';
     const title=[payload.dealer_name,payload.region].filter(Boolean).join(' · ')||'Avtosalon elanı';const card=document.createElement('article');card.className='austa-v22-video-card austa-v155-real-video-card austa-v159-real-video-card v48-dealer-video';card.dataset.austaRealVideo='1';card.dataset.listingId=id;card.dataset.austaListingId=id;card.dataset.v48Source='auto_dealer';card.dataset.v48CreatedAt=media.created_at||'';card.dataset.austaV136Type='dealer';
-    const thumb=document.createElement('div');thumb.className='austa-v22-video-thumb';const player=document.createElement('video');player.src=videoUrl;if(poster)player.poster=poster;player.playsInline=true;player.muted=true;player.preload='metadata';player.controls=true;player.setAttribute('aria-label',title+' videosu');thumb.append(player);
+    const thumb=document.createElement('div');thumb.className='austa-v22-video-thumb';const player=document.createElement('video');player.preload='none';if(poster)player.dataset.v468Poster=poster;player.src=videoUrl;player.playsInline=true;player.muted=true;player.controls=true;player.setAttribute('aria-label',title+' videosu');thumb.append(player);
     const info=document.createElement('div');info.className='austa-v159-info';info.innerHTML='<span class="austa-v159-kind">AVTOSALON</span><b title="'+esc(title)+'">'+esc(title)+'</b><span class="austa-v159-meta">'+esc(payload.about||'Aktiv elan')+'</span>';
     const actions=document.createElement('div');actions.className='austa-v164-video-actions';actions.innerHTML='<button type="button" data-v164-action="like" aria-label="Bəyən" aria-pressed="false"><span aria-hidden="true">♥</span><small class="austa-v164-count">0</small></button><button type="button" data-v164-action="comment" aria-label="Şərhlər"><span aria-hidden="true">💬</span><small>0 şərh</small></button><button type="button" data-v48-open-listing>Elana bax →</button>';
     card.append(thumb,info,actions);grid.append(card);window.AUSTA_REAL_HOME_VIDEOS_V159?.register(card,{listingId:id,type:'dealer',headline:title,title,city:payload.city||payload.region||'',year:payload.year||payload.model_year||'',mileage:payload.mileage??payload.odometer??'',price:payload.price!=null?String(payload.price)+' '+String(payload.currency||'AZN'):'',sellerProfileId:payload.seller_profile_id||null});dealerCards.push(card);known.add(id);added++;
@@ -125,7 +145,10 @@ window.addEventListener('click',async event=>{
  try{const url=new URL(window.AUSTA_LISTING_DETAIL.url(card.dataset.listingId,'auto_dealer'));url.searchParams.set('austa_detail','1');window.open(url.href,'_blank','noopener');}catch(error){statusNode(card).textContent='Elan detalını açmaq mümkün olmadı.';}
 },true);
 function refreshVisible(){if(document.hidden)return;cards().filter(card=>{const r=card.getBoundingClientRect();return !card.inert&&r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;}).filter(card=>!pendingLikes.has(engagementKey(card))&&!card.querySelector('[data-v164-action="like"]:disabled')).forEach(scheduleRefresh);}
-function mount(){cards().forEach(bindCard);const root=document.getElementById('austaV22VideoGrid');if(root){const fit=()=>fitHomePreviews(root);new MutationObserver(()=>{cards().forEach(bindCard);const missing=dealerCards.filter(card=>!card.isConnected);if(missing.length)root.append(...missing);sortHomeCards();fit();}).observe(root,{childList:true,subtree:true});new MutationObserver(records=>{if(records.some(record=>record.target===root||record.target.matches?.('.austa-v159-real-video-card')))fit();}).observe(root,{attributes:true,attributeFilter:['style'],subtree:true});new ResizeObserver(fit).observe(root);window.addEventListener('resize',fit,{passive:true});fit();}const title=document.querySelector('#austaSectorShowcases .austa-v22-video-head h3');if(title)title.textContent='Sizin üçün videolar';void loadDealerVideos();new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.id==='austaV159RealViewer'||n.querySelector?.('#austaV159RealViewer'))))){cards().forEach(bindCard);}}).observe(document.body,{childList:true,subtree:true});document.addEventListener('visibilitychange',refreshVisible);window.addEventListener('focus',refreshVisible);window.setInterval(refreshVisible,8000);}
+function mount(){cards().forEach(bindCard);const root=document.getElementById('austaV22VideoGrid');if(root){const fit=()=>fitHomePreviews(root);new MutationObserver(()=>{cards().forEach(bindCard);const missing=dealerCards.filter(card=>!card.isConnected);if(missing.length)root.append(...missing);sortHomeCards();fit();}).observe(root,{childList:true,subtree:true});new MutationObserver(records=>{if(records.some(record=>record.target===root||record.target.matches?.('.austa-v159-real-video-card')))fit();}).observe(root,{attributes:true,attributeFilter:['style'],subtree:true});new ResizeObserver(fit).observe(root);window.addEventListener('resize',fit,{passive:true});
+ if(typeof IntersectionObserver==='function')new IntersectionObserver(fit,{rootMargin:'200px 0px'}).observe(root);
+ else{let frame=0;window.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;fit();});},{passive:true});}
+ document.addEventListener('visibilitychange',fit);fit();}const title=document.querySelector('#austaSectorShowcases .austa-v22-video-head h3');if(title)title.textContent='Sizin üçün videolar';void loadDealerVideos();new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.id==='austaV159RealViewer'||n.querySelector?.('#austaV159RealViewer'))))){cards().forEach(bindCard);}}).observe(document.body,{childList:true,subtree:true});document.addEventListener('visibilitychange',refreshVisible);window.addEventListener('focus',refreshVisible);window.setInterval(refreshVisible,8000);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 window.AUSTA_V48_VIDEO={refresh,recordView,handleAction};
 })();

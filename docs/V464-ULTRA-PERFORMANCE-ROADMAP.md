@@ -101,3 +101,29 @@ No change to the current storage ACL, RLS, membership or payment behavior.
   latency at approved staged load. Consult https://supabase.com/docs/guides/database/connecting-to-postgres
   before changing direct database or Supavisor settings.
 - No Production configuration, schema, data or infrastructure spend changed.
+
+## V4.68: WEB delivery, deferred media and critical path
+- Home vehicle and dealer videos set preload=none before assigning their signed
+  URL, and defer posters until the visible row is within 200 px of the viewport.
+  Clipped previews stay inert and do not initiate background statistics reads
+  on binding. Near-viewport and resize/visibility changes promote eligible
+  previews; the existing vertical viewer still has every eligible source.
+  The viewer sets its preload hint before URL assignment. No play/pause
+  override, change in source selection, or signed URL cache.
+- Move the existing listing moderation module to a one-flight, on-demand loader
+  triggered by mounting the admin page. Failure offers a retry without changing
+  authentication, RLS or protected server-side moderation checks.
+- Public footer device preview retains the canonical 720x1520 WebP and adds
+  288w/576w responsive WebP variants, lazy loading, async decode and unchanged
+  intrinsic aspect ratio. No user-uploaded media is transformed or copied to
+  a public cache. Existing listing card images already use native lazy loading;
+  detail media uses the existing batch-signing flow.
+- Preserve critical render-blocking presentation scripts and first-paint
+  layout. The changed static scripts are versioned; CDN configuration remains
+  unchanged until the gated final phase. Only immutable versioned public
+  assets may receive extended shared caching; HTML, signed media, personalized,
+  authenticated, GPS, balance and payment endpoints must not be publicly cached.
+- These are code and synthetic fixture checks, not evidence of hosted LCP,
+  network transfer or percentile latency. Measure first paint, navigation,
+  media requests and total bytes on the same device/network before and after
+  release in the benchmark phase. Production deployment is not performed here.
