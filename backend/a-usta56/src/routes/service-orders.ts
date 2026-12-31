@@ -8,6 +8,7 @@ import { calculateTariffEstimate, type ProviderTariff } from "../services/provid
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { supabase } from "../config/supabase.js";
+import { mapReadsBounded, serviceReadPool } from "../config/read-pool.js";
 import {
   requireAuth,
   type AuthenticatedRequest,
@@ -340,8 +341,8 @@ function getEvidenceRecords(
 async function attachEvidenceUrls<T extends { evidence_files?: unknown }>(order: T) {
   const records = getEvidenceRecords(order.evidence_files);
   if (!records.length) return order;
-  const { data, error } = await supabase.storage.from("service-evidence")
-    .createSignedUrls(records.map((record) => record.path), 60 * 60);
+  const { data, error } = await serviceReadPool.run(() => supabase.storage.from("service-evidence")
+    .createSignedUrls(records.map((record) => record.path), 60 * 60));
   if (error || !data) throw error ?? new Error("Evidence signing returned no data");
   return {
     ...order,
@@ -786,7 +787,7 @@ export async function serviceOrderRoutes(
 
       let ordersWithEvidence: typeof enrichedOrders;
       try {
-        ordersWithEvidence = await Promise.all(enrichedOrders.map((order) => attachEvidenceUrls(order)));
+        ordersWithEvidence = await mapReadsBounded(enrichedOrders, 4, (order) => attachEvidenceUrls(order));
       } catch (e) {
         logDiagnostic(request, "database_or_rpc", e);
         return sendServerError(reply, "Service order evidence could not be authorized");
@@ -3020,10 +3021,10 @@ app.patch(
 
       let assignmentsWithEvidence: typeof enrichedAssignments;
       try {
-        assignmentsWithEvidence = await Promise.all(enrichedAssignments.map(async (assignment) => ({
+        assignmentsWithEvidence = await mapReadsBounded(enrichedAssignments, 4, async (assignment) => ({
           ...assignment,
           order: assignment.order ? await attachEvidenceUrls(assignment.order) : null,
-        })));
+        }));
       } catch (e) {
         logDiagnostic(request, "database_or_rpc", e);
         return sendServerError(reply, "Service order evidence could not be authorized");

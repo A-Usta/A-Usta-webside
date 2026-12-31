@@ -34,9 +34,25 @@ function args(card){return {p_source:card.dataset.v48Source||'vehicle',p_listing
 const likeRevisions=new Map(),pendingLikes=new Set();
 const engagementKey=card=>JSON.stringify(args(card));
 async function refresh(card,confirmedLiked){const key=engagementKey(card),revision=likeRevisions.get(key)||0;const {data,error}=await rpc('get',args(card));if(error)throw error;if(revision!==(likeRevisions.get(key)||0))return;const row=Array.isArray(data)?data[0]:data;if(!row)throw new Error('Video statistikası əlçatan deyil.');const like=card.querySelector('[data-v164-action="like"] .austa-v164-count');const comments=card.querySelector('[data-v164-action="comment"] small');if(like)like.textContent=String(Number(row.like_count)||0);if(comments)comments.textContent=`${Number(row.comment_count)||0} şərh`;const button=card.querySelector('[data-v164-action="like"]');if(button){const liked=typeof confirmedLiked==='boolean'?confirmedLiked:Boolean(row.viewer_liked);button.setAttribute('aria-pressed',String(liked));button.classList.toggle('is-active',liked);}statusNode(card).textContent=`${Number(row.view_count)||0} baxış`;}
+// Background engagement reads share four slots per tab. Drop stale queued
+// work (it will be refreshed when visible) instead of building a polling backlog.
+const backgroundCards=new WeakSet(),backgroundQueue=[];
+let backgroundActive=0;
+function pumpBackground(){
+ while(backgroundActive<4&&backgroundQueue.length){
+  const {card,deadline}=backgroundQueue.shift();
+  if(!card.isConnected||document.hidden||Date.now()>=deadline||pendingLikes.has(engagementKey(card))){backgroundCards.delete(card);continue;}
+  backgroundActive++;
+  void refresh(card).catch(()=>{if(card.isConnected&&!pendingLikes.has(engagementKey(card)))statusNode(card).textContent='Statistika hazırda əlçatan deyil.';}).finally(()=>{backgroundActive--;backgroundCards.delete(card);pumpBackground();});
+ }
+}
+function scheduleRefresh(card){
+ if(document.hidden||backgroundCards.has(card)||backgroundQueue.length>=32)return;
+ backgroundCards.add(card);backgroundQueue.push({card,deadline:Date.now()+3000});pumpBackground();
+}
 const viewed=new WeakSet();
 async function recordView(card){if(viewed.has(card))return;viewed.add(card);const {data,error}=await rpc('view',args(card));if(!error)statusNode(card).textContent=`${Number(data)||0} baxış`;}
-function bindCard(card){if(card.dataset.v48Engagement==='1')return;card.dataset.v48Engagement='1';const count=card.querySelector('[data-v164-action="like"] .austa-v164-count');if(count)count.textContent='…';const icon=card.querySelector('[data-v164-action="like"] span');if(icon)icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg>';void refresh(card).catch(()=>{statusNode(card).textContent='Statistika hazırda əlçatan deyil.';});const video=card.querySelector('video');video?.addEventListener('play',()=>{void recordView(card);},{once:true});if(video&&!video.paused)void recordView(card);}
+function bindCard(card){if(card.dataset.v48Engagement==='1')return;card.dataset.v48Engagement='1';const count=card.querySelector('[data-v164-action="like"] .austa-v164-count');if(count)count.textContent='…';const icon=card.querySelector('[data-v164-action="like"] span');if(icon)icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg>';scheduleRefresh(card);const video=card.querySelector('video');video?.addEventListener('play',()=>{void recordView(card);},{once:true});if(video&&!video.paused)void recordView(card);}
 function videoAfter(row){
  const t=row?.created_at,id=row?.id;
  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(t)||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))throw new Error('Invalid video cursor');
@@ -74,7 +90,7 @@ function showComments(card){
  root.querySelector('[data-close]').addEventListener('click',close);root.addEventListener('click',e=>{if(e.target===root)close();});root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}});
  const syncInput=()=>{submit.disabled=sending||!input.value.trim();};input.addEventListener('input',syncInput);
  async function load(){
-  const revision=++loadRevision;const {data,error:failure}=await rpc('comments',args(card));if(revision!==loadRevision||!root.isConnected)return;
+  const revision=++loadRevision;const statsRead=Promise.resolve().then(()=>rpc('get',args(card))).catch(()=>null);const {data,error:failure}=await rpc('comments',args(card));if(revision!==loadRevision||!root.isConnected)return;
   if(failure){list.textContent=failure.message||'Şərhləri yükləmək mümkün olmadı.';return;}
   const rows=Array.isArray(data)?data:[];const scrollTop=list.scrollTop;list.replaceChildren();
   if(!rows.length)list.textContent='Hələ şərh yoxdur.';
@@ -86,7 +102,7 @@ function showComments(card){
    const body=document.createElement('span');body.textContent=row.body;const time=document.createElement('time');time.dateTime=row.created_at;time.textContent=Number.isFinite(Date.parse(row.created_at))?new Date(row.created_at).toLocaleString('az-AZ',{timeZone:'Asia/Baku'}):'';content.append(name,body,time);entry.append(avatar,content);list.append(entry);
   }
   list.scrollTop=scrollTop;
-  try{const stats=await rpc('get',args(card));if(revision!==loadRevision||!root.isConnected)return;const summary=Array.isArray(stats.data)?stats.data[0]:stats.data;if(!stats.error&&summary){title.textContent='Şərhlər ('+Number(summary.comment_count)+')';const counter=card.querySelector('[data-v164-action="comment"] small');if(counter)counter.textContent=Number(summary.comment_count)+' şərh';}}catch{}
+  try{const stats=await statsRead;if(!stats||revision!==loadRevision||!root.isConnected)return;const summary=Array.isArray(stats.data)?stats.data[0]:stats.data;if(!stats.error&&summary){title.textContent='Şərhlər ('+Number(summary.comment_count)+')';const counter=card.querySelector('[data-v164-action="comment"] small');if(counter)counter.textContent=Number(summary.comment_count)+' şərh';}}catch{}
  }
  root.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const body=input.value.trim();if(sending||!body)return;error.textContent='';sending=true;syncInput();try{const {data,error:failure}=await rpc('add',{...args(card),p_body:body});if(failure)throw failure;const saved=Array.isArray(data)?data[0]:data;if(!saved?.comment_id)throw new Error('Şərh göndərilmədi. Yenidən cəhd edin.');input.value='';await load();await refresh(card);}catch(failure){error.textContent=failure?.message||'Şərhi göndərmək mümkün olmadı.';}finally{sending=false;syncInput();}});
  let refreshing=false;const tick=async()=>{if(!root.isConnected){clearInterval(timer);return;}if(document.hidden||refreshing||sending)return;refreshing=true;try{await load();}catch{}finally{refreshing=false;}};
@@ -108,7 +124,7 @@ window.addEventListener('click',async event=>{
  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
  try{const url=new URL(window.AUSTA_LISTING_DETAIL.url(card.dataset.listingId,'auto_dealer'));url.searchParams.set('austa_detail','1');window.open(url.href,'_blank','noopener');}catch(error){statusNode(card).textContent='Elan detalını açmaq mümkün olmadı.';}
 },true);
-function refreshVisible(){if(document.hidden)return;cards().filter(card=>{const r=card.getBoundingClientRect();return !card.inert&&r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;}).filter(card=>!pendingLikes.has(engagementKey(card))&&!card.querySelector('[data-v164-action="like"]:disabled')).forEach(card=>{void refresh(card).catch(()=>{});});}
+function refreshVisible(){if(document.hidden)return;cards().filter(card=>{const r=card.getBoundingClientRect();return !card.inert&&r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;}).filter(card=>!pendingLikes.has(engagementKey(card))&&!card.querySelector('[data-v164-action="like"]:disabled')).forEach(scheduleRefresh);}
 function mount(){cards().forEach(bindCard);const root=document.getElementById('austaV22VideoGrid');if(root){const fit=()=>fitHomePreviews(root);new MutationObserver(()=>{cards().forEach(bindCard);const missing=dealerCards.filter(card=>!card.isConnected);if(missing.length)root.append(...missing);sortHomeCards();fit();}).observe(root,{childList:true,subtree:true});new MutationObserver(records=>{if(records.some(record=>record.target===root||record.target.matches?.('.austa-v159-real-video-card')))fit();}).observe(root,{attributes:true,attributeFilter:['style'],subtree:true});new ResizeObserver(fit).observe(root);window.addEventListener('resize',fit,{passive:true});fit();}const title=document.querySelector('#austaSectorShowcases .austa-v22-video-head h3');if(title)title.textContent='Sizin üçün videolar';void loadDealerVideos();new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.id==='austaV159RealViewer'||n.querySelector?.('#austaV159RealViewer'))))){cards().forEach(bindCard);}}).observe(document.body,{childList:true,subtree:true});document.addEventListener('visibilitychange',refreshVisible);window.addEventListener('focus',refreshVisible);window.setInterval(refreshVisible,8000);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 window.AUSTA_V48_VIDEO={refresh,recordView,handleAction};
