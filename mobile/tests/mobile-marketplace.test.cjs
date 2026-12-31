@@ -16,7 +16,7 @@ const currencyJs = ts.transpile(read('src/lib/currency.ts'), { module: ts.Module
 vm.runInNewContext(`(function(exports,module){${currencyJs}\n})(module.exports,module)`, { module: currencyModule, Intl, Date, Number, String, RegExp });
 const tsModule = { exports: {} };
 const js = ts.transpile(marketplaceSource, { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
-vm.runInNewContext(`(function(exports,module,require){${js}\n})(module.exports,module,require)`, { module: tsModule, require: name => name === './currency' ? currencyModule.exports : require(name) });
+vm.runInNewContext(`(function(exports,module,require){${js}\n})(module.exports,module,require)`, { module: tsModule, setTimeout, clearTimeout, require: name => name === './currency' ? currencyModule.exports : require(name) });
 const { CATEGORIES, CATEGORY_FILTERS, categoryFilterError, categoryFilterValues, categoryConfig, listCategory, listPublicFeedPage, listHome, attachMedia, attachCardMedia, promotionRank, sortListings, sortHomeVideos, resolveHomeVideoIndex } = tsModule.exports;
 const formOptionsModule = { exports: {} };
 const formOptionsJs = ts.transpile(read('src/lib/listing-form-options.ts'), { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
@@ -487,4 +487,23 @@ test('MOBILE identical concurrent public feed reads coalesce, then reauthorize; 
  assert.equal(calls,4);assert.equal(different[0].items[0].brand,'Audi');
  const pending=listPublicFeedPage(client,'cars');auth('SIGNED_OUT',null);await assert.rejects(pending,/Sessiya dəyişdi/);
  await listPublicFeedPage(client,'cars');assert.equal(calls,5);
+});
+
+test('V4.67 MOBILE public feed caps active reads; superseded queued work never dispatches',async()=>{
+ let auth,active=0,peak=0;const started=[],gates=[];
+ const client={auth:{onAuthStateChange(cb){auth=cb;}},async rpc(_name,args){
+  started.push(args.p_search);active++;peak=Math.max(peak,active);
+  await new Promise(resolve=>gates.push(resolve));active--;return {data:[],error:null};
+ }};
+ const requests=Array.from({length:8},(_,i)=>listPublicFeedPage(client,'cars',{search:'old-'+i}));
+ const result=Promise.allSettled(requests);await new Promise(r=>setImmediate(r));
+ assert.equal(started.length,4);assert.equal(peak,4);
+ auth('SIGNED_OUT',null);
+ const fresh=listPublicFeedPage(client,'cars',{search:'new'});
+ await new Promise(r=>setImmediate(r));assert.equal(started.length,4);
+ gates.splice(0).forEach(resolve=>resolve());
+ await new Promise(r=>setImmediate(r));assert.deepEqual(started,['old-0','old-1','old-2','old-3','new']);
+ gates.splice(0).forEach(resolve=>resolve());
+ assert.equal((await result).filter(row=>row.status==='rejected').length,8);
+ assert.equal((await fresh).items.length,0);assert.equal(peak,4);
 });

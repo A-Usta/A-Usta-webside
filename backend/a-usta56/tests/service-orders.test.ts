@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import * as admissionAPI from "../src/diagnostics/admission.js";
+import * as readPoolAPI from "../src/config/read-pool.js";
 import * as foundationAPI from "../src/diagnostics/foundation.js";
 import * as validationAPI from "../src/validation/service-orders.js";
 import { randomUUID } from "node:crypto";
@@ -416,7 +417,7 @@ async function uploadRejectedContract(installer=installAdmission){
 test('E2A upload global rejection precedes multipart parser and every DB/Storage call',()=>uploadRejectedContract());
 function loadRoutes(change:(s:string)=>string){
  const source=change(readFileSync(new URL('../src/routes/service-orders.ts',import.meta.url),'utf8'));
- const exports:any={};const imports:any={'../authority/durable-quotas.js':durableAPI,'../authority/upload-reservations.js':uploadAPI,'../diagnostics/admission.js':admissionAPI,'../diagnostics/foundation.js':foundationAPI,'../validation/service-orders.js':validationAPI,'./provider-service-tariffs.js':providerTariffAPI,'../services/provider-service-pricing.js':providerServicePricingAPI,'node:crypto':{randomUUID},'../config/supabase.js':{supabase},'../middleware/auth.js':authAPI};
+ const exports:any={};const imports:any={'../authority/durable-quotas.js':durableAPI,'../authority/upload-reservations.js':uploadAPI,'../diagnostics/admission.js':admissionAPI,'../diagnostics/foundation.js':foundationAPI,'../validation/service-orders.js':validationAPI,'./provider-service-tariffs.js':providerTariffAPI,'../services/provider-service-pricing.js':providerServicePricingAPI,'node:crypto':{randomUUID},'../config/supabase.js':{supabase},'../config/read-pool.js':readPoolAPI,'../middleware/auth.js':authAPI};
  runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,Buffer,require:(name:string)=>{assert.ok(imports[name],name);return imports[name];}});return exports.serviceOrderRoutes;
 }
 async function resourceAuthorizationContract(routes=serviceOrderRoutes){
@@ -527,4 +528,42 @@ test('V4.40 dispatch omits approved providers whose service or role does not mat
  const providerMatch={provider_id:provider,provider_type:'mechanic',service_type:'tow',distance_km:1,service_radius_km:10,location_updated_at:'2026-11-22T00:00:00Z'};
  const f=await fixture({actor:customer,order:{status:'pending',service_category:'mechanic_service',service_mode:'mobile',latitude:40.4,longitude:49.8},rpcResults:[{data:[providerMatch],error:null}]});
  try{const res=await f.app.inject({method:'POST',url:`/service-orders/${id}/dispatch`,headers:{authorization:'Bearer test-token'}});assert.equal(res.statusCode,200);assert.equal(res.json().offered_count,0);assert.equal(f.calls.some(c=>c[0]==='insert'),false);}finally{await f.app.close();}
+});
+
+test("V4.67 read pool bounds upstream work, rejects saturation and releases after settlement", async () => {
+  const { ReadPool } = await import("../src/config/read-pool.js");
+  const pool = new ReadPool(2, 2, 1000);
+  const gates: Array<() => void> = [];
+  let active=0, peak=0, started=0;
+  const work=async()=>{started++;active++;peak=Math.max(peak,active);await new Promise<void>(resolve=>gates.push(resolve));active--;return started;};
+  const requests=Array.from({length:4},()=>pool.run(work));
+  await assert.rejects(pool.run(work),/capacity exhausted/);
+  assert.equal(started,2);
+  gates.shift()!();gates.shift()!();
+  await new Promise<void>(resolve=>setImmediate(resolve));
+  assert.equal(started,4);assert.equal(peak,2);
+  gates.shift()!();gates.shift()!();await Promise.all(requests);
+  await assert.rejects(pool.run(()=>{throw new Error("upstream failed");}),/upstream failed/);
+  assert.equal(await pool.run(()=>42),42);
+});
+test("V4.67 expired queued work is never dispatched",async()=>{
+  const {ReadPool}=await import("../src/config/read-pool.js");
+  const pool=new ReadPool(1,1,15);let release!:()=>void;
+  const first=pool.run(()=>new Promise<void>(resolve=>{release=resolve;}));
+  let dispatched=false;
+  await assert.rejects(pool.run(()=>{dispatched=true;}),/timed out/);
+  release();await first;assert.equal(dispatched,false);
+  assert.equal(await pool.run(()=>1),1);
+});
+test("V4.67 bounded map preserves order and drains active work on failure",async()=>{
+  const {mapReadsBounded}=await import("../src/config/read-pool.js");
+  assert.deepEqual(await mapReadsBounded([1,2,3],2,async n=>n*2),[2,4,6]);
+  let unblock!:()=>void,settled=false;
+  const gate=new Promise<void>(resolve=>{unblock=resolve;});
+  const started:number[]=[];
+  const result=mapReadsBounded([1,2,3,4],2,async n=>{started.push(n);if(n===1)throw new Error("failure");await gate;return n;});
+  const observed=assert.rejects(result,/failure/).then(()=>{settled=true;});
+  await new Promise<void>(resolve=>setImmediate(resolve));
+  assert.deepEqual(started,[1,2]);assert.equal(settled,false);
+  unblock();await observed;assert.deepEqual(started,[1,2]);
 });

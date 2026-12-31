@@ -9,8 +9,8 @@ Production only after final approval and verified TEST/CI results.
 | 1 / PR #409 | PostGIS GiST private provider candidate search | merged, isolated CI passed; hosted TEST extension/plan/ACL verification pending; progressive 5 km radius, rating and road ETA policy still separate (do not change existing service eligibility silently) |
 | 2a / PR #412 | keyset pagination: WEB seller and dealer video discovery, MOBILE vehicle/dealer video discovery; test raw-page and tied timestamps | merged; CI passed, no DB grants/DDL. WEB vehicle inline video discovery still uses offset; follow-up required |
 | 2b | GIN, B-tree and query-plan optimization | V4.65 batches public business-directory counts/brand/phone aggregation; existing JSON GIN indexes audited, new public trigram GIN deferred because RLS prevents its use; see below. Hosted TEST migration and real plans pending |
-| 3 | bounded smart LRU / request coalescing / invalidation | public-only allowlist, TTL, capacity; no shared cache of account, balance, payment, GPS, documents or signed URLs |
-| 4 | parallel independent queries, connection pooling | bounded concurrency, backpressure, timeouts; validate pooler compatibility and monitor pool wait before changing settings |
+| 3 / PR #414 | bounded smart LRU / request coalescing / invalidation | merged; public-only allowlist, TTL, capacity; no shared cache of account, balance, payment, GPS, documents or signed URLs |
+| 4 | parallel independent queries, connection pressure | V4.67 bounded read concurrency, queue backpressure/deadline, no driver or pooler configuration change; hosted load/connection wait verification pending |
 | 5 | WEB | split code, lazy load, responsive WebP/AVIF derivatives, preload only critical content, optimize CDN and cache headers for public assets, avoid duplicate requests |
 | 6 | MOBILE | confirm Hermes/native navigation, virtualized lists, image memory/disk cache and limits, background prefetch, adaptive video streaming, release-build FPS/cold launch measurements |
 | 7 | layered security | RLS/ACL, ownership, rate limit, auth, idempotent server-verified payments, private location/media, realtime scoped subscriptions, backups, rollback and monitoring |
@@ -78,3 +78,26 @@ No change to the current storage ACL, RLS, membership or payment behavior.
 - These are in-process optimizations, not a distributed cache or real load
   test. The existing legacy inline WEB fallback is not the installed runtime
   catalogue reader; production deployment and hosted measurements are pending.
+
+## V4.67: parallel independent reads and connection pressure
+- Backend service order/assignment evidence signing remains after authorized
+  reads. Limit per-request signing work to four; a shared process-wide read
+  pool permits eight active and 64 waiting operations, with a three-second
+  queue deadline. A failure stops new map work and drains active work. No
+  signed URL cache, auth change, write retry or payment change.
+- Mobile public feed keeps exact request coalescing, four active slots per
+  client and up to 28 queued (32 distinct pending keys); stale queued session
+  work is rejected, active slots are held until settlement. Queue expiration
+  is not an in-flight transport timeout.
+- WEB background video statistics use four active slots and up to 32 queued
+  cards per tab. Hidden, disconnected, stale and currently mutating cards are
+  not dispatched from the queue. Comment and summary reads start independently.
+  Explicit engagement mutations remain separate from background work.
+- The shared Supabase HTTP Data API client is retained; no direct database
+  credential, new driver, transaction pool setting or artificial connection
+  benchmark. TEST read-only snapshot: max_connections=60, reserved=3, client
+  sessions=5 (1 active, 4 idle), no idle transaction or lock wait. This is a
+  point-in-time observation, not capacity evidence; validate pool waits and
+  latency at approved staged load. Consult https://supabase.com/docs/guides/database/connecting-to-postgres
+  before changing direct database or Supavisor settings.
+- No Production configuration, schema, data or infrastructure spend changed.

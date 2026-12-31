@@ -104,21 +104,48 @@ type PublicSellerIdentity={id:string;business_type:string;status:string;verifica
 // enters this cache. Weak keys release unused Supabase clients.
 type IdentityEntry={value:PublicSellerIdentity|null;expires:number};
 type FeedResult={data:unknown;error:unknown};
-type IdentityState={cache:Map<string,IdentityEntry>;pending:Map<string,Promise<void>>;feedPending:Map<string,Promise<FeedResult>>;generation:number};
+type IdentityState={cache:Map<string,IdentityEntry>;pending:Map<string,Promise<void>>;feedPending:Map<string,Promise<FeedResult>>;feedActive:number;feedQueue:Array<()=>void>;generation:number};
 const sellerIdentityCaches=new WeakMap<SupabaseClient,IdentityState>();
 function identityState(client:SupabaseClient):IdentityState{
   let state=sellerIdentityCaches.get(client);if(state)return state;
-  state={cache:new Map(),pending:new Map(),feedPending:new Map(),generation:0};sellerIdentityCaches.set(client,state);
+  state={cache:new Map(),pending:new Map(),feedPending:new Map(),feedActive:0,feedQueue:[],generation:0};sellerIdentityCaches.set(client,state);
   const current=state;
   let authUser:string|null|undefined;
   client.auth?.onAuthStateChange?.((event,session)=>{
     const next=session?.user?.id||null;
     if((authUser!==undefined&&authUser!==next)||(event!=='INITIAL_SESSION'&&event!=='TOKEN_REFRESHED')){
       current.generation++;current.cache.clear();current.pending.clear();current.feedPending.clear();
+      // Queued reads from the previous session must never be dispatched.
+      for(const reject of current.feedQueue.splice(0))reject();
     }
     authUser=next;
   });
   return state;
+}
+// Four distinct public feed requests per client; old-session active reads
+// keep their slots until settled. A queued read is never retained indefinitely.
+function runFeedRead(state:IdentityState,generation:number,work:()=>PromiseLike<FeedResult>):Promise<FeedResult>{
+  return new Promise((resolve,reject)=>{
+    const busy=()=>new Error('Elan xidməti məşğuldur. Yenidən cəhd edin.');
+    const session=()=>new Error('Sessiya dəyişdi. Yenidən cəhd edin.');
+    const start=()=>{
+      if(generation!==state.generation){reject(session());return;}
+      state.feedActive++;
+      Promise.resolve().then(()=>{if(generation!==state.generation)throw session();return work();})
+        .then(resolve,reject).finally(()=>{state.feedActive--;state.feedQueue.shift()?.();});
+    };
+    if(state.feedActive<4){start();return;}
+    if(state.feedQueue.length>=28){reject(busy());return;}
+    const deadline=Date.now()+3000;
+    const queued=()=>{
+      clearTimeout(timer);
+      if(generation!==state.generation){reject(session());return;}
+      if(Date.now()>=deadline){reject(busy());state.feedQueue.shift()?.();return;}
+      start();
+    };
+    const timer=setTimeout(()=>{const index=state.feedQueue.indexOf(queued);if(index>=0){state.feedQueue.splice(index,1);reject(busy());}},3000);
+    state.feedQueue.push(queued);
+  });
 }
 function readIdentity(state:IdentityState,id:string):IdentityEntry|undefined{
   const entry=state.cache.get(id);
@@ -163,10 +190,11 @@ function cachedPublicSellerIdentity(items:Listing[],client:SupabaseClient):Listi
 }
 // Bound independent reads, preserving the order of incoming items.
 async function mapBounded<T,U>(items:T[],limit:number,work:(item:T)=>Promise<U>):Promise<U[]>{
-  const results:U[]=new Array(items.length);let next=0;
+  const results:U[]=new Array(items.length);let next=0,failed=false;let failure:unknown;
   await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{
-    while(next<items.length){const index=next++;results[index]=await work(items[index]);}
+    while(!failed&&next<items.length){const index=next++;try{results[index]=await work(items[index]);}catch(error){if(!failed){failed=true;failure=error;}}}
   }));
+  if(failed)throw failure;
   return results;
 }
 function feedPayload(row:Record<string,any>,category?:CategoryKey):Listing{
@@ -227,7 +255,7 @@ export async function listPublicFeedPage(client:SupabaseClient,category:Category
   let request=state.feedPending.get(key);
   if(!request){
     if(state.feedPending.size>=32)throw new Error('Elan xidməti məşğuldur. Yenidən cəhd edin.');
-    request=Promise.resolve().then(async()=>{if(generation!==state.generation)throw new Error('Sessiya dəyişdi. Yenidən cəhd edin.');return await client.rpc(rpc,rpcArgs);}).finally(()=>{if(state.feedPending.get(key)===request)state.feedPending.delete(key);});
+    request=runFeedRead(state,generation,()=>client.rpc(rpc,rpcArgs)).finally(()=>{if(state.feedPending.get(key)===request)state.feedPending.delete(key);});
     state.feedPending.set(key,request);
   }
   const {data,error}=await request;
