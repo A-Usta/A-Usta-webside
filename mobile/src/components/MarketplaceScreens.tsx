@@ -407,8 +407,7 @@ export function MarketplaceListingDetailScreen(){
 export function MarketplaceFavoritesScreen(){
  const sb=useClient(),router=useRouter();
  const [items,setItems]=useState<Listing[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[signedOut,setSignedOut]=useState(false);
- const sequence=useRef(0),focused=useIsFocused(),focusRef=useRef(focused);
- focusRef.current=focused;
+ const sequence=useRef(0),focusRef=useRef(false);
  const favoriteKeys=useMemo(()=>new Set(items.map(saved=>`${saved._source}:${saved.id}`)),[items]);
  const load=useCallback(async()=>{
   const run=++sequence.current,current=()=>sequence.current===run;
@@ -417,7 +416,7 @@ export function MarketplaceFavoritesScreen(){
   try{const result=await getFavorites(sb);if(current()){setSignedOut(result.signedOut);setItems(result.listings);}}
   catch(e){if(current())setError(errorText(e));}finally{if(current())setLoading(false);}
  },[sb]);
- useFocusEffect(useCallback(()=>{void load();return()=>{sequence.current++;};},[load]));
+ useFocusEffect(useCallback(()=>{focusRef.current=true;void load();return()=>{focusRef.current=false;sequence.current++;};},[load]));
  useEffect(()=>{
   if(!sb)return;
   let actor:string|null|undefined,subscribed=true;
