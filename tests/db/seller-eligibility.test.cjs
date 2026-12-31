@@ -192,6 +192,8 @@ test('migration is functions-only; reviewed SQL, managed fields and protected ru
  // Exact approved Phase 1 mounting delta; all other Seller bytes remain fingerprinted.
  require('../helpers/personal-account-baseline.cjs').assertSellerMount(fs.readFileSync(path.join(root,'assets/marketplace/seller-verification.js'),'utf8'));
  protectedPaths.splice(protectedPaths.indexOf('assets/marketplace/seller-verification.js'),1);
+ assert(cardBaseline.isReviewedFile('assets/marketplace/seller-identity.js'),'exact reviewed public identity cache');
+ protectedPaths.splice(protectedPaths.indexOf('assets/marketplace/seller-identity.js'),1);
  for(const file of ["backend/a-usta56/src/notifications/listing-review-vision.ts", "backend/a-usta56/src/notifications/listing-review-worker.ts", "backend/a-usta56/src/routes/listing-review-admin.ts", "backend/a-usta56/tests/listing-review-worker.test.ts", "backend/listing-vision/Dockerfile", "backend/listing-vision/app.py", "backend/listing-vision/prepare_model.py", "backend/listing-vision/requirements.txt", "backend/listing-vision/test_app.py"]){assert(cardBaseline.isReviewedFile(file),'exact reviewed moderation path: '+file);protectedPaths.push(':(exclude)'+file);}
  assert.equal(cp.execFileSync('git',['diff',base,'--',...protectedPaths],{cwd:root,encoding:'utf8'}),'');
  assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'backend/a-usta56/tools/v453-final-e2e.ps1'))).digest('hex'),'5378e74aacff518df1ab3c009682cb7cc50e21c10896e0e372271fabb6bc03d0','exact V453 disposable TEST E2E script');

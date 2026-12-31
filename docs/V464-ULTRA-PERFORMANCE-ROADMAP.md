@@ -62,3 +62,19 @@ No change to the current storage ACL, RLS, membership or payment behavior.
   recorded 25 -> 1 feed scans and approximately 1,406 -> 78 ms. Timing is
   machine/fixture-specific; the scan-count and result parity are the gates.
   Real hosted query plans and pre/post p95 remain a release gate.
+
+## V4.66: bounded public-only local cache
+- WEB seller badges use actual LRU hit promotion, a single bounded 1,000-entry
+  map for positive/absent/error outcomes, and per-seller detail revalidation.
+  No private fields or nested values are retained.
+- All 17 WEB catalogue routes use the existing public RPCs with a bounded
+  LRU of 8 filter sessions, fixed 15-second lifetime and 12 cursor checkpoints
+  each. Settled listing payloads and signed URLs are not cached. A new page
+  read rechecks server visibility; only concurrent identical reads share work.
+- MOBILE retains bounded public badge entries and coalesces simultaneous
+  identical feed RPCs (32 distinct pending keys); settled DTOs are not cached.
+  Each caller receives independent listing data. Session changes clear cache
+  and reject superseded reads; no storage ACL or RLS rules are changed.
+- These are in-process optimizations, not a distributed cache or real load
+  test. The existing legacy inline WEB fallback is not the installed runtime
+  catalogue reader; production deployment and hosted measurements are pending.

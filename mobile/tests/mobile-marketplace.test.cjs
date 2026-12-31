@@ -476,3 +476,15 @@ test('home video keyset uses raw last row, microseconds and UUID tie-breaker, no
   assert.deepEqual(orders,[['created_at',false],['id',false],['created_at',false],['id',false]]);
   assert.deepEqual(signed,['public/video.mp4']);assert.equal(rows.length,1);assert.equal(rows[0].id,next.listing_id);
 });
+
+test('MOBILE identical concurrent public feed reads coalesce, then reauthorize; DTOs do not share mutations',async()=>{
+ let calls=0,auth;
+ const client={auth:{onAuthStateChange(cb){auth=cb;}},async rpc(_name,args){calls++;await new Promise(r=>setImmediate(r));return {data:[{id:'row',status:'active',category:'cars',source:'vehicle',payload:{id:'row',brand:args.p_filters.brand||'BMW',details:{model:'X'}}}],error:null};}};
+ const rows=await Promise.all(Array.from({length:100},()=>listPublicFeedPage(client,'cars')));
+ assert.equal(calls,1);rows[0].items[0].details.model='changed';assert.equal(rows[1].items[0].details.model,'X');
+ await listPublicFeedPage(client,'cars');assert.equal(calls,2);
+ const different=await Promise.all([listPublicFeedPage(client,'cars',{filters:{brand:'Audi'}}),listPublicFeedPage(client,'cars',{filters:{brand:'BMW'}})]);
+ assert.equal(calls,4);assert.equal(different[0].items[0].brand,'Audi');
+ const pending=listPublicFeedPage(client,'cars');auth('SIGNED_OUT',null);await assert.rejects(pending,/Sessiya dəyişdi/);
+ await listPublicFeedPage(client,'cars');assert.equal(calls,5);
+});
