@@ -341,7 +341,7 @@ test('home video feed batches clip and poster signing while excluding non-public
   }))]));
   const client={
     from(table){let source=table==='listing_media'?'vehicle':table==='auto_dealer_media'?'auto_dealer':null;let start=0;return {
-      select(){return this;},eq(key,value){if(key==='source')source=value;return this;},order(){return this;},range(from){start=from;return this;},in(){return this;},
+      select(){return this;},eq(key,value){if(key==='source')source=value;return this;},order(){return this;},limit(){return this;},or(){start=1;return this;},in(){return this;},
       then(resolve){const data=table==='austa_public_listing_feed'?media[source].slice(0,5).map(row=>({id:row.listing_id,source,category:source==='vehicle'?'cars':'dealer',payload:{listing_type:'sale'},status:'active'})):start===0?media[source]:[];return Promise.resolve({data,error:null}).then(resolve);}
     };},
     storage:{from(bucket){return {async createSignedUrls(paths,ttl){assert.equal(ttl,3600);signing.push({bucket,paths:[...paths]});return {data:paths.map(path=>({path,signedUrl:'https://test.invalid/'+path,error:null}))};},createSignedUrl(){assert.fail('batch-capable clients must not sign each clip separately');}};}}
@@ -458,4 +458,21 @@ test('public business identity cache coalesces requests and never keeps private 
   const next=await hydratePublicSellerIdentities(client,[row]);assert.equal(next[0]._seller_identity.business_type,'dealer');
   assert.equal(calls,5);
   console.log('Synthetic MOBILE 100/500/1,000/10,000 simultaneous in-process badge requests -> 1 DB call per stage (not live users)');
+});
+
+test('home video keyset uses raw last row, microseconds and UUID tie-breaker, not filtered page size',async()=>{
+  const {listHomeVideos}=tsModule.exports,stamp='2026-12-31T20:15:00.123456+00:00';
+  const uid=i=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
+  const first=Array.from({length:80},(_,i)=>({id:uid(100-i),created_at:stamp,listing_id:null,storage_path:null}));
+  const next={id:uid(20),created_at:stamp,listing_id:uid(200),storage_path:'public/video.mp4',media_type:'video'};
+  const cursors=[],orders=[],signed=[];
+  const client={from(table){let cursor=null;return {
+    select(){return this;},eq(){return this;},in(){return this;},order(field,params){if(table==='listing_media')orders.push([field,params.ascending]);return this;},
+    limit(n){assert.equal(n,80);return this;},or(value){cursor=value;cursors.push(value);return this;},
+    then(resolve){let data=table==='listing_media'?(cursor?[next]:first):table==='auto_dealer_media'?[]:[{id:next.listing_id,source:'vehicle',category:'cars',status:'active',payload:{listing_type:'sale'}}];return Promise.resolve({data,error:null}).then(resolve);}
+  };},storage:{from(){return {async createSignedUrls(paths){signed.push(...paths);return {data:paths.map(path=>({path,signedUrl:'https://test.invalid/'+path}))};}};}}};
+  const rows=await listHomeVideos(client,8);
+  assert.deepEqual(cursors,[`created_at.lt.${stamp},and(created_at.eq.${stamp},id.lt.${uid(21)})`]);
+  assert.deepEqual(orders,[['created_at',false],['id',false],['created_at',false],['id',false]]);
+  assert.deepEqual(signed,['public/video.mp4']);assert.equal(rows.length,1);assert.equal(rows[0].id,next.listing_id);
 });

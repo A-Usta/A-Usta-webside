@@ -37,11 +37,16 @@ async function refresh(card,confirmedLiked){const key=engagementKey(card),revisi
 const viewed=new WeakSet();
 async function recordView(card){if(viewed.has(card))return;viewed.add(card);const {data,error}=await rpc('view',args(card));if(!error)statusNode(card).textContent=`${Number(data)||0} baxış`;}
 function bindCard(card){if(card.dataset.v48Engagement==='1')return;card.dataset.v48Engagement='1';const count=card.querySelector('[data-v164-action="like"] .austa-v164-count');if(count)count.textContent='…';const icon=card.querySelector('[data-v164-action="like"] span');if(icon)icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg>';void refresh(card).catch(()=>{statusNode(card).textContent='Statistika hazırda əlçatan deyil.';});const video=card.querySelector('video');video?.addEventListener('play',()=>{void recordView(card);},{once:true});if(video&&!video.paused)void recordView(card);}
+function videoAfter(row){
+ const t=row?.created_at,id=row?.id;
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(t)||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))throw new Error('Invalid video cursor');
+ return `created_at.lt.${t},and(created_at.eq.${t},id.lt.${id})`;
+}
 async function loadDealerVideos(){
  const client=window.AUSTA_SUPABASE,grid=document.getElementById('austaV22VideoGrid');if(!client?.from||!client?.storage||!grid)return;
- const known=new Set(cards().filter(card=>card.dataset.v48Source==='auto_dealer').map(card=>card.dataset.listingId));let offset=0,added=0;
+ const known=new Set(cards().filter(card=>card.dataset.v48Source==='auto_dealer').map(card=>card.dataset.listingId));let cursor=null,added=0;
  try{
-  while(true){const {data:mediaRows,error:mediaError}=await client.from('auto_dealer_media').select('id,listing_id,storage_path,poster_path,media_type,sort_order,created_at').eq('media_type','video').order('created_at',{ascending:false}).range(offset,offset+79);if(mediaError)throw mediaError;const rows=mediaRows||[];offset+=80;if(!rows.length)break;
+  while(true){let query=client.from('auto_dealer_media').select('id,listing_id,storage_path,poster_path,media_type,sort_order,created_at').eq('media_type','video').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(80);if(cursor)query=query.or(cursor);const {data:mediaRows,error:mediaError}=await query;if(mediaError)throw mediaError;const rows=mediaRows||[];if(!rows.length)break;const next=rows.length===80?videoAfter(rows.at(-1)):null;if(next&&next===cursor)throw new Error('Video cursor did not advance');cursor=next;
    const ids=[...new Set(rows.filter(row=>typeof row.listing_id==='string'&&typeof row.storage_path==='string'&&!known.has(row.listing_id)).map(row=>row.listing_id))];if(!ids.length){if(rows.length<80)break;continue;}
    const {data:parents,error:parentError}=await client.from('austa_public_listing_feed').select('*').eq('source','auto_dealer').in('id',ids);if(parentError)throw parentError;const publicRows=new Map((parents||[]).map(row=>[String(row.id),row]));
    const eligible=rows.filter(media=>publicRows.has(String(media.listing_id||''))&&!known.has(String(media.listing_id||'')));if(!eligible.length){if(rows.length<80)break;continue;}

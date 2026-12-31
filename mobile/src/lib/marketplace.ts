@@ -222,6 +222,13 @@ export async function listHome(client: SupabaseClient, search = '', promotionsOn
   return (await listPublicFeedPage(client,null,{pageSize:100,search,promotionsOnly})).items;
 }
 
+// The cursor must retain PostgreSQL microseconds and the UUID tie-breaker.
+function videoAfter(row:Record<string,any>):string{
+  const t=row?.created_at,id=row?.id;
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(t)||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))throw new Error('Invalid video cursor');
+  return `created_at.lt.${t},and(created_at.eq.${t},id.lt.${id})`;
+}
+
 /** Public video feed, sourced only from active listings and their already-published video media. */
 export async function listHomeVideos(client: SupabaseClient, limit=24): Promise<Listing[]> {
   // The public video feed is intentionally limited at query-source level to
@@ -234,14 +241,21 @@ export async function listHomeVideos(client: SupabaseClient, limit=24): Promise<
   const perSourceTarget=Math.max(4,Math.ceil(limit/sources.length));
   const result=await Promise.all(sources.map(async source=>{
     const found=new Map<string,Listing>();
+    let cursor:string|null=null;
     // Page media before filtering parent listings so old public videos are not
     // hidden behind recent uploads that belong to drafts or inactive listings.
     for(let page=0;page<16&&found.size<perSourceTarget;page++){
-      const offset=page*80;
-      const mediaResult=await client.from(source.mediaTable).select('id,listing_id,storage_path,poster_path,media_type,sort_order,is_cover,created_at').eq('media_type','video').order('created_at',{ascending:false}).range(offset,offset+79);
+      let query=client.from(source.mediaTable).select('id,listing_id,storage_path,poster_path,media_type,sort_order,is_cover,created_at').eq('media_type','video').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(80);
+      if(cursor)query=query.or(cursor);
+      const mediaResult=await query;
       if(mediaResult.error)throw mediaResult.error;
-      const media=(mediaResult.data||[]).filter((row:Record<string,any>)=>typeof row.listing_id==='string'&&typeof row.storage_path==='string');
-      if(!media.length)break;
+      const raw=mediaResult.data||[];
+      if(!raw.length)break;
+      const next=raw.length===80?videoAfter(raw[raw.length-1]):null;
+      if(next&&next===cursor)throw new Error('Video cursor did not advance');
+      cursor=next;
+      const media=raw.filter((row:Record<string,any>)=>typeof row.listing_id==='string'&&typeof row.storage_path==='string');
+      if(!media.length){if(!cursor)break;continue;}
       const parentResult=await client.from('austa_public_listing_feed').select('*').eq('source',source.source).in('id',[...new Set(media.map((row:Record<string,any>)=>row.listing_id))]);
       if(parentResult.error)throw parentResult.error;
       const parents=new Map((parentResult.data||[]).map((raw:Record<string,any>)=>[String(raw.id),feedPayload(raw)]));
@@ -258,7 +272,7 @@ export async function listHomeVideos(client: SupabaseClient, limit=24): Promise<
         else key='dealer';
         if(categoryConfig(key))found.set(String(row.id),{...row,_category:key,_source:source.source,_media:videos} as Listing);
       }
-      if(media.length<80)break;
+      if(!cursor)break;
     }
     return [...found.values()];
   }));
