@@ -7,8 +7,8 @@ Production only after final approval and verified TEST/CI results.
 |---|---|---|
 | Baseline / PR #408 | audit, batch signing, four targeted read indexes, public badge cache, parallel checks | merged; hosted index/measurement verification still required |
 | 1 / PR #409 | PostGIS GiST private provider candidate search | merged, isolated CI passed; hosted TEST extension/plan/ACL verification pending; progressive 5 km radius, rating and road ETA policy still separate (do not change existing service eligibility silently) |
-| 2a / V4.64 | keyset pagination: WEB seller and dealer video discovery, MOBILE vehicle/dealer video discovery; test raw-page and tied timestamps | this change, no DB grants/DDL. WEB vehicle inline video discovery still uses offset; follow-up required |
-| 2b | GIN, B-tree and query-plan optimization | audit: raw details GIN exists for marketplace, dealer and service listings in TEST; JSON text ILIKE on public DTO is not accelerated by those indexes; use EXPLAIN and appropriate operator/index rather than duplicate indexes |
+| 2a / PR #412 | keyset pagination: WEB seller and dealer video discovery, MOBILE vehicle/dealer video discovery; test raw-page and tied timestamps | merged; CI passed, no DB grants/DDL. WEB vehicle inline video discovery still uses offset; follow-up required |
+| 2b | GIN, B-tree and query-plan optimization | V4.65 batches public business-directory counts/brand/phone aggregation; existing JSON GIN indexes audited, new public trigram GIN deferred because RLS prevents its use; see below. Hosted TEST migration and real plans pending |
 | 3 | bounded smart LRU / request coalescing / invalidation | public-only allowlist, TTL, capacity; no shared cache of account, balance, payment, GPS, documents or signed URLs |
 | 4 | parallel independent queries, connection pooling | bounded concurrency, backpressure, timeouts; validate pooler compatibility and monitor pool wait before changing settings |
 | 5 | WEB | split code, lazy load, responsive WebP/AVIF derivatives, preload only critical content, optimize CDN and cache headers for public assets, avoid duplicate requests |
@@ -34,3 +34,31 @@ short pages; sign only media whose parent resolves via the existing public DTO.
 Publication or promotion updates during traversal can still move records; a
 fresh search restarts the cursor. Existing mobile 16-page scan cap is preserved.
 No change to the current storage ACL, RLS, membership or payment behavior.
+
+
+## V4.65 query-plan findings and release constraints
+- TEST catalog read-only inspection found existing JSONB GIN indexes on
+  marketplace, dealer and service-provider listing details. Do not duplicate
+  these. The owner service-category containment predicate can be tested against
+  those existing indexes; public DTO text search is a different expression.
+- An isolated 20,000-row experiment used a partial lower(display_name) trigram
+  GIN index. The owner plan used the bitmap index, while the actual public RLS
+  role used a sequential scan. No new speculative index, extension install,
+  security-definer role, leakproof marker, raw JSON grant or RLS relaxation is
+  introduced. Public text-search indexing remains a follow-up after a safe
+  indexable public projection is designed and measured.
+- Existing salon and seven other business category directories use the same
+  sanitized public listing feed, but now aggregate across eligible sellers.
+  Without a brand filter, select only the requested page and lookahead before
+  aggregation. With a brand filter, compute matching sellers before final page
+  selection. Retain literal name matching, exact counts, phone validation,
+  consented details, active/unexpired visibility and the existing UUID
+  cursor. No client changes or new privileges.
+- Isolated SQL regression compares both existing RPC definitions under anon
+  and authenticated roles, including inactive, unverified, expired and pending
+  data, empty companies, all sectors, filters and ACL. It records actual scan
+  counts and timing on synthetic data; do not interpret these as production
+  latency. Latest isolated run (12,006 synthetic listings, anon, 24+1 page)
+  recorded 25 -> 1 feed scans and approximately 1,406 -> 78 ms. Timing is
+  machine/fixture-specific; the scan-count and result parity are the gates.
+  Real hosted query plans and pre/post p95 remain a release gate.
