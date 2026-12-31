@@ -63,7 +63,8 @@ test('promotion intents use server-owned pricing, idempotency and pending-only c
 
 test('video discovery pages beyond inactive recent uploads and returns freshly signed media URLs', () => {
   assert.match(marketplace, /for\(let page=0;page<16&&found\.size<perSourceTarget;page\+\+\)/);
-  assert.match(marketplace, /\.range\(offset,offset\+79\)/);
+  assert.match(marketplace, /\.order\('id',\{ascending:false\}\)\.limit\(80\)/);
+  assert.match(marketplace, /if\(cursor\)query=query\.or\(cursor\)/);
   assert.match(marketplace, /signListingMedia\(client,source,media\.filter/);
   assert.match(marketplace, /from\('austa_public_listing_feed'\)/);
   assert.match(marketplace, /eq\('source',source\.source\)/);

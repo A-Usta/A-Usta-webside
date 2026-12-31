@@ -4,8 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const rows=['draft','active','sold','rented','archived'].map(status=>({id:status,status,owner_id:'owner',listing_type:'sale',seller_profile_id:'seller',has_video:true,expires_at:'2027-01-01T00:00:00.000Z',promotion_type:'premium',promotion_started_at:'2026-01-01',promotion_until:'2027-01-01'}));
 function client(data,ops=[]){return {from(table){
- const q={filters:[],select(){return this},eq(k,v){this.filters.push([k,v]);return this},in(k,v){this.filters.push([k,v]);return this},ilike(k,v){this.filters.push([k,v]);return this},not(k,op,v){this.filters.push([k,{not:v}]);return this},lte(k,v){this.filters.push([k,{lte:v}]);return this},gt(k,v){this.filters.push([k,{gt:v}]);return this},order(){return this},range(){return this},maybeSingle(){this.one=true;return this},single(){this.one=true;return this},
- then(ok,bad){ops.push({table,filters:this.filters});const selected=data.filter(row=>this.filters.every(([k,v])=>Array.isArray(v)?v.includes(row[k]):v&&typeof v==='object'?('not' in v?row[k]!==v.not:'lte' in v?row[k]<=v.lte:row[k]>v.gt):row[k]===v));return Promise.resolve({data:this.one?selected[0]||null:selected,error:null}).then(ok,bad)}};return q;
+ const q={filters:[],select(){return this},eq(k,v){this.filters.push([k,v]);return this},in(k,v){this.filters.push([k,v]);return this},ilike(k,v){this.filters.push([k,v]);return this},not(k,op,v){this.filters.push([k,{not:v}]);return this},lte(k,v){this.filters.push([k,{lte:v}]);return this},gt(k,v){this.filters.push([k,{gt:v}]);return this},order(){return this},range(){return this},limit(n){this.pageLimit=n;return this},maybeSingle(){this.one=true;return this},single(){this.one=true;return this},
+ then(ok,bad){ops.push({table,filters:this.filters,limit:this.pageLimit});const selected=data.filter(row=>this.filters.every(([k,v])=>Array.isArray(v)?v.includes(row[k]):v&&typeof v==='object'?('not' in v?row[k]!==v.not:'lte' in v?row[k]<=v.lte:row[k]>v.gt):row[k]===v));return Promise.resolve({data:this.one?selected[0]||null:this.pageLimit===undefined?selected:selected.slice(0,this.pageLimit),error:null}).then(ok,bad)}};return q;
 }};}
 // Execute the production query chains against mixed-status rows, not a copied predicate.
 for(const [name,fn] of [['Home','fetchListings'],['legacy video feed','loadSupabaseV137Items'],['Home sale cards','loadNextHomeBatch']]){
@@ -36,10 +36,10 @@ test('public seller actual query excludes draft and preserves explicit seller/sa
  const query=source.slice(source.indexOf('let query=sb.from'),source.indexOf('if(typeof query.abortSignal'));
  const feed=rows.map(row=>({...row,category:'cars','payload->>seller_profile_id':row.seller_profile_id,payload:{seller_profile_id:row.seller_profile_id}}));
  feed.push({...feed[1],id:'another-seller','payload->>seller_profile_id':'another'}, {...feed[1],id:'rent-category',category:'rent'});
- const ops=[],sb=client(feed,ops),c=vm.createContext({sb,fields:'*',state:{id:'seller',listingType:'sale',offset:0},BATCH_SIZE:40});
+ const ops=[],sb=client(feed,ops),c=vm.createContext({sb,fields:'*',state:{id:'seller',listingType:'sale',cursor:null},BATCH_SIZE:40});
  const result=await vm.runInContext('(async()=>{'+query+'return (await query).data;})()',c);
  assert.deepEqual(result.map(row=>row.id),['active']);
- assert.equal(ops[0].table,'austa_public_listing_feed');assert.ok(ops[0].filters.some(([k,v])=>k==='status'&&v==='active'));
+ assert.equal(ops[0].table,'austa_public_listing_feed');assert.equal(ops[0].limit,41);assert.deepEqual(ops[0].filters,[['payload->>seller_profile_id','seller'],['status','active'],['category','cars']]);
 });
 for(const listing_type of ['sale','rent'])for(const mode of ['direct','cached']){
  test(`${listing_type} ${mode} public detail refuses draft before rendering/media`,async()=>{

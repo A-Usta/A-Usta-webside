@@ -24,7 +24,7 @@ test('Rent a Car seller profile lists only its active rent vehicles without chan
     auth:{onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};}},
     from(table){const filters=[];const query={
      select(){return query;},eq(key,value){filters.push([key,value]);return query;},
-     order(){return query;},range(){return query;},
+     order(){return query;},limit(){return query;},
      maybeSingle(){window.queryLog.push({table,filters:[...filters]});return Promise.resolve({data:{storage_path:'seller/banner.jpg'},error:null});},
      then(resolve,reject){window.queryLog.push({table,filters:[...filters]});const data=rows.map(row=>({id:row.id,source:'vehicle',category:row.listing_type==='rent'?'rent':'cars',status:row.status,payload:row})).filter(row=>filters.every(([key,value])=>(key==='payload->>seller_profile_id'?row.payload.seller_profile_id:row[key])===value));return Promise.resolve({data,count:data.filter(row=>row.status==='active').length,error:null}).then(resolve,reject);}
     };return query;}

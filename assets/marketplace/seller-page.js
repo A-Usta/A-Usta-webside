@@ -49,6 +49,13 @@ async function hydrateCards(rows){
   }catch{/* Missing or denied media stays absent. */}
  })]);
 }
+// Preserve PostgreSQL's microsecond timestamp and all tie-breakers. Never
+// interpolate arbitrary user input into the PostgREST logical filter.
+function sellerAfter(row){
+ const b=row?.sort_bucket,t=row?.sort_at,s=row?.source,id=row?.id;
+ if(!Number.isInteger(b)||b<0||b>3||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(t)||!['vehicle','marketplace','auto_dealer','service_provider'].includes(s)||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))throw new Error('Invalid public-feed cursor');
+ return `sort_bucket.gt.${b},and(sort_bucket.eq.${b},sort_at.lt.${t}),and(sort_bucket.eq.${b},sort_at.eq.${t},source.gt.${s}),and(sort_bucket.eq.${b},sort_at.eq.${t},source.eq.${s},id.lt.${id})`;
+}
 async function loadBatch(state){
   if(!active(state)||!state.profile||state.loading||!state.hasMore)return;
   state.loading=true;status(state,'Elanlar yüklənir...');controls(state);
@@ -56,10 +63,11 @@ async function loadBatch(state){
   try{
     const sb=window.AUSTA_SUPABASE,api=window.AUSTA_V151_MARKETPLACE;
     if(!sb?.from||!api?.hydrateVehicleCardMedia||!api?.vehicleCardHtml)throw new Error('Elanlar hazırda yüklənmir.');
-    let query=sb.from('austa_public_listing_feed').select('*',{count:'exact'})
+    let query=sb.from('austa_public_listing_feed').select('*',state.cursor?{}:{count:'exact'})
       .eq('payload->>seller_profile_id',state.id).eq('status','active')
       .order('sort_bucket',{ascending:true}).order('sort_at',{ascending:false}).order('source',{ascending:true}).order('id',{ascending:false})
-      .range(state.offset,state.offset+BATCH_SIZE);
+      .limit(BATCH_SIZE+1);
+    if(state.cursor)query=query.or(state.cursor);
     if(state.search)query=query.ilike('payload->>title','%'+state.search.replace(/[\\%_]/g,'\\$&')+'%');
     if(state.listingType!=='all')query=query.eq('category',state.listingType==='rent'?'rent':'cars');
     if(typeof query.abortSignal==='function')query=query.abortSignal(controller.signal);
@@ -68,12 +76,14 @@ async function loadBatch(state){
     if(error)throw error;
     if(!Array.isArray(data))throw new Error('Elan məlumatının formatı düzgün deyil.');
     const consumed=data.slice(0,BATCH_SIZE);
+    const next=data.length>BATCH_SIZE?sellerAfter(consumed.at(-1)):null;
+    if(next&&next===state.cursor)throw new Error('Public-feed cursor did not advance');
     const eligible=consumed.filter(row=>row?.id&&row.status==='active'&&row.payload?.seller_profile_id===state.id&&(state.listingType==='all'||row.category===(state.listingType==='rent'?'rent':'cars'))&&!state.seen.has(row.source+':'+row.id))
       .map(row=>({...row.payload,id:row.id,status:row.status,created_at:row.created_at,published_at:row.published_at,updated_at:row.updated_at,promotion_type:row.promotion_type,promotion_started_at:row.promotion_started_at,promotion_until:row.promotion_until,_category:row.category,_source:row.source}));
     await Promise.all([hydrateCards(eligible),window.AUSTA_SELLER_IDENTITY?.hydrate?.(eligible)]);
     if(!active(state)||controller.signal.aborted)return;
     const markup=eligible.map(item=>window.AUSTA_LISTING_CARDS.render(item._category,item,{promotion:item.promotion_type})).join('');
-    if(state.offset===0){
+    if(!state.cursor){
       const covers=eligible.filter(x=>x._austaV151Image).slice(0,5);
       const hero=state.header.querySelector('[data-v447-hero]');
       if(hero&&covers.length&&!state.customBanner){hero.hidden=false;let i=0;const img=hero.querySelector('img');const paint=()=>{img.src=covers[i]._austaV151Image;img.alt=[covers[i].brand,covers[i].model].filter(Boolean).join(' ')||'Biznesin elanı';hero.querySelector('output').textContent=(i+1)+' / '+covers.length;};hero.querySelector('[data-prev]').onclick=()=>{i=(i+covers.length-1)%covers.length;paint();};hero.querySelector('[data-next]').onclick=()=>{i=(i+1)%covers.length;paint();};paint();}
@@ -83,7 +93,7 @@ async function loadBatch(state){
     if(count!==null&&count!==undefined)state.header.querySelector('[data-bc-count]').textContent=count+' aktiv elan';
     state.grid.insertAdjacentHTML('beforeend',markup);
     eligible.forEach(item=>state.seen.add(item._source+':'+item.id));
-    state.offset+=consumed.length;state.hasMore=data.length>BATCH_SIZE;
+    state.cursor=next;state.hasMore=Boolean(next);
     status(state,state.seen.size?'':state.hasMore?'':'Bu biznesin aktiv elanı yoxdur.');
   }catch(error){
     if(active(state)&&!controller.signal.aborted){console.warn('A-USTA seller listings:',error?.message);status(state,'Elanlar yüklənmədi. Yenidən cəhd edin.',true);}
@@ -116,7 +126,7 @@ async function resolve(state){
     if(info.sector==='store'){
       const form=document.createElement('form');form.className='v448-seller-search';
       form.innerHTML='<label>Elanlarda axtarış <input name="search" type="search" maxlength="120" placeholder="Məhsulun / elanın adı"></label><button type="submit">Axtar</button>';
-      form.onsubmit=e=>{e.preventDefault();if(state.loading)return;state.search=form.elements.search.value.trim();state.grid.replaceChildren();state.seen.clear();state.offset=0;state.hasMore=true;void loadBatch(state);};
+      form.onsubmit=e=>{e.preventDefault();if(state.loading)return;state.search=form.elements.search.value.trim();state.grid.replaceChildren();state.seen.clear();state.cursor=null;state.hasMore=true;void loadBatch(state);};
       state.header.append(form);
     }
     await loadBatch(state);
@@ -129,7 +139,7 @@ async function open(id,listingType='sale'){
   if(typeof id!=='string'||!id)return;
   const root=document.createElement('section');root.id='austaSellerPage';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','austaSellerPageTitle');root.tabIndex=-1;
   root.innerHTML='<div class="austa-seller-page-inner"><button type="button" class="austa-seller-page-back" data-seller-close>← Geri</button><header data-seller-header><h1 id="austaSellerPageTitle">Biznes profili</h1></header><div data-seller-status role="status" aria-live="polite"></div><button type="button" data-seller-retry hidden>Yenidən cəhd et</button><div class="austa-seller-page-grid" data-seller-grid></div><button type="button" data-seller-more hidden>Daha çox elan göstər</button></div>';
-  const state={root,id,listingType,session:++session,profile:null,offset:0,hasMore:true,loading:false,seen:new Set(),returnFocus:document.activeElement,overflow:document.body.style.overflow};
+  const state={root,id,listingType,session:++session,profile:null,cursor:null,hasMore:true,loading:false,seen:new Set(),returnFocus:document.activeElement,overflow:document.body.style.overflow};
   state.header=root.querySelector('[data-seller-header]');state.message=root.querySelector('[data-seller-status]');state.grid=root.querySelector('[data-seller-grid]');state.retry=root.querySelector('[data-seller-retry]');state.more=root.querySelector('[data-seller-more]');current=state;
   root.querySelector('[data-seller-close]').addEventListener('click',close);
   state.more.addEventListener('click',()=>void loadBatch(state));
