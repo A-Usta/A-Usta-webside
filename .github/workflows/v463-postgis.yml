@@ -1,0 +1,42 @@
+name: V463 PostGIS dispatch isolation
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: v463-postgis-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  postgres:
+    name: Real PostGIS parity, privacy and spatial plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: austa_local_test
+          POSTGRES_PASSWORD: ephemeral-ci-only
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U austa_local_test -d postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Create disposable clean database and verify exact migration
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec "$PG_CONTAINER" createdb -U austa_local_test -T template0 austa_geo_test
+          cat tests/postgres/v463_geo_fixture.sql \
+            supabase/migrations/20261231200000_v463_postgis_provider_matching.sql \
+            tests/postgres/v463_geo_verify.sql |
+            docker exec -i "$PG_CONTAINER" psql -X -U austa_local_test -d austa_geo_test -v ON_ERROR_STOP=1
+      - name: Check working tree
+        if: always()
+        run: git diff --exit-code
