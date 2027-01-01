@@ -1,0 +1,50 @@
+name: V472 isolated Supabase HTTPS remaining 45 reads
+on:
+  push:
+    branches: [test/v472-stage10-hosted-read-gate]
+    paths: ['.github/workflows/v472-stage10-supabase-read-gate.yml']
+permissions:
+  contents: read
+concurrency:
+  group: v472-stage10-hosted-read-gate
+  cancel-in-progress: false
+jobs:
+  supabase-read-gate:
+    if: github.repository == 'A-Usta/A-Usta-webside' && github.ref == 'refs/heads/test/v472-stage10-hosted-read-gate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: TEST only - 45 remaining public feed GETs, max 4, strict 5 second deadline
+        env:
+          TEST_KEY: ${{ secrets.AUSTA_V472_TEST_PUBLISHABLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures, json, math, os, subprocess, time
+          URL='https://xnhxneziasqthkhhntkv.supabase.co/rest/v1/austa_public_listing_feed?select=id&limit=1'
+          KEY=os.environ.get('TEST_KEY','')
+          if not KEY.startswith('sb_publishable_'):
+              raise SystemExit('Missing TEST publishable key; no requests sent')
+          def one(i):
+              start=time.monotonic()
+              try:
+                  p=subprocess.run(['curl','--silent','--show-error','--max-time','5','--connect-timeout','5','--max-redirs','0','--retry','0','--request','GET','--header','apikey: '+KEY,'--header','Accept: application/json','--header','Cache-Control: no-cache','--write-out','\n%{http_code}',URL],capture_output=True,text=True,timeout=5.2)
+                  body,_,code=p.stdout.rpartition('\n')
+                  status=int(code) if code.isdigit() else 0
+                  payload=json.loads(body) if status==200 else None
+                  ok=p.returncode==0 and status==200 and isinstance(payload,list) and len(payload)==1 and isinstance(payload[0].get('id'),str)
+              except Exception as exc:
+                  status=type(exc).__name__; ok=False
+              elapsed=round((time.monotonic()-start)*1000,2)
+              return {'index':i,'status':status,'ms':elapsed,'ok':ok and elapsed<5000}
+          results=[]
+          for concurrency,count in [(1,5),(2,12),(4,28)]:
+              with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
+                  for offset in range(0,count,concurrency):
+                      batch=list(pool.map(one,range(len(results)+1,len(results)+1+min(concurrency,count-offset))))
+                      results.extend(batch)
+                      if not all(x['ok'] for x in batch):
+                          print(json.dumps({'status':'STOPPED','samples':results})); raise SystemExit(1)
+                      time.sleep(.25)
+          times=sorted(x['ms'] for x in results)
+          print(json.dumps({'status':'PASS','count':len(results),'max_parallel':4,'p50_ms':times[math.ceil(len(times)*.5)-1],'p95_ms':times[math.ceil(len(times)*.95)-1],'max_ms':max(times),'samples':results}))
+          PY
