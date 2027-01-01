@@ -4,21 +4,25 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 // Best-effort, process-local load shedding. Restart resets state; instances do
 // not share counters. This provides neither per-client fairness nor durable
 // count/byte quotas. Direct browser -> Supabase traffic bypasses this layer.
-type Policy = "create" | "discover" | "dispatch" | "assignment" | "location" | "pricing" | "lifecycle" | "read" | "upload" | "sign" | "auth" | "places";
+type Policy = "create" | "discover" | "dispatch" | "assignment" | "location" | "pricing" | "lifecycle" | "read" | "upload" | "sign" | "auth" | "places" | "admin" | "tariff" | "payment-read" | "payment-write" | "payment-return" | "whatsapp-webhook";
 type Window = readonly [limit: number, milliseconds: number];
 const minute = 60_000;
 export const admissionPolicy = {
   maxKeys: 4096,
   cleanupMs: minute,
-  global: { create: 120, discover: 120, dispatch: 120, assignment: 300, location: 600, pricing: 300, lifecycle: 600, read: 600, upload: 120, sign: 600, auth: 300, places: 60 },
+  global: { create: 120, discover: 120, dispatch: 120, assignment: 300, location: 600, pricing: 300, lifecycle: 600, read: 600, upload: 120, sign: 600, auth: 300, places: 60, admin: 240, tariff: 300, "payment-read": 600, "payment-write": 120, "payment-return": 180, "whatsapp-webhook": 600 },
   actor: {
     create: [[5, 10 * minute], [30, 1440 * minute]],
     discover: [[10, minute]], dispatch: [[10, minute]], assignment: [[30, minute]],
     location: [[30, minute]], pricing: [[20, minute]], lifecycle: [[30, minute]],
     read: [[30, minute]], upload: [[12, minute]], sign: [[60, minute]], auth: [[60, minute]], places: [[8, minute]],
+    admin: [[60, minute]], tariff: [[30, minute]], "payment-read": [[60, minute]], "payment-write": [[12, minute]],
+    // Bank return and Meta callbacks have no authenticated actor. Their
+    // own process/slot budgets do not depend on untrusted request identifiers.
+    "payment-return": [], "whatsapp-webhook": [],
   } as Record<Policy, readonly Window[]>,
   resource: { discover: 3, dispatch: 3, assignment: 10, pricing: 6, lifecycle: 10, location: 30, upload: 12 },
-  slots: { auth: 8, "auth-lifecycle": 4, discover: 2, dispatch: 2, upload: 2, "upload-actor": 1, sign: 8 },
+  slots: { auth: 8, "auth-lifecycle": 4, "auth-sensitive": 4, discover: 2, dispatch: 2, upload: 2, "upload-actor": 1, sign: 8, admin: 4, tariff: 6, "payment-read": 8, "payment-write": 4, "payment-return": 4, "whatsapp-webhook": 8 },
   text: { service_description: 65536, customer_note: 65536, address: 2048, region: 256, district: 256 },
   jsonBytes: 1048576, // Explicit route transport ceiling; same as the existing Fastify default.
   answers: { items: 64, itemBytes: 8192, bytes: 65536 },
@@ -73,6 +77,12 @@ export class Admission {
 declare module "fastify" { interface FastifyInstance { localAdmission: Admission } }
 function policy(method: string, route: string): Policy | undefined {
   if (route === "/health") return;
+  // Match registered templates, never caller-controlled paths or query fields.
+  if (route === "/payments/kapital/test-return/:id") return "payment-return";
+  if (route.startsWith("/payments/kapital/")) return method === "GET" || method === "HEAD" ? "payment-read" : "payment-write";
+  if (route === "/webhooks/whatsapp") return "whatsapp-webhook";
+  if (route.startsWith("/admin/")) return "admin";
+  if (route === "/provider-service-tariffs" || route.startsWith("/provider-service-tariffs/")) return "tariff";
   if (route === "/service-order-uploads/:reservationId" || route === "/service-order-upload-operations/:key") return "read";
   if (route === "/listing-media/signed-url") return "sign";
   if (route === "/auth/me") return "auth";
@@ -109,7 +119,8 @@ export function admitResource(app: FastifyInstance, request: FastifyRequest, rep
   return true;
 }
 export function authSlot(app: FastifyInstance, request: FastifyRequest, reply: FastifyReply, kind: Policy) {
-  const pool = kind === "lifecycle" ? "auth-lifecycle" : "auth";
+  const pool = kind === "lifecycle" ? "auth-lifecycle"
+    : kind === "admin" || kind === "tariff" || kind === "payment-read" || kind === "payment-write" ? "auth-sensitive" : "auth";
   const release = app.localAdmission.slot(pool, "process", admissionPolicy.slots[pool]);
   if (!release) rejectAdmission(request, reply, kind, "process", 1);
   return release;
@@ -128,7 +139,7 @@ export function installAdmission(app: FastifyInstance, state = new Admission()) 
   app.addHook("onRoute", options => {
     const kind = policy(String(Array.isArray(options.method) ? options.method[0] : options.method), options.url);
     if (!kind) return;
-    if (kind !== "sign" && kind !== "auth") options.bodyLimit = admissionPolicy.jsonBytes;
+    if (kind !== "sign" && kind !== "auth" && kind !== "whatsapp-webhook") options.bodyLimit = admissionPolicy.jsonBytes;
     const authenticate = options.preHandler;
     // Only the existing code-owned async authentication hook is wrapped.
     if (typeof authenticate === "function" && authenticate.name === "requireAuth") {
@@ -141,7 +152,9 @@ export function installAdmission(app: FastifyInstance, state = new Admission()) 
         if (!admitActor(this, request, reply, kind, actor)) return;
       };
     }
-    if (kind === "upload" || kind === "sign" || kind === "discover" || kind === "dispatch") {
+    if (kind === "upload" || kind === "sign" || kind === "discover" || kind === "dispatch" ||
+        kind === "admin" || kind === "tariff" || kind === "payment-read" || kind === "payment-write" ||
+        kind === "payment-return" || kind === "whatsapp-webhook") {
       const handler = options.handler;
       options.handler = async function (request, reply) {
         const release = state.slot(kind, "process", admissionPolicy.slots[kind]);

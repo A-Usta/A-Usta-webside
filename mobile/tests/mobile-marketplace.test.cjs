@@ -70,7 +70,7 @@ test('all 17 category galleries sign image, video, and poster media from their e
 });
 
 test('Android listing images use Expo Image in cards, detail, thumbnails, and full-screen viewer', () => {
-  assert.match(appSource, /function ListingMediaImage[\s\S]*?source=\{\{uri:url\}\}[\s\S]*?cachePolicy="memory-disk"[\s\S]*?allowDownscaling[\s\S]*?onError=/);
+  assert.match(appSource, /function ListingMediaImage[\s\S]*?source=\{\{uri:url\}\}[\s\S]*?cachePolicy=\{privateMedia\?'none':'memory'\}[\s\S]*?allowDownscaling[\s\S]*?onError=/);
   assert.match(appSource, /function WatermarkedImage[\s\S]*?A-USTA\.AZ/);
   assert.match(appSource, /cover\?\.url\?<WatermarkedImage/);
   assert.match(appSource, /entry\.media_type==='image'&&entry\.url\?<WatermarkedImage/g);
@@ -506,4 +506,35 @@ test('V4.67 MOBILE public feed caps active reads; superseded queued work never d
  gates.splice(0).forEach(resolve=>resolve());
  assert.equal((await result).filter(row=>row.status==='rejected').length,8);
  assert.equal((await fresh).items.length,0);assert.equal(peak,4);
+});
+
+test('V4.70 signed listing media is not persisted; private media and documents opt out of caching',()=>{
+ assert.doesNotMatch(appSource,/cachePolicy="memory-disk"/);
+ assert.match(appSource,/function VideoPoster[^\n]+cachePolicy=\{privateMedia\?'none':'memory'\}/);
+ assert.match(appSource,/function WatermarkedImage[^\n]+privateMedia=\{privateMedia\}/);
+ assert.match(appSource,/url=\{entry.url\} privateMedia=\{item.status!=='active'\}/);
+ assert.match(appSource,/event==='SIGNED_OUT'[^\n]+setIdentityEpoch/);
+ assert.match(appSource,/<MarketplaceListingDetailBody key=\{identityEpoch\}/);
+ for(const name of ['ListingReviewAdmin','VehicleDocuments']){
+  const source=fs.readFileSync(path.resolve(root,'src/components/'+name+'.tsx'),'utf8');assert.match(source,/<ExpoImage[^>]+cachePolicy="none"/);
+ }
+});
+
+test('V4.70 listing detail identity changes remount the screen while same-user refresh does not',()=>{
+ const start=appSource.indexOf('export function MarketplaceListingDetailScreen()');
+ const end=appSource.indexOf('function MarketplaceListingDetailBody()',start);
+ const module={exports:{}};let listener,cleanup,epoch=0,removed=false;
+ const js=ts.transpileModule(appSource.slice(start,end),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+ vm.runInNewContext(js,{exports:module.exports,require:()=>({jsx:(_component,_props,key)=>key}),MarketplaceListingDetailBody:()=>null,
+  useClient:()=>({auth:{onAuthStateChange:fn=>{listener=fn;return {data:{subscription:{unsubscribe(){removed=true;}}}};}}}),
+  useState:()=>[epoch,fn=>{epoch=fn(epoch);}],useEffect:fn=>{cleanup=fn();}
+ });
+ assert.equal(module.exports.MarketplaceListingDetailScreen(),0);
+ listener('INITIAL_SESSION',{user:{id:'a'}});assert.equal(epoch,0);
+ listener('TOKEN_REFRESHED',{user:{id:'a'}});assert.equal(epoch,0);
+ listener('SIGNED_IN',{user:{id:'a'}});assert.equal(epoch,0);
+ listener('SIGNED_IN',{user:{id:'b'}});assert.equal(epoch,1);
+ listener('SIGNED_OUT',null);assert.equal(epoch,2);
+ listener('SIGNED_IN',{user:{id:'a'}});assert.equal(epoch,3);
+ cleanup();assert.equal(removed,true);
 });

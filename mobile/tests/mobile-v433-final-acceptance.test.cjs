@@ -70,7 +70,7 @@ test('video discovery pages beyond inactive recent uploads and returns freshly s
   assert.match(marketplace, /eq\('source',source\.source\)/);
   assert.match(read('src/components/VideoFeedScreen.tsx'), /stopAfterFirstFrame\?\(\)=>player\.pause\(\)/);
   assert.match(read('src/components/VideoFeedScreen.tsx'), /active=\{viewerOpen&&focused&&index===selectedIndex&&muteReady\}/);
-  assert.match(screen, /function VideoPoster\(\{url,style\}:\{url\?:string/);
+  assert.match(screen, /function VideoPoster\(\{url,style,privateMedia=false\}:\{url\?:string/);
   assert.match(marketplace, /createSignedUrl\(item\.poster_path,3600\)/);
   assert.doesNotMatch(screen, /generateThumbnailsAsync\(\[0\.2\]/);
 });

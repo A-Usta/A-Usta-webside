@@ -67,9 +67,20 @@ export function installDiagnostics(app: FastifyInstance) {
   app.addHook("onRequest", async (request, reply) => {
     reply.header("x-request-id", request.id);
   });
-  // Preserve the default 404 wire contract without its raw-URL info log.
-  app.setNotFoundHandler((request, reply) => reply.code(404).send({
-    message: `Route ${request.raw.method}:${request.raw.url} not found`,
+  // This API serves dynamic, often user-specific data. Never let the CDN or
+  // browser cache a reply, including early authentication/parser errors and
+  // HEAD responses. Retain the two existing safe header values.
+  app.addHook("onSend", async (_request, reply, payload) => {
+    const current = reply.getHeader("cache-control");
+    if (current !== "no-store" && current !== "private, no-store") {
+      reply.header("cache-control", "private, no-store");
+    }
+    return payload;
+  });
+  // Unmatched URLs may contain signed capabilities or private identifiers.
+  // Preserve the 404 status and response shape, not the reflected URL.
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send({
+    message: "Route not found",
     error: "Not Found",
     statusCode: 404,
   }));

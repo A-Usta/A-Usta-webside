@@ -224,11 +224,11 @@ test('P2.E.1 handled authentication 401 preserved',async()=>{
 test('P2.E.1 server generates distinct IDs and ignores incoming identity',async()=>{
  const f=await fixture();try{const values=[];for(let i=0;i<2;i++){const r=await f.app.inject({url:'/auth/me',headers:{authorization:'Bearer test-token','x-request-id':'TEST_BEARER_SECRET'}});assert.equal(r.statusCode,200);values.push(r.headers['x-request-id']);}assert.ok(values[0]);assert.notEqual(values[0],values[1]);assertDiagnosticPrivacy(f.logs);}finally{await f.app.close();}
 });
-test('P2.E.1 unmatched 404 preserves its response without logging capability queries',async()=>{
+test('P2.E.1 unmatched 404 does not reflect or log capability queries',async()=>{
  const f=await fixture();try{
   const url='/unmatched?token=TEST_SIGNED_CAPABILITY',r=await f.app.inject({url,headers:{authorization:'Bearer TEST_BEARER_SECRET'}});
-  assert.equal(r.statusCode,404);assert.deepEqual(r.json(),{statusCode:404,error:'Not Found',message:'Route GET:'+url+' not found'});
-  assert.ok(r.headers['x-request-id']);assertDiagnosticPrivacy(f.logs);
+  assert.equal(r.statusCode,404);assert.deepEqual(r.json(),{statusCode:404,error:'Not Found',message:'Route not found'});
+  assert.ok(r.headers['x-request-id']);assertDiagnosticPrivacy(f.logs);assert.ok(!r.body.includes('TEST_SIGNED_CAPABILITY'));assert.equal(r.headers['cache-control'],'private, no-store');
  }finally{await f.app.close();}
 });
 test('P2.E.1 known parser 400/413/415 remain safe client errors',async()=>{
@@ -566,4 +566,81 @@ test("V4.67 bounded map preserves order and drains active work on failure",async
   await new Promise<void>(resolve=>setImmediate(resolve));
   assert.deepEqual(started,[1,2]);assert.equal(settled,false);
   unblock();await observed;assert.deepEqual(started,[1,2]);
+});
+
+const securityRequests = [
+ ['admin','GET','/admin/whatsapp/config'],
+ ['tariff','GET','/provider-service-tariffs/'+id],
+ ['payment-read','GET','/payments/kapital/test-account'],
+ ['payment-write','POST','/payments/kapital/test-checkout'],
+ ['payment-return','GET','/payments/kapital/test-return/'+id],
+ ['whatsapp-webhook','POST','/webhooks/whatsapp'],
+] as const;
+function securityRoutes(handler:()=>unknown=()=>({ok:true})):typeof serviceOrderRoutes {
+ return async app=>{
+  app.get('/admin/whatsapp/config',{preHandler:authAPI.requireAuth},handler);
+  app.get('/provider-service-tariffs/:listingId',handler);
+  app.get('/payments/kapital/test-account',{preHandler:authAPI.requireAuth},handler);
+  app.post('/payments/kapital/test-checkout',{preHandler:authAPI.requireAuth},handler);
+  app.get('/payments/kapital/test-return/:id',handler);
+  app.post('/webhooks/whatsapp',{bodyLimit:128},handler);
+  app.get('/security-cache-fixture',async(_request,reply)=>reply.header('cache-control','public, max-age=3600').send({ok:true}));
+ };
+}
+for(const [kind,method,url] of securityRequests)test('V4.70 '+kind+' rejects saturated requests before authentication or handler',async()=>{
+ const state=new Admission(()=>0);let handled=0;
+ for(let i=0;i<admissionPolicy.global[kind];i++)state.spend('process:'+kind,'process',[[admissionPolicy.global[kind],60000]]);
+ const f=await fixture({},state,installAdmission,securityRoutes(()=>{handled++;return {ok:true};}));
+ try{const r=await f.app.inject({method,url,headers:{authorization:'Bearer test-token','x-forwarded-for':'203.0.113.5'}});assert429(r);assert.deepEqual(f.upstream,[]);assert.equal(handled,0);assert.equal((await f.app.inject('/health')).statusCode,200);}finally{await f.app.close();}
+});
+test('V4.70 verified actor budgets cannot be bypassed by token or IP rotation; separate payment reads remain available',async()=>{
+ const scenario:Scenario={actor:provider};let handled=0;
+ const f=await fixture(scenario,new Admission(()=>0),installAdmission,securityRoutes(()=>{handled++;return {ok:true};}));
+ try{
+  const pay=(i:number)=>f.app.inject({method:'POST',url:'/payments/kapital/test-checkout',headers:{authorization:'Bearer token-'+i,'x-forwarded-for':'203.0.113.'+(i+1)},payload:{user_id:customer}});
+  for(let i=0;i<12;i++)assert.equal((await pay(i)).statusCode,200);
+  assert429(await pay(12));assert.equal(handled,12);
+  assert.equal((await f.app.inject({url:'/payments/kapital/test-account',headers:{authorization:'Bearer token-13'}})).statusCode,200);
+  scenario.actor=customer;assert.equal((await pay(14)).statusCode,200);assert.equal(handled,14);assert.equal(f.state.sizes.active,0);
+ }finally{await f.app.close();}
+});
+
+test('V4.70 bank return and webhook pools are isolated and release after handler errors',async()=>{
+ const gate=latch(),started=latch();let count=0,block=true;
+ const f=await fixture({},new Admission(()=>0),installAdmission,securityRoutes(async()=>{if(block){count++;if(count===4)started.resolve();await gate.promise;throw diagnosticException();}return {ok:true};}));
+ const pending=Array.from({length:4},()=>f.app.inject('/payments/kapital/test-return/'+id));
+ try{
+  await started.promise;
+  const head=await f.app.inject({method:'HEAD',url:'/payments/kapital/test-return/'+id});assert.equal(head.statusCode,429);assert.equal(head.headers['cache-control'],'no-store');assert.equal(head.body,'');
+  assert429(await f.app.inject('/payments/kapital/test-return/'+id));
+  block=false;
+  assert.equal((await f.app.inject({method:'POST',url:'/webhooks/whatsapp',payload:{valid:true}})).statusCode,200);
+  const tooLarge=await f.app.inject({method:'POST',url:'/webhooks/whatsapp',payload:{value:'x'.repeat(129)}});assert.equal(tooLarge.statusCode,413);
+  gate.resolve();for(const result of await Promise.all(pending)){assert.equal(result.statusCode,500);assert.equal(result.headers['cache-control'],'private, no-store');}assert.equal(f.state.sizes.active,0);
+  assert.equal((await f.app.inject('/payments/kapital/test-return/'+id)).statusCode,200);assertDiagnosticPrivacy(f.logs);
+ }finally{gate.resolve();await Promise.all(pending);await f.app.close();}
+});
+test('V4.70 malformed authorization rejected locally; valid token still reaches authority',async()=>{
+ const f=await fixture({},new Admission(()=>0),installAdmission,securityRoutes());
+ try{
+  for(const token of ['Bearer a b','Bearer a,b','Bearer '+ 'a'.repeat(8193),'Bearer a\tb']){
+   const r=await f.app.inject({url:'/auth/me',headers:{authorization:token}});assert.equal(r.statusCode,401);assert.equal(r.headers['cache-control'],'private, no-store');
+  }
+  assert.deepEqual(f.upstream,[]);
+  const duplicate=await f.app.inject({url:'/auth/me',headers:{authorization:['Bearer first','Bearer second']}});assert.equal(duplicate.statusCode,401);assert.deepEqual(f.upstream,[]);
+  assert.equal((await f.app.inject({url:'/auth/me',headers:{authorization:'Bearer valid.test-token_123'}})).statusCode,200);assert.deepEqual(f.upstream,['auth']);
+ }finally{await f.app.close();}
+});
+test('V4.70 dynamic response cache boundary overrides public settings across statuses',async()=>{
+ const f=await fixture({},new Admission(()=>0),installAdmission,securityRoutes());
+ try{
+  for(const options of [
+   {url:'/security-cache-fixture'},
+   {method:'HEAD' as const,url:'/security-cache-fixture'},
+   {url:'/auth/me'},
+   {url:'/not-found?token=TEST_SIGNED_CAPABILITY'},
+   {method:'POST' as const,url:'/payments/kapital/test-checkout',headers:{'content-type':'application/json'},payload:'{"broken":'}
+  ]){const r=await f.app.inject(options);assert.equal(r.headers['cache-control'],'private, no-store');assert.ok(!r.body.includes('TEST_SIGNED_CAPABILITY'));}
+  const r=await f.app.inject({url:'/auth/me',headers:{authorization:'Bearer test-token'}});assert.equal(r.statusCode,200);assert.equal(r.headers['cache-control'],'private, no-store');
+ }finally{await f.app.close();}
 });
