@@ -1,0 +1,58 @@
+name: V4.73 isolated synthetic PostgreSQL recovery
+on:
+  push:
+    branches: [audit/v473-isolated-recovery-drill]
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: synthetic-drill-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - name: Restore isolated PostgreSQL fixture
+        shell: bash
+        env:
+          PGPASSWORD: synthetic-drill-only
+        run: |
+          set -euo pipefail
+          start=$(date +%s%3N)
+          pg=$(docker ps --filter ancestor=postgres:17 --format '{{.ID}}' | head -1)
+          test -n "$pg"
+          psqlx() { docker exec -i "$pg" psql -v ON_ERROR_STOP=1 -U postgres "$@"; }
+          psqlx -d postgres -c 'CREATE DATABASE drill_source'
+          psqlx -d postgres -c 'CREATE DATABASE drill_target'
+          psqlx -d drill_source <<'SQL'
+          CREATE TABLE profiles(id bigint PRIMARY KEY, name text NOT NULL);
+          CREATE TABLE listings(id bigint PRIMARY KEY, owner_id bigint NOT NULL REFERENCES profiles(id), price integer NOT NULL CHECK(price>=0));
+          CREATE INDEX listings_owner_idx ON listings(owner_id);
+          CREATE TABLE media(id bigint PRIMARY KEY, listing_id bigint NOT NULL REFERENCES listings(id), object_key text UNIQUE NOT NULL);
+          INSERT INTO profiles SELECT i, 'synthetic-'||i FROM generate_series(1,10) i;
+          INSERT INTO listings SELECT i, (i%10)+1, i*50 FROM generate_series(1,100) i;
+          INSERT INTO media SELECT i, i, 'fixture/'||i FROM generate_series(1,100) i;
+          SQL
+          dumpstart=$(date +%s%3N)
+          docker exec "$pg" pg_dump -U postgres -Fc --no-owner --no-acl drill_source > "$RUNNER_TEMP/drill.dump"
+          dumpend=$(date +%s%3N)
+          docker exec -i "$pg" pg_restore -U postgres --exit-on-error --no-owner --no-acl -d drill_target < "$RUNNER_TEMP/drill.dump"
+          restoreend=$(date +%s%3N)
+          hashdb() { psqlx -d "$1" -At -c "SELECT json_build_array((SELECT json_agg(p ORDER BY id) FROM profiles p),(SELECT json_agg(l ORDER BY id) FROM listings l),(SELECT json_agg(m ORDER BY id) FROM media m));" | sha256sum | cut -d' ' -f1; }
+          test "$(hashdb drill_source)" = "$(hashdb drill_target)"
+          test "$(psqlx -d drill_target -At -c 'SELECT (SELECT count(*) FROM profiles)+(SELECT count(*) FROM listings)+(SELECT count(*) FROM media)')" = 210
+          test "$(psqlx -d drill_target -At -c "SELECT count(*) FROM pg_indexes WHERE indexname='listings_owner_idx'")" = 1
+          if psqlx -d drill_target -c 'INSERT INTO listings VALUES (101,999,1)' >/dev/null 2>&1; then exit 1; fi
+          if psqlx -d drill_target -c 'INSERT INTO listings VALUES (101,1,-1)' >/dev/null 2>&1; then exit 1; fi
+          echo "PASS: 210/210 rows; SHA-256 identical; index, FK, CHECK restored."
+          echo "Dump bytes: $(wc -c < "$RUNNER_TEMP/drill.dump"); dump ms: $((dumpend-dumpstart)); restore ms: $((restoreend-dumpend)); total ms: $(($(date +%s%3N)-start))"
+          echo "No external database, no secrets, no live data."
