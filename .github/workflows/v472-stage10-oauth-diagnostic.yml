@@ -1,0 +1,31 @@
+name: V472 OAuth redirect diagnostic (no login)
+on:
+  push:
+    branches: [test/v472-stage10-hosted-read-gate]
+    paths: ['.github/workflows/v472-stage10-oauth-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    if: github.repository == 'A-Usta/A-Usta-webside' && github.ref == 'refs/heads/test/v472-stage10-hosted-read-gate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: One redirect check, only host and callback path printed
+        run: |
+          python3 - <<'PY'
+          import urllib.parse, urllib.request, urllib.error, json, time
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          u='https://yafpnqcoyvoclmxdlxxc.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fa-usta.az%2F'
+          t=time.monotonic()
+          try:
+              urllib.request.build_opener(NoRedirect()).open(u,timeout=5)
+              raise SystemExit('Unexpected non-redirect')
+          except urllib.error.HTTPError as e:
+              h=urllib.parse.urlsplit(e.headers.get('Location',''))
+              q=urllib.parse.parse_qs(h.query)
+              cb=urllib.parse.urlsplit(q.get('redirect_uri',[''])[0])
+              print(json.dumps({'status':e.code,'destination_host':h.hostname,'destination_path':h.path,'callback_host':cb.hostname,'callback_path':cb.path,'seconds':round(time.monotonic()-t,3),'has_error':bool(q.get('error'))}))
+              if e.code not in (302,303) or h.hostname!='accounts.google.com' or cb.path!='/auth/v1/callback': raise SystemExit(1)
+          PY
