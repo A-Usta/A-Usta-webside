@@ -1,0 +1,55 @@
+name: V472 isolated before-after benchmark
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'benchmarks/v472-before-after.cjs'
+      - '.github/workflows/v472-benchmark.yml'
+      - 'assets/marketplace/seller-page.js'
+      - 'assets/marketplace/seller-identity.js'
+      - 'assets/homepage/homepage.js'
+      - 'assets/homepage/mobile-preview*.webp'
+      - 'mobile/src/lib/themed-native.tsx'
+      - 'backend/a-usta56/src/routes/service-orders.ts'
+      - 'backend/a-usta56/src/config/read-pool.ts'
+      - 'supabase/migrations/20261230233000_v462_media_read_indexes.sql'
+permissions:
+  contents: read
+concurrency:
+  group: v472-benchmark-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  comparison:
+    name: Before-after WEB / MOBILE / backend / database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.2
+          cache: npm
+          cache-dependency-path: |
+            backend/a-usta56/package-lock.json
+            tests/db/package-lock.json
+      - run: npm ci --prefix backend/a-usta56 --ignore-scripts
+      - run: npm ci --prefix tests/db --ignore-scripts
+      - name: Compare exact historical and candidate source with isolated fixtures
+        run: |
+          set -euo pipefail
+          node benchmarks/v472-before-after.cjs | tee "$RUNNER_TEMP/v472-benchmark.json"
+      - name: Upload numeric comparison
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v472-before-after-report
+          path: ${{ runner.temp }}/v472-benchmark.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Check tracked files
+        if: always()
+        run: git diff --exit-code
