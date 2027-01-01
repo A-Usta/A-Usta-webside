@@ -35,18 +35,21 @@ const background = (value: ColorValue | undefined, scheme: 'light' | 'dark'): Co
 const foreground = (value: ColorValue | undefined, scheme: 'light' | 'dark'): ColorValue | undefined => scheme === 'dark' && typeof value === 'string' ? (darkText[key(value)] || value) : value;
 
 function themedStyle(style: any, scheme: 'light' | 'dark', mode: 'surface' | 'text' | 'image' = 'surface'): any {
+  // No color transforms in light mode or image mode: retain native style
+  // identities and avoid walking/allocating an entire tree per card render.
+  if (scheme === 'light' || mode === 'image') return style;
   if (typeof style === 'function') return (...args: any[]) => themedStyle(style(...args), scheme, mode);
   if (Array.isArray(style)) return style.map(item => themedStyle(item, scheme, mode));
   if (!style || typeof style !== 'object') return style;
   const flat = StyleSheet.flatten(style) || {};
   const result: Record<string, any> = { ...flat };
-  if (mode !== 'image' && 'backgroundColor' in result) result.backgroundColor = background(result.backgroundColor, scheme);
-  if (mode !== 'image' && 'color' in result) result.color = foreground(result.color, scheme);
-  if (mode !== 'image' && 'borderColor' in result) result.borderColor = background(result.borderColor, scheme);
-  if (mode !== 'image' && 'borderBottomColor' in result) result.borderBottomColor = background(result.borderBottomColor, scheme);
-  if (mode !== 'image' && 'borderTopColor' in result) result.borderTopColor = background(result.borderTopColor, scheme);
-  if (mode !== 'image' && 'borderLeftColor' in result) result.borderLeftColor = background(result.borderLeftColor, scheme);
-  if (mode !== 'image' && 'borderRightColor' in result) result.borderRightColor = background(result.borderRightColor, scheme);
+  if ('backgroundColor' in result) result.backgroundColor = background(result.backgroundColor, scheme);
+  if ('color' in result) result.color = foreground(result.color, scheme);
+  if ('borderColor' in result) result.borderColor = background(result.borderColor, scheme);
+  if ('borderBottomColor' in result) result.borderBottomColor = background(result.borderBottomColor, scheme);
+  if ('borderTopColor' in result) result.borderTopColor = background(result.borderTopColor, scheme);
+  if ('borderLeftColor' in result) result.borderLeftColor = background(result.borderLeftColor, scheme);
+  if ('borderRightColor' in result) result.borderRightColor = background(result.borderRightColor, scheme);
   return result;
 }
 

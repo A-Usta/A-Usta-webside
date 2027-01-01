@@ -639,8 +639,9 @@ export async function toggleFavorite(client:SupabaseClient, listing:Listing) {
 
 export type VideoEngagement={view_count:number;like_count:number;comment_count:number;viewer_liked:boolean};
 export type VideoComment={comment_id:string;body:string;created_at:string;is_mine:boolean};
-export async function getVideoEngagement(client:SupabaseClient,listing:Listing):Promise<VideoEngagement>{
-  const {data,error}=await client.rpc('austa_get_video_engagement',{p_source:listing._source,p_listing_id:listing.id});
+export async function getVideoEngagement(client:SupabaseClient,listing:Listing,signal?:AbortSignal):Promise<VideoEngagement>{
+  const request=client.rpc('austa_get_video_engagement',{p_source:listing._source,p_listing_id:listing.id});
+  const {data,error}=await (signal?request.abortSignal(signal):request);
   if(error)throw error;const row=Array.isArray(data)?data[0]:data;
   if(!row)throw new Error('Video statistikası hazırda əlçatan deyil.');
   return {view_count:Number(row.view_count)||0,like_count:Number(row.like_count)||0,comment_count:Number(row.comment_count)||0,viewer_liked:Boolean(row.viewer_liked)};
