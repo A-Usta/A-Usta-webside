@@ -1,0 +1,8 @@
+# V4.74 — Anti-abuse and advisory listing risk (release candidate)
+- Server-side report budget: 20 successful distinct reports per actor per anchored one-hour window. Concurrent insertion updates a single row atomically; failed transactions do not consume the budget. It applies to the existing WEB/MOBILE reporting RPC. Does not block login, publishing, payment or messaging.
+- Existing active-admin check is reused. Report review queue is capped at 50, covers recent reports (30 days), and excludes unavailable listings. Only aggregate counts are returned.
+- Individual listing signals: recent suspected reports, a material drop (at least 40%) between the last two same-currency recorded price points, and matching syntactically valid VIN on another active owner's vehicle. These are advisory only; not proof of fraud, ownership, or identity. Price/VIN signals are on-demand, not a global discovery scan.
+- No automatic refusal, delete, suspension, external data transfer, personal fingerprinting, or protected user data in outputs.
+- Admin UI integration, payment/account/device abuse, calibrated thresholds and cross-account coordinated abuse detection are follow-ups; this increment is listing/report protection, not a complete fraud platform.
+- The SQL is a review candidate (not an installed migration). Isolated CI first, then approved TEST-only application with transaction/lock budget, live checks, migration alignment, and a rollback checkpoint. Production only after all required CI and TEST PASS. Existing TEST records must remain.
+- Rollback: remove the new report trigger, the two public RPCs, and the private trigger function; retain private counter table and indexes until explicitly approved for removal. No changes to existing report records or RLS.
