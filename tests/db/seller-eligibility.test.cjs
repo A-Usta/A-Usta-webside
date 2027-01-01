@@ -294,7 +294,13 @@ function assertP2D1Configuration(){
   "backend/a-usta56/tests/google-places.test.ts": "d9c142e527c6c59960124e5769218fb26362c4164e8695e3102be588484b374f",
   ".github/workflows/main.yml": "c018434015ffff24bd328aebcb4d87198b2ef8db767d83fd226aa0c42cf53518"
 };
- for(const [file,sha256] of Object.entries(reviewed)){
+ // V4.70 security review: only these exact existing runtime fingerprints advance.
+ const v470Reviewed={
+  "backend/a-usta56/src/diagnostics/admission.ts": "752dd8ad417dcd805ce44d1ad3b00fddbaaf819a4e15852a00b5fb302aa2ba6d",
+  "backend/a-usta56/src/diagnostics/foundation.ts": "612886f01dcd2d42b8716739caa6a8dd4dd904ca762fbba32ea952d61950b636",
+  "backend/a-usta56/src/middleware/auth.ts": "96bdac82ec949a78b8720feda0c1a8d5a9306dc80c742135c8a8aaed70ba67e0",
+ };
+ for(const [file,sha256] of Object.entries({...reviewed,...v470Reviewed})){
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),sha256,file);
  }
 }
@@ -324,7 +330,7 @@ for(const candidate of [
  if(approved.includes(candidate)){assert.equal(run.status,0,run.stdout+run.stderr);assert.match(run.stdout,/# pass 3/);}else{assert.notEqual(run.status,0);assert.match(run.stdout,/AssertionError/);}
  assert.doesNotMatch(run.stdout+run.stderr,/SyntaxError|Cannot find (?:module|package)/);
 });
-for(const candidate of ['backend/a-usta56/src/config/server.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/routes/listing-media.ts','backend/a-usta56/src/notifications/worker-gate.ts'])test('E2A newly reviewed content remains fingerprint protected: '+candidate,()=>{
+for(const candidate of ['backend/a-usta56/src/config/server.ts','backend/a-usta56/src/diagnostics/admission.ts','backend/a-usta56/src/diagnostics/foundation.ts','backend/a-usta56/src/middleware/auth.ts','backend/a-usta56/src/routes/listing-media.ts','backend/a-usta56/src/notifications/worker-gate.ts'])test('E2A newly reviewed content remains fingerprint protected: '+candidate,()=>{
  const bootstrap=`const fs=require('node:fs'),path=require('node:path'),read=fs.readFileSync;let hits=0;
  fs.readFileSync=function(file){const data=read.apply(this,arguments);if(path.resolve(String(file))!==${JSON.stringify(path.join(root,candidate))})return data;hits++;const changed=String(data)+'\\n/* unreviewed change */\\n';return typeof data==='string'?changed:Buffer.from(changed);};
  process.on('beforeExit',()=>require('node:assert/strict').ok(hits>0,'mutation not exercised'));
