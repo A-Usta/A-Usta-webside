@@ -1,0 +1,75 @@
+name: V474 isolated real PostgreSQL anti-abuse
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20270101213309_v474_antifraud.sql'
+      - 'tests/db/v474-antifraud.test.cjs'
+      - '.github/workflows/v474-real-postgres.yml'
+permissions:
+  contents: read
+jobs:
+  anti-abuse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: synthetic-only
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Synthetic fixture and exact SQL
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          psqlx() { docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d postgres "$@"; }
+          psqlx < tests/db/fixtures/pre-v36-listings.sql
+          psqlx -c 'ALTER TABLE public.vehicle_listings ADD COLUMN vin text; CREATE TABLE public.profiles(id uuid PRIMARY KEY,role text,is_active boolean);'
+          psqlx < supabase/migrations/20261118100000_v36_listing_detail_metrics.sql
+          python3 - <<'PY' > "$RUNNER_TEMP/admin.sql"
+          import re
+          from pathlib import Path
+          text=Path("supabase/migrations/20261229120000_v456_listing_review.sql").read_text()
+          match=re.search(r"CREATE FUNCTION austa_private\.require_listing_review_admin\(p_actor uuid\)[\s\S]*?REVOKE ALL ON FUNCTION austa_private\.require_listing_review_admin\(uuid\) FROM PUBLIC,anon,authenticated;",text)
+          assert match
+          print(match.group(0))
+          PY
+          psqlx < "$RUNNER_TEMP/admin.sql"
+          psqlx < supabase/migrations/20270101213309_v474_antifraud.sql
+          psqlx -c "INSERT INTO public.vehicle_listings(id,owner_id,status,price) SELECT md5('fixture-'||i)::uuid,'11111111-1111-4111-8111-111111111111','active',100 FROM generate_series(1,24) i;"
+          # Exactly four workers on a disposable database; no hosted endpoints.
+          worker() {
+            local w="$1" result id
+            for ((i=w; i<=24; i+=4)); do
+              id=$(psqlx -Atc "SELECT md5('fixture-'||$i)::uuid")
+              if result=$(psqlx -c "SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false); SELECT public.austa_report_listing('vehicle','$id','other','');" 2>&1); then
+                echo PASS >> "$RUNNER_TEMP/worker-$w"
+              elif [[ "$result" == *'Şikayət limiti dolub'* ]]; then
+                echo LIMITED >> "$RUNNER_TEMP/worker-$w"
+              else
+                printf '%s\n' "$result" >&2; return 1
+              fi
+            done
+          }
+          start=$(date +%s%3N)
+          pids=()
+          for w in 1 2 3 4; do worker "$w" & pids+=("$!"); done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          accepted=$(grep -h -c '^PASS$' "$RUNNER_TEMP"/worker-* | awk '{s+=$1} END{print s}')
+          blocked=$(grep -h -c '^LIMITED$' "$RUNNER_TEMP"/worker-* | awk '{s+=$1} END{print s}')
+          test "$accepted" = 20
+          test "$blocked" = 4
+          test "$(psqlx -Atc 'SELECT count(*) FROM austa_private.listing_reports')" = 20
+          test "$(psqlx -Atc 'SELECT accepted_count FROM austa_private.v474_report_budget')" = 20
+          echo "PASS: 4 concurrent workers, 24 attempts, accepted=$accepted, limited=$blocked, stored=20, time_ms=$(($(date +%s%3N)-start))"
