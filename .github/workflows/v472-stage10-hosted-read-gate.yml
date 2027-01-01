@@ -1,0 +1,46 @@
+name: V472 isolated hosted TEST Render read gate
+on:
+  push:
+    branches: [test/v472-stage10-hosted-read-gate]
+    paths: ['.github/workflows/v472-stage10-hosted-read-gate.yml']
+permissions:
+  contents: read
+concurrency:
+  group: v472-stage10-hosted-read-gate
+  cancel-in-progress: false
+jobs:
+  read-gate:
+    if: github.repository == 'A-Usta/A-Usta-webside' && github.ref == 'refs/heads/test/v472-stage10-hosted-read-gate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: TEST only - 50 paced health GETs, max 4 in flight, fail closed at 5 seconds
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures, json, math, time, urllib.request, urllib.error
+          URL='https://edge-test.a-usta.az/health'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          def one(i):
+              started=time.monotonic()
+              try:
+                  req=urllib.request.Request(URL,method='GET',headers={'Accept':'application/json','Cache-Control':'no-cache','User-Agent':'A-USTA-V472-TEST-Gate'})
+                  with urllib.request.build_opener(NoRedirect()).open(req,timeout=5) as res:
+                      body=json.loads(res.read(8192)); status=res.status
+                      ok=status==200 and body.get('status')=='ok'
+              except Exception as exc:
+                  status=type(exc).__name__; ok=False
+              elapsed=round((time.monotonic()-started)*1000,2)
+              return {'index':i,'status':status,'ms':elapsed,'ok':ok and elapsed<5000}
+          results=[]
+          for concurrency,count in [(1,6),(2,12),(4,32)]:
+              with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
+                  for offset in range(0,count,concurrency):
+                      batch=list(pool.map(one,range(len(results)+1,len(results)+1+min(concurrency,count-offset))))
+                      results.extend(batch)
+                      if not all(x['ok'] for x in batch):
+                          print(json.dumps({'status':'STOPPED','samples':results})); raise SystemExit(1)
+                      time.sleep(.25)
+          times=sorted(x['ms'] for x in results)
+          print(json.dumps({'status':'PASS','count':len(results),'max_parallel':4,'p50_ms':times[math.ceil(len(times)*.5)-1],'p95_ms':times[math.ceil(len(times)*.95)-1],'max_ms':max(times),'samples':results}))
+          PY
