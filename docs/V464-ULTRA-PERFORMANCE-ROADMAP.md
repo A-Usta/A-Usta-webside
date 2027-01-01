@@ -14,7 +14,7 @@ Production only after final approval and verified TEST/CI results.
 | 5 / PR #416 | WEB | merged; deferred media, responsive public WebP, on-demand moderation module; CDN and hosted measurement pending |
 | 6 / PR #417 | MOBILE | merged; V4.69 bounded render windows, optional reads, media and theme allocation; native release device metrics and adaptive streaming follow-up pending |
 | 7 | layered security | V4.70 dynamic response no-store, malformed-credential rejection, per-class admission budgets and mobile private media/session isolation; existing RLS, payments and scoped subscriptions retained; hosted validation, backups and rollback pending |
-| 8 | staged load | isolated and bounded TEST workloads, 100/500/1,000/10,000 concurrent users only when capacity and explicit cost/load approval permit; stop on errors/saturation |
+| 8 | staged load | V4.71 isolated 100/500/1,000 concurrent injections and 10,000 total bounded waves; overload gates passed, high 429 observed; hosted TEST capacity and cost approval pending |
 | 9 | before/after | comparable dataset/network/device/build, p50/p95/p99, error rates, DB plan, API/cache timing, FPS/memory and observed availability |
 | 10 | Production | backups and rollback plan, schema/config verification, controlled release, smoke tests and post-release monitoring after owner approval |
 
@@ -182,3 +182,83 @@ No change to the current storage ACL, RLS, membership or payment behavior.
   production, and separately confirm WAF/CDN exclusions, backup and restoration
   readiness and monitoring. Unit and CI results are not live attack or capacity
   evidence.
+
+## V4.71: staged load and admission validation (stage 8)
+- The dedicated CI workflow runs real Fastify route handlers, production
+  diagnostics/admission and the bounded read-pool class with a disposable
+  synthetic SDK fixture. It does not contact Supabase, Render, bank, storage,
+  or any third-party API. No real account or private data is used; outbound
+  fetch, RPC, storage and writes are unavailable in the fixture.
+- Workloads: sequential smoke, 100 paced requests (four concurrent), then
+  100, 500 and 1,000 concurrent in-process request injections. The explicit
+  optional local extended run submits 10,000 requests in ten waves of at most
+  1,000; it is not a 10,000-concurrent-user certification. Each independent
+  experiment has a fresh process-local admission state, which is retained
+  across waves within the experiment. No limit is reset in a deployed service.
+- Mixed reads cover health, authenticated account identity, owner-scoped
+  orders, an approved public tow tariff, unauthenticated credentials and
+  forbidden admin access. They assert correct actor, response status and
+  data shape; no-store, valid Retry-After and request IDs; no leaked slots;
+  no simulated writes; bounded counter keys and auth concurrency. Every
+  accepted customer response is checked for isolation.
+- Benchmarks report status counts separately, per-route p50/p95/p99 for all
+  requests and successful reads, customer success latency excluding health,
+  event loop delay, sampled RSS, upstream call counts and peak concurrency.
+  A 429 counts as refusal, not user success. Expected 401/403 are negative
+  security probes. Any unexpected response, privacy violation, 30-second
+  stage budget, 768 MiB sampled RSS budget or other test error stops further
+  stages after the active wave drains. Latency is diagnostic, not a live SLO.
+- The actual read-pool class completes at most eight active plus 64 queued
+  operations from a burst; excess work must fail closed and capacity recover.
+  This tests process-local pressure, not PostgreSQL connection capacity.
+- Reproduce from repository root:
+  `cd backend/a-usta56 && node --import tsx --test tests/v471-staged-load.test.ts`.
+  Set `AUSTA_LOCAL_LOAD_LARGE=1` only for the extended isolated run. CI logs
+  are available as the V471 load report artifact.
+
+### Local execution checkpoint
+Node 24.24.0, synthetic 5 ms upstream wait per call; one machine/run,
+not a hosted or cross-device measurement. No external HTTP/DB was sent.
+The 100-request paced run returned 80 HTTP 200 (30 health, 50 actual
+customer reads), ten expected 401 and ten expected 403, with zero 429.
+The burst runs produced the following measurement:
+
+| Requests | Max concurrent injections | HTTP 200 | Expected 401/403 | 429 | Customer success p95 (ms) |
+|---:|---:|---:|---:|---:|---:|
+| 100 | 100 | 40 | 8 | 52 | 31.36 |
+| 500 | 500 | 160 | 8 | 332 | 127.30 |
+| 1,000 | 1,000 | 310 | 8 | 682 | 145.50 |
+| 10,000 | 1,000 | 3,028 | 20 | 6,952 | 110.76 |
+
+No unexpected status, transport failure or isolation breach was observed;
+all slots released and both isolated tests passed. Many legitimate requests
+were refused under the deliberately simultaneous overload, especially
+authenticated service-order reads. Do not infer user capacity from health
+successes or fast 429 responses. The existing admission thresholds remain
+unchanged. Actual arrival-rate shaping, provider limits and capacity planning
+are required before claiming commercial concurrent-user targets.
+
+### Hosted TEST gates (not executed or approved here)
+1. Verify exact TEST Render service and Supabase project identity, deployment
+   revision, fixture ownership, project quotas, current utilization and a
+   recovery plan. Use only synthetic principals and public/owned fixture
+   records; do not export secrets, FIN, VÖEN, GPS, media URLs, or personal data.
+2. Establish an unloaded baseline. Start low and ramp paced concurrent
+   virtual users with think time, measured arrival rate and short hold/cooldown
+   windows. Never increase past a stage with unexpected 4xx/5xx, 429 above the
+   agreed tolerance, latency above the agreed route p95, DB pool waits, memory
+   saturation, or rising CPU. Respect Retry-After; no burst retries or bypass.
+   Agree limits and additional spend before sending hosted traffic; no
+   Production target, no real payment/bank calls, and no deletion of TEST data.
+3. Record WEB/mobile public catalogue RPCs for all 17 categories, search,
+   brand counts, keyset pages, public video posters, owner-only account and
+   listing detail reads, nearby provider dispatch *read* path, and cache
+   cold/warm behavior. Synthetic writes, dispatch actions, payment sandbox,
+   emails and media upload require their own isolated approved scenarios;
+   the V4.71 read fixture does not certify them.
+4. Monitor Render CPU/memory/request and Supabase database latency, connections,
+   waits, query plans and rate limits throughout, separately from client-side
+   metrics. Repeat on the same dataset and configuration before/after. Native
+   launch, real-device FPS/memory, browser LCP, CDN and availability remain
+   separate measurements. Only consider 500/1,000/10,000 hosted concurrent
+   users after lower levels pass and the owner approves the load/cost.
