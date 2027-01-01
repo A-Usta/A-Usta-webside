@@ -1,0 +1,38 @@
+name: V472 production post-cutover single-request smoke
+on:
+  push:
+    branches: [test/v472-stage10-hosted-read-gate]
+    paths: ['.github/workflows/v472-stage10-production-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.repository == 'A-Usta/A-Usta-webside' && github.ref == 'refs/heads/test/v472-stage10-hosted-read-gate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Single sequential read-only production smoke checks; no stress test
+        run: |
+          python3 - <<'PY'
+          import subprocess, json, time, urllib.parse
+          def get(label,url,expected,validator=None):
+              p=subprocess.run(['curl','-sS','--max-time','5','--retry','0','-D','-','-o','-','--write-out','\n__METRICS__ %{http_code} %{ssl_verify_result} %{time_total}',url],capture_output=True,text=True,timeout=5.5)
+              raw,_,metric=p.stdout.rpartition('\n__METRICS__ ')
+              fields=metric.split()
+              if p.returncode!=0 or len(fields)!=3:
+                  print(json.dumps({'name':label,'pass':False,'error':'network or timeout'}));raise SystemExit(1)
+              code,verify,elapsed=int(fields[0]),int(fields[1]),float(fields[2])
+              headers,_,body=raw.replace('\r\n','\n').partition('\n\n')
+              hdr={k.strip().lower():v.strip() for line in headers.split('\n')[1:] if ':' in line for k,v in [line.split(':',1)]}
+              ok=code in expected and verify==0 and elapsed<5 and (validator is None or validator(hdr,body))
+              print(json.dumps({'name':label,'status':code,'tls_verify':verify,'seconds':elapsed,'cf_ray':bool(hdr.get('cf-ray')),'cache':hdr.get('cf-cache-status'),'pass':bool(ok)}),flush=True)
+              if not ok: raise SystemExit(1)
+          def loc(h): return urllib.parse.urlsplit(h.get('location',''))
+          get('apex homepage','https://a-usta.az/',[200],lambda h,b: bool(h.get('cf-ray')) and 'A-USTA' in b and h.get('cf-cache-status','').upper() in ('DYNAMIC','BYPASS','MISS',''))
+          get('www redirect','https://www.a-usta.az/',[301,302,307,308],lambda h,b: bool(h.get('cf-ray')) and loc(h).hostname=='a-usta.az')
+          get('HTTP HTTPS preserve query','http://a-usta.az/?v472_smoke=1',[301,302,307,308],lambda h,b: loc(h).scheme=='https' and loc(h).hostname=='a-usta.az' and loc(h).query=='v472_smoke=1')
+          get('WAF sensitive path','https://a-usta.az/.env',[403],lambda h,b: bool(h.get('cf-ray')))
+          get('Map runtime config','https://a-usta.az/assets/map/runtime-config.json',[200],lambda h,b: bool(h.get('cf-ray')) and 'https://a-usta.az' in json.loads(b).get('allowedOrigins',[]) and h.get('cf-cache-status','').upper()!='HIT')
+          get('Production API health','https://a-usta-webside.onrender.com/health',[200],lambda h,b: json.loads(b).get('status')=='ok')
+          get('OAuth initiation no login','https://yafpnqcoyvoclmxdlxxc.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fa-usta.az%2F',[302,303],lambda h,b: loc(h).hostname=='accounts.google.com' and 'yafpnqcoyvoclmxdlxxc.supabase.co' in urllib.parse.unquote(h.get('location','')))
+          PY
