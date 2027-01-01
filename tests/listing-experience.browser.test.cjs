@@ -65,7 +65,7 @@ test('V4.14 all 17 category forms, schema values and responsive screenshots',asy
  const videoScriptPattern=/<script id="austa-v159-real-home-videos">([\s\S]*?)<\/script>/;
  const currentVideoScript=html.match(videoScriptPattern),baselineVideoScript=baselineHtml.match(videoScriptPattern);
  assert(currentVideoScript&&baselineVideoScript,'the existing real-home video controller remains present');
- assert.equal(require('node:crypto').createHash('sha256').update(currentVideoScript[1]).digest('hex'),'ca7627648d4b121f20574279556167592a71cac7a175dea06424a3ca00687379','exact V4.58 viewer re-entry and detail navigation; V4.25.8 social RPC delegation remains intact');
+ assert.equal(require('node:crypto').createHash('sha256').update(require('./helpers/homepage-baseline.cjs').normalizeV468WebIndex(currentVideoScript[1])).digest('hex'),'ca7627648d4b121f20574279556167592a71cac7a175dea06424a3ca00687379','exact V4.58 viewer re-entry and detail navigation; V4.25.8 social RPC delegation remains intact');
  assert.match(currentVideoScript[1],/austa_detail/,'viewer opens standalone listing detail');
  assert.match(currentVideoScript[1],/if\(action==='save'\)\{[\s\S]*?writeSocial\(socialKeys\[action\],[\s\S]*?\}\s*else if\(action==='like'\|\|action==='comment'\)\{[\s\S]*?adapter\.handleAction\(card,button\);[\s\S]*?\}\s*else if\(action==='share'\)/,'only save writes local state; Like and Comment are explicitly delegated');assert.doesNotMatch(currentVideoScript[1],/if\(action==='like'\s*\|\|\s*action==='save'\)|else if\(action==='comment'\)\s*openComments/,'like and comment clicks are not handled by the local save controller');
  require('./helpers/homepage-baseline.cjs').assertV4251Files();

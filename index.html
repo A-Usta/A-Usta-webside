@@ -848,7 +848,7 @@
 <link rel="stylesheet" href="assets/homepage/v48-homepage.css?v=20261211-v4258">
 <script defer blocking="render" src="assets/homepage/mobile-links.js"></script>
 <script defer blocking="render" src="assets/homepage/company-contact.js"></script>
-<script defer blocking="render" src="assets/homepage/homepage.js?v=20261211-v4258"></script>
+<script defer blocking="render" src="assets/homepage/homepage.js?v=20270101-v468"></script>
 <script defer blocking="render" src="assets/homepage/premium-homepage.js"></script>
 <script defer blocking="render" src="assets/homepage/header-ads.js"></script>
 <script defer blocking="render" src="assets/homepage/header-search-polish.js"></script>
@@ -9892,7 +9892,7 @@ window.addEventListener("austa:servicerequest:ready",()=>{});
 <link rel="stylesheet" href="assets/marketplace/seller-page.css">
 <script src="assets/marketplace/seller-page.js"></script>
 <script src="assets/marketplace/seller-verification.js"></script>
-<script src="assets/marketplace/listing-review-admin.js"></script>
+<script defer src="assets/marketplace/listing-review-loader.js?v=20270101-v468"></script>
 <link rel="stylesheet" href="assets/marketplace/category-filters.css">
 <link rel="stylesheet" href="assets/marketplace/category-campaigns.css">
 <script src="assets/marketplace/category-campaigns.js"></script>
@@ -59667,8 +59667,8 @@ if(
       const card=document.createElement('div');card.className='austa-v159-viewer-card';
       card.dataset.listingId=item.listingId;card.dataset.listingType=item.type;card.dataset.v48Source=item.type==='dealer'?'auto_dealer':'vehicle';card.dataset.viewerIndex=String(index);
       const video=document.createElement('video');
-      video.src=source.querySelector('video').src;
       video.controls=true;video.muted=viewerMuted;video.loop=true;video.playsInline=true;video.preload=index===startIndex?'metadata':'none';
+      video.src=source.querySelector('video').src;
       const playback=document.createElement('button');playback.type='button';playback.className='austa-v159-play-toggle';
       playback.setAttribute('aria-label','Videonu oynat');
       video.addEventListener('play',()=>{if(closed || index!==activeIndex){video.pause();return;}playback.setAttribute('aria-label','Videonu dayandır');});
@@ -59797,7 +59797,7 @@ if(
       prepared.forEach(item=>{
         const card=document.createElement('article');card.className='austa-v22-video-card austa-v155-real-video-card austa-v159-real-video-card';card.dataset.austaRealVideo='1';card.dataset.listingId=item.listingId;card.dataset.listingType=item.type;card.dataset.v48Source='vehicle';card.dataset.v48CreatedAt=item.mediaCreatedAt;
         card.style.cssText='position:relative!important;display:block!important;flex:0 0 215px!important;width:215px!important;min-width:215px!important;max-width:215px!important;height:380px!important;min-height:380px!important;max-height:380px!important;aspect-ratio:auto!important;padding:0!important;margin:0!important;overflow:hidden!important;border-radius:16px!important;background:#000!important;box-sizing:border-box!important;';
-        const video=document.createElement('video');video.src=item.video;if(item.poster)video.poster=item.poster;video.preload='metadata';video.muted=true;video.playsInline=true;video.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#000;';
+        const video=document.createElement('video');video.preload='none';if(item.poster)video.dataset.v468Poster=item.poster;video.src=item.video;video.muted=true;video.playsInline=true;video.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#000;';
         const preview=document.createElement('button');preview.type='button';preview.className='austa-v159-open-viewer';preview.setAttribute('aria-label',item.title+' — videoya bax');
         homeVideoItems.set(card,item);card.append(video,preview,createRealVideoInfo(item));grid.appendChild(card);
       });
