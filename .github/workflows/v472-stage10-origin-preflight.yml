@@ -1,0 +1,24 @@
+name: V472 production origin TLS preflight (read-only)
+on:
+  push:
+    branches: [test/v472-stage10-hosted-read-gate]
+    paths: ['.github/workflows/v472-stage10-origin-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  origin-preflight:
+    if: github.repository == 'A-Usta/A-Usta-webside' && github.ref == 'refs/heads/test/v472-stage10-hosted-read-gate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: One certificate-verified HEAD per existing origin hostname; no load
+        run: |
+          set -euo pipefail
+          for host in a-usta.az www.a-usta.az; do
+            echo "Origin: $host"
+            result="$(curl --silent --show-error --head --max-time 5 --retry 0 --resolve "$host:443:185.199.108.153" --output /dev/null --write-out '%{http_code} %{ssl_verify_result} %{time_total} %{redirect_url}' "https://$host/")"
+            echo "$result"
+            read -r status verify duration redirect <<< "$result"
+            test "$verify" = "0"
+            if [ "$host" = "a-usta.az" ]; then test "$status" = "200"; else [[ "$status" = "200" || "$status" = "301" || "$status" = "302" || "$status" = "308" ]]; fi
+          done
