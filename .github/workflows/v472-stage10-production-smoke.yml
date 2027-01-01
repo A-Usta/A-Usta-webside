@@ -16,7 +16,7 @@ jobs:
           python3 - <<'PY'
           import subprocess, json, time, urllib.parse
           def get(label,url,expected,validator=None):
-              p=subprocess.run(['curl','-sS','--max-time','5','--retry','0','-D','-','-o','-','--write-out','\n__METRICS__ %{http_code} %{ssl_verify_result} %{time_total}',url],capture_output=True,text=True,timeout=5.5)
+              p=subprocess.run(['curl','-sS','--max-time','5','--retry','0','-D','-','-o','-','--write-out','\n__METRICS__ %{http_code} %{ssl_verify_result} %{time_total}',url],capture_output=True,text=True,errors='replace',timeout=5.5)
               raw,_,metric=p.stdout.rpartition('\n__METRICS__ ')
               fields=metric.split()
               if p.returncode!=0 or len(fields)!=3:
@@ -34,5 +34,7 @@ jobs:
           get('WAF sensitive path','https://a-usta.az/.env',[403],lambda h,b: bool(h.get('cf-ray')))
           get('Map runtime config','https://a-usta.az/assets/map/runtime-config.json',[200],lambda h,b: bool(h.get('cf-ray')) and 'https://a-usta.az' in json.loads(b).get('allowedOrigins',[]) and h.get('cf-cache-status','').upper()!='HIT')
           get('Production API health','https://a-usta-webside.onrender.com/health',[200],lambda h,b: json.loads(b).get('status')=='ok')
-          get('OAuth initiation no login','https://yafpnqcoyvoclmxdlxxc.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fa-usta.az%2F',[302,303],lambda h,b: loc(h).hostname=='accounts.google.com' and 'yafpnqcoyvoclmxdlxxc.supabase.co' in urllib.parse.unquote(h.get('location','')))
+          get('OAuth initiation no login','https://yafpnqcoyvoclmxdlxxc.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fa-usta.az%2F',[302,303],lambda h,b: loc(h).hostname=='accounts.google.com' and urllib.parse.urlsplit(urllib.parse.parse_qs(loc(h).query).get('redirect_uri',[''])[0]).hostname in ('a-usta.supabase.co','yafpnqcoyvoclmxdlxxc.supabase.co') and urllib.parse.urlsplit(urllib.parse.parse_qs(loc(h).query).get('redirect_uri',[''])[0]).path=='/auth/v1/callback')
+          get('CDN public image first','https://a-usta.az/assets/homepage/mobile-preview-288.webp',[200],lambda h,b: bool(h.get('cf-ray')) and h.get('content-type','').startswith('image/webp'))
+          get('CDN public image repeat','https://a-usta.az/assets/homepage/mobile-preview-288.webp',[200],lambda h,b: bool(h.get('cf-ray')) and h.get('cache-control','')!='private' and h.get('cf-cache-status','').upper()=='HIT')
           PY
