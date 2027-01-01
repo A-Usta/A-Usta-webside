@@ -11,8 +11,8 @@ Production only after final approval and verified TEST/CI results.
 | 2b | GIN, B-tree and query-plan optimization | V4.65 batches public business-directory counts/brand/phone aggregation; existing JSON GIN indexes audited, new public trigram GIN deferred because RLS prevents its use; see below. Hosted TEST migration and real plans pending |
 | 3 / PR #414 | bounded smart LRU / request coalescing / invalidation | merged; public-only allowlist, TTL, capacity; no shared cache of account, balance, payment, GPS, documents or signed URLs |
 | 4 | parallel independent queries, connection pressure | V4.67 bounded read concurrency, queue backpressure/deadline, no driver or pooler configuration change; hosted load/connection wait verification pending |
-| 5 | WEB | split code, lazy load, responsive WebP/AVIF derivatives, preload only critical content, optimize CDN and cache headers for public assets, avoid duplicate requests |
-| 6 | MOBILE | confirm Hermes/native navigation, virtualized lists, image memory/disk cache and limits, background prefetch, adaptive video streaming, release-build FPS/cold launch measurements |
+| 5 / PR #416 | WEB | merged; deferred media, responsive public WebP, on-demand moderation module; CDN and hosted measurement pending |
+| 6 | MOBILE | V4.69 bounded render windows, optional reads, media and theme allocation; native release device metrics and adaptive streaming follow-up pending |
 | 7 | layered security | RLS/ACL, ownership, rate limit, auth, idempotent server-verified payments, private location/media, realtime scoped subscriptions, backups, rollback and monitoring |
 | 8 | staged load | isolated and bounded TEST workloads, 100/500/1,000/10,000 concurrent users only when capacity and explicit cost/load approval permit; stop on errors/saturation |
 | 9 | before/after | comparable dataset/network/device/build, p50/p95/p99, error rates, DB plan, API/cache timing, FPS/memory and observed availability |
@@ -127,3 +127,28 @@ No change to the current storage ACL, RLS, membership or payment behavior.
   network transfer or percentile latency. Measure first paint, navigation,
   media requests and total bytes on the same device/network before and after
   release in the benchmark phase. Production deployment is not performed here.
+
+## V4.69: MOBILE runtime and media
+- Retain existing Hermes-capable Expo/React Native runtime, native stack/tabs
+  and virtualized catalogue lists; no dependency or native project change.
+  Searchable catalog picker virtualizes its list and only filters while open.
+  Business directory retains cursor controls and virtualizes accumulated rows.
+- Preserve native style identities (including press-state functions) for light
+  and image styles; dark theme still transforms colors without mutating inputs.
+- Home video previews render without waiting for statistics. Only eight
+  preview rows are eligible; two optional reads in flight, eight-second abort
+  deadline, no stale callbacks and no new work while backgrounded. Unknown
+  counts remain unknown, not fabricated zeroes. On navigation blur/background,
+  pending tasks are discarded and active transport slots held until settlement.
+- Video grids and reels bound render windows; use existing signed poster URL
+  with memory-only Expo Image cache and downscaling in the video feed. Existing
+  signed URL access rules remain. Favorites load independently with generation
+  guards. Poll engagement/comments only while focused and foregrounded, with
+  initial engagement loaded once before periodic refresh. No new persistent
+  cache, change to payments, RLS, media ACL or data.
+- Existing progressive video playback and active-player controls are retained.
+  Adaptive streaming (HLS/ABR) requires encoded variants and storage/processing
+  infrastructure; no such service was provisioned. FlashList installation is
+  not needed for the changed lists (native FlatList virtualization retained).
+  No claim of measured device 60 FPS, memory, or cold launch: release Android
+  and iOS measurements remain part of stage 9. No APK or Production deployment.
