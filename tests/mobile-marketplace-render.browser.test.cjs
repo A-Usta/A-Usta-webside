@@ -33,6 +33,8 @@ const actualNavigation = transpileModule(path.join(mobile, 'src/lib/navigation.t
 const actualVin = transpileModule(path.join(mobile, 'src/lib/vin.ts'), name => requireMobile(name));
 const actualPublicAnswers = transpileModule(path.join(mobile, 'src/lib/listing-public-answers.ts'), name => requireMobile(name));
 const actualCardLayout = transpileModule(path.join(mobile, 'src/lib/listing-card-layout.ts'), name => requireMobile(name));
+// Use the real queue module, with the timers and abort primitive from the host.
+const actualOptionalReadQueue = transpileModule(path.join(mobile, 'src/lib/optional-read-queue.ts'), name => requireMobile(name), { AbortController, setTimeout, clearTimeout });
 const categories = actualMarketplace.CATEGORIES;
 const categoryIndex = new Map(categories.map(category => [category.key, category]));
 
@@ -52,7 +54,7 @@ const themedNative = {
 const dependencies = {
   react: React,
   'react/jsx-runtime': requireMobile('react/jsx-runtime'),
-  'react-native': { Alert: { alert() {} }, Linking: {}, Platform: { OS: 'web' }, Share: {}, StyleSheet: { ...RNW.StyleSheet, create: value => value, absoluteFill: {} }, useWindowDimensions: () => ({ width: viewportWidth, height: 844 }) },
+  'react-native': { Alert: { alert() {} }, AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) }, Linking: {}, Platform: { OS: 'web' }, Share: {}, StyleSheet: { ...RNW.StyleSheet, create: value => value, absoluteFill: {} }, useWindowDimensions: () => ({ width: viewportWidth, height: 844 }) },
   '../lib/themed-native': themedNative,
   '../lib/vin': actualVin,
   '../lib/listing-public-answers': actualPublicAnswers,
@@ -68,7 +70,7 @@ const dependencies = {
   '../lib/listing-media-upload': {}, '../lib/listing-video-poster': {}, '../lib/listing-equipment': {}, '../lib/listing-form-options': {},
   '../lib/user-error': { userErrorMessage: () => 'error' }, '../lib/listing-publish-error': {}, '../lib/listing-request': {},
   '../lib/marketplace': { ...actualMarketplace }, '../lib/currency': { formatListingPrice: () => '—' },
-  '../lib/navigation': actualNavigation,
+  '../lib/navigation': actualNavigation, '../lib/optional-read-queue': actualOptionalReadQueue,
   '../lib/app-settings': { useAppSettings: () => ({ currency: 'AZN', exchangeRates: null }) },
   '../lib/marketTools': {}, '../lib/listing-card-layout': actualCardLayout,
   './MarketTools': { HomeDirectoryCards: () => null, HomeQuickTools: () => null, HomeServiceCards: () => null },
