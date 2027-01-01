@@ -29,7 +29,7 @@ before(async()=>{
  assert(admin);await db.exec(admin[0]);
  for(const uid of [ADMIN,INACTIVE,REPORTER])await db.query('INSERT INTO auth.users(id) VALUES($1)',[uid]);
  await db.query("INSERT INTO public.profiles VALUES($1,'admin',true),($2,'admin',false),($3,'user',true)",[ADMIN,INACTIVE,A]);
- await db.exec(read('supabase/release-candidates/v474_antifraud.sql'));
+ await db.exec(read('supabase/migrations/20270101213309_v474_antifraud.sql'));
 });
 after(()=>db?.close());
 test('unauthenticated, ordinary and inactive admin cannot read evidence or budget',async()=>{
