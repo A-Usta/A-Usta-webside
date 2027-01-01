@@ -14,7 +14,7 @@ export async function requireAuth(
 ) {
   const authorization = request.headers.authorization;
 
-  if (!authorization?.startsWith("Bearer ")) {
+  if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) {
     return reply.code(401).send({
       error: "Unauthorized",
       message: "Authentication token is required",
@@ -27,6 +27,17 @@ export async function requireAuth(
     return reply.code(401).send({
       error: "Unauthorized",
       message: "Authentication token is required",
+    });
+  }
+
+  // Do not forward oversized, concatenated or malformed header credentials.
+  // Supabase remains the only authority for token validity and user identity.
+  const authorizationCount = request.raw.rawHeaders.reduce((count, header, index) =>
+    index % 2 === 0 && header.toLowerCase() === "authorization" ? count + 1 : count, 0);
+  if (authorizationCount > 1 || token.length > 8192 || /[^A-Za-z0-9._~+/=-]/.test(token)) {
+    return reply.code(401).send({
+      error: "Unauthorized",
+      message: "Invalid or expired authentication token",
     });
   }
 

@@ -113,7 +113,11 @@ if(!process.env.P2C_MUTATION)for(const candidate of [...approvedPaths,...protect
   'backend/a-usta56/tests/provider-service-tariffs.test.ts':'3526515868beca7de98a541b9f46552159f499de3806e8d253a0139946fe6fcb'
  };
  if(paymentFingerprints[candidate])assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,candidate))).digest('hex'),paymentFingerprints[candidate]);
- const accepted=approvedPaths.includes(candidate)||reviewedManifest||reviewedServerKey;
+ // V4.70 authorizes only the exact reviewed auth middleware bytes;
+ // the protected-byte mutation test below still rejects any unauthorized edit.
+ const reviewedAuth=candidate==='backend/a-usta56/src/middleware/auth.ts';
+ if(reviewedAuth)assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,candidate))).digest('hex'),'96bdac82ec949a78b8720feda0c1a8d5a9306dc80c742135c8a8aaed70ba67e0');
+ const accepted=approvedPaths.includes(candidate)||reviewedManifest||reviewedServerKey||reviewedAuth;
  const bootstrap=`const cp=require('node:child_process'),old=cp.execFileSync;
  cp.execFileSync=function(cmd,args,opts){
    if(cmd==='git'&&args[0]==='diff'&&args.includes('backend')){
@@ -125,7 +129,7 @@ if(!process.env.P2C_MUTATION)for(const candidate of [...approvedPaths,...protect
  require(${JSON.stringify(path.join(root,'tests/listing-validation.test.cjs'))});
  require(${JSON.stringify(path.join(root,'tests/listing-metadata-partial.test.cjs'))});
  require(${JSON.stringify(path.join(root,'tests/db/seller-eligibility.test.cjs'))});`;
- const env={...process.env,P2A_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
+ const env={...process.env,P2A_CHILD:'1',P2A_STATIC_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
  const run=cp.spawnSync(process.execPath,['--test-reporter=tap','--test-name-pattern=protected runtime assets|protected scripts and modules|migration is functions-only','-e',bootstrap],{cwd:root,env,encoding:'utf8',maxBuffer:2e6});
  if(accepted){assert.equal(run.status,0,run.stdout+run.stderr);assert.match(run.stdout,/# pass 3/);}
  else{assert.notEqual(run.status,0);assert.match(run.stdout,/AssertionError/);assert.match(run.stdout,/# fail 3/);}
@@ -163,7 +167,7 @@ if(!process.env.P2C_MUTATION)for(const [file,from,to] of [
  fs.readFileSync=function(file){const data=read.apply(this,arguments);if(path.resolve(String(file))!==${JSON.stringify(target)})return data;hits++;const changed=String(data).replace(${JSON.stringify(from)},${JSON.stringify(to)});return typeof data==='string'?changed:Buffer.from(changed);};
  process.on('beforeExit',()=>require('node:assert/strict').ok(hits>0,'mutation not exercised'));
  require(${JSON.stringify(path.join(root,'tests/db/seller-eligibility.test.cjs'))});`;
- const env={...process.env,P2A_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
+ const env={...process.env,P2A_CHILD:'1',P2A_STATIC_CHILD:'1'};delete env.NODE_TEST_CONTEXT;
  const run=cp.spawnSync(process.execPath,['--test-reporter=tap','--test-name-pattern=migration is functions-only','-e',bootstrap],{cwd:root,env,encoding:'utf8',maxBuffer:2e6});
  assert.notEqual(run.status,0);assert.match(run.stdout,/AssertionError/);assert.doesNotMatch(run.stdout+run.stderr,/SyntaxError|mutation not exercised|Cannot find/);
 });

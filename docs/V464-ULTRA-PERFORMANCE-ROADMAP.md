@@ -12,8 +12,8 @@ Production only after final approval and verified TEST/CI results.
 | 3 / PR #414 | bounded smart LRU / request coalescing / invalidation | merged; public-only allowlist, TTL, capacity; no shared cache of account, balance, payment, GPS, documents or signed URLs |
 | 4 | parallel independent queries, connection pressure | V4.67 bounded read concurrency, queue backpressure/deadline, no driver or pooler configuration change; hosted load/connection wait verification pending |
 | 5 / PR #416 | WEB | merged; deferred media, responsive public WebP, on-demand moderation module; CDN and hosted measurement pending |
-| 6 | MOBILE | V4.69 bounded render windows, optional reads, media and theme allocation; native release device metrics and adaptive streaming follow-up pending |
-| 7 | layered security | RLS/ACL, ownership, rate limit, auth, idempotent server-verified payments, private location/media, realtime scoped subscriptions, backups, rollback and monitoring |
+| 6 / PR #417 | MOBILE | merged; V4.69 bounded render windows, optional reads, media and theme allocation; native release device metrics and adaptive streaming follow-up pending |
+| 7 | layered security | V4.70 dynamic response no-store, malformed-credential rejection, per-class admission budgets and mobile private media/session isolation; existing RLS, payments and scoped subscriptions retained; hosted validation, backups and rollback pending |
 | 8 | staged load | isolated and bounded TEST workloads, 100/500/1,000/10,000 concurrent users only when capacity and explicit cost/load approval permit; stop on errors/saturation |
 | 9 | before/after | comparable dataset/network/device/build, p50/p95/p99, error rates, DB plan, API/cache timing, FPS/memory and observed availability |
 | 10 | Production | backups and rollback plan, schema/config verification, controlled release, smoke tests and post-release monitoring after owner approval |
@@ -152,3 +152,33 @@ No change to the current storage ACL, RLS, membership or payment behavior.
   not needed for the changed lists (native FlatList virtualization retained).
   No claim of measured device 60 FPS, memory, or cold launch: release Android
   and iOS measurements remain part of stage 9. No APK or Production deployment.
+
+## V4.70: layered security
+- Dynamic API responses carry no-store (including HEAD, 404, parser and
+  authorization errors); an unmatched path/query is not reflected into the
+  response. Existing safe response headers, response status and shape remain.
+  CDN configuration and direct Supabase traffic are outside this API boundary.
+- Reject duplicate, malformed or excessively long bearer credentials before
+  calling Supabase Auth. Valid credentials still require server verification.
+- Add separate process rate and concurrency limits for admin, provider tariff,
+  bank TEST read/write/return and WhatsApp webhook routes. Authenticated
+  requests also have per-verified-actor limits; public tariff and callback
+  requests use process limits, never a spoofable actor. Preserve webhook
+  signature validation, payment/order/card verification and existing durable
+  quota/idempotency rules. Slots remain occupied until handlers settle.
+  HTTP 429 retains Retry-After and no-store. These provisional local limits
+  reset on restart and are not distributed DDoS protection; confirm limits,
+  legitimate provider retries and callback delivery in staged TEST load.
+- Mobile listing image/poster URLs use memory-only cache for public media and
+  no cache for nonactive listings. Admin media and document previews opt out
+  of Expo Image caching. The listing detail subtree remounts on account
+  identity changes so owner-only projection, chat and gallery state do not
+  survive into another session. This does not retroactively erase previously
+  cached files on existing devices; native release verification is pending.
+- RLS, Storage ACLs, GPS scope, owner and business verification, balances,
+  payment and signed URL authorization are not relaxed or changed. No database
+  migration or hosted configuration, data deletion, paid resource or production
+  deployment is introduced. Verify the existing ACLs on hosted TEST before
+  production, and separately confirm WAF/CDN exclusions, backup and restoration
+  readiness and monitoring. Unit and CI results are not live attack or capacity
+  evidence.
