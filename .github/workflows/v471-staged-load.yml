@@ -1,0 +1,43 @@
+name: V471 isolated staged request load
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: v471-staged-load-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  local-load:
+    name: Isolated 100 / 500 / 1000 request pressure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.2
+          cache: npm
+          cache-dependency-path: backend/a-usta56/package-lock.json
+      - name: Install backend dependencies
+        working-directory: backend/a-usta56
+        run: npm ci
+      - name: Run isolated load gates (no hosted traffic)
+        working-directory: backend/a-usta56
+        run: |
+          set -euo pipefail
+          node --import tsx --test --test-reporter=tap tests/v471-staged-load.test.ts | tee "$RUNNER_TEMP/v471-load.tap"
+      - name: Preserve numeric test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v471-isolated-load-report
+          path: ${{ runner.temp }}/v471-load.tap
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Check tracked files
+        if: always()
+        run: git diff --exit-code
