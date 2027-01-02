@@ -4,7 +4,7 @@
 'use strict';
 const own=document.currentScript;
 if(!own?.src)return;
-const url=new URL('listing-review-admin.js?v=20270102-v474',own.src).href;
+const url=new URL('listing-review-admin.js?v=20270102-v476',own.src).href;
 let pending=null,failedPage=null,observer;
 function prepare(){
  const page=document.getElementById('austa-admin-kyc');

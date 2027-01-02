@@ -70,6 +70,38 @@ async function mount(owner){
   }catch{if(alive()&&token===riskVersion){riskBody.replaceChildren();riskDetail.textContent='';riskStatus.textContent='Risk məlumatı əlçatan deyil. Yeniləyin.';}}
  }
 
+ // V4.76: aggregate management dashboard, fetched only on demand.
+ const analyticsTitle=el('h2','İdarəetmə və biznes analitikası'),analyticsPane=el('section'),analyticsControls=el('div'),analyticsStatus=el('p'),analyticsBody=el('div');
+ analyticsPane.hidden=true;analyticsControls.className='lr-controls';analyticsStatus.setAttribute('role','status');
+ let analyticsVersion=0,analyticsDays=30;
+ const periods=el('select');periods.setAttribute('aria-label','Analitika dövrü');for(const d of [7,30,90])option(periods,String(d),d+' gün');periods.value='30';
+ const analyticsReload=button('Statistikanı yenilə',()=>void loadAnalytics());
+ const analyticsOpen=button('Analitika panelini aç',()=>{analyticsPane.hidden=!analyticsPane.hidden;analyticsOpen.textContent=analyticsPane.hidden?'Analitika panelini aç':'Analitika panelini bağla';if(analyticsPane.hidden){analyticsVersion++;analyticsBody.replaceChildren();analyticsStatus.textContent='';}else void loadAnalytics();});
+ periods.onchange=()=>{analyticsDays=Number(periods.value);void loadAnalytics();};
+ analyticsControls.append(periods,analyticsReload);analyticsPane.append(analyticsControls,analyticsStatus,analyticsBody);
+ pane.prepend(analyticsTitle,analyticsOpen,analyticsPane);
+ const metrics=[['accounts','Yeni hesablar'],['listings','İlk dəfə dərc olunan elanlar'],['orders','Yeni sifarişlər'],['completed_orders','Həmin sifarişlərdən tamamlanan'],['cancelled_orders','Həmin sifarişlərdən ləğv edilən'],['sellers','Yeni satıcı profilləri'],['verified_sellers','Həmin profillərdən təsdiqlənmiş aktiv'],['paid_promotions','Ödənilmiş elan təşviqi qeydləri'],['promotion_minor','Ödənilmiş təşviq məbləği (AZN)'],['sandbox_checkouts','Bank TEST qeydləri (ayrıca)']];
+ const validCount=v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+ const metric=(r,k)=>k==='promotion_minor'?(r[k]/100).toFixed(2):String(r[k]);
+ const groups=(title,data,labels)=>{const block=el('article');block.append(el('h3',title));for(const [key,label] of Object.entries(labels))block.append(el('p',label+': '+String(data[key]??0)));analyticsBody.append(block);};
+ async function loadAnalytics(){
+  const token=++analyticsVersion,days=analyticsDays;analyticsBody.replaceChildren();analyticsStatus.textContent='Statistika yüklənir…';analyticsReload.disabled=true;
+  try{
+   const data=await rpc('austa_admin_business_analytics',{p_days:days});
+   if(!alive()||analyticsPane.hidden||token!==analyticsVersion)return;
+   if(!data||data.period_days!==days||data.timezone!=='Asia/Baku'||!Array.isArray(data.daily)||data.daily.length!==days||!data.totals||!data.business_types||!data.listing_sources||!metrics.every(([k])=>validCount(data.totals[k])&&data.daily.every(r=>validCount(r[k])&&/^\d{4}-\d{2}-\d{2}$/.test(r.day)))||![...Object.values(data.business_types),...Object.values(data.listing_sources)].every(validCount))throw Error();
+   const grid=el('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px';
+   for(const [key,label] of metrics){const card=el('div'),number=el('strong',metric(data.totals,key));card.style.cssText='border:1px solid #d7e2dc;border-radius:10px;padding:12px;background:#f6faf8';number.style.cssText='display:block;font-size:23px;color:#17352d;margin-top:6px';card.append(el('div',label),number);grid.append(card);}
+   analyticsBody.append(grid,el('p','Təşviq məbləği uçot qeydidir; xalis gəlir və ya bank hesablaşması deyil. Bank TEST ayrıca göstərilir.'));
+   groups('Yeni satıcı profilləri — növə görə',data.business_types,{dealer:'Avtosalon',store:'Mağaza',service:'Servis',usta:'Usta'});
+   groups('İlk dərc — elan növünə görə',data.listing_sources,sourceNames);
+   const daily=el('details');daily.append(el('summary','Gündəlik dinamika (Bakı vaxtı)'));
+   const max=Math.max(1,...data.daily.map(r=>r.accounts+r.orders+r.listings));
+   for(const r of data.daily){const row=el('div'),bar=el('div');row.style.cssText='margin:10px 0';bar.style.cssText='height:7px;border-radius:4px;background:#29856a;width:'+((r.accounts+r.orders+r.listings)/max*100).toFixed(2)+'%';row.append(el('p',r.day+' · Hesab: '+r.accounts+' · Elan: '+r.listings+' · Sifariş: '+r.orders),bar);daily.append(row);}
+   analyticsBody.append(daily);analyticsStatus.textContent=days+' gün · Bakı vaxtı · cari statuslar və mövcud qeydlər.';
+  }catch{if(alive()&&token===analyticsVersion){analyticsBody.replaceChildren();analyticsStatus.textContent='Statistika əlçatan deyil. Yenidən yoxlayın.';}}
+  finally{if(alive()&&token===analyticsVersion)analyticsReload.disabled=false;}
+ }
  async function detail(row,article,b){
   b.disabled=true;const token=version;const body=el('div'),note=el('p','Məlumatlar yoxlanılır…');body.append(note);article.append(body);
   try{
