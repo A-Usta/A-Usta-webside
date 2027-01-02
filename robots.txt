@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /backend/
+Disallow: /mobile/
+Disallow: /supabase/
+Disallow: /tests/
+Disallow: /tools/
+Disallow: /docs/
+Disallow: /benchmarks/
+Disallow: /A-USTA-V55-FINAL.html
+Sitemap: https://a-usta.az/sitemap.xml
