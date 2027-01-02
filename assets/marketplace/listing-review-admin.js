@@ -29,6 +29,47 @@ async function mount(owner){
  const prev=button('Əvvəlki',()=>{offset=Math.max(0,offset-30);void load();}),next=button('Növbəti',()=>{offset+=30;void load();});
  controls.append(statusFilter,cat,button('Yenilə',()=>void load()),prev,next);pane.append(title,controls,status,list);pane.hidden=false;
  statusFilter.onchange=cat.onchange=()=>{offset=0;void load();};
+// V4.74: on-demand advisory risk dashboard; it never makes a payment or account decision.
+ const riskTitle=el('h2','Risk və təhlükəsizlik'),riskPane=el('section'),riskBody=el('div'),riskStatus=el('p'),riskDetail=el('p');
+ riskPane.hidden=true;riskStatus.setAttribute('role','status');riskDetail.setAttribute('role','status');
+ let riskVersion=0;
+ const sourceNames={vehicle:'Avtomobil',marketplace:'Marketplace',service_provider:'Xidmət',auto_dealer:'Avtosalon'};
+ const riskSource=el('select');riskSource.setAttribute('aria-label','Elan növü');Object.entries(sourceNames).forEach(([v,l])=>option(riskSource,v,l));
+ const riskId=el('input');riskId.type='text';riskId.placeholder='Elan ID (UUID)';riskId.setAttribute('aria-label','Elan ID');riskId.maxLength=36;
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ const riskControls=el('div');riskControls.className='lr-controls';
+ const reloadRisk=button('Risk siyahısını yenilə',()=>void loadRisk());
+ const checkRisk=button('Elanı yoxla',()=>void checkSignals(riskSource.value,riskId.value.trim(),riskDetail));
+ const openRisk=button('Risk panelini aç',()=>{riskPane.hidden=!riskPane.hidden;openRisk.textContent=riskPane.hidden?'Risk panelini aç':'Risk panelini bağla';if(riskPane.hidden){riskVersion++;riskBody.replaceChildren();riskStatus.textContent=riskDetail.textContent='';riskId.value='';}else void loadRisk();});
+ riskControls.append(reloadRisk,riskSource,riskId,checkRisk);
+ riskPane.append(el('p','Bunlar yalnız yoxlama siqnallarıdır. Heç bir hesab və ya ödəniş avtomatik bloklanmır.'),riskControls,riskStatus,riskDetail,riskBody);
+ pane.append(riskTitle,openRisk,riskPane);
+ function riskCount(v){return Number.isSafeInteger(Number(v))&&Number(v)>=0?String(Number(v)):'—';}
+ function section(title,rows,render){const a=el('article');a.append(el('h3',title));if(!rows.length)a.append(el('p','Siqnal aşkarlanmadı.'));for(const row of rows)render(a,row);riskBody.append(a);}
+ async function loadRisk(){
+  const token=++riskVersion;riskBody.replaceChildren();riskDetail.textContent='';riskStatus.textContent='Risk siqnalları yoxlanılır…';reloadRisk.disabled=true;
+  try{
+   const data=await rpc('austa_admin_fraud_overview',{p_limit:25});
+   if(!alive()||riskPane.hidden||token!==riskVersion)return;
+   if(!data||!['accounts','payments','test_payments','listings'].every(k=>Array.isArray(data[k])&&data[k].length<=25))throw Error();
+   section('Hesab fəaliyyəti',data.accounts,(a,r)=>a.append(el('p','Hesab '+r.account_id+' · 24 saatda sessiya: '+riskCount(r.sessions_24h)+' · cari şikayət pəncərəsi: '+riskCount(r.reports_current_window)+(r.inactive_recent_session?' · deaktiv hesabın son sessiyası':''))));
+   const payment=(a,r,test)=>a.append(el('p','Hesab '+r.account_id+' · 24 saatda qeyd: '+riskCount(r.records_24h)+' · uğursuz: '+riskCount(r.failed_24h)+' · gözləyən: '+riskCount(r.pending_24h)+(test?'':' · geri qaytarılan: '+riskCount(r.refunded_24h)+(r.reference_collision?' · təkrar provayder istinadı yoxlanmalıdır':''))));
+   section('Əsas ödəniş qeydləri',data.payments,(a,r)=>payment(a,r,false));
+   section('Bank TEST əməliyyatları (ayrıca)',data.test_payments,(a,r)=>payment(a,r,true));
+   section('Elan şikayətləri',data.listings,(a,r)=>{const box=el('div'),note=el('p');box.append(el('p',(sourceNames[r.listing_source]||'Elan')+' · '+r.listing_id+' · şikayət: '+riskCount(r.report_count)+' · şübhə: '+riskCount(r.suspected_report_count)),button('Risk siqnalları',()=>void checkSignals(r.listing_source,r.listing_id,note)),note);a.append(box);});
+   riskStatus.textContent='Son 24 saatın hesab və ödəniş qeydləri; elan şikayətləri son 30 gün.';
+  }catch{if(alive()&&token===riskVersion){riskBody.replaceChildren();riskStatus.textContent='Risk siyahısı əlçatan deyil. Yeniləyin.';}}
+  finally{if(alive()&&token===riskVersion)reloadRisk.disabled=false;}
+ }
+ async function checkSignals(source,id,note){
+  if(!sourceNames[source]||!uuid.test(id)){note.textContent='Elan növü və ID düzgün deyil.';return;}
+  const token=riskVersion;note.textContent='Yoxlanılır…';
+  try{const rows=await rpc('austa_admin_fraud_signals',{p_source:source,p_listing_id:id});if(!alive()||riskPane.hidden||token!==riskVersion||!note.isConnected)return;
+   if(!Array.isArray(rows)||rows.length>1)throw Error();const r=rows[0];
+   note.textContent=r?'Şikayət: '+riskCount(r.report_count)+' · şübhə: '+riskCount(r.suspected_report_count)+' · qiymət azalması: '+(r.price_drop_review?'yoxlanmalıdır':'siqnal yoxdur')+' · VIN: '+(r.duplicate_vin_review?'yoxlanmalıdır':'siqnal yoxdur'):'Elan əlçatan deyil.';
+  }catch{if(alive()&&token===riskVersion){riskBody.replaceChildren();riskDetail.textContent='';riskStatus.textContent='Risk məlumatı əlçatan deyil. Yeniləyin.';}}
+ }
+
  async function detail(row,article,b){
   b.disabled=true;const token=version;const body=el('div'),note=el('p','Məlumatlar yoxlanılır…');body.append(note);article.append(body);
   try{
