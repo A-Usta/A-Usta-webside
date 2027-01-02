@@ -39,9 +39,11 @@ test('WEB denies ordinary users and discards pending analytics after logout',asy
  const f=fixture();await flush();let resolve;f.delay(new Promise(r=>{resolve=r;}));f.button('Analitika panelini aç').onclick();await flush();f.logout();resolve({data:analytics(30)});await flush();assert(!f.root.textContent.includes('18.01'));assert.equal(f.button('Analitika panelini aç'),undefined);
 });
 test('MOBILE active-admin analytics integration, period and logout protections',()=>{
- const m=read('mobile/src/components/ListingReviewAdmin.tsx');assert.match(m,/<BusinessAnalyticsPanel client=\{client\} owner=\{owner\}\/>/);
+ const m=read('mobile/src/components/ListingReviewAdmin.tsx');assert.match(m,/<BusinessAnalyticsPanel key=\{owner\} client=\{client\} owner=\{owner\}\/>/);
  const p=m.slice(m.indexOf('function BusinessAnalyticsPanel'),m.indexOf('export function ListingReviewAdmin'));
  assert.match(p,/await verify\(\);const r=await client.rpc\('austa_admin_business_analytics',\{p_days:period\}\);await verify\(\)/);
  assert.match(p,/s\?\.user.id!==owner\)\{reset\(\);setOpen\(false\)/);
+ assert.match(p,/snapshot\?\.client===client&&snapshot.owner===owner\?snapshot.data:null/);
+ assert.doesNotMatch(p,/useEffect\(\(\)=>\{reset\(\)/);
  assert.doesNotMatch(p,/\.insert\(|\.update\(|\.delete\(|service_role/);
 });
